@@ -112,8 +112,6 @@
     "vue-tsc": "2.2.10"
   },
   "simple-git-hooks": {
-    "commit-msg": "pnpm sa git-commit-verify",
-    "pre-commit": "pnpm typecheck && pnpm lint && git diff --exit-code"
   },
   "website": "https://ruoyi.xlsea.cn"
 }

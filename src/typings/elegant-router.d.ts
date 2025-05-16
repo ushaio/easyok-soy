@@ -24,6 +24,7 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
+    "dashboard": "/dashboard";
     "demo": "/demo";
     "demo_demo": "/demo/demo";
     "demo_tree": "/demo/tree";
@@ -52,6 +53,7 @@ declare module "@elegant-router/types" {
     "system_user": "/system/user";
     "tool": "/tool";
     "tool_gen": "/tool/gen";
+    "tools": "/tools";
     "user-center": "/user-center";
   };
 
@@ -91,6 +93,7 @@ declare module "@elegant-router/types" {
     | "403"
     | "404"
     | "500"
+    | "dashboard"
     | "demo"
     | "home"
     | "iframe-page"
@@ -99,6 +102,7 @@ declare module "@elegant-router/types" {
     | "social-callback"
     | "system"
     | "tool"
+    | "tools"
     | "user-center"
   >;
 
@@ -124,6 +128,7 @@ declare module "@elegant-router/types" {
     | "login"
     | "social-callback"
     | "user-center"
+    | "dashboard"
     | "demo_demo"
     | "demo_tree"
     | "home"
@@ -145,6 +150,7 @@ declare module "@elegant-router/types" {
     | "system_tenant"
     | "system_user"
     | "tool_gen"
+    | "tools"
   >;
 
   /**

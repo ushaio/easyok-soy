@@ -40,6 +40,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'dashboard',
+    path: '/dashboard',
+    component: 'layout.base$view.dashboard',
+    meta: {
+      title: 'dashboard',
+      i18nKey: 'route.dashboard'
+    }
+  },
+  {
     name: 'demo',
     path: '/demo',
     component: 'layout.base',
@@ -320,6 +329,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       }
     ]
+  },
+  {
+    name: 'tools',
+    path: '/tools',
+    component: 'layout.base$view.tools',
+    meta: {
+      title: 'tools',
+      i18nKey: 'route.tools'
+    }
   },
   {
     name: 'user-center',
