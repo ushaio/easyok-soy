@@ -41,17 +41,17 @@ const navItems = computed<NavItem[]>(() => [
   },
   {
     id: 4,
-    title: "角色权限",
+    title: "交易工具",
     icon: "ic:outline-admin-panel-settings",
-    path: "/system/role",
-    description: "角色权限配置",
+    path: "/tools",
+    description: "交易工具",
   },
   {
     id: 5,
-    title: "个人设置",
+    title: "代码生成",
     icon: "ic:outline-settings",
-    path: "/user/setting",
-    description: "个人信息配置",
+    path: "/tool/gen",
+    description: "代码生成",
   },
   {
     id: 6,
@@ -72,18 +72,14 @@ function navigateTo(path: string) {
     title="快捷导航"
     :bordered="false"
     size="small"
-    segmented
-    class="card-wrapper"
+    class="h-full card-wrapper"
   >
-    <template #header-extra>
+    <!-- <template #header-extra>
       <a class="text-primary" href="javascript:;">更多</a>
-    </template>
+    </template> -->
     <NGrid :cols="3" :x-gap="12" :y-gap="12" responsive="screen">
       <NGi v-for="item in navItems" :key="item.id">
-        <div 
-          class="nav-grid-item"
-          @click="navigateTo(item.path)"
-        >
+        <div class="nav-grid-item" @click="navigateTo(item.path)">
           <div class="nav-icon">
             <SvgIcon :icon="item.icon" class="text-primary text-24px" />
           </div>

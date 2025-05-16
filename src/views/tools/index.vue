@@ -4,115 +4,103 @@
       <template #header-extra>
         <NTag type="success">仅展示，暂未实现具体功能</NTag>
       </template>
-      
-      <NSpace vertical :size="16">
+
+      <NSpace vertical :size="20">
         <NAlert type="info">
           这些工具可帮助您进行加密货币交易相关的计算和分析，类似欧易等交易平台提供的功能。
         </NAlert>
-        
-        <NTabs type="line" animated>
-          <NTabPane name="calculation" tab="计算工具">
-            <NGrid
-              :cols="3"
-              :x-gap="16"
-              :y-gap="16"
-              responsive="screen"
-              item-responsive
+
+        <div class="category-section">
+          <div class="category-header">
+            <h2 class="category-title">计算工具</h2>
+            <div class="category-line"></div>
+          </div>
+
+          <div class="tools-layout">
+            <NCard
+              v-for="tool in calculationTools"
+              :key="tool.id"
+              :class="[
+                'tool-block',
+                { 'coming-soon-card': tool.status === 'coming' },
+              ]"
+              :bordered="tool.status !== 'coming'"
+              hoverable
             >
-              <NGi
-                v-for="tool in calculationTools"
-                :key="tool.id"
-                span="24 s:24 m:12 l:8"
+              <div
+                class="tool-block-header"
+                :style="{ background: getGradient(tool.bgColor) }"
               >
-                <NCard
-                  :bordered="tool.status !== 'coming'"
-                  :class="{ 'coming-soon-card': tool.status === 'coming' }"
-                  class="tool-card"
-                >
-                  <div class="tool-content">
-                    <NSpace align="center">
-                      <NEl class="tool-icon-wrapper" :style="{ backgroundColor: tool.bgColor }">
-                        <SvgIcon :icon="tool.icon" class="tool-icon" />
-                      </NEl>
-                      <NSpace vertical :size="8" class="tool-info">
-                        <NSpace align="center" justify="space-between">
-                          <NH3 class="tool-title">{{ tool.title }}</NH3>
-                          <NTag
-                            v-if="tool.status === 'coming'"
-                            type="warning"
-                            size="small"
-                          >
-                            即将推出
-                          </NTag>
-                        </NSpace>
-                        <NText depth="3">{{ tool.description }}</NText>
-                        <div class="action-area">
-                          <NButton quaternary type="primary" size="small">
-                            打开工具
-                            <template #icon>
-                              <SvgIcon icon="ic:outline-arrow-forward" />
-                            </template>
-                          </NButton>
-                        </div>
-                      </NSpace>
-                    </NSpace>
-                  </div>
-                </NCard>
-              </NGi>
-            </NGrid>
-          </NTabPane>
-          
-          <NTabPane name="analysis" tab="分析工具">
-            <NGrid
-              :cols="3"
-              :x-gap="16"
-              :y-gap="16"
-              responsive="screen"
-              item-responsive
+                <SvgIcon :icon="tool.icon" class="tool-block-icon" />
+              </div>
+              <div class="tool-block-content">
+                <div class="tool-block-title-row">
+                  <span class="tool-block-title">{{ tool.title }}</span>
+                  <NTag
+                    v-if="tool.status === 'coming'"
+                    type="warning"
+                    size="small"
+                  >
+                    即将推出
+                  </NTag>
+                </div>
+                <p class="tool-block-desc">{{ tool.description }}</p>
+                <NButton quaternary type="primary" class="tool-block-button">
+                  使用工具
+                  <template #icon>
+                    <SvgIcon icon="ic:outline-arrow-forward" />
+                  </template>
+                </NButton>
+              </div>
+            </NCard>
+          </div>
+        </div>
+
+        <div class="category-section">
+          <div class="category-header">
+            <h2 class="category-title">分析工具</h2>
+            <div class="category-line"></div>
+          </div>
+
+          <div class="tools-layout">
+            <NCard
+              v-for="tool in analysisTools"
+              :key="tool.id"
+              :class="[
+                'tool-block',
+                { 'coming-soon-card': tool.status === 'coming' },
+              ]"
+              :bordered="tool.status !== 'coming'"
+              hoverable
             >
-              <NGi
-                v-for="tool in analysisTools"
-                :key="tool.id"
-                span="24 s:24 m:12 l:8"
+              <div
+                class="tool-block-header"
+                :style="{ background: getGradient(tool.bgColor) }"
               >
-                <NCard
-                  :bordered="tool.status !== 'coming'"
-                  :class="{ 'coming-soon-card': tool.status === 'coming' }"
-                  class="tool-card"
-                >
-                  <div class="tool-content">
-                    <NSpace align="center">
-                      <NEl class="tool-icon-wrapper" :style="{ backgroundColor: tool.bgColor }">
-                        <SvgIcon :icon="tool.icon" class="tool-icon" />
-                      </NEl>
-                      <NSpace vertical :size="8" class="tool-info">
-                        <NSpace align="center" justify="space-between">
-                          <NH3 class="tool-title">{{ tool.title }}</NH3>
-                          <NTag
-                            v-if="tool.status === 'coming'"
-                            type="warning"
-                            size="small"
-                          >
-                            即将推出
-                          </NTag>
-                        </NSpace>
-                        <NText depth="3">{{ tool.description }}</NText>
-                        <div class="action-area">
-                          <NButton quaternary type="primary" size="small">
-                            打开工具
-                            <template #icon>
-                              <SvgIcon icon="ic:outline-arrow-forward" />
-                            </template>
-                          </NButton>
-                        </div>
-                      </NSpace>
-                    </NSpace>
-                  </div>
-                </NCard>
-              </NGi>
-            </NGrid>
-          </NTabPane>
-        </NTabs>
+                <SvgIcon :icon="tool.icon" class="tool-block-icon" />
+              </div>
+              <div class="tool-block-content">
+                <div class="tool-block-title-row">
+                  <span class="tool-block-title">{{ tool.title }}</span>
+                  <NTag
+                    v-if="tool.status === 'coming'"
+                    type="warning"
+                    size="small"
+                  >
+                    即将推出
+                  </NTag>
+                </div>
+                <p class="tool-block-desc">{{ tool.description }}</p>
+                <NButton quaternary type="primary" class="tool-block-button">
+                  使用工具
+                  <template #icon>
+                    <SvgIcon icon="ic:outline-arrow-forward" />
+                  </template>
+                </NButton>
+              </div>
+            </NCard>
+          </div>
+        </div>
       </NSpace>
     </NCard>
   </div>
@@ -142,7 +130,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-calculate",
     description: "计算期货、永续合约的收益、风险和仓位大小",
     status: "ready",
-    bgColor: "rgba(64, 158, 255, 0.15)",
+    bgColor: "rgba(64, 158, 255, 0.9)",
     category: "calculation",
   },
   {
@@ -151,7 +139,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-trending-up",
     description: "计算您的交易盈亏和投资回报率",
     status: "ready",
-    bgColor: "rgba(103, 194, 58, 0.15)",
+    bgColor: "rgba(103, 194, 58, 0.9)",
     category: "calculation",
   },
   {
@@ -160,7 +148,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-account-balance",
     description: "计算不同杠杆率下的风险和收益",
     status: "ready",
-    bgColor: "rgba(230, 162, 60, 0.15)",
+    bgColor: "rgba(230, 162, 60, 0.9)",
     category: "calculation",
   },
   {
@@ -169,7 +157,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-compare-arrows",
     description: "计算跨交易所或跨市场的套利机会",
     status: "coming",
-    bgColor: "rgba(144, 147, 153, 0.15)",
+    bgColor: "rgba(144, 147, 153, 0.9)",
     category: "calculation",
   },
   {
@@ -178,7 +166,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-show-chart",
     description: "分析市场波动率，评估风险和机会",
     status: "ready",
-    bgColor: "rgba(245, 108, 108, 0.15)",
+    bgColor: "rgba(245, 108, 108, 0.9)",
     category: "analysis",
   },
   {
@@ -187,7 +175,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-pie-chart",
     description: "分析您的持仓分布和风险暴露",
     status: "ready",
-    bgColor: "rgba(121, 187, 255, 0.15)",
+    bgColor: "rgba(121, 187, 255, 0.9)",
     category: "analysis",
   },
   {
@@ -196,7 +184,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-notifications-active",
     description: "设置价格提醒，及时掌握市场动态",
     status: "coming",
-    bgColor: "rgba(144, 147, 153, 0.15)",
+    bgColor: "rgba(144, 147, 153, 0.9)",
     category: "analysis",
   },
   {
@@ -205,7 +193,7 @@ const toolsList = computed<ToolItem[]>(() => [
     icon: "ic:outline-history",
     description: "记录和分析您的交易历史",
     status: "coming",
-    bgColor: "rgba(144, 147, 153, 0.15)",
+    bgColor: "rgba(144, 147, 153, 0.9)",
     category: "analysis",
   },
 ]);
@@ -217,6 +205,10 @@ const calculationTools = computed(() =>
 const analysisTools = computed(() =>
   toolsList.value.filter((tool) => tool.category === "analysis")
 );
+
+function getGradient(color: string) {
+  return `linear-gradient(135deg, ${color}, ${color.replace("0.9", "0.7")})`;
+}
 </script>
 
 <style scoped>
@@ -228,52 +220,112 @@ const analysisTools = computed(() =>
   min-height: 85vh;
 }
 
-.tool-card {
+.category-section {
+  margin-bottom: 24px;
+}
+
+.category-header {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+}
+
+.category-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-color-primary);
+  margin: 0;
+  white-space: nowrap;
+  margin-right: 16px;
+}
+
+.category-line {
+  height: 1px;
+  background-color: var(--divider-color);
+  flex: 1;
+}
+
+.tools-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.tool-block {
+  border-radius: 8px;
+  overflow: hidden;
   transition: all 0.3s ease;
   height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
-.tool-card:hover {
+.tool-block:hover {
   transform: translateY(-5px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
 }
 
-.coming-soon-card {
-  border-style: dashed !important;
-  opacity: 0.75;
-}
-
-.tool-content {
-  padding: 8px;
-}
-
-.tool-icon-wrapper {
-  border-radius: 8px;
-  width: 60px;
-  height: 60px;
+.tool-block-header {
+  height: 100px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  position: relative;
 }
 
-.tool-icon {
-  font-size: 30px;
-  color: var(--primary-color);
+.tool-block-icon {
+  font-size: 42px;
+  color: white;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
 
-.tool-info {
+.tool-block-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
   flex: 1;
-  min-width: 0;
 }
 
-.tool-title {
+.tool-block-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.tool-block-title {
   font-size: 16px;
   font-weight: 600;
-  margin: 0;
+  color: var(--text-color-primary);
 }
 
-.action-area {
-  margin-top: 8px;
+.tool-block-desc {
+  margin: 0 0 auto;
+  font-size: 14px;
+  color: var(--text-color-secondary);
+  line-height: 1.5;
+}
+
+.tool-block-button {
+  margin-top: 16px;
+  align-self: flex-end;
+}
+
+.coming-soon-card {
+  opacity: 0.7;
+}
+
+.coming-soon-card .tool-block-header {
+  filter: grayscale(0.5);
+}
+
+.coming-soon-card:not(:hover) {
+  border-style: dashed;
+}
+
+@media (max-width: 768px) {
+  .tools-layout {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
