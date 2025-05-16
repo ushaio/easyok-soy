@@ -48,6 +48,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     component: 'layout.base$view.dashboard',
     meta: {
       title: '工作台',
+      icon: 'mdi:monitor-dashboard',
       order: -1
     }
   },
