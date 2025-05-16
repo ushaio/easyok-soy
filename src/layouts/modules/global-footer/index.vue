@@ -6,7 +6,7 @@ defineOptions({
 
 <template>
   <DarkModeContainer class="h-full flex-center">
-    <a href="https://blog.xlsea.cn" target="_blank" rel="noopener noreferrer">Copyright MIT © 2024 马铃薯头</a>
+    <a href="#" target="_blank" rel="noopener noreferrer">Copyright MIT © 2025 EasyOK</a>
   </DarkModeContainer>
 </template>
 
