@@ -199,6 +199,7 @@ const routeMap: RouteMap = {
   "system_user": "/system/user",
   "tool": "/tool",
   "tool_gen": "/tool/gen",
+  "tools": "/tools",
   "user-center": "/user-center"
 };
 

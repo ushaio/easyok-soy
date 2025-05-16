@@ -331,6 +331,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'tools',
+    path: '/tools',
+    component: 'layout.base$view.tools',
+    meta: {
+      title: 'tools',
+      i18nKey: 'route.tools'
+    }
+  },
+  {
     name: 'user-center',
     path: '/user-center',
     component: 'layout.base$view.user-center',

@@ -53,6 +53,7 @@ declare module "@elegant-router/types" {
     "system_user": "/system/user";
     "tool": "/tool";
     "tool_gen": "/tool/gen";
+    "tools": "/tools";
     "user-center": "/user-center";
   };
 
@@ -101,6 +102,7 @@ declare module "@elegant-router/types" {
     | "social-callback"
     | "system"
     | "tool"
+    | "tools"
     | "user-center"
   >;
 
@@ -148,6 +150,7 @@ declare module "@elegant-router/types" {
     | "system_tenant"
     | "system_user"
     | "tool_gen"
+    | "tools"
   >;
 
   /**
