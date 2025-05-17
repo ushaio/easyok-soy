@@ -291,7 +291,7 @@ function onCreate() {
             <NInputGroup>
               <NInputGroupLabel>views/</NInputGroupLabel>
               <NInput v-model:value="model.component" placeholder="请输入组件地址" />
-              <NInputGroupLabel>.vue</NInputGroupLabel>
+              <NInputGroupLabel>/index.vue</NInputGroupLabel>
             </NInputGroup>
           </NFormItemGi>
           <NFormItemGi
