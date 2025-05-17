@@ -1217,7 +1217,7 @@ watch(timeframe, () => {
       <template #footer>
         <div class="form-footer-tips">
           <n-icon class="security-icon"><SafetyOutlined /></n-icon>
-          您的API密钥在本地安全加密存储，我们不会上传或共享您的密钥信息
+          您的API密钥在本地安全加密存储，如您不使用交易功能，请使用只读权限API
         </div>
       </template>
     </n-modal>
