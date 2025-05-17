@@ -161,6 +161,26 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'okx',
+    path: '/okx',
+    component: 'layout.base',
+    meta: {
+      title: 'okx',
+      i18nKey: 'route.okx'
+    },
+    children: [
+      {
+        name: 'okx_position',
+        path: '/okx/position',
+        component: 'view.okx_position',
+        meta: {
+          title: 'okx_position',
+          i18nKey: 'route.okx_position'
+        }
+      }
+    ]
+  },
+  {
     name: 'social-callback',
     path: '/social-callback',
     component: 'layout.blank$view.social-callback',

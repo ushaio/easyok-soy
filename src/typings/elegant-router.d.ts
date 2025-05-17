@@ -36,6 +36,8 @@ declare module "@elegant-router/types" {
     "monitor_logininfor": "/monitor/logininfor";
     "monitor_online": "/monitor/online";
     "monitor_operlog": "/monitor/operlog";
+    "okx": "/okx";
+    "okx_position": "/okx/position";
     "social-callback": "/social-callback";
     "system": "/system";
     "system_client": "/system/client";
@@ -99,6 +101,7 @@ declare module "@elegant-router/types" {
     | "iframe-page"
     | "login"
     | "monitor"
+    | "okx"
     | "social-callback"
     | "system"
     | "tool"
@@ -136,6 +139,7 @@ declare module "@elegant-router/types" {
     | "monitor_logininfor"
     | "monitor_online"
     | "monitor_operlog"
+    | "okx_position"
     | "system_client"
     | "system_config"
     | "system_dept"
