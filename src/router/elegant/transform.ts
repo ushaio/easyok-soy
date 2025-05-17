@@ -183,6 +183,7 @@ const routeMap: RouteMap = {
   "monitor_online": "/monitor/online",
   "monitor_operlog": "/monitor/operlog",
   "okx": "/okx",
+  "okx_instrument": "/okx/instrument",
   "okx_position": "/okx/position",
   "social-callback": "/social-callback",
   "system": "/system",

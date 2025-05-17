@@ -37,6 +37,7 @@ declare module "@elegant-router/types" {
     "monitor_online": "/monitor/online";
     "monitor_operlog": "/monitor/operlog";
     "okx": "/okx";
+    "okx_instrument": "/okx/instrument";
     "okx_position": "/okx/position";
     "social-callback": "/social-callback";
     "system": "/system";
@@ -139,6 +140,7 @@ declare module "@elegant-router/types" {
     | "monitor_logininfor"
     | "monitor_online"
     | "monitor_operlog"
+    | "okx_instrument"
     | "okx_position"
     | "system_client"
     | "system_config"

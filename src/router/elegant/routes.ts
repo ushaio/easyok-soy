@@ -170,6 +170,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     },
     children: [
       {
+        name: 'okx_instrument',
+        path: '/okx/instrument',
+        component: 'view.okx_instrument',
+        meta: {
+          title: 'okx_instrument',
+          i18nKey: 'route.okx_instrument'
+        }
+      },
+      {
         name: 'okx_position',
         path: '/okx/position',
         component: 'view.okx_position',
