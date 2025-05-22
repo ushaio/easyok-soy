@@ -1,0 +1,2 @@
+org.dromara.user.api.domain.bo.UserExchangeApiBo
+org.dromara.system.chainExchange.domain.bo.ChainExchangeBo

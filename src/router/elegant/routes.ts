@@ -76,6 +76,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'demo_klinechart',
+        path: '/demo/klinechart',
+        component: 'view.demo_klinechart',
+        meta: {
+          title: 'demo_klinechart',
+          i18nKey: 'route.demo_klinechart'
+        }
+      },
+      {
         name: 'demo_tree',
         path: '/demo/tree',
         component: 'view.demo_tree',

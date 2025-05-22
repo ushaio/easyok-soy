@@ -53,58 +53,6 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     }
   },
   {
-    name: 'feature',
-    path: '/feature',
-    component: 'layout.base',
-    meta: {
-      title: '功能模块',
-      icon: 'mdi:apps',
-      order: 0
-    },
-    children: [
-      {
-        name: 'feature_note',
-        path: '/feature/note',
-        component: 'view.feature_note_index',
-        meta: {
-          title: '交易复盘笔记',
-          icon: 'mdi:note-text',
-          order: 0
-        }
-      },
-      {
-        name: 'feature_note_add',
-        path: '/feature/note/add',
-        component: 'view.feature_note_noteAddEdit',
-        meta: {
-          title: '新增笔记',
-          icon: 'mdi:note-plus',
-          hideInMenu: true
-        }
-      },
-      {
-        name: 'feature_note_edit',
-        path: '/feature/note/edit',
-        component: 'view.feature_note_noteAddEdit',
-        meta: {
-          title: '编辑笔记',
-          icon: 'mdi:note-edit',
-          hideInMenu: true
-        }
-      },
-      {
-        name: 'feature_note_detail',
-        path: '/feature/note/detail',
-        component: 'view.feature_note_noteDetail',
-        meta: {
-          title: '笔记详情',
-          icon: 'mdi:note-search',
-          hideInMenu: true
-        }
-      }
-    ]
-  },
-  {
     name: '403',
     path: '/403',
     component: 'layout.blank$view.403',

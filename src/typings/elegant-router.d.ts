@@ -28,6 +28,7 @@ declare module "@elegant-router/types" {
     "dashboard": "/dashboard";
     "demo": "/demo";
     "demo_demo": "/demo/demo";
+    "demo_klinechart": "/demo/klinechart";
     "demo_tree": "/demo/tree";
     "feature": "/feature";
     "feature_note": "/feature/note";
@@ -140,6 +141,7 @@ declare module "@elegant-router/types" {
     | "alert"
     | "dashboard"
     | "demo_demo"
+    | "demo_klinechart"
     | "demo_tree"
     | "feature_note"
     | "home"

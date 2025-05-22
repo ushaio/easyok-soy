@@ -174,6 +174,7 @@ const routeMap: RouteMap = {
   "dashboard": "/dashboard",
   "demo": "/demo",
   "demo_demo": "/demo/demo",
+  "demo_klinechart": "/demo/klinechart",
   "demo_tree": "/demo/tree",
   "feature": "/feature",
   "feature_note": "/feature/note",
