@@ -40,6 +40,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'alert',
+    path: '/alert',
+    component: 'layout.base$view.alert',
+    meta: {
+      title: 'alert',
+      i18nKey: 'route.alert'
+    }
+  },
+  {
     name: 'dashboard',
     path: '/dashboard',
     component: 'layout.base$view.dashboard',
@@ -73,6 +82,26 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'demo_tree',
           i18nKey: 'route.demo_tree'
+        }
+      }
+    ]
+  },
+  {
+    name: 'feature',
+    path: '/feature',
+    component: 'layout.base',
+    meta: {
+      title: 'feature',
+      i18nKey: 'route.feature'
+    },
+    children: [
+      {
+        name: 'feature_note',
+        path: '/feature/note',
+        component: 'view.feature_note',
+        meta: {
+          title: 'feature_note',
+          i18nKey: 'route.feature_note'
         }
       }
     ]

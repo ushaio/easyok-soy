@@ -24,10 +24,13 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
+    "alert": "/alert";
     "dashboard": "/dashboard";
     "demo": "/demo";
     "demo_demo": "/demo/demo";
     "demo_tree": "/demo/tree";
+    "feature": "/feature";
+    "feature_note": "/feature/note";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
@@ -96,8 +99,10 @@ declare module "@elegant-router/types" {
     | "403"
     | "404"
     | "500"
+    | "alert"
     | "dashboard"
     | "demo"
+    | "feature"
     | "home"
     | "iframe-page"
     | "login"
@@ -132,9 +137,11 @@ declare module "@elegant-router/types" {
     | "login"
     | "social-callback"
     | "user-center"
+    | "alert"
     | "dashboard"
     | "demo_demo"
     | "demo_tree"
+    | "feature_note"
     | "home"
     | "monitor_cache"
     | "monitor_logininfor"
