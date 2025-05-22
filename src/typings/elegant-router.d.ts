@@ -62,6 +62,7 @@ declare module "@elegant-router/types" {
     "tool_gen": "/tool/gen";
     "tools": "/tools";
     "user-center": "/user-center";
+    "website": "/website";
   };
 
   /**
@@ -114,6 +115,7 @@ declare module "@elegant-router/types" {
     | "tool"
     | "tools"
     | "user-center"
+    | "website"
   >;
 
   /**
@@ -166,6 +168,7 @@ declare module "@elegant-router/types" {
     | "system_user"
     | "tool_gen"
     | "tools"
+    | "website"
   >;
 
   /**

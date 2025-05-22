@@ -416,5 +416,14 @@ export const generatedRoutes: GeneratedRoute[] = [
       icon: 'material-symbols:account-circle-full',
       hideInMenu: true
     }
+  },
+  {
+    name: 'website',
+    path: '/website',
+    component: 'layout.base$view.website',
+    meta: {
+      title: 'website',
+      i18nKey: 'route.website'
+    }
   }
 ];

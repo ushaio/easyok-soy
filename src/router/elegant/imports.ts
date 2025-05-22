@@ -50,4 +50,5 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   system_user: () => import("@/views/system/user/index.vue"),
   tool_gen: () => import("@/views/tool/gen/index.vue"),
   tools: () => import("@/views/tools/index.vue"),
+  website: () => import("@/views/website/index.vue"),
 };

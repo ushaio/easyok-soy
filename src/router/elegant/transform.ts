@@ -207,7 +207,8 @@ const routeMap: RouteMap = {
   "tool": "/tool",
   "tool_gen": "/tool/gen",
   "tools": "/tools",
-  "user-center": "/user-center"
+  "user-center": "/user-center",
+  "website": "/website"
 };
 
 /**

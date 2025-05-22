@@ -86,6 +86,16 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     }
   },
   {
+    name: 'website',
+    path: '/website',
+    component: 'layout.blank$view.website',
+    meta: {
+      title: '官网',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
     name: 'login',
     path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
     component: 'layout.blank$view.login',
