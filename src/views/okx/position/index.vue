@@ -33,7 +33,7 @@ import TransferDialog from "../../exchange/modules/transfer-dialog.vue";
 // 导入持仓详情对话框组件
 import PositionDetailDialog from "../../exchange/modules/position-detail-dialog.vue";
 // 导入资产API
-import { getExchangeAssetValuation } from "@/service/api/exchanges/okxAsset";
+import { getExchangeAssetValuation } from "@/service/api/exchange/okxAsset";
 import { debounce } from "lodash-es";
 // 导入数字动画组件
 import CountUp from "vue-countup-v3";

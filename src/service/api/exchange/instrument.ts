@@ -1,8 +1,8 @@
 import { request } from '@/service/request';
 
 /** 获取交易品种信息列表 */
-export function fetchGetExchangeInstrumentList(params?: Api.Exchange.ExchangeInstrumentSearchParams) {
-    return request<Api.Exchange.ExchangeInstrumentList>({
+export function fetchGetExchangeInstrumentList(params?: Api.Exchange.InstrumentSearchParams) {
+    return request<Api.Exchange.InstrumentList>({
         url: '/exchange/instrument/list',
         method: 'get',
         params
@@ -10,18 +10,18 @@ export function fetchGetExchangeInstrumentList(params?: Api.Exchange.ExchangeIns
 }
 
 /** 新增交易品种信息 */
-export function fetchCreateExchangeInstrument(data: Api.Exchange.ExchangeInstrumentOperateParams) {
+export function fetchCreateExchangeInstrument(data: Api.Exchange.InstrumentOperateParams) {
     return request<boolean>({
-        url: '/system/exchangeInstrument',
+        url: '/exchange/instrument',
         method: 'post',
         data
     });
 }
 
 /** 修改交易品种信息 */
-export function fetchUpdateExchangeInstrument(data: Api.Exchange.ExchangeInstrumentOperateParams) {
+export function fetchUpdateExchangeInstrument(data: Api.Exchange.InstrumentOperateParams) {
     return request<boolean>({
-        url: '/system/exchangeInstrument',
+        url: '/exchange/instrument',
         method: 'put',
         data
     });
@@ -30,7 +30,7 @@ export function fetchUpdateExchangeInstrument(data: Api.Exchange.ExchangeInstrum
 /** 批量删除交易品种信息 */
 export function fetchBatchDeleteExchangeInstrument(rowIds: CommonType.IdType[]) {
     return request<boolean>({
-        url: `/system/exchangeInstrument/${rowIds.join(',')}`,
+        url: `/exchange/instrument/${rowIds.join(',')}`,
         method: 'delete'
     });
 }

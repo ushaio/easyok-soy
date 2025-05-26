@@ -12,7 +12,7 @@ import {
   EyeOutlined,
   RetweetOutlined,
 } from "@vicons/antd";
-import { getExchangeAssetValuation } from "@/service/api/exchanges/okxAsset";
+import { getExchangeAssetValuation } from "@/service/api/exchange/okxAsset";
 import { useAppStore } from "@/store/modules/app";
 // 导入划转对话框
 import TransferDialog from "../exchange/modules/transfer-dialog.vue";

@@ -85,7 +85,7 @@ declare namespace Api {
         }>;
 
         /** exchange instrument search params */
-        type ExchangeInstrumentSearchParams = CommonType.RecordNullable<
+        type InstrumentSearchParams = CommonType.RecordNullable<
             Pick<
                 Api.Exchange.Instrument,
                 | 'exchangeCode'
@@ -127,7 +127,7 @@ declare namespace Api {
         >;
 
         /** exchange instrument operate params */
-        type ExchangeInstrumentOperateParams = CommonType.RecordNullable<
+        type InstrumentOperateParams = CommonType.RecordNullable<
             Pick<
                 Api.Exchange.Instrument,
                 | 'rowId'
@@ -169,6 +169,6 @@ declare namespace Api {
         >;
 
         /** exchange instrument list */
-        type ExchangeInstrumentList = Api.Common.PaginatingQueryRecord<Instrument>;
+        type InstrumentList = Api.Common.PaginatingQueryRecord<Instrument>;
     }
 }
