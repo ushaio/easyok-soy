@@ -136,6 +136,38 @@ declare namespace Api {
       userType?: string;
     }
 
+    /** web3 wallet login form */
+    interface Web3LoginForm extends LoginForm {
+      /** 钱包地址 */
+      walletAddress: string;
+      /** 签名数据 */
+      signature: string;
+      /** 签名消息 */
+      message: string;
+      /** nonce随机数 */
+      nonce?: string;
+    }
+
+    /** bind wallet form */
+    interface BindWalletForm {
+      /** 钱包地址 */
+      walletAddress: string;
+      /** 签名数据 */
+      signature: string;
+      /** 签名消息 */
+      message: string;
+      /** nonce随机数 */
+      nonce?: string;
+    }
+
+    /** wallet nonce response */
+    interface WalletNonce {
+      /** nonce随机数 */
+      nonce: string;
+      /** 签名消息模板 */
+      message: string;
+    }
+
     /** login token data */
     interface LoginToken {
       /** 授权令牌 */
