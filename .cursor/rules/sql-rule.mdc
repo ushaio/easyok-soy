@@ -1,0 +1,12 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# SQL建表语句生成规则：
+1. 表主键名row_id，类型bigint
+2. 系统字段（继承自EasyEntity）
+    `create_by` BIGINT(20) DEFAULT NULL COMMENT '创建者',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by` BIGINT(20) DEFAULT NULL COMMENT '更新者',
+    `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'

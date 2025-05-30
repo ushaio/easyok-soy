@@ -9,7 +9,7 @@ declare namespace Api {
      *
      * backend api module: "instrument"
      */
-    namespace Exchange {
+    namespace Exchange{
         /** exchange instrument */
         type Instrument = Common.CommonRecord<{
             /** 主键 */
