@@ -155,8 +155,13 @@ async function edit(row: TableDataWithIndex<Api.System.Dept>) {
 }
 
 async function addInRow(row: TableDataWithIndex<Api.System.Dept>) {
-  handleAdd();
   editingData.value = jsonClone(row);
+  handleAdd();
+}
+
+async function handleAddOperate() {
+  editingData.value = null;
+  handleAdd();
 }
 </script>
 
@@ -170,7 +175,7 @@ async function addInRow(row: TableDataWithIndex<Api.System.Dept>) {
           :loading="loading"
           :show-add="hasAuth('system:dept:add')"
           :show-delete="false"
-          @add="handleAdd"
+          @add="handleAddOperate"
           @refresh="getData"
         >
           <template #prefix>
@@ -194,10 +199,10 @@ async function addInRow(row: TableDataWithIndex<Api.System.Dept>) {
         :columns="columns"
         :data="data"
         size="small"
+        :indent="32"
         :flex-height="!appStore.isMobile"
         :scroll-x="962"
         :loading="loading"
-        :indent="28"
         :row-key="row => row.deptId"
         class="sm:h-full"
       />
