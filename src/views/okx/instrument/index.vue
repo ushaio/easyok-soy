@@ -1,12 +1,16 @@
-<script setup lang="tsx">
-import { defineAsyncComponent, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from 'vue';
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
-import { NCard, NDivider, NTag } from 'naive-ui';
-import { fetchBatchDeleteExchangeInstrument, fetchGetExchangeInstrumentList } from '@/service/api/exchange/instrument';
+<script setup lang="ts">
+import { defineAsyncComponent, h, onActivated, onMounted, onUnmounted, ref, watch } from 'vue';
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router';
+import { NButton, NCard, NInput, NTag } from 'naive-ui';
+import {
+  fetchCollectExchangeInstrument,
+  fetchGetCollectStatus,
+  fetchGetExchangeInstrumentCollectList,
+  fetchGetExchangeInstrumentList
+} from '@/service/api/exchange/instrument';
 import { useAppStore } from '@/store/modules/app';
 import { useDownload } from '@/hooks/business/download';
-import { useTable, useTableOperate } from '@/hooks/common/table';
-import { $t } from '@/locales';
+import { useTable } from '@/hooks/common/table';
 import { createOkxWebSocket as createOkxWebSocketInstance } from '@/utils/okxWebSocket';
 // 快捷交易抽屉组件
 const OkxQuickTradeDrawer = defineAsyncComponent(() => import('./modules/okx-quick-trade-drawer.vue'));
@@ -38,6 +42,11 @@ let wsHealthCheckTimer: number | null = null;
 const isComponentDestroyed = ref(false);
 // 标记页面是否已经离开过（用于检测重新进入）
 const hasLeftPage = ref(false);
+// 收藏状态管理
+const collectedInstruments = ref<Set<string>>(new Set());
+
+// 获取路由实例
+const router = useRouter();
 
 // 全局组件已注册，无需创建别名
 
@@ -52,23 +61,99 @@ function addDebugLog(message: string) {
   console.log(`[OKX DEBUG] ${message}`);
 }
 
+// 市场类型切换
+const marketType = ref<'all' | 'collect' | 'spot' | 'futures' | 'option' | 'usdt' | 'btc'>('all');
+
+// 搜索交易货币
+const searchCurrency = ref('');
+
+// 市场分类选项
+const marketCategories = [
+  { key: 'all', label: '全部', description: '所有交易对' },
+  { key: 'collect', label: '自选', description: '收藏的交易对' },
+  { key: 'spot', label: '现货', description: '现货交易对' },
+  { key: 'futures', label: '期货', description: '期货合约' },
+  { key: 'option', label: '期权', description: '期权合约' },
+  { key: 'usdt', label: 'USDT', description: 'USDT计价' },
+  { key: 'btc', label: 'BTC', description: 'BTC计价' }
+];
+
+// 获取当前API函数和参数
+function getCurrentApiConfig() {
+  const baseParams = {
+    pageNum: 1,
+    pageSize: 13,
+    exchangeCode: null,
+    instrumentType: null,
+    instrumentId: null,
+    underlying: null,
+    instrumentFamily: null,
+    baseCurrency: searchCurrency.value || null,
+    quoteCurrency: null,
+    searchValue: null,
+    params: {}
+  };
+
+  switch (marketType.value) {
+    case 'collect':
+      return {
+        apiFn: fetchGetExchangeInstrumentCollectList,
+        params: baseParams
+      };
+    case 'spot':
+      return {
+        apiFn: fetchGetExchangeInstrumentList,
+        params: { ...baseParams, instrumentType: 'SPOT' }
+      };
+    case 'futures':
+      return {
+        apiFn: fetchGetExchangeInstrumentList,
+        params: { ...baseParams, instrumentType: 'FUTURES' }
+      };
+    case 'option':
+      return {
+        apiFn: fetchGetExchangeInstrumentList,
+        params: { ...baseParams, instrumentType: 'OPTION' }
+      };
+    case 'usdt':
+      return {
+        apiFn: fetchGetExchangeInstrumentList,
+        params: { ...baseParams, quoteCurrency: 'USDT' }
+      };
+    case 'btc':
+      return {
+        apiFn: fetchGetExchangeInstrumentList,
+        params: { ...baseParams, quoteCurrency: 'BTC' }
+      };
+    default:
+      return {
+        apiFn: fetchGetExchangeInstrumentList,
+        params: baseParams
+      };
+  }
+}
+
+// 获取当前API函数（保持兼容性）
+function getCurrentApiFn() {
+  return getCurrentApiConfig().apiFn;
+}
+
 const {
   columns,
   columnChecks,
   data,
-  getData,
-  getDataByPage,
+  getData: _getData,
+  getDataByPage: _getDataByPage,
   loading,
   mobilePagination,
   searchParams,
-  // eslint-disable-next-line
-  resetSearchParams,
+  resetSearchParams: _resetSearchParams,
   pagination
 } = useTable({
-  apiFn: fetchGetExchangeInstrumentList,
+  apiFn: getCurrentApiFn(),
   apiParams: {
     pageNum: 1,
-    pageSize: 12,
+    pageSize: 14,
     exchangeCode: null,
     instrumentType: null,
     instrumentId: null,
@@ -81,33 +166,72 @@ const {
   },
   columns: (): any[] => [
     {
+      key: 'collect',
+      title: '',
+      align: 'center',
+      width: 50,
+      render: (row: any) => {
+        // 优先使用后端返回的收藏状态，如果没有则使用本地状态
+        let isCollected = false;
+        if (marketType.value === 'collect') {
+          // 自选tab下所有显示的都是已收藏的
+          isCollected = true;
+        } else {
+          // 其他tab下使用后端返回的收藏状态，如果没有则使用本地状态
+          isCollected =
+            row.isCollected === true || row.isCollected === 1 || collectedInstruments.value.has(row.instrumentId);
+        }
+
+        return h('div', { class: 'collect-container' }, [
+          h(
+            'button',
+            {
+              class: `collect-btn ${isCollected ? 'collected' : 'uncollected'}`,
+              title: isCollected ? '取消收藏' : '收藏',
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                handleCollect(row.instrumentId, row.exchangeCode || 'OKX');
+              }
+            },
+            [
+              h(
+                'div',
+                {
+                  class: `collect-icon ${isCollected ? 'collected' : 'uncollected'}`
+                },
+                [
+                  h('i', {
+                    class: isCollected ? 'icon-material-symbols:star' : 'icon-material-symbols:star-outline'
+                  })
+                ]
+              )
+            ]
+          )
+        ]);
+      }
+    },
+    {
       key: 'logo',
       title: '',
       align: 'center',
       width: 60,
       render: (row: any) => {
-        // 获取币种名称
         const baseCurrency = row.baseCurrency || '';
         if (!baseCurrency) return null;
 
-        // 生成logo URL - 使用常见的加密货币logo CDN
         const logoUrl = `https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/${baseCurrency.toLowerCase()}.png`;
 
-        return (
-          <div class="coin-logo-container">
-            <img
-              style="width: 28px; height: 28px"
-              src={logoUrl}
-              alt={baseCurrency}
-              class="coin-logo"
-              onError={(e: any) => {
-                // 图片加载失败时显示默认图标
-                e.target.src =
-                  'https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/generic.png';
-              }}
-            />
-          </div>
-        );
+        return h('div', { class: 'coin-logo-container' }, [
+          h('img', {
+            style: 'width: 28px; height: 28px',
+            src: logoUrl,
+            alt: baseCurrency,
+            class: 'coin-logo',
+            onError: (e: any) => {
+              e.target.src = 'https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/generic.png';
+            }
+          })
+        ]);
       }
     },
     {
@@ -116,12 +240,7 @@ const {
       align: 'center',
       minWidth: 140,
       render: (row: any) => {
-        return (
-          <div class="instrument-cell">
-            <span class="instrument-id">{row.instrumentId}</span>
-            {/* <span class="instrument-type">{row.instrumentType}</span> */}
-          </div>
-        );
+        return h('div', { class: 'instrument-cell' }, [h('span', { class: 'instrument-id' }, row.instrumentId)]);
       }
     },
     {
@@ -138,12 +257,11 @@ const {
       render: (row: any) => {
         const instrumentId = row.instrumentId;
         const marketInfo = marketData.value.get(instrumentId);
-        if (!marketInfo) return <span>-</span>;
+        if (!marketInfo) return h('span', '-');
 
-        const price = marketInfo.last; // 对应index-tickers中的idxPx
+        const price = marketInfo.last;
         const lastPrice = lastPrices.value.get(instrumentId);
 
-        // 判断价格趋势：如果当前价格高于上次价格，显示绿色；如果低于，显示红色；如果相同，保持默认颜色
         let trendClass = '';
         if (lastPrice) {
           if (Number.parseFloat(price) > Number.parseFloat(lastPrice)) {
@@ -153,7 +271,7 @@ const {
           }
         }
 
-        return <span class={`price-value ${trendClass}`}>{price}</span>;
+        return h('span', { class: `price-value ${trendClass}` }, price);
       }
     },
     {
@@ -163,9 +281,9 @@ const {
       minWidth: 100,
       render: (row: any) => {
         const marketInfo = marketData.value.get(row.instrumentId);
-        if (!marketInfo) return <span>-</span>;
+        if (!marketInfo) return h('span', '-');
 
-        return <span class="text-gray-600">{marketInfo.sodUtc8 || '-'}</span>;
+        return h('span', { class: 'text-gray-600' }, marketInfo.sodUtc8 || '-');
       }
     },
     {
@@ -175,18 +293,16 @@ const {
       minWidth: 100,
       render: (row: any) => {
         const marketInfo = marketData.value.get(row.instrumentId);
-        if (!marketInfo) return <span>-</span>;
+        if (!marketInfo) return h('span', '-');
 
         const changePercent = marketInfo.changePercent;
-        if (!changePercent) return <span>-</span>;
+        if (!changePercent) return h('span', '-');
 
         const isPositive = Number.parseFloat(changePercent) >= 0;
-        // 红跌绿涨: 使用text-success表示涨，text-error表示跌
-        return (
-          <span class={isPositive ? 'text-success' : 'text-error'}>
-            {isPositive ? '+' : ''}
-            {changePercent}%
-          </span>
+        return h(
+          'span',
+          { class: isPositive ? 'text-success' : 'text-error' },
+          `${isPositive ? '+' : ''}${changePercent}%`
         );
       }
     },
@@ -197,9 +313,9 @@ const {
       minWidth: 100,
       render: (row: any) => {
         const marketInfo = marketData.value.get(row.instrumentId);
-        if (!marketInfo) return <span>-</span>;
+        if (!marketInfo) return h('span', '-');
 
-        return <span class="text-gray-600">{marketInfo.high24h || '-'}</span>;
+        return h('span', { class: 'text-gray-600' }, marketInfo.high24h || '-');
       }
     },
     {
@@ -209,9 +325,9 @@ const {
       minWidth: 100,
       render: (row: any) => {
         const marketInfo = marketData.value.get(row.instrumentId);
-        if (!marketInfo) return <span>-</span>;
+        if (!marketInfo) return h('span', '-');
 
-        return <span class="text-gray-600">{marketInfo.low24h || '-'}</span>;
+        return h('span', { class: 'text-gray-600' }, marketInfo.low24h || '-');
       }
     },
     {
@@ -221,15 +337,14 @@ const {
       minWidth: 140,
       render: (row: any) => {
         const marketInfo = marketData.value.get(row.instrumentId);
-        if (!marketInfo || !marketInfo.serverTs) return <span>-</span>;
+        if (!marketInfo || !marketInfo.serverTs) return h('span', '-');
 
-        // 格式化时间戳为可读时间
         try {
           const date = new Date(Number.parseInt(marketInfo.serverTs, 10));
           const formattedTime = `${date.toLocaleTimeString()}`;
-          return <span class="text-xs text-gray-500">{formattedTime}</span>;
+          return h('span', { class: 'text-xs text-gray-500' }, formattedTime);
         } catch {
-          return <span>-</span>;
+          return h('span', '-');
         }
       }
     },
@@ -239,41 +354,28 @@ const {
       align: 'center',
       width: 120,
       render: (row: any) => {
-        const divider = () => {
-          return <NDivider vertical />;
-        };
-
-        const klineBtn = () => {
-          return (
-            <ButtonIcon
-              text
-              type="primary"
-              icon="material-symbols:candlestick-chart"
-              tooltipContent="查看K线"
-              onClick={() => handleViewKline(row.instrumentId)}
-            />
-          );
-        };
-
-        const tradeBtn = () => {
-          return (
-            <ButtonIcon
-              text
-              type="success"
-              icon="material-symbols:trending-up"
-              tooltipContent="开始交易"
-              onClick={() => handleTrade(row.instrumentId)}
-            />
-          );
-        };
-
-        return (
-          <div class="flex-center gap-8px">
-            {klineBtn()}
-            {divider()}
-            {tradeBtn()}
-          </div>
-        );
+        return h('div', { class: 'flex-center gap-8px' }, [
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              quaternary: true,
+              onClick: () => handleViewKline(row.instrumentId)
+            },
+            { default: () => 'K线' }
+          ),
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'success',
+              quaternary: true,
+              onClick: () => handleTrade(row.instrumentId)
+            },
+            { default: () => '交易' }
+          )
+        ]);
       }
     }
   ]
@@ -292,16 +394,20 @@ function handleExport() {
 // 查看K线图
 function handleViewKline(instrumentId: string) {
   addDebugLog(`查看K线图: ${instrumentId}`);
-  // TODO: 这里可以打开K线图页面或弹窗
   // 可以跳转到K线图页面或者打开新窗口
   window.open(`https://www.okx.com/trade-spot/${instrumentId.toLowerCase()}`, '_blank');
 }
 
-// 开始交易 - 打开快捷交易抽屉
+// 开始交易 - 跳转到交易页面
 function handleTrade(instrumentId: string) {
-  addDebugLog(`打开快捷交易: ${instrumentId}`);
-  selectedInstrument.value = instrumentId;
-  quickTradeVisible.value = true;
+  addDebugLog(`跳转到交易页面: ${instrumentId}`);
+  router.push({
+    path: `/okx/trade`,
+    query: {
+      instrumentId,
+      from: 'instrument_list'
+    }
+  });
 }
 
 // 创建OKX WebSocket连接
@@ -349,9 +455,9 @@ function createOkxWebSocket() {
       onError: (error: any) => {
         addDebugLog(`OKX WebSocket连接错误: ${error}`);
       },
-      onMessage: (data: any) => {
+      onMessage: (wsData: any) => {
         // 处理消息
-        handleWebSocketMessage(data);
+        handleWebSocketMessage(wsData);
       }
     });
 
@@ -377,7 +483,7 @@ function subscribeInstruments(instruments: (string | number)[]) {
   try {
     // 过滤掉已经订阅的交易对，避免重复订阅
     const newInstruments = instruments.filter(instId => !subscribedInstruments.value.has(String(instId)));
-    
+
     if (newInstruments.length === 0) {
       addDebugLog('所有交易对都已订阅，跳过重复订阅');
       return;
@@ -432,7 +538,7 @@ function unsubscribeInstruments(instruments: (string | number)[]) {
 // 改进订阅当前页面显示的交易对
 function subscribeCurrentPageInstruments() {
   addDebugLog('开始订阅当前页面交易对');
-  
+
   // 检查组件状态
   if (isComponentDestroyed.value) {
     addDebugLog('无法订阅: 组件已销毁');
@@ -480,7 +586,9 @@ function subscribeCurrentPageInstruments() {
   }
 
   addDebugLog(`当前页面有 ${currentInstruments.length} 个交易对: ${currentInstruments.join(', ')}`);
-  addDebugLog(`当前已订阅 ${subscribedInstruments.value.size} 个交易对: ${Array.from(subscribedInstruments.value).join(', ')}`);
+  addDebugLog(
+    `当前已订阅 ${subscribedInstruments.value.size} 个交易对: ${Array.from(subscribedInstruments.value).join(', ')}`
+  );
 
   // 找出需要新订阅的交易对（当前页面有但未订阅的）
   const newInstruments = currentInstruments.filter(instId => !subscribedInstruments.value.has(String(instId)));
@@ -622,7 +730,7 @@ function handleVisibilityChange() {
         forceResubscribeCurrentPage();
       } else {
         addDebugLog('没有数据，重新获取数据');
-        getData().then(() => {
+        refreshData().then(() => {
           forceResubscribeCurrentPage();
         });
       }
@@ -652,18 +760,18 @@ function stopWebSocketHealthCheck() {
 // 清理WebSocket连接的函数
 function cleanupWebSocket(permanent = false) {
   addDebugLog(`清理WebSocket连接 (permanent: ${permanent})`);
-  
+
   // 只有在永久清理时才标记组件销毁
   if (permanent) {
     isComponentDestroyed.value = true;
   }
-  
+
   // 取消所有订阅 - 必须在断开连接之前完成
   if (subscribedInstruments.value.size > 0 && okxWs.value && okxWs.value.isConnected()) {
     try {
       const allSubscribed = Array.from(subscribedInstruments.value);
       addDebugLog(`准备取消订阅 ${allSubscribed.length} 个交易对: ${allSubscribed.join(', ')}`);
-      
+
       // 直接发送取消订阅消息，不依赖unsubscribeInstruments函数
       const unsubscribeArgs = allSubscribed.map(instId => ({
         channel: 'index-tickers',
@@ -672,7 +780,7 @@ function cleanupWebSocket(permanent = false) {
 
       okxWs.value.unsubscribe(unsubscribeArgs);
       addDebugLog('已发送取消订阅消息');
-      
+
       // 等待一小段时间确保消息发送完成
       setTimeout(() => {
         // 断开WebSocket连接
@@ -686,7 +794,6 @@ function cleanupWebSocket(permanent = false) {
           okxWs.value = null;
         }
       }, 100);
-      
     } catch (error) {
       console.error('取消订阅出错:', error);
       // 即使取消订阅失败，也要断开连接
@@ -724,64 +831,66 @@ function cleanupWebSocket(permanent = false) {
 // 路由守卫：页面离开前只取消订阅，保持WebSocket连接
 onBeforeRouteLeave(() => {
   addDebugLog('页面即将离开，取消行情订阅但保持WebSocket连接');
-  
+
   // 设置离开标志
   hasLeftPage.value = true;
-  
+
   // 只取消订阅，不断开WebSocket连接
   if (subscribedInstruments.value.size > 0 && okxWs.value && okxWs.value.isConnected()) {
     const allSubscribed = Array.from(subscribedInstruments.value);
     addDebugLog(`取消订阅 ${allSubscribed.length} 个交易对: ${allSubscribed.join(', ')}`);
     unsubscribeInstruments(allSubscribed);
   }
-  
+
   // 停止健康检查
   stopWebSocketHealthCheck();
-  
+
   // 取消事件监听
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   window.removeEventListener('focus', handleWindowFocus);
   window.removeEventListener('blur', handleWindowBlur);
-  
+
   // 清空本地数据但不标记组件为销毁
   marketData.value.clear();
   lastPrices.value.clear();
-  
+
   return true;
 });
 
 // 路由更新守卫：当重新进入页面时恢复订阅
 onBeforeRouteUpdate((to, from, next) => {
   addDebugLog(`路由更新: ${String(from.name)} -> ${String(to.name)}`);
-  
+
   // 如果是进入行情页面，恢复订阅
   if (to.name === 'okx_instrument') {
     addDebugLog('重新进入行情页面，准备恢复订阅');
-    
+
     // 延迟执行以确保组件完全激活
     setTimeout(() => {
       // 重新初始化页面状态
       isComponentDestroyed.value = false;
       isPageVisible.value = true;
-      
+
       // 重新获取数据并订阅
-      getData().then(() => {
-        addDebugLog('数据重新加载完成，开始恢复行情订阅');
-        
-        // 检查WebSocket连接状态
-        if (!okxWs.value || !okxWs.value.isConnected()) {
-          addDebugLog('WebSocket连接丢失，重新创建连接');
-          initializeWebSocket();
-        } else {
-          addDebugLog('WebSocket连接正常，直接恢复订阅');
-          restorePageSubscription();
-        }
-      }).catch(error => {
-        addDebugLog(`重新加载数据失败: ${error}`);
-      });
+      refreshData()
+        .then(() => {
+          addDebugLog('数据重新加载完成，开始恢复行情订阅');
+
+          // 检查WebSocket连接状态
+          if (!okxWs.value || !okxWs.value.isConnected()) {
+            addDebugLog('WebSocket连接丢失，重新创建连接');
+            initializeWebSocket();
+          } else {
+            addDebugLog('WebSocket连接正常，直接恢复订阅');
+            restorePageSubscription();
+          }
+        })
+        .catch(error => {
+          addDebugLog(`重新加载数据失败: ${error}`);
+        });
     }, 200); // 增加延迟确保页面完全加载
   }
-  
+
   next();
 });
 
@@ -789,26 +898,28 @@ onBeforeRouteUpdate((to, from, next) => {
 onMounted(() => {
   if (hasLeftPage.value) {
     addDebugLog('重新进入页面，恢复行情订阅');
-    
+
     // 重置状态
     isComponentDestroyed.value = false;
     isPageVisible.value = true;
     hasLeftPage.value = false;
-    
+
     // 检查是否需要重新获取数据
     if (!data.value || data.value.length === 0) {
       addDebugLog('没有数据，重新获取数据并订阅');
-      getData().then(() => {
-        if (okxWs.value && okxWs.value.isConnected()) {
-          addDebugLog('WebSocket连接正常，恢复订阅');
-          restorePageSubscription();
-        } else {
-          addDebugLog('WebSocket连接丢失，重新初始化');
-          initializeWebSocket();
-        }
-      }).catch(error => {
-        addDebugLog(`重新获取数据失败: ${error}`);
-      });
+      refreshData()
+        .then(() => {
+          if (okxWs.value && okxWs.value.isConnected()) {
+            addDebugLog('WebSocket连接正常，恢复订阅');
+            restorePageSubscription();
+          } else {
+            addDebugLog('WebSocket连接丢失，重新初始化');
+            initializeWebSocket();
+          }
+        })
+        .catch(error => {
+          addDebugLog(`重新获取数据失败: ${error}`);
+        });
     } else {
       addDebugLog('已有数据，直接恢复订阅');
       if (okxWs.value && okxWs.value.isConnected()) {
@@ -819,24 +930,27 @@ onMounted(() => {
     }
   } else {
     addDebugLog('首次进入页面，初始化WebSocket和行情订阅');
-    
+
     // 重置状态
     isComponentDestroyed.value = false;
     isPageVisible.value = true;
-    
+
     // 初始化WebSocket连接和订阅
     initializeWebSocket();
   }
+
+  // 加载收藏状态 - 在数据加载完成后调用
+  loadCollectionStatus();
 });
 
 // 页面激活时（从其他页面切换回来）
 onActivated(() => {
   addDebugLog('页面激活，检查是否需要恢复行情订阅');
-  
+
   // 重置状态
   isComponentDestroyed.value = false;
   isPageVisible.value = true;
-  
+
   // 检查是否需要恢复订阅
   if (data.value && data.value.length > 0) {
     // 如果已有数据，直接恢复订阅
@@ -850,25 +964,27 @@ onActivated(() => {
   } else {
     // 如果没有数据，重新获取数据并订阅
     addDebugLog('没有数据，重新获取数据并订阅');
-    getData().then(() => {
-      if (okxWs.value && okxWs.value.isConnected()) {
-        restorePageSubscription();
-      } else {
-        initializeWebSocket();
-      }
-    }).catch(error => {
-      addDebugLog(`重新获取数据失败: ${error}`);
-    });
+    refreshData()
+      .then(() => {
+        if (okxWs.value && okxWs.value.isConnected()) {
+          restorePageSubscription();
+        } else {
+          initializeWebSocket();
+        }
+      })
+      .catch(error => {
+        addDebugLog(`重新获取数据失败: ${error}`);
+      });
   }
 });
 
 // 组件卸载时清理资源
 onUnmounted(() => {
   addDebugLog('组件卸载，完全清理WebSocket资源');
-  
+
   // 组件真正卸载时才完全清理
   cleanupWebSocket(true); // 永久清理
-  
+
   // 取消所有事件监听
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   window.removeEventListener('focus', handleWindowFocus);
@@ -887,6 +1003,18 @@ watch(
         subscribeCurrentPageInstruments();
       }, 100);
     }
+  }
+);
+
+// 监听市场类型变化，重新加载收藏状态
+watch(
+  () => marketType.value,
+  () => {
+    addDebugLog(`市场类型变化为: ${marketType.value}，重新加载收藏状态`);
+    // 延迟加载收藏状态，确保数据已经更新
+    setTimeout(() => {
+      loadCollectionStatus();
+    }, 200);
   }
 );
 
@@ -988,15 +1116,13 @@ function updateMarketData(instId: string, ticker: any) {
 // 强制重新订阅所有当前页面交易对（用于切换tab回来时）
 function forceResubscribeCurrentPage() {
   addDebugLog('强制重新订阅当前页面交易对');
-  
+
   // 清空已订阅状态，强制重新订阅
   subscribedInstruments.value.clear();
-  
+
   // 获取当前页面的交易对
-  const currentInstruments = data.value
-    .map(item => item.instrumentId)
-    .filter(Boolean) as string[];
-    
+  const currentInstruments = data.value.map(item => item.instrumentId).filter(Boolean) as string[];
+
   if (currentInstruments.length > 0) {
     addDebugLog(`强制订阅 ${currentInstruments.length} 个交易对: ${currentInstruments.join(', ')}`);
     subscribeInstruments(currentInstruments);
@@ -1008,33 +1134,33 @@ function forceResubscribeCurrentPage() {
 // 恢复页面订阅的专用函数
 function restorePageSubscription() {
   addDebugLog('恢复页面行情订阅');
-  
+
   // 检查组件状态
   if (isComponentDestroyed.value) {
     addDebugLog('组件已销毁，无法恢复订阅');
     return;
   }
-  
+
   // 检查WebSocket连接
   if (!okxWs.value || !okxWs.value.isConnected()) {
     addDebugLog('WebSocket未连接，无法恢复订阅');
     return;
   }
-  
+
   // 检查数据状态
   if (!data.value || data.value.length === 0) {
     addDebugLog('没有数据，无法恢复订阅');
     return;
   }
-  
+
   // 重新添加事件监听
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('focus', handleWindowFocus);
   window.addEventListener('blur', handleWindowBlur);
-  
+
   // 启动健康检查
   startWebSocketHealthCheck();
-  
+
   // 强制重新订阅
   forceResubscribeCurrentPage();
 }
@@ -1070,41 +1196,43 @@ function initializeWebSocket() {
   subscribedInstruments.value.clear();
 
   // 首先获取数据，确保表格有内容
-  getData().then(() => {
-    addDebugLog('数据加载完成，开始创建WebSocket连接');
-    
-    // 数据加载完成后初始化WebSocket
-    const ws = createOkxWebSocket();
-    
-    if (ws) {
-      // 多次尝试订阅，确保连接建立后能成功订阅
-      let retryCount = 0;
-      const maxRetries = 10;
-      
-      const trySubscribe = () => {
-        retryCount++;
-        
-        if (okxWs.value && okxWs.value.isConnected()) {
-          addDebugLog(`WebSocket连接就绪（第${retryCount}次检查），开始强制订阅`);
-          forceResubscribeCurrentPage();
-        } else if (retryCount < maxRetries) {
-          addDebugLog(`WebSocket连接尚未就绪（第${retryCount}次检查），500ms后重试`);
-          setTimeout(trySubscribe, 500);
-        } else {
-          addDebugLog('WebSocket连接超时，停止重试');
-        }
-      };
-      
-      // 立即尝试一次，然后开始重试机制
-      setTimeout(trySubscribe, 100);
-    }
-  }).catch(error => {
-    addDebugLog(`数据加载失败: ${error}`);
-  });
+  refreshData()
+    .then(() => {
+      addDebugLog('数据加载完成，开始创建WebSocket连接');
+
+      // 数据加载完成后初始化WebSocket
+      const ws = createOkxWebSocket();
+
+      if (ws) {
+        // 多次尝试订阅，确保连接建立后能成功订阅
+        let retryCount = 0;
+        const maxRetries = 10;
+
+        const trySubscribe = () => {
+          retryCount++;
+
+          if (okxWs.value && okxWs.value.isConnected()) {
+            addDebugLog(`WebSocket连接就绪（第${retryCount}次检查），开始强制订阅`);
+            forceResubscribeCurrentPage();
+          } else if (retryCount < maxRetries) {
+            addDebugLog(`WebSocket连接尚未就绪（第${retryCount}次检查），500ms后重试`);
+            setTimeout(trySubscribe, 500);
+          } else {
+            addDebugLog('WebSocket连接超时，停止重试');
+          }
+        };
+
+        // 立即尝试一次，然后开始重试机制
+        setTimeout(trySubscribe, 100);
+      }
+    })
+    .catch(error => {
+      addDebugLog(`数据加载失败: ${error}`);
+    });
 
   // 监听页面可见性变化
   document.addEventListener('visibilitychange', handleVisibilityChange);
-  
+
   // 监听窗口焦点事件，作为页面可见性的补充
   window.addEventListener('focus', handleWindowFocus);
   window.addEventListener('blur', handleWindowBlur);
@@ -1118,14 +1246,14 @@ function handleWindowFocus() {
   if (isComponentDestroyed.value) {
     return;
   }
-  
+
   addDebugLog('窗口获得焦点，检查行情订阅状态');
   isPageVisible.value = true;
-  
+
   // 检查是否有已订阅的交易对
   const hasSubscriptions = subscribedInstruments.value.size > 0;
   addDebugLog(`当前已订阅交易对数量: ${subscribedInstruments.value.size}`);
-  
+
   // 检查WebSocket连接状态
   if (!okxWs.value || !okxWs.value.isConnected()) {
     addDebugLog('窗口焦点检测到WebSocket连接丢失，重新初始化');
@@ -1144,23 +1272,177 @@ function handleWindowBlur() {
   if (isComponentDestroyed.value) {
     return;
   }
-  
+
   addDebugLog('窗口失去焦点');
   // 不立即设置为不可见，因为用户可能只是切换到其他窗口
+}
+
+// 切换市场类型
+async function handleMarketTypeChange(type: string) {
+  const validType = type as 'all' | 'collect' | 'spot' | 'futures' | 'option' | 'usdt' | 'btc';
+  marketType.value = validType;
+  const typeInfo = marketCategories.find(cat => cat.key === type);
+  addDebugLog(`切换市场类型: ${type} (${typeInfo?.description || ''})`);
+
+  // 根据类型获取不同的数据
+  await refreshData();
+}
+
+// 统一的数据刷新方法
+async function refreshData() {
+  try {
+    loading.value = true;
+    const { apiFn, params } = getCurrentApiConfig();
+    const { data: result } = await apiFn(params);
+
+    if (result) {
+      // 添加index到每个item中
+      const itemsWithIndex = (result.rows || []).map((item, index) => ({
+        ...item,
+        index: index + 1
+      }));
+
+      data.value = itemsWithIndex;
+      pagination.page = result.pageNum || 1;
+      pagination.pageSize = result.pageSize || 13;
+      pagination.pageCount = Math.ceil((result.total || 0) / (pagination.pageSize || 12));
+      pagination.itemCount = result.total || 0;
+
+      // 如果是自选tab，不需要重新加载收藏状态，因为查询结果就是收藏的
+      // 其他tab下，从返回的数据中提取收藏状态
+      if (marketType.value !== 'collect') {
+        updateCollectionStatusFromData(itemsWithIndex);
+      }
+    }
+  } catch (error) {
+    const typeInfo = marketCategories.find(cat => cat.key === marketType.value);
+    addDebugLog(`获取${typeInfo?.description || marketType.value}数据失败: ${error}`);
+    window.$message?.error('获取数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 搜索防抖计时器
+let searchTimer: number | null = null;
+
+// 搜索交易货币
+function handleCurrencySearch() {
+  // 清除之前的计时器
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+
+  // 设置新的计时器，500ms 后执行搜索
+  searchTimer = window.setTimeout(() => {
+    addDebugLog(`搜索交易货币: ${searchCurrency.value}`);
+    refreshData();
+  }, 500);
+}
+
+// 收藏/取消收藏
+async function handleCollect(instrumentId: string, exchangeCode: string = 'OKX') {
+  try {
+    const isCurrentlyCollected = collectedInstruments.value.has(instrumentId);
+    addDebugLog(`${isCurrentlyCollected ? '取消收藏' : '收藏'}操作: ${instrumentId}`);
+
+    const result = await fetchCollectExchangeInstrument(exchangeCode, instrumentId);
+    if (result && result.data) {
+      // 根据后端返回的状态更新本地收藏状态
+      if (result.data === 'collected') {
+        collectedInstruments.value.add(instrumentId);
+      } else if (result.data === 'uncollected') {
+        collectedInstruments.value.delete(instrumentId);
+      }
+
+      // 如果当前在"自选"标签页，需要刷新数据 - 使用 refreshData 而不是 getData
+      if (marketType.value === 'collect') {
+        refreshData();
+      }
+
+      window.$message?.success(result.message || '操作成功');
+    } else {
+      window.$message?.error('操作失败');
+    }
+  } catch (error) {
+    addDebugLog(`收藏操作失败: ${error}`);
+    window.$message?.error('操作失败');
+  }
+}
+
+// 加载收藏状态
+async function loadCollectionStatus() {
+  try {
+    addDebugLog('加载收藏状态');
+    const { data: result } = await fetchGetCollectStatus('OKX');
+    if (result && result.data) {
+      const collectedSet = new Set(Array.from(result.data));
+      collectedInstruments.value = collectedSet;
+      addDebugLog(`已加载 ${collectedSet.size} 个收藏的交易对: ${Array.from(collectedSet).join(', ')}`);
+    } else {
+      addDebugLog('未获取到收藏状态数据');
+      collectedInstruments.value = new Set();
+    }
+  } catch (error) {
+    addDebugLog(`加载收藏状态失败: ${error}`);
+    collectedInstruments.value = new Set();
+  }
+}
+
+// 从数据中更新收藏状态
+function updateCollectionStatusFromData(dataItems: any[]) {
+  const newCollectedSet = new Set<string>();
+  dataItems.forEach(item => {
+    if (item.isCollected === true || item.isCollected === 1) {
+      newCollectedSet.add(item.instrumentId);
+    }
+  });
+  collectedInstruments.value = newCollectedSet;
+  addDebugLog(`从数据中更新收藏状态，共 ${newCollectedSet.size} 个收藏项`);
 }
 </script>
 
 <template>
-  <div
-    class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto"
-  >
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <!-- 市场分类切换区域 -->
+    <div class="market-category-section">
+      <div class="market-type-selector">
+        <div class="market-type-tabs">
+          <div
+            v-for="type in marketCategories"
+            :key="type.key"
+            class="market-tab"
+            :class="{ active: marketType === type.key }"
+            :title="type.description"
+            @click="handleMarketTypeChange(type.key)"
+          >
+            {{ type.label }}
+            <span v-if="marketType === type.key && pagination.itemCount" class="tab-count">
+              ({{ pagination.itemCount }})
+            </span>
+          </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="currency-search">
+          <NInput
+            v-model:value="searchCurrency"
+            size="small"
+            placeholder="搜索交易货币"
+            clearable
+            @input="handleCurrencySearch"
+            @clear="handleCurrencySearch"
+          >
+            <template #prefix>
+              <icon-material-symbols:search />
+            </template>
+          </NInput>
+        </div>
+      </div>
+    </div>
+
     <!-- <OkxInstrumentSearch v-model:model="searchParams" @reset="resetSearchParams" @search="getDataByPage" /> -->
-    <NCard
-      title="交易所行情"
-      :bordered="false"
-      size="small"
-      class="market-card-wrapper sm:flex-1-hidden"
-    >
+    <NCard title="交易所行情" :bordered="false" size="small" class="market-card-wrapper sm:flex-1-hidden">
       <template #header>
         <div class="flex items-center">
           <div class="text-lg font-semibold">交易所行情</div>
@@ -1175,13 +1457,10 @@ function handleWindowBlur() {
           :show-delete="false"
           :show-export="true"
           @export="handleExport"
-          @refresh="getData"
+          @refresh="refreshData"
         >
           <template #after>
-            <WebsocketDebugPanel
-              :logs="debugLog"
-              @clear-logs="clearWebsocketLogs"
-            />
+            <WebsocketDebugPanel :logs="debugLog" @clear-logs="clearWebsocketLogs" />
           </template>
         </TableHeaderOperation>
       </template>
@@ -1190,10 +1469,10 @@ function handleWindowBlur() {
         :data="data"
         size="small"
         :flex-height="!appStore.isMobile"
-        :scroll-x="962"
+        :scroll-x="1012"
         :loading="loading"
         remote
-        :row-key="(row) => row.rowId"
+        :row-key="row => row.rowId"
         :pagination="mobilePagination"
         class="market-data-table sm:h-full"
         striped
@@ -1233,9 +1512,11 @@ function handleWindowBlur() {
   0% {
     opacity: 1;
   }
+
   50% {
     opacity: 0.5;
   }
+
   100% {
     opacity: 1;
   }
@@ -1243,12 +1524,14 @@ function handleWindowBlur() {
 
 /* 币安风格颜色 - 涨跌颜色 */
 .text-success {
-  color: #02c076; /* 币安绿色 */
+  color: #02c076;
+  /* 币安绿色 */
   font-weight: 500;
 }
 
 .text-error {
-  color: #f6465d; /* 币安红色 */
+  color: #f6465d;
+  /* 币安红色 */
   font-weight: 500;
 }
 
@@ -1282,60 +1565,152 @@ function handleWindowBlur() {
 }
 
 /* 价格列加粗显示 */
-:deep(.n-data-table-td[data-col-key="currentPrice"]) {
+:deep(.n-data-table-td[data-col-key='currentPrice']) {
   font-weight: 600;
   font-size: 14px;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 /* 涨跌幅列样式 */
-:deep(.n-data-table-td[data-col-key="changePercent"]) {
+:deep(.n-data-table-td[data-col-key='changePercent']) {
   font-weight: 600;
 }
 
 /* 交易对列样式 */
-:deep(.n-data-table-td[data-col-key="instrumentId"]) {
+:deep(.n-data-table-td[data-col-key='instrumentId']) {
   font-weight: 500;
+}
+
+/* 市场分类区域样式 */
+.market-category-section {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 12px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #f0f2f5;
 }
 
 /* 币安风格市场类型选择器 */
 .market-type-selector {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  border-bottom: 1px solid #f0f2f5;
-  padding-bottom: 8px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .market-type-tabs {
   display: flex;
-  gap: 24px;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .market-tab {
-  padding: 8px 4px;
-  font-size: 14px;
+  padding: 6px 12px;
+  font-size: 12px;
   color: #707a8a;
   cursor: pointer;
   position: relative;
   font-weight: 500;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  min-width: 48px;
+  text-align: center;
+}
+
+.market-tab:hover {
+  color: #181a20;
+  background-color: #f5f5f5;
+  border-color: #e8e8e8;
 }
 
 .market-tab.active {
-  color: #181a20;
+  color: #fff;
   font-weight: 600;
+  background-color: #f0b90b;
+  border-color: #f0b90b;
+  box-shadow: 0 2px 4px rgba(240, 185, 11, 0.3);
 }
 
-.market-tab.active::after {
-  content: "";
-  position: absolute;
-  bottom: -8px;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background-color: #f0b90b; /* 币安黄色 */
-  border-radius: 2px;
+.market-tab.active:hover {
+  background-color: #d9a441;
+  border-color: #d9a441;
+}
+
+/* Tab计数样式 */
+.tab-count {
+  font-size: 10px;
+  opacity: 0.8;
+  margin-left: 4px;
+}
+
+/* 货币搜索框样式 */
+.currency-search {
+  min-width: 180px;
+  max-width: 220px;
+}
+
+.currency-search :deep(.n-input) {
+  border-radius: 6px;
+}
+
+.currency-search :deep(.n-input__prefix) {
+  color: #707a8a;
+}
+
+/* 收藏按钮样式 */
+.collect-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.collect-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collect-btn:hover {
+  background-color: #f5f5f5;
+}
+
+.collect-icon {
+  font-size: 16px;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+  line-height: 1;
+  user-select: none;
+}
+
+/* 未收藏状态 */
+.collect-btn.uncollected .collect-icon {
+  color: #bfbfbf;
+}
+
+.collect-btn.uncollected:hover .collect-icon {
+  color: #f0b90b;
+  transform: scale(1.1);
+}
+
+/* 已收藏状态 */
+.collect-btn.collected .collect-icon {
+  color: #f0b90b;
+  text-shadow: 0 0 8px rgba(240, 185, 11, 0.3);
+}
+
+.collect-btn.collected:hover .collect-icon {
+  color: #d9a441;
+  transform: scale(1.1);
 }
 
 .market-search {
@@ -1389,6 +1764,7 @@ function handleWindowBlur() {
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }
@@ -1408,10 +1784,12 @@ function handleWindowBlur() {
     opacity: 1;
     background-color: rgba(2, 192, 118, 0.15);
   }
+
   50% {
     opacity: 0.8;
     background-color: rgba(2, 192, 118, 0.05);
   }
+
   100% {
     opacity: 1;
     background-color: transparent;
@@ -1423,10 +1801,12 @@ function handleWindowBlur() {
     opacity: 1;
     background-color: rgba(246, 70, 93, 0.15);
   }
+
   50% {
     opacity: 0.8;
     background-color: rgba(246, 70, 93, 0.05);
   }
+
   100% {
     opacity: 1;
     background-color: transparent;
@@ -1449,7 +1829,7 @@ function handleWindowBlur() {
 
 /* 价格样式 */
 .price-value {
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
   font-weight: 600;
   font-size: 14px;
   letter-spacing: -0.2px;
@@ -1457,6 +1837,12 @@ function handleWindowBlur() {
 
 /* 深色模式下的样式覆盖 */
 @media (prefers-color-scheme: dark) {
+  .market-category-section {
+    background-color: #0b0e11;
+    border-color: #2b3139;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+
   .instrument-id {
     color: #eaecef;
   }
@@ -1516,6 +1902,33 @@ function handleWindowBlur() {
 
   .realtime-indicator {
     color: #848e9c;
+  }
+
+  .currency-search :deep(.n-input__prefix) {
+    color: #848e9c;
+  }
+
+  .collect-btn:hover {
+    background-color: #181a20;
+  }
+
+  /* 深色模式下未收藏状态 */
+  .collect-btn.uncollected .collect-icon {
+    color: #707a8a;
+  }
+
+  .collect-btn.uncollected:hover .collect-icon {
+    color: #f0b90b;
+  }
+
+  /* 深色模式下已收藏状态 */
+  .collect-btn.collected .collect-icon {
+    color: #f0b90b;
+    text-shadow: 0 0 12px rgba(240, 185, 11, 0.4);
+  }
+
+  .collect-btn.collected:hover .collect-icon {
+    color: #ffd700;
   }
 
   :deep(.n-data-table-tr:nth-child(even):not(.n-data-table-tr--summary)) {

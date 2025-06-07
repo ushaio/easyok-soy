@@ -35,6 +35,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   monitor_operlog: () => import("@/views/monitor/operlog/index.vue"),
   okx_instrument: () => import("@/views/okx/instrument/index.vue"),
   okx_position: () => import("@/views/okx/position/index.vue"),
+  okx_trade: () => import("@/views/okx/trade/index.vue"),
   system_client: () => import("@/views/system/client/index.vue"),
   system_config: () => import("@/views/system/config/index.vue"),
   system_dept: () => import("@/views/system/dept/index.vue"),

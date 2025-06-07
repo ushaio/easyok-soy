@@ -189,6 +189,7 @@ const routeMap: RouteMap = {
   "okx": "/okx",
   "okx_instrument": "/okx/instrument",
   "okx_position": "/okx/position",
+  "okx_trade": "/okx/trade",
   "social-callback": "/social-callback",
   "system": "/system",
   "system_client": "/system/client",

@@ -43,6 +43,7 @@ declare module "@elegant-router/types" {
     "okx": "/okx";
     "okx_instrument": "/okx/instrument";
     "okx_position": "/okx/position";
+    "okx_trade": "/okx/trade";
     "social-callback": "/social-callback";
     "system": "/system";
     "system_client": "/system/client";
@@ -153,6 +154,7 @@ declare module "@elegant-router/types" {
     | "monitor_operlog"
     | "okx_instrument"
     | "okx_position"
+    | "okx_trade"
     | "system_client"
     | "system_config"
     | "system_dept"

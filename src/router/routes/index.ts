@@ -143,6 +143,17 @@ const dynamicConstantRoutes: ElegantRoute[] = [
       icon: 'material-symbols:account-circle-full',
       hideInMenu: true
     }
+  },
+  {
+    name: 'okx_trade',
+    path: '/okx/trade/:instrumentId',
+    component: 'layout.base$view.okx.trade',
+    props: true,
+    meta: {
+      title: '交易',
+      icon: 'material-symbols:trending-up',
+      hideInMenu: true
+    }
   }
 ];
 
