@@ -1,6 +1,6 @@
 const local: App.I18n.Schema = {
   system: {
-    title: 'RuoYi Vue Plus',
+    title: 'EasyOK',
     updateTitle: 'System Version Update Notification',
     updateContent: 'A new version of the system has been detected. Do you want to refresh the page immediately?',
     updateConfirm: 'Refresh immediately',
@@ -280,6 +280,26 @@ const local: App.I18n.Schema = {
       },
       bindWeChat: {
         title: 'Bind WeChat'
+      },
+      web3Login: {
+        title: 'Web3 Wallet Login',
+        connectWallet: 'Connect Wallet',
+        connectOkxWallet: 'Connect OKX Wallet',
+        walletConnected: 'Wallet Connected',
+        walletAddress: 'Wallet Address',
+        switchAccount: 'Switch Account',
+        disconnect: 'Disconnect',
+        connecting: 'Connecting...',
+        signMessage: 'Sign Message',
+        signToLogin: 'Please sign with your wallet to complete login verification',
+        signing: 'Signing...',
+        loginSuccess: 'Login Success',
+        walletNotInstalled: 'Wallet plugin not installed',
+        installWallet: 'Install Wallet',
+        connectionFailed: 'Connection Failed',
+        signatureFailed: 'Signature Failed',
+        unsupportedNetwork: 'Unsupported Network',
+        switchNetwork: 'Switch Network'
       }
     },
     home: {

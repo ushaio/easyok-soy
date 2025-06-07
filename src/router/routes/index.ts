@@ -43,6 +43,16 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     }
   },
   {
+    name: 'dashboard',
+    path: '/dashboard',
+    component: 'layout.base$view.dashboard',
+    meta: {
+      title: '工作台',
+      icon: 'mdi:monitor-dashboard',
+      order: -1
+    }
+  },
+  {
     name: '403',
     path: '/403',
     component: 'layout.blank$view.403',
@@ -71,6 +81,16 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     meta: {
       title: '500',
       i18nKey: 'route.500',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'website',
+    path: '/website',
+    component: 'layout.blank$view.website',
+    meta: {
+      title: '官网',
       constant: true,
       hideInMenu: true
     }

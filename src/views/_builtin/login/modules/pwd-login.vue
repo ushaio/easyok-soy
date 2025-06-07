@@ -168,6 +168,7 @@ async function handleSocialLogin(type: Api.System.SocialSource) {
           <ButtonIcon local-icon="maxkey" @click="handleSocialLogin('maxkey')" />
           <ButtonIcon class="color-#c71d23" icon="simple-icons:gitee" @click="handleSocialLogin('gitee')" />
           <ButtonIcon class="color-#010409" icon="mdi:github" @click="handleSocialLogin('github')" />
+          <ButtonIcon class="color-#f7931a" icon="mdi:wallet" @click="toggleLoginModule('web3-login')" />
         </NSpace>
       </div>
       <NButton type="primary" size="large" block :loading="authStore.loginLoading" @click="handleSubmit">
@@ -181,14 +182,12 @@ async function handleSocialLogin(type: Api.System.SocialSource) {
 </template>
 
 <style scoped>
-.login-code {
-  &.n-button {
-    --n-padding: 0 8px !important;
-    background-color: #c0c0c0;
-  }
+.login-code img {
+  height: 40px;
+}
 
-  img {
-    height: 40px;
-  }
+:deep(.login-code.n-button) {
+  --n-padding: 0 8px !important;
+  background-color: #c0c0c0;
 }
 </style>

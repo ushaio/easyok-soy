@@ -170,17 +170,25 @@ const routeMap: RouteMap = {
   "403": "/403",
   "404": "/404",
   "500": "/500",
+  "alert": "/alert",
+  "dashboard": "/dashboard",
   "demo": "/demo",
   "demo_demo": "/demo/demo",
+  "demo_klinechart": "/demo/klinechart",
   "demo_tree": "/demo/tree",
+  "feature": "/feature",
+  "feature_note": "/feature/note",
   "home": "/home",
   "iframe-page": "/iframe-page/:url",
-  "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?",
+  "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|web3-login)?",
   "monitor": "/monitor",
   "monitor_cache": "/monitor/cache",
   "monitor_logininfor": "/monitor/logininfor",
   "monitor_online": "/monitor/online",
   "monitor_operlog": "/monitor/operlog",
+  "okx": "/okx",
+  "okx_instrument": "/okx/instrument",
+  "okx_position": "/okx/position",
   "social-callback": "/social-callback",
   "system": "/system",
   "system_client": "/system/client",
@@ -198,7 +206,9 @@ const routeMap: RouteMap = {
   "system_user": "/system/user",
   "tool": "/tool",
   "tool_gen": "/tool/gen",
-  "user-center": "/user-center"
+  "tools": "/tools",
+  "user-center": "/user-center",
+  "website": "/website"
 };
 
 /**

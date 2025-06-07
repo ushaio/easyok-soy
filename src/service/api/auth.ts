@@ -76,3 +76,63 @@ export function fetchLogout() {
     method: 'post'
   });
 }
+
+/** Web3 wallet login */
+export function fetchWeb3Login(data: Api.Auth.Web3LoginForm) {
+  return request<Api.Auth.LoginToken>({
+    url: '/auth/web3/login',
+    method: 'post',
+    headers: {
+      isToken: false,
+      repeatSubmit: false
+    },
+    data
+  });
+}
+
+/** Bind wallet address to user account */
+export function fetchBindWallet(data: Api.Auth.BindWalletForm) {
+  return request({
+    url: '/auth/web3/bind',
+    method: 'post',
+    data
+  });
+}
+
+/** Get wallet login nonce */
+export function fetchWalletNonce(walletAddress: string) {
+  return request<Api.Auth.WalletNonce>({
+    url: `/auth/web3/nonce/${walletAddress}`,
+    method: 'get',
+    headers: {
+      isToken: false
+    }
+  });
+}
+
+/** Check if wallet address is registered */
+export function fetchCheckWalletRegistered(walletAddress: string) {
+  return request<boolean>({
+    url: `/auth/web3/check/${walletAddress}`,
+    method: 'get',
+    headers: {
+      isToken: false
+    }
+  });
+}
+
+/** Unbind wallet from current user */
+export function fetchUnbindWallet() {
+  return request({
+    url: '/auth/web3/unbind',
+    method: 'delete'
+  });
+}
+
+/** Get current user's wallet info */
+export function fetchWalletInfo() {
+  return request<string>({
+    url: '/auth/web3/wallet-info',
+    method: 'get'
+  });
+}

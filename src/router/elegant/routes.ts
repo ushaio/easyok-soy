@@ -40,6 +40,24 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'alert',
+    path: '/alert',
+    component: 'layout.base$view.alert',
+    meta: {
+      title: 'alert',
+      i18nKey: 'route.alert'
+    }
+  },
+  {
+    name: 'dashboard',
+    path: '/dashboard',
+    component: 'layout.base$view.dashboard',
+    meta: {
+      title: 'dashboard',
+      i18nKey: 'route.dashboard'
+    }
+  },
+  {
     name: 'demo',
     path: '/demo',
     component: 'layout.base',
@@ -58,12 +76,41 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'demo_klinechart',
+        path: '/demo/klinechart',
+        component: 'view.demo_klinechart',
+        meta: {
+          title: 'demo_klinechart',
+          i18nKey: 'route.demo_klinechart'
+        }
+      },
+      {
         name: 'demo_tree',
         path: '/demo/tree',
         component: 'view.demo_tree',
         meta: {
           title: 'demo_tree',
           i18nKey: 'route.demo_tree'
+        }
+      }
+    ]
+  },
+  {
+    name: 'feature',
+    path: '/feature',
+    component: 'layout.base',
+    meta: {
+      title: 'feature',
+      i18nKey: 'route.feature'
+    },
+    children: [
+      {
+        name: 'feature_note',
+        path: '/feature/note',
+        component: 'view.feature_note',
+        meta: {
+          title: 'feature_note',
+          i18nKey: 'route.feature_note'
         }
       }
     ]
@@ -94,7 +141,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   },
   {
     name: 'login',
-    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
+    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|web3-login)?',
     component: 'layout.blank$view.login',
     props: true,
     meta: {
@@ -147,6 +194,35 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'monitor_operlog',
           i18nKey: 'route.monitor_operlog'
+        }
+      }
+    ]
+  },
+  {
+    name: 'okx',
+    path: '/okx',
+    component: 'layout.base',
+    meta: {
+      title: 'okx',
+      i18nKey: 'route.okx'
+    },
+    children: [
+      {
+        name: 'okx_instrument',
+        path: '/okx/instrument',
+        component: 'view.okx_instrument',
+        meta: {
+          title: 'okx_instrument',
+          i18nKey: 'route.okx_instrument'
+        }
+      },
+      {
+        name: 'okx_position',
+        path: '/okx/position',
+        component: 'view.okx_position',
+        meta: {
+          title: 'okx_position',
+          i18nKey: 'route.okx_position'
         }
       }
     ]
@@ -322,6 +398,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'tools',
+    path: '/tools',
+    component: 'layout.base$view.tools',
+    meta: {
+      title: 'tools',
+      i18nKey: 'route.tools'
+    }
+  },
+  {
     name: 'user-center',
     path: '/user-center',
     component: 'layout.base$view.user-center',
@@ -330,6 +415,15 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.user-center',
       icon: 'material-symbols:account-circle-full',
       hideInMenu: true
+    }
+  },
+  {
+    name: 'website',
+    path: '/website',
+    component: 'layout.base$view.website',
+    meta: {
+      title: 'website',
+      i18nKey: 'route.website'
     }
   }
 ];

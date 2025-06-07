@@ -24,17 +24,25 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
+    "alert": "/alert";
+    "dashboard": "/dashboard";
     "demo": "/demo";
     "demo_demo": "/demo/demo";
+    "demo_klinechart": "/demo/klinechart";
     "demo_tree": "/demo/tree";
+    "feature": "/feature";
+    "feature_note": "/feature/note";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
-    "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
+    "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|web3-login)?";
     "monitor": "/monitor";
     "monitor_cache": "/monitor/cache";
     "monitor_logininfor": "/monitor/logininfor";
     "monitor_online": "/monitor/online";
     "monitor_operlog": "/monitor/operlog";
+    "okx": "/okx";
+    "okx_instrument": "/okx/instrument";
+    "okx_position": "/okx/position";
     "social-callback": "/social-callback";
     "system": "/system";
     "system_client": "/system/client";
@@ -52,7 +60,9 @@ declare module "@elegant-router/types" {
     "system_user": "/system/user";
     "tool": "/tool";
     "tool_gen": "/tool/gen";
+    "tools": "/tools";
     "user-center": "/user-center";
+    "website": "/website";
   };
 
   /**
@@ -91,15 +101,21 @@ declare module "@elegant-router/types" {
     | "403"
     | "404"
     | "500"
+    | "alert"
+    | "dashboard"
     | "demo"
+    | "feature"
     | "home"
     | "iframe-page"
     | "login"
     | "monitor"
+    | "okx"
     | "social-callback"
     | "system"
     | "tool"
+    | "tools"
     | "user-center"
+    | "website"
   >;
 
   /**
@@ -124,13 +140,19 @@ declare module "@elegant-router/types" {
     | "login"
     | "social-callback"
     | "user-center"
+    | "alert"
+    | "dashboard"
     | "demo_demo"
+    | "demo_klinechart"
     | "demo_tree"
+    | "feature_note"
     | "home"
     | "monitor_cache"
     | "monitor_logininfor"
     | "monitor_online"
     | "monitor_operlog"
+    | "okx_instrument"
+    | "okx_position"
     | "system_client"
     | "system_config"
     | "system_dept"
@@ -145,6 +167,8 @@ declare module "@elegant-router/types" {
     | "system_tenant"
     | "system_user"
     | "tool_gen"
+    | "tools"
+    | "website"
   >;
 
   /**
