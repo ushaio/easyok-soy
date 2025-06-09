@@ -231,9 +231,7 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.okx_trade',
         meta: {
           title: 'okx_trade',
-          i18nKey: 'route.okx_trade',
-          constant: true,
-          hideInMenu: true
+          i18nKey: 'route.okx_trade'
         }
       }
     ]

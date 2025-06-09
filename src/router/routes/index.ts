@@ -97,7 +97,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
   },
   {
     name: 'login',
-    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
+    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|web3-login)?',
     component: 'layout.blank$view.login',
     props: true,
     meta: {
@@ -145,15 +145,25 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     }
   },
   {
-    name: 'okx_trade',
-    path: '/okx/trade/:instrumentId',
-    component: 'layout.base$view.okx.trade',
-    props: true,
+    name: 'okx',
+    path: '/okx',
+    component: 'layout.base',
     meta: {
-      title: '交易',
-      icon: 'material-symbols:trending-up',
-      hideInMenu: true
-    }
+      title: 'okx',
+      i18nKey: 'route.okx'
+    },
+    children: [
+      {
+        name: 'okx_trade',
+        path: '/okx/trade',
+        component: 'view.okx_trade',
+        meta: {
+          title: 'okx_trade',
+          i18nKey: 'route.okx_trade',
+          hideInMenu: true
+        }
+      }
+    ]
   }
 ];
 

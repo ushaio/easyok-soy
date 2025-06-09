@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, h, onActivated, onMounted, onUnmounted, ref, watch } from 'vue';
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import { NButton, NCard, NInput, NTag } from 'naive-ui';
 import {
   fetchCollectExchangeInstrument,
@@ -11,6 +11,7 @@ import {
 import { useAppStore } from '@/store/modules/app';
 import { useDownload } from '@/hooks/business/download';
 import { useTable } from '@/hooks/common/table';
+import { useRouterPush } from '@/hooks/common/router';
 import { createOkxWebSocket as createOkxWebSocketInstance } from '@/utils/okxWebSocket';
 // 快捷交易抽屉组件
 const OkxQuickTradeDrawer = defineAsyncComponent(() => import('./modules/okx-quick-trade-drawer.vue'));
@@ -46,7 +47,7 @@ const hasLeftPage = ref(false);
 const collectedInstruments = ref<Set<string>>(new Set());
 
 // 获取路由实例
-const router = useRouter();
+const { routerPushByKey } = useRouterPush();
 
 // 全局组件已注册，无需创建别名
 
@@ -401,13 +402,7 @@ function handleViewKline(instrumentId: string) {
 // 开始交易 - 跳转到交易页面
 function handleTrade(instrumentId: string) {
   addDebugLog(`跳转到交易页面: ${instrumentId}`);
-  router.push({
-    path: `/okx/trade`,
-    query: {
-      instrumentId,
-      from: 'instrument_list'
-    }
-  });
+  routerPushByKey('okx_trade');
 }
 
 // 创建OKX WebSocket连接

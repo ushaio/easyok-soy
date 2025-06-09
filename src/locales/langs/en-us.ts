@@ -225,6 +225,7 @@ const local: App.I18n.Schema = {
     monitor_cache: 'Cache Monitor',
     monitor_online: 'Online User',
     'user-center': 'User Center',
+    okx_trade: 'OKX Trade',
     system_role: 'Role Management',
     demo: 'Demo',
     demo_demo: 'Demo Table',

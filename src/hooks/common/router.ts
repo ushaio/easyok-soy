@@ -20,7 +20,6 @@ export function useRouterPush(inSetup = true) {
 
   async function routerPushByKey(key: RouteKey, options?: App.Global.RouterPushOptions) {
     const { query, params } = options || {};
-
     const routeLocation: RouteLocationRaw = {
       name: key
     };

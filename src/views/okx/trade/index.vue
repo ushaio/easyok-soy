@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { NCard, NDivider, NGrid, NGridItem, NTabPane, NTabs } from 'naive-ui';
+import { NCard, NGrid, NGridItem, NTabPane, NTabs } from 'naive-ui';
 
 // 获取路由参数
 const route = useRoute();
