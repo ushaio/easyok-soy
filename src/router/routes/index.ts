@@ -160,7 +160,8 @@ const dynamicConstantRoutes: ElegantRoute[] = [
         meta: {
           title: 'okx_trade',
           i18nKey: 'route.okx_trade',
-          hideInMenu: true
+          hideInMenu: true,
+          multiTab: true
         }
       }
     ]

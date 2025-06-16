@@ -9,6 +9,7 @@ import {
   fetchGetExchangeInstrumentList
 } from '@/service/api/exchange/instrument';
 import { useAppStore } from '@/store/modules/app';
+import { useTabStore } from '@/store/modules/tab';
 import { useDownload } from '@/hooks/business/download';
 import { useTable } from '@/hooks/common/table';
 import { useRouterPush } from '@/hooks/common/router';
@@ -24,6 +25,7 @@ defineOptions({
 });
 
 const appStore = useAppStore();
+const tabStore = useTabStore();
 const { download } = useDownload();
 // 使用okxWebSocket实例
 const okxWs = ref<any>(null);
@@ -372,7 +374,7 @@ const {
               size: 'small',
               type: 'success',
               quaternary: true,
-              onClick: () => handleTrade(row.instrumentId)
+              onClick: () => handleTrade(row.instrumentId, row.exchangeCode || 'OKX', row.instrumentType || 'SPOT')
             },
             { default: () => '交易' }
           )
@@ -392,17 +394,37 @@ function handleExport() {
   download('/system/exchangeInstrument/export', searchParams, `交易品种信息_${new Date().getTime()}.xlsx`);
 }
 
-// 查看K线图
+// K线
 function handleViewKline(instrumentId: string) {
   addDebugLog(`查看K线图: ${instrumentId}`);
   // 可以跳转到K线图页面或者打开新窗口
   window.open(`https://www.okx.com/trade-spot/${instrumentId.toLowerCase()}`, '_blank');
 }
 
-// 开始交易 - 跳转到交易页面
-function handleTrade(instrumentId: string) {
-  addDebugLog(`跳转到交易页面: ${instrumentId}`);
-  routerPushByKey('okx_trade');
+// 交易
+function handleTrade(instrumentId: string, exchangeCode: string = 'OKX', instrumentType: string = 'SPOT') {
+  addDebugLog(`跳转到交易页面: ${instrumentId}, 交易所: ${exchangeCode}, 类型: ${instrumentType}`);
+
+  // 先跳转到交易页面
+  routerPushByKey('okx_trade', {
+    query: {
+      instrumentId,
+      exchangeCode,
+      instrumentType
+    }
+  }).then(() => {
+    // 跳转完成后立即设置tab标题
+    setTimeout(() => {
+      const typeMap: Record<string, string> = {
+        SPOT: '现货',
+        FUTURES: '期货',
+        OPTION: '期权'
+      };
+      const typeLabel = typeMap[instrumentType] || instrumentType;
+      const title = `${instrumentId} ${typeLabel}`;
+      tabStore.setTabLabel(title);
+    }, 100); // 稍微延迟确保tab已创建
+  });
 }
 
 // 创建OKX WebSocket连接
@@ -801,17 +823,15 @@ function cleanupWebSocket(permanent = false) {
         okxWs.value = null;
       }
     }
-  } else {
+  } else if (okxWs.value) {
     // 如果没有订阅或连接已断开，直接断开连接
-    if (okxWs.value) {
-      try {
-        okxWs.value.disconnect();
-        addDebugLog('WebSocket连接已断开');
-      } catch (error) {
-        console.error('关闭WebSocket出错:', error);
-      }
-      okxWs.value = null;
+    try {
+      okxWs.value.disconnect();
+      addDebugLog('WebSocket连接已断开');
+    } catch (error) {
+      console.error('关闭WebSocket出错:', error);
     }
+    okxWs.value = null;
   }
 
   // 停止WebSocket健康检查
@@ -1204,7 +1224,7 @@ function initializeWebSocket() {
         const maxRetries = 10;
 
         const trySubscribe = () => {
-          retryCount++;
+          retryCount += 1;
 
           if (okxWs.value && okxWs.value.isConnected()) {
             addDebugLog(`WebSocket连接就绪（第${retryCount}次检查），开始强制订阅`);
@@ -1344,9 +1364,9 @@ async function handleCollect(instrumentId: string, exchangeCode: string = 'OKX')
     const result = await fetchCollectExchangeInstrument(exchangeCode, instrumentId);
     if (result && result.data) {
       // 根据后端返回的状态更新本地收藏状态
-      if (result.data === 'collected') {
+      if (result.data.data === 'collected') {
         collectedInstruments.value.add(instrumentId);
-      } else if (result.data === 'uncollected') {
+      } else if (result.data.data === 'uncollected') {
         collectedInstruments.value.delete(instrumentId);
       }
 
@@ -1355,7 +1375,7 @@ async function handleCollect(instrumentId: string, exchangeCode: string = 'OKX')
         refreshData();
       }
 
-      window.$message?.success(result.message || '操作成功');
+      window.$message?.success(result.data.message || '操作成功');
     } else {
       window.$message?.error('操作失败');
     }

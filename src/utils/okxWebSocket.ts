@@ -177,6 +177,19 @@ export class OkxWebSocket {
             return;
           }
 
+          // 处理订阅响应
+          if (data.event === 'subscribe') {
+            console.log('订阅成功响应:', data);
+            return;
+          }
+
+          // 处理订阅错误
+          if (data.event === 'error') {
+            console.error('订阅错误响应:', data);
+            this.state.lastError = data.msg || '订阅错误';
+            return;
+          }
+
           // 通知应用层
           console.log('转发消息到应用层');
           this.config.onMessage?.(data);
@@ -236,8 +249,28 @@ export class OkxWebSocket {
   private resubscribeChannels() {
     if (this.subscribedChannels.size > 0) {
       const channels = Array.from(this.subscribedChannels).map(key => {
-        // 正确解析频道键，处理包含连字符的频道名称
+        console.log('重新订阅频道键:', key);
         const parts = key.split('-');
+
+        // 处理 index-candle1m-BTC-USD 格式（指数K线）
+        if (parts.length >= 3 && parts[0] === 'index' && parts[1].startsWith('candle')) {
+          const channelName = `${parts[0]}-${parts[1]}`; // index-candle1m
+          const instId = parts.slice(2).join('-'); // BTC-USD
+          return {
+            channel: channelName,
+            instId: instId
+          };
+        }
+
+        // 处理 mark-price-candle1m-BTC-USDT-SWAP 格式（标记价格K线）
+        if (parts.length >= 4 && parts[0] === 'mark' && parts[1] === 'price' && parts[2].startsWith('candle')) {
+          const channelName = `${parts[0]}-${parts[1]}-${parts[2]}`; // mark-price-candle1m
+          const instId = parts.slice(3).join('-'); // BTC-USDT-SWAP
+          return {
+            channel: channelName,
+            instId: instId
+          };
+        }
 
         // 如果是 index-tickers-BTC-USDT 格式
         if (parts.length >= 3 && parts[0] === 'index' && parts[1] === 'tickers') {
@@ -271,6 +304,8 @@ export class OkxWebSocket {
           instType: rest.length === 0 ? 'SPOT' : undefined
         };
       });
+      
+      console.log('重新订阅频道列表:', channels);
       this.subscribe(channels);
     }
   }
@@ -458,6 +493,12 @@ export class OkxWebSocket {
 
   // 获取频道唯一标识
   private getChannelKey(arg: OkxSubscribeArg): string {
+    // 对于K线频道，需要特殊处理
+    if (arg.channel.includes('candle')) {
+      return `${arg.channel}-${arg.instId || ''}`;
+    }
+    
+    // 对于其他频道，使用原来的逻辑
     return `${arg.channel}-${arg.instId || arg.instType || ''}`;
   }
 
