@@ -17,13 +17,13 @@ declare namespace Api {
             /** 交易所编码 */
             exchangeCode: string;
             /** 产品类型 */
-            instrumentType: string;
+            instType: string;
             /** 产品ID，如 BTC-USDT */
-            instrumentId: CommonType.IdType;
+            instId: CommonType.IdType;
             /** 标的指数，如 BTC-USD，仅适用于杠杆/交割/永续/期权 */
             underlying: string;
             /** 交易品种，如 BTC-USD，仅适用于杠杆/交割/永续/期权 */
-            instrumentFamily: string;
+            instFamily: string;
             /** 交易货币币种，如 BTC-USDT 中的 BTC，仅适用于币币/币币杠杆 */
             baseCurrency: string;
             /** 计价货币币种，如 BTC-USDT 中的 USDT，仅适用于币币/币币杠杆 */
@@ -89,10 +89,10 @@ declare namespace Api {
             Pick<
                 Api.Exchange.Instrument,
                 | 'exchangeCode'
-                | 'instrumentType'
-                | 'instrumentId'
+                | 'instType'
+                | 'instId'
                 | 'underlying'
-                | 'instrumentFamily'
+                | 'instFamily'
                 | 'baseCurrency'
                 | 'quoteCurrency'
                 | 'settlementCurrency'
@@ -132,10 +132,10 @@ declare namespace Api {
                 Api.Exchange.Instrument,
                 | 'rowId'
                 | 'exchangeCode'
-                | 'instrumentType'
-                | 'instrumentId'
+                | 'instType'
+                | 'instId'
                 | 'underlying'
-                | 'instrumentFamily'
+                | 'instFamily'
                 | 'baseCurrency'
                 | 'quoteCurrency'
                 | 'settlementCurrency'

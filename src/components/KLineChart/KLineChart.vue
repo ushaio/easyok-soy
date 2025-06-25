@@ -104,8 +104,8 @@ import { createDataLoaderCallback, type DataLoaderOptions } from './utils/dataLo
 // 使用全局WebSocket管理器，避免重复连接
 
 interface Props {
-    instrumentId?: string;
-    instrumentType?: string;
+    instId?: string;
+    instType?: string;
     exchangeCode?: string;
     height?: string;
     theme?: 'light' | 'dark';
@@ -117,8 +117,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-    instrumentId: '',
-    instrumentType: 'SPOT',
+    instId: '',
+    instType: 'SPOT',
     exchangeCode: 'OKX',
     height: '500px',
     theme: 'light',
@@ -236,26 +236,26 @@ const periodMapping: Record<string, string> = {
 };
 
 // 将我们的交易对格式转换为OKX格式
-function formatInstrumentIdForOKX(instrumentId: string, dataType: 'index' | 'mark-price'): string {
-    if (!instrumentId) return 'BTC-USDT';
+function formatinstIdForOKX(instId: string, dataType: 'index' | 'mark-price'): string {
+    if (!instId) return 'BTC-USDT';
     
     // 如果是指数K线，需要转换为指数格式（如 BTC-USD）
     if (dataType === 'index') {
         // 将 BTC-USDT 转换为 BTC-USD （指数通常以USD为基准）
-        return instrumentId.replace('-USDT', '-USD').replace('-BUSD', '-USD');
+        return instId.replace('-USDT', '-USD').replace('-BUSD', '-USD');
     }
     
     // 如果是标记价格K线，需要根据合约类型格式化
     if (dataType === 'mark-price') {
         // 检查是否已经是合约格式
-        if (instrumentId.includes('-SWAP') || instrumentId.includes('-FUTURES')) {
-            return instrumentId;
+        if (instId.includes('-SWAP') || instId.includes('-FUTURES')) {
+            return instId;
         }
         // 默认添加永续合约后缀
-        return `${instrumentId}-SWAP`;
+        return `${instId}-SWAP`;
     }
     
-    return instrumentId;
+    return instId;
 }
 
 // 获取WebSocket频道名称
@@ -290,19 +290,19 @@ const onKlineWebSocketError = (error: any) => {
 
 // 订阅K线数据
 function subscribeKlineData() {
-    if (!okxWebSocketManager.isConnected('business') || !props.instrumentId) {
+    if (!okxWebSocketManager.isConnected('business') || !props.instId) {
         console.log('Business WebSocket未连接或缺少交易对信息，跳过订阅');
         return;
     }
 
     try {
         const dataType = props.realtimeDataType || 'index';
-        const formattedInstrumentId = formatInstrumentIdForOKX(props.instrumentId, dataType);
+        const formattedinstId = formatinstIdForOKX(props.instId, dataType);
         const channelName = getWebSocketChannelName(currentPeriod.value, dataType);
 
         console.log(`准备订阅K线数据:`);
         console.log(`- 频道名称: ${channelName}`);
-        console.log(`- 交易对: ${formattedInstrumentId}`);
+        console.log(`- 交易对: ${formattedinstId}`);
         console.log(`- 数据类型: ${dataType}`);
         console.log(`- 周期: ${currentPeriod.value}`);
 
@@ -310,7 +310,7 @@ function subscribeKlineData() {
         const subscriptionId = subscribeOkxChannel(
             {
                 channel: channelName,
-                instId: formattedInstrumentId
+                instId: formattedinstId
             },
             handleRealtimeKlineData,
             'KLineChart'
@@ -425,7 +425,7 @@ function updateKlineChart(klineData: any) {
 
 // 初始化实时连接
 async function initRealtimeConnection() {
-    if (!props.enableRealtime || !props.instrumentId) {
+    if (!props.enableRealtime || !props.instId) {
         console.log('实时更新未启用或交易对为空，跳过WebSocket连接');
         return;
     }
@@ -481,7 +481,7 @@ function disconnectRealtime() {
 }
 
 // 获取K线数据
-async function fetchKlineData(instrumentId: string, period: string, loadMore = false): Promise<any[]> {
+async function fetchKlineData(instId: string, period: string, loadMore = false): Promise<any[]> {
     try {
         if (loadMore) {
             isLoadingMore.value = true;
@@ -497,7 +497,7 @@ async function fetchKlineData(instrumentId: string, period: string, loadMore = f
             console.log(`开始加载历史数据: beforeTimestamp=${oldestTimestamp.value}`);
             const historyResult = await getHistoryKlineData({
                 exchange: props.exchangeCode,
-                symbol: instrumentId || 'BTC-USDT',
+                symbol: instId || 'BTC-USDT',
                 timeframe: period,
                 beforeTimestamp: oldestTimestamp.value,
                 limit: 300 // 支持超过100条数据，后端会自动分批获取
@@ -511,10 +511,10 @@ async function fetchKlineData(instrumentId: string, period: string, loadMore = f
             klineData = historyData.length > 0 ? convertKlineDataToChartFormat(historyData) : [];
         } else {
             // 首次加载或刷新数据
-            console.log(`开始首次加载数据: ${instrumentId}, ${period}`);
+            console.log(`开始首次加载数据: ${instId}, ${period}`);
             const result = await getKlineData({
                 exchange: props.exchangeCode,
-                symbol: instrumentId || 'BTC-USDT',
+                symbol: instId || 'BTC-USDT',
                 timeframe: period,
                 limit: 300,
                 forceRefresh: false
@@ -647,7 +647,7 @@ async function initChart() {
                 if (type === 'backward' && hasMoreData.value) {
                     console.log('开始加载更多历史数据');
                     
-                    const moreData = await fetchKlineData(props.instrumentId, currentPeriod.value, true);
+                    const moreData = await fetchKlineData(props.instId, currentPeriod.value, true);
                     console.log('获取到历史数据:', moreData.length);
                     
                     if (moreData && moreData.length > 0) {
@@ -679,12 +679,12 @@ async function initChart() {
         );
 
         // 获取真实K线数据
-        const klineData = await fetchKlineData(props.instrumentId, currentPeriod.value);
+        const klineData = await fetchKlineData(props.instId, currentPeriod.value);
         
         // 应用数据，设置 backward 为 true 表示可以向后加载更多数据
         klineChart.applyNewData(klineData, { backward: hasMoreData.value });
 
-        console.log(`K线图表初始化成功: ${props.instrumentId}, 周期: ${currentPeriod.value}, 数据量: ${klineData.length}, hasMoreData: ${hasMoreData.value}`);
+        console.log(`K线图表初始化成功: ${props.instId}, 周期: ${currentPeriod.value}, 数据量: ${klineData.length}, hasMoreData: ${hasMoreData.value}`);
 
         // 如果启用了实时更新，初始化WebSocket连接
         if (props.enableRealtime) {
@@ -708,7 +708,7 @@ async function updateChart() {
         hasMoreData.value = true;
         oldestTimestamp.value = 0;
 
-        const klineData = await fetchKlineData(props.instrumentId, currentPeriod.value);
+        const klineData = await fetchKlineData(props.instId, currentPeriod.value);
 
         // 应用新数据，设置 backward 为 true 表示可以向后加载更多数据
         klineChart.applyNewData(klineData, { backward: hasMoreData.value });
@@ -749,7 +749,7 @@ async function changePeriod(period: string) {
 
 // 手动刷新数据
 async function refreshData() {
-    if (!props.instrumentId) return;
+    if (!props.instId) return;
 
     try {
         loading.value = true;
@@ -767,7 +767,7 @@ async function refreshData() {
 
 // 重新同步数据（删除并重新获取）
 async function handleResyncData() {
-    if (!props.instrumentId) {
+    if (!props.instId) {
         window.$message?.warning('请先选择交易对');
         return;
     }
@@ -776,7 +776,7 @@ async function handleResyncData() {
     const confirmed = await new Promise<boolean>((resolve) => {
         window.$dialog?.warning({
             title: '确认操作',
-            content: `确定要重新加载 ${props.instrumentId} ${currentPeriod.value} 周期的K线数据吗？`,
+            content: `确定要重新加载 ${props.instId} ${currentPeriod.value} 周期的K线数据吗？`,
             positiveText: '确定',
             negativeText: '取消',
             onPositiveClick: () => resolve(true),
@@ -825,9 +825,9 @@ function calculateVisibleButtons() {
     });
 }
 
-// 监听instrumentId变化，重新初始化图表
-watch(() => props.instrumentId, async () => {
-    if (props.instrumentId) {
+// 监听instId变化，重新初始化图表
+watch(() => props.instId, async () => {
+    if (props.instId) {
         // 如果启用了实时更新，先断开现有连接
         if (props.enableRealtime) {
             disconnectRealtime();
@@ -841,7 +841,7 @@ watch(() => props.instrumentId, async () => {
 
 // 监听实时更新配置变化
 watch(() => props.enableRealtime, (newValue) => {
-    if (newValue && props.instrumentId) {
+    if (newValue && props.instId) {
         // 启用实时更新
         initRealtimeConnection();
     } else {
@@ -944,7 +944,7 @@ function testWebSocketConnection() {
     console.log('连接状态:', wsConnected.value);
     console.log('错误信息:', wsError.value);
     console.log('实时更新启用:', props.enableRealtime);
-    console.log('交易对:', props.instrumentId);
+    console.log('交易对:', props.instId);
     console.log('数据类型:', props.realtimeDataType);
     console.log('当前周期:', currentPeriod.value);
     
@@ -971,7 +971,7 @@ function forceSubscribeKlineData() {
     console.log('=== 强制订阅K线数据 ===');
     console.log('Props状态:');
     console.log('- enableRealtime:', props.enableRealtime);
-    console.log('- instrumentId:', props.instrumentId);
+    console.log('- instId:', props.instId);
     console.log('- realtimeDataType:', props.realtimeDataType);
     
     console.log('WebSocket状态:');
@@ -983,7 +983,7 @@ function forceSubscribeKlineData() {
         return;
     }
     
-    if (!props.instrumentId) {
+    if (!props.instId) {
         console.warn('交易对ID为空！');
         return;
     }

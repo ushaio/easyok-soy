@@ -84,8 +84,8 @@ async function search() {
               <NInputNumber v-model:value="model.uplRateBasedOnLastPrice" placeholder="请输入以最新成交价格计算的未实现收益率"
                 class="w-full" />
             </NFormItemGi>
-            <NFormItemGi span="24 s:12 m:6" label="产品ID，如 BTC-USDT-SWAP" path="instrumentId" class="pr-24px">
-              <NInput v-model:value="model.instrumentId" placeholder="请输入产品ID，如 BTC-USDT-SWAP" />
+            <NFormItemGi span="24 s:12 m:6" label="产品ID，如 BTC-USDT-SWAP" path="instId" class="pr-24px">
+              <NInput v-model:value="model.instId" placeholder="请输入产品ID，如 BTC-USDT-SWAP" />
             </NFormItemGi>
             <NFormItemGi span="24 s:12 m:6" label="杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位" path="leverage" class="pr-24px">
               <NInputNumber v-model:value="model.leverage" placeholder="请输入杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位" class="w-full" />

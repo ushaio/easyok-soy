@@ -8,7 +8,7 @@ defineOptions({
 
 interface Props {
   /** 交易对ID */
-  instrumentId: string;
+  instId: string;
   /** 市场数据 */
   marketData?: any;
 }
@@ -40,7 +40,7 @@ const tradeForm = reactive({
 
 // 计算属性
 const title = computed(() => {
-  return `快捷交易 - ${props.instrumentId}`;
+  return `快捷交易 - ${props.instId}`;
 });
 
 const currentPrice = computed(() => {
@@ -132,7 +132,7 @@ async function handleSubmit() {
 
     // 这里应该调用实际的交易API
     console.log("提交交易订单:", {
-      instrumentId: props.instrumentId,
+      instId: props.instId,
       tradeType: tradeType.value,
       orderType: orderType.value,
       price: tradeForm.price,
@@ -182,7 +182,7 @@ watch(
       <!-- 价格信息 -->
       <div class="price-info mb-4">
         <div class="flex items-center justify-between">
-          <span class="text-lg font-bold">{{ instrumentId }}</span>
+          <span class="text-lg font-bold">{{ instId }}</span>
           <div class="flex items-center gap-2">
             <span class="text-xl font-mono">{{ currentPrice }}</span>
             <span :class="[
@@ -230,7 +230,7 @@ watch(
           <NInputGroup>
             <NInput v-model:value="tradeForm.quantity" placeholder="请输入数量" />
             <NInputGroupLabel>{{
-              instrumentId.split("-")[0]
+              instId.split("-")[0]
             }}</NInputGroupLabel>
           </NInputGroup>
 
@@ -270,7 +270,7 @@ watch(
         <div class="flex justify-between text-sm mt-1">
           <span>数量:</span>
           <span>{{ tradeForm.quantity || "-" }}
-            {{ instrumentId.split("-")[0] }}</span>
+            {{ instId.split("-")[0] }}</span>
         </div>
         <div class="flex justify-between text-sm mt-1">
           <span>预估金额:</span>
@@ -283,7 +283,7 @@ watch(
           <NButton @click="closeDrawer">取消</NButton>
           <NButton :type="tradeType === 'buy' ? 'success' : 'error'" @click="handleSubmit">
             {{ tradeType === "buy" ? "买入" : "卖出" }}
-            {{ instrumentId.split("-")[0] }}
+            {{ instId.split("-")[0] }}
           </NButton>
         </NSpace>
       </template>

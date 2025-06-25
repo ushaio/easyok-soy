@@ -24,6 +24,8 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
+    "admin": "/admin";
+    "admin_instrument": "/admin/instrument";
     "alert": "/alert";
     "dashboard": "/dashboard";
     "demo": "/demo";
@@ -102,6 +104,7 @@ declare module "@elegant-router/types" {
     | "403"
     | "404"
     | "500"
+    | "admin"
     | "alert"
     | "dashboard"
     | "demo"
@@ -141,6 +144,7 @@ declare module "@elegant-router/types" {
     | "login"
     | "social-callback"
     | "user-center"
+    | "admin_instrument"
     | "alert"
     | "dashboard"
     | "demo_demo"

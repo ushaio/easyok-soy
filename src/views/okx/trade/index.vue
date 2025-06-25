@@ -8,8 +8,8 @@ import { okxWebSocketManager, connectOkxWebSocket } from '@/utils/okxWebSocketMa
 
 // 获取路由参数
 const route = useRoute();
-const instrumentId = ref(route.query.instrumentId as string);
-const instrumentType = ref((route.query.instrumentType as string) || 'SPOT');
+const instId = ref(route.query.instId as string);
+const instType = ref((route.query.instType as string) || 'SPOT');
 
 // 获取tab store
 const tabStore = useTabStore();
@@ -26,7 +26,7 @@ const showDebugPanel = ref(false);
 const klineChartRef = ref<any>(null);
 
 // 获取交易类型标签
-function getInstrumentTypeLabel(type: string) {
+function getinstTypeLabel(type: string) {
   const typeMap: Record<string, string> = {
     SPOT: '现货',
     FUTURES: '期货',
@@ -37,9 +37,9 @@ function getInstrumentTypeLabel(type: string) {
 
 // 设置tab标题
 function setTabTitle() {
-  if (instrumentId.value) {
-    const typeLabel = getInstrumentTypeLabel(instrumentType.value);
-    const title = `${instrumentId.value} ${typeLabel}`;
+  if (instId.value) {
+    const typeLabel = getinstTypeLabel(instType.value);
+    const title = `${instId.value} ${typeLabel}`;
     tabStore.setTabLabel(title);
   }
 }
@@ -56,8 +56,8 @@ onMounted(() => {
 watch(
   () => route.query,
   () => {
-    instrumentId.value = route.query.instrumentId as string;
-    instrumentType.value = (route.query.instrumentType as string) || 'SPOT';
+    instId.value = route.query.instId as string;
+    instType.value = (route.query.instType as string) || 'SPOT';
     setTabTitle();
   },
   { immediate: false }
@@ -109,7 +109,7 @@ function toggleDebugPanel() {
 function getDebugInfo() {
   updateDebugInfo();
   console.log('=== 交易页面WebSocket调试信息 ===');
-  console.log('交易对:', instrumentId.value);
+  console.log('交易对:', instId.value);
   console.log('WebSocket管理器状态:', okxWebSocketManager.getState());
   console.log('订阅统计:', okxWebSocketManager.getSubscriptionStats());
   console.log('已订阅频道:', okxWebSocketManager.getSubscribedChannels());
@@ -131,8 +131,8 @@ function testKlineSubscription() {
     <!-- 页面头部 -->
     <div class="trade-header">
       <div class="instrument-info">
-        <h2 class="instrument-title">{{ instrumentId }}</h2>
-        <span class="instrument-type">{{ getInstrumentTypeLabel(instrumentType) }}</span>
+        <h2 class="instrument-title">{{ instId }}</h2>
+        <span class="instrument-type">{{ getinstTypeLabel(instType) }}</span>
       </div>
       <div class="market-info">
         <!-- 这里将显示实时价格、24h涨跌幅等信息 -->
@@ -169,8 +169,8 @@ function testKlineSubscription() {
         <NCard title="K线图表" class="chart-card">
           <KLineChart 
             ref="klineChartRef"
-            :instrument-id="instrumentId" 
-            :instrument-type="instrumentType" 
+            :instrument-id="instId" 
+            :instrument-type="instType" 
             :height="chartHeight"
             theme="light"
             exchange-code="okx"

@@ -86,12 +86,12 @@ export async function getHistoryIndexCandles(params: KlineParams): Promise<OKXKl
 }
 
 // 将交易对ID转换为OKX指数格式
-export function convertToOKXInstId(instrumentId: string): string {
-  if (!instrumentId) return 'BTC-USD';
+export function convertToOKXInstId(instId: string): string {
+  if (!instId) return 'BTC-USD';
   
   // 移除可能的交易对后缀，转换为指数格式
   // 例如: BTC-USDT -> BTC-USD, ETH-USDT -> ETH-USD
-  const baseCurrency = instrumentId.split('-')[0];
+  const baseCurrency = instId.split('-')[0];
   return `${baseCurrency}-USD`;
 }
 

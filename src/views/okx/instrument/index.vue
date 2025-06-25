@@ -87,10 +87,10 @@ function getCurrentApiConfig() {
     pageNum: 1,
     pageSize: 13,
     exchangeCode: null,
-    instrumentType: null,
-    instrumentId: null,
+    instType: null,
+    instId: null,
     underlying: null,
-    instrumentFamily: null,
+    instFamily: null,
     baseCurrency: searchCurrency.value || null,
     quoteCurrency: null,
     searchValue: null,
@@ -106,17 +106,17 @@ function getCurrentApiConfig() {
     case 'spot':
       return {
         apiFn: fetchGetExchangeInstrumentList,
-        params: { ...baseParams, instrumentType: 'SPOT' }
+        params: { ...baseParams, instType: 'SPOT' }
       };
     case 'futures':
       return {
         apiFn: fetchGetExchangeInstrumentList,
-        params: { ...baseParams, instrumentType: 'FUTURES' }
+        params: { ...baseParams, instType: 'FUTURES' }
       };
     case 'option':
       return {
         apiFn: fetchGetExchangeInstrumentList,
-        params: { ...baseParams, instrumentType: 'OPTION' }
+        params: { ...baseParams, instType: 'OPTION' }
       };
     case 'usdt':
       return {
@@ -158,10 +158,10 @@ const {
     pageNum: 1,
     pageSize: 14,
     exchangeCode: null,
-    instrumentType: null,
-    instrumentId: null,
+    instType: null,
+    instId: null,
     underlying: null,
-    instrumentFamily: null,
+    instFamily: null,
     baseCurrency: null,
     quoteCurrency: null,
     searchValue: null,
@@ -182,7 +182,7 @@ const {
         } else {
           // 其他tab下使用后端返回的收藏状态，如果没有则使用本地状态
           isCollected =
-            row.isCollected === true || row.isCollected === 1 || collectedInstruments.value.has(row.instrumentId);
+            row.isCollected === true || row.isCollected === 1 || collectedInstruments.value.has(row.instId);
         }
 
         return h('div', { class: 'collect-container' }, [
@@ -193,7 +193,7 @@ const {
               title: isCollected ? '取消收藏' : '收藏',
               onClick: (e: Event) => {
                 e.stopPropagation();
-                handleCollect(row.instrumentId, row.exchangeCode || 'OKX');
+                handleCollect(row.instId, row.exchangeCode || 'OKX');
               }
             },
             [
@@ -238,12 +238,12 @@ const {
       }
     },
     {
-      key: 'instrumentId',
+      key: 'instId',
       title: '交易对',
       align: 'center',
       minWidth: 140,
       render: (row: any) => {
-        return h('div', { class: 'instrument-cell' }, [h('span', { class: 'instrument-id' }, row.instrumentId)]);
+        return h('div', { class: 'instrument-cell' }, [h('span', { class: 'instrument-id' }, row.instId)]);
       }
     },
     {
@@ -258,12 +258,12 @@ const {
       align: 'center',
       minWidth: 130,
       render: (row: any) => {
-        const instrumentId = row.instrumentId;
-        const marketInfo = marketData.value.get(instrumentId);
+        const instId = row.instId;
+        const marketInfo = marketData.value.get(instId);
         if (!marketInfo) return h('span', '-');
 
         const price = marketInfo.last;
-        const lastPrice = lastPrices.value.get(instrumentId);
+        const lastPrice = lastPrices.value.get(instId);
 
         let trendClass = '';
         if (lastPrice) {
@@ -283,7 +283,7 @@ const {
       align: 'center',
       minWidth: 100,
       render: (row: any) => {
-        const marketInfo = marketData.value.get(row.instrumentId);
+        const marketInfo = marketData.value.get(row.instId);
         if (!marketInfo) return h('span', '-');
 
         return h('span', { class: 'text-gray-600' }, marketInfo.sodUtc8 || '-');
@@ -295,7 +295,7 @@ const {
       align: 'center',
       minWidth: 100,
       render: (row: any) => {
-        const marketInfo = marketData.value.get(row.instrumentId);
+        const marketInfo = marketData.value.get(row.instId);
         if (!marketInfo) return h('span', '-');
 
         const changePercent = marketInfo.changePercent;
@@ -315,7 +315,7 @@ const {
       align: 'center',
       minWidth: 100,
       render: (row: any) => {
-        const marketInfo = marketData.value.get(row.instrumentId);
+        const marketInfo = marketData.value.get(row.instId);
         if (!marketInfo) return h('span', '-');
 
         return h('span', { class: 'text-gray-600' }, marketInfo.high24h || '-');
@@ -327,7 +327,7 @@ const {
       align: 'center',
       minWidth: 100,
       render: (row: any) => {
-        const marketInfo = marketData.value.get(row.instrumentId);
+        const marketInfo = marketData.value.get(row.instId);
         if (!marketInfo) return h('span', '-');
 
         return h('span', { class: 'text-gray-600' }, marketInfo.low24h || '-');
@@ -339,7 +339,7 @@ const {
       align: 'center',
       minWidth: 140,
       render: (row: any) => {
-        const marketInfo = marketData.value.get(row.instrumentId);
+        const marketInfo = marketData.value.get(row.instId);
         if (!marketInfo || !marketInfo.serverTs) return h('span', '-');
 
         try {
@@ -364,7 +364,7 @@ const {
               size: 'small',
               type: 'primary',
               quaternary: true,
-              onClick: () => handleViewKline(row.instrumentId)
+              onClick: () => handleViewKline(row.instId)
             },
             { default: () => 'K线' }
           ),
@@ -374,7 +374,7 @@ const {
               size: 'small',
               type: 'success',
               quaternary: true,
-              onClick: () => handleTrade(row.instrumentId, row.exchangeCode || 'OKX', row.instrumentType || 'SPOT')
+              onClick: () => handleTrade(row.instId, row.exchangeCode || 'OKX', row.instType || 'SPOT')
             },
             { default: () => '交易' }
           )
@@ -395,22 +395,22 @@ function handleExport() {
 }
 
 // K线
-function handleViewKline(instrumentId: string) {
-  addDebugLog(`查看K线图: ${instrumentId}`);
+function handleViewKline(instId: string) {
+  addDebugLog(`查看K线图: ${instId}`);
   // 可以跳转到K线图页面或者打开新窗口
-  window.open(`https://www.okx.com/trade-spot/${instrumentId.toLowerCase()}`, '_blank');
+  window.open(`https://www.okx.com/trade-spot/${instId.toLowerCase()}`, '_blank');
 }
 
 // 交易
-function handleTrade(instrumentId: string, exchangeCode: string = 'OKX', instrumentType: string = 'SPOT') {
-  addDebugLog(`跳转到交易页面: ${instrumentId}, 交易所: ${exchangeCode}, 类型: ${instrumentType}`);
+function handleTrade(instId: string, exchangeCode: string = 'OKX', instType: string = 'SPOT') {
+  addDebugLog(`跳转到交易页面: ${instId}, 交易所: ${exchangeCode}, 类型: ${instType}`);
 
   // 先跳转到交易页面
   routerPushByKey('okx_trade', {
     query: {
-      instrumentId,
+      instId,
       exchangeCode,
-      instrumentType
+      instType
     }
   }).then(() => {
     // 跳转完成后立即设置tab标题
@@ -420,8 +420,8 @@ function handleTrade(instrumentId: string, exchangeCode: string = 'OKX', instrum
         FUTURES: '期货',
         OPTION: '期权'
       };
-      const typeLabel = typeMap[instrumentType] || instrumentType;
-      const title = `${instrumentId} ${typeLabel}`;
+      const typeLabel = typeMap[instType] || instType;
+      const title = `${instId} ${typeLabel}`;
       tabStore.setTabLabel(title);
     }, 100); // 稍微延迟确保tab已创建
   });
@@ -588,12 +588,12 @@ function subscribeCurrentPageInstruments() {
   // 获取当前页面的交易对
   const currentInstruments = data.value
     .map(item => {
-      // 检查每个instrumentId是否有效
-      if (!item.instrumentId) {
+      // 检查每个instId是否有效
+      if (!item.instId) {
         addDebugLog(`警告: 发现无效的交易对ID: ${JSON.stringify(item)}`);
         return null;
       }
-      return item.instrumentId;
+      return item.instId;
     })
     .filter(Boolean) as string[];
 
@@ -701,7 +701,7 @@ function checkWebSocketHealth() {
     }
 
     // 检查当前页面是否有未订阅的交易对
-    const currentInstruments = data.value.map(item => item.instrumentId).filter(Boolean) as string[];
+    const currentInstruments = data.value.map(item => item.instId).filter(Boolean) as string[];
 
     if (currentInstruments.length > 0) {
       // 直接调用订阅函数，内部会自动过滤已订阅的交易对
@@ -1136,7 +1136,7 @@ function forceResubscribeCurrentPage() {
   subscribedInstruments.value.clear();
 
   // 获取当前页面的交易对
-  const currentInstruments = data.value.map(item => item.instrumentId).filter(Boolean) as string[];
+  const currentInstruments = data.value.map(item => item.instId).filter(Boolean) as string[];
 
   if (currentInstruments.length > 0) {
     addDebugLog(`强制订阅 ${currentInstruments.length} 个交易对: ${currentInstruments.join(', ')}`);
@@ -1356,18 +1356,18 @@ function handleCurrencySearch() {
 }
 
 // 收藏/取消收藏
-async function handleCollect(instrumentId: string, exchangeCode: string = 'OKX') {
+async function handleCollect(instId: string, exchangeCode: string = 'OKX') {
   try {
-    const isCurrentlyCollected = collectedInstruments.value.has(instrumentId);
-    addDebugLog(`${isCurrentlyCollected ? '取消收藏' : '收藏'}操作: ${instrumentId}`);
+    const isCurrentlyCollected = collectedInstruments.value.has(instId);
+    addDebugLog(`${isCurrentlyCollected ? '取消收藏' : '收藏'}操作: ${instId}`);
 
-    const result = await fetchCollectExchangeInstrument(exchangeCode, instrumentId);
+    const result = await fetchCollectExchangeInstrument(exchangeCode, instId);
     if (result && result.data) {
       // 根据后端返回的状态更新本地收藏状态
       if (result.data.data === 'collected') {
-        collectedInstruments.value.add(instrumentId);
+        collectedInstruments.value.add(instId);
       } else if (result.data.data === 'uncollected') {
-        collectedInstruments.value.delete(instrumentId);
+        collectedInstruments.value.delete(instId);
       }
 
       // 如果当前在"自选"标签页，需要刷新数据 - 使用 refreshData 而不是 getData
@@ -1409,7 +1409,7 @@ function updateCollectionStatusFromData(dataItems: any[]) {
   const newCollectedSet = new Set<string>();
   dataItems.forEach(item => {
     if (item.isCollected === true || item.isCollected === 1) {
-      newCollectedSet.add(item.instrumentId);
+      newCollectedSet.add(item.instId);
     }
   });
   collectedInstruments.value = newCollectedSet;
@@ -1592,7 +1592,7 @@ function updateCollectionStatusFromData(dataItems: any[]) {
 }
 
 /* 交易对列样式 */
-:deep(.n-data-table-td[data-col-key='instrumentId']) {
+:deep(.n-data-table-td[data-col-key='instId']) {
   font-weight: 500;
 }
 

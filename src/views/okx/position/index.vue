@@ -146,7 +146,7 @@ const {
       minWidth: 120
     },
     {
-      key: 'instrumentId',
+      key: 'instId',
       title: '产品ID，如 BTC-USDT-SWAP',
       align: 'center',
       minWidth: 120

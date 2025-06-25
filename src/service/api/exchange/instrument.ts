@@ -19,13 +19,13 @@ export function fetchGetExchangeInstrumentCollectList(params?: Api.Exchange.Inst
 }
 
 /** 收藏/取消收藏交易对 */
-export function fetchCollectExchangeInstrument(exchangeCode: string, instrumentId: string) {
+export function fetchCollectExchangeInstrument(exchangeCode: string, instId: string) {
   return request<{ data: string; message: string }>({
     url: '/exchange/instrument/collect',
     method: 'post',
     params: {
       exchangeCode,
-      instrumentId
+      instId
     }
   });
 }

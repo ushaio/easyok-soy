@@ -56,12 +56,14 @@ function handleExport() {
   <NSpace :align="itemAlign" wrap justify="end" class="lt-sm:w-200px">
     <slot name="prefix"></slot>
     <slot name="default">
+      <!-- 新增 -->
       <NButton v-if="showAdd" :disabled="disableAdd" size="small" ghost type="primary" @click="add">
         <template #icon>
           <icon-material-symbols:add class="text-icon" />
         </template>
         {{ $t('common.add') }}
       </NButton>
+      <!-- 批量删除 -->
       <NPopconfirm v-if="showDelete" @positive-click="batchDelete">
         <template #trigger>
           <NButton size="small" ghost type="error" :disabled="disabledDelete">
@@ -73,6 +75,7 @@ function handleExport() {
         </template>
         {{ $t('common.confirmDelete') }}
       </NPopconfirm>
+      <!-- 导出 -->
       <NButton v-if="showExport" size="small" ghost @click="handleExport">
         <template #icon>
           <icon-material-symbols:download-rounded class="text-icon" />
@@ -81,13 +84,16 @@ function handleExport() {
       </NButton>
     </slot>
     <slot name="after"></slot>
+    <!-- 刷新 -->
     <NButton size="small" @click="refresh">
       <template #icon>
         <icon-material-symbols:refresh-rounded class="text-icon" :class="{ 'animate-spin': loading }" />
       </template>
       {{ $t('common.refresh') }}
     </NButton>
+    <!-- 列设置 -->
     <TableColumnSetting v-model:columns="columns" />
+    <!-- 后置插槽 -->
     <slot name="suffix"></slot>
   </NSpace>
 </template>

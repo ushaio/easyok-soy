@@ -170,6 +170,8 @@ const routeMap: RouteMap = {
   "403": "/403",
   "404": "/404",
   "500": "/500",
+  "admin": "/admin",
+  "admin_instrument": "/admin/instrument",
   "alert": "/alert",
   "dashboard": "/dashboard",
   "demo": "/demo",

@@ -59,11 +59,11 @@ async function search() {
             <NFormItemGi
               span="24 s:12 m:6"
               label="产品类型"
-              path="instrumentType"
+              path="instType"
               class="pr-24px"
             >
               <NSelect
-                v-model:value="model.instrumentType"
+                v-model:value="model.instType"
                 placeholder="请选择产品类型"
                 :options="[]"
                 clearable
@@ -72,22 +72,22 @@ async function search() {
             <NFormItemGi
               span="24 s:12 m:6"
               label="交易对"
-              path="instrumentId"
+              path="instId"
               class="pr-24px"
             >
               <NInput
-                v-model:value="model.instrumentId"
+                v-model:value="model.instId"
                 placeholder="请输入交易对，如 BTC-USDT"
               />
             </NFormItemGi>
             <NFormItemGi
               span="24 s:12 m:6"
               label="交易品种"
-              path="instrumentFamily"
+              path="instFamily"
               class="pr-24px"
             >
               <NInput
-                v-model:value="model.instrumentFamily"
+                v-model:value="model.instFamily"
                 placeholder="请输入交易品种，如 BTC-USD"
               />
             </NFormItemGi>

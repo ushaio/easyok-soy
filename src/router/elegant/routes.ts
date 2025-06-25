@@ -40,6 +40,36 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'admin',
+    path: '/admin',
+    component: 'layout.base',
+    meta: {
+      title: 'admin',
+      i18nKey: 'route.admin'
+    },
+    children: [
+      {
+        name: 'admin_instrument',
+        path: '/admin/instrument',
+        meta: {
+          title: 'admin_instrument',
+          i18nKey: 'route.admin_instrument'
+        },
+        children: [
+          {
+            name: 'admin_instrument_admin-exchange-instrument',
+            path: '/admin/instrument/admin-exchange-instrument',
+            component: 'view.admin_instrument_admin-exchange-instrument',
+            meta: {
+              title: 'admin_instrument_admin-exchange-instrument',
+              i18nKey: 'route.admin_instrument_admin-exchange-instrument'
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     name: 'alert',
     path: '/alert',
     component: 'layout.base$view.alert',

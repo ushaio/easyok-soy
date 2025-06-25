@@ -40,7 +40,7 @@ declare namespace Api {
       /** 以最新成交价格计算的未实现收益率 */
       uplRateBasedOnLastPrice: number;
       /** 产品ID，如 BTC-USDT-SWAP */
-      instrumentId: string;
+      instId: string;
       /** 杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位 */
       leverage: number;
       /** 预估强平价，不适用于期权 */
@@ -146,7 +146,7 @@ declare namespace Api {
         | 'unrealizedProfitLossRate'
         | 'uplBasedOnLastPrice'
         | 'uplRateBasedOnLastPrice'
-        | 'instrumentId'
+        | 'instId'
         | 'leverage'
         | 'liquidationPrice'
         | 'markPrice'
@@ -213,7 +213,7 @@ declare namespace Api {
         | 'unrealizedProfitLossRate'
         | 'uplBasedOnLastPrice'
         | 'uplRateBasedOnLastPrice'
-        | 'instrumentId'
+        | 'instId'
         | 'leverage'
         | 'liquidationPrice'
         | 'markPrice'
