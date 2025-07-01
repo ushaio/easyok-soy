@@ -1,0 +1,5 @@
+org.dromara.web.domain.vo.TenantListVoToSysTenantVoMapper
+org.dromara.common.log.event.OperLogEventToSysOperLogBoMapper
+org.dromara.system.domain.bo.SysOperLogBoToSysOperLogMapper
+org.dromara.system.domain.vo.SysTenantVoToTenantListVoMapper
+org.dromara.system.domain.bo.SysOperLogBoToOperLogEventMapper

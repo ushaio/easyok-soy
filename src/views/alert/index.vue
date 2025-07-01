@@ -1,275 +1,343 @@
-<template>
-  <div class="alert-container">
-    <n-card title="预警通知" class="alert-card">
-      <template #header-extra>
-        <n-button type="primary" @click="openAddModal">
-          <icon-ic-round-plus class="mr-1" />
-          新增预警
-        </n-button>
-      </template>
-
-      <!-- 预警列表 -->
-      <n-data-table
-        :columns="columns"
-        :data="alertList"
-        :loading="loading"
-        :pagination="pagination"
-        @update:page="handlePageChange"
-      />
-
-      <!-- 引入预警新增/编辑组件 -->
-      <AlertAddEdit ref="alertAddEditRef" @refresh="loadAlertList" />
-
-      <!-- 引入预警历史组件 -->
-      <AlertHis ref="alertHisRef" />
-    </n-card>
-  </div>
-</template>
-
-<script setup>
-import { ref, reactive, onMounted, h } from "vue";
+<script setup lang="ts">
+import { h, onMounted, reactive, ref } from 'vue';
+import { NButton, NPopconfirm, NSpace, NSwitch, NTag, useMessage } from 'naive-ui';
 import {
-  NTag,
-  NButton,
-  NSpace,
-  NPopconfirm,
-  useMessage,
-  NSwitch,
-} from "naive-ui";
-import {
-  fetchGetAlertList,
-  fetchCreateAlert,
-  fetchUpdateAlert,
   fetchBatchDeleteAlert,
-  fetchUpdateAlertStatus,
-} from "@/service/api/alert/alert";
-import AlertAddEdit from "./modules/alertAddEdit.vue";
-import AlertHis from "./modules/alertHis.vue";
+  fetchCreateAlert,
+  fetchGetAlertList,
+  fetchUpdateAlert,
+  fetchUpdateAlertStatus
+} from '@/service/api/alert/alert';
+import { useTable, useTableOperate } from '@/hooks/common/table';
+import { useAuth } from '@/hooks/business/auth';
+import { useAppStore } from '@/store/modules/app';
+import { $t } from '@/locales';
+import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
+import AlertAddEdit from './modules/alertAddEdit.vue';
+import AlertHis from './modules/alertHis.vue';
+import AssetAlertAddEdit from './modules/assetAlertAddEdit.vue';
+import AlertSearch from './modules/alertSearch.vue';
 
-// 消息提示
-const message = useMessage();
-
-// 表格数据
-const loading = ref(false);
-const alertList = ref([]);
-const pagination = reactive({
-  page: 1,
-  pageSize: 10,
-  itemCount: 0,
-  showSizePicker: true,
-  pageSizes: [10, 20, 30, 50],
+defineOptions({
+  name: 'AlertList'
 });
 
-// 表格列定义
-const columns = [
-  {
-    title: "预警名称",
-    key: "alertName",
-  },
-  {
-    title: "币种/交易对",
-    key: "instId",
-  },
-  {
-    title: "预警类型",
-    key: "alertType",
-    render(row) {
-      const typeMap = {
-        PRICE: "价格预警",
-        CHANGE: "涨跌幅预警",
-        VOLUME: "成交量预警",
-        POSITION: "持仓预警",
-      };
-      return h(
-        NTag,
-        {
-          type: "info",
-          bordered: false,
-        },
-        { default: () => typeMap[row.alertType] || row.alertType }
-      );
-    },
-  },
-  {
-    title: "条件",
-    key: "condition",
-    render(row) {
-      const conditionMap = {
-        GTE: "大于等于",
-        LTE: "小于等于",
-        BREAK_ABOVE: "突破",
-        BREAK_BELOW: "跌破",
-        RISE_ABOVE: "上涨超过",
-        FALL_BELOW: "下跌超过",
-        INCREASE_ABOVE: "增加超过",
-        DECREASE_BELOW: "减少超过",
-      };
+const { hasAuth } = useAuth();
+const message = useMessage();
+const appStore = useAppStore();
 
-      // 根据不同预警类型显示不同的单位
-      let unit = "";
-      if (row.alertType === "CHANGE") {
-        unit = "%";
-      }
-
-      return conditionMap[row.condition] + " " + row.threshold + unit;
-    },
+// 使用标准的表格hooks
+const {
+  columns,
+  columnChecks,
+  data,
+  getData,
+  getDataByPage,
+  loading,
+  mobilePagination,
+  searchParams,
+  resetSearchParams
+} = useTable({
+  apiFn: fetchGetAlertList,
+  apiParams: {
+    pageNum: 1,
+    pageSize: 10,
+    alertName: null,
+    alertType: null,
+    instId: null
   },
-  {
-    title: "通知方式",
-    key: "notifyTypes",
-    render(row) {
-      return row.notifyTypes.map((type) => {
+
+columns: () => [
+    {
+      type: 'selection',
+      align: 'center',
+      width: 48
+    },
+    {
+      key: 'alertName',
+      title: '预警名称',
+      align: 'left'
+    },
+    {
+      key: 'instId',
+      title: '币种/交易对',
+      align: 'center'
+    },
+    {
+      key: 'alertType',
+      title: '预警类型',
+      align: 'center',
+      render(row) {
         const typeMap = {
-          SYSTEM: "系统通知",
-          EMAIL: "邮件",
-          SMS: "短信",
+          PRICE: '价格预警',
+          CHANGE: '涨跌幅预警',
+          VOLUME: '成交量预警',
+          POSITION: '持仓预警'
         };
         return h(
           NTag,
           {
-            style: {
-              marginRight: "6px",
-            },
-            type: "success",
-            size: "small",
-            bordered: false,
+            type: 'info',
+            bordered: false
           },
-          { default: () => typeMap[type] || type }
+          { default: () => typeMap[row.alertType] || row.alertType }
         );
-      });
+      }
     },
-  },
-  {
-    title: "状态",
-    key: "status",
-    render(row) {
-      return h(NSwitch, {
-        onUpdateValue: (value) => handleStatusChange(row.id, value),
-      });
+    {
+      key: 'condition',
+      title: '条件',
+      align: 'center',
+      render(row) {
+        const conditionMap = {
+          GTE: '大于等于',
+          LTE: '小于等于',
+          BREAK_ABOVE: '突破',
+          BREAK_BELOW: '跌破',
+          RISE_ABOVE: '上涨超过',
+          FALL_BELOW: '下跌超过',
+          INCREASE_ABOVE: '增加超过',
+          DECREASE_BELOW: '减少超过'
+        };
+
+        let unit = '';
+        if (row.alertType === 'CHANGE') {
+          unit = '%';
+        }
+
+        return `${conditionMap[row.condition]} ${row.threshold}${unit}`;
+      }
     },
-  },
-  {
-    title: "创建时间",
-    key: "createTime",
-  },
-  {
-    title: "操作",
-    key: "actions",
-    render(row) {
-      return h(NSpace, null, {
-        default: () => [
-          h(
-            NButton,
+    {
+      key: 'notifyTypes',
+      title: '通知方式',
+      align: 'center',
+      render(row) {
+        return row.notifyTypes?.map(type => {
+          const typeMap = {
+            SYSTEM: '系统通知',
+            EMAIL: '邮件',
+            SMS: '短信'
+          };
+          return h(
+            NTag,
             {
-              quaternary: true,
-              size: "small",
-              type: "info",
-              onClick: () => handleEdit(row),
+              style: { marginRight: '6px' },
+              type: 'success',
+              size: 'small',
+              bordered: false
             },
-            { default: () => "编辑" }
-          ),
-          h(
-            NButton,
-            {
-              quaternary: true,
-              size: "small",
-              type: "success",
-              onClick: () => handleViewHistory(row),
-            },
-            { default: () => "历史" }
-          ),
-          h(
-            NPopconfirm,
-            {
-              onPositiveClick: () => handleDelete(row.id),
-            },
-            {
-              default: () => "确定要删除此预警吗？",
-              trigger: () =>
-                h(
-                  NButton,
-                  {
-                    quaternary: true,
-                    size: "small",
-                    type: "error",
-                  },
-                  { default: () => "删除" }
-                ),
-            }
-          ),
-        ],
-      });
+            { default: () => typeMap[type] || type }
+          );
+        });
+      }
     },
-  },
-];
+    {
+      key: 'status',
+      title: '状态',
+      align: 'center',
+      render(row) {
+        return h(NSwitch, {
+          value: row.status === '1',
+          onUpdateValue: value => handleStatusChange(row.id, value ? '1' : '0')
+        });
+      }
+    },
+    {
+      key: 'createTime',
+      title: '创建时间',
+      align: 'center'
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'center',
+      width: 180,
+      render(row) {
+        return h(NSpace, { justify: 'center' }, {
+          default: () => [
+            h(
+              NButton,
+              {
+                quaternary: true,
+                size: 'small',
+                type: 'info',
+                onClick: () => edit(row.id)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NButton,
+              {
+                quaternary: true,
+                size: 'small',
+                type: 'success',
+                onClick: () => handleViewHistory(row)
+              },
+              { default: () => '历史' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.id)
+              },
+              {
+                default: () => '确定要删除此预警吗？',
+                trigger: () =>
+                  h(
+                    NButton,
+                    {
+                      quaternary: true,
+                      size: 'small',
+                      type: 'error'
+                    },
+                    { default: () => '删除' }
+                  )
+              }
+            )
+          ]
+        });
+      }
+    }
+  ]
+});
+
+// 使用标准的表格操作hooks
+const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedRowKeys, onBatchDeleted, onDeleted } =
+  useTableOperate(data, getData);
+
+// 资产预警相关状态
+var assetAlertVisible = ref(false);
+var assetAlertOperateType = ref<'add' | 'edit'>('add');
+var assetAlertRowData = ref<any>(null);
 
 // 预警状态切换
-const handleStatusChange = async (id, status) => {
+async function handleStatusChange(id: string, status: string) {
   try {
     await fetchUpdateAlertStatus(id, status);
-    message.success("状态更新成功");
-    loadAlertList();
+    message.success('状态更新成功');
+    await getData();
   } catch (error) {
-    message.error("状态更新失败");
+    message.error('状态更新失败');
   }
-};
-
-// 加载预警列表数据
-const loadAlertList = async () => {
-  loading.value = true;
-  try {
-    const res = await fetchGetAlertList({
-      pageNum: pagination.page,
-      pageSize: pagination.pageSize,
-    });
-    alertList.value = res.data.list;
-  } catch (error) {
-    message.error("加载预警列表失败");
-    loading.value = false;
-  }
-};
-
-// 页码变化处理
-const handlePageChange = (page) => {
-  pagination.page = page;
-  loadAlertList();
-};
+}
 
 // 查看预警历史
-const handleViewHistory = (row) => {
-  alertHisRef.value.open(row.id);
-};
+function handleViewHistory(row: any) {
+  alertHisRef.value?.open(row.id);
+}
 
-// 打开新增预警抽屉
-const openAddModal = () => {
-  alertAddEditRef.value.open();
-};
+// 批量删除预警
+async function handleBatchDelete() {
+  const { error } = await fetchBatchDeleteAlert(checkedRowKeys.value);
+  if (error) return;
+  onBatchDeleted();
+}
+
+// 删除单个预警
+async function handleDelete(id: string) {
+  const { error } = await fetchBatchDeleteAlert([id]);
+  if (error) return;
+  onDeleted();
+}
 
 // 编辑预警
-const handleEdit = (row) => {
-  alertAddEditRef.value.open(row);
-};
+async function edit(id: string) {
+  handleEdit('id', id);
+}
 
-// 删除预警
-const handleDelete = async (id) => {
-  try {
-    await deleteAlert(id);
-    message.success("删除成功");
-    loadAlertList();
-  } catch (error) {
-    message.error("删除失败");
-  }
+// 资产预警相关状态
+const assetAlertVisible = ref(false);
+const assetAlertOperateType = ref('add');
+const assetAlertRowData = ref(null);
+
+// 打开资产预警抽屉
+const openAssetAlertModal = () => {
+  assetAlertOperateType.value = 'add';
+  assetAlertRowData.value = null;
+  assetAlertVisible.value = true;
 };
 
 // 引用子组件
-const alertAddEditRef = ref(null);
-const alertHisRef = ref(null);
+const alertAddEditRef = ref<InstanceType<typeof AlertAddEdit>>();
+const alertHisRef = ref<InstanceType<typeof AlertHis>>();
+const assetAlertAddEditRef = ref<InstanceType<typeof AssetAlertAddEdit>>();
 
 onMounted(() => {
-  loadAlertList();
+  getData();
 });
 </script>
 
-<style scoped>
+<template>
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <!-- 搜索区域 -->
+    <AlertSearch v-model:model="searchParams" @reset="resetSearchParams" @search="getDataByPage" />
+    
+    <!-- 预警列表 -->
+    <NCard title="预警通知" :bordered="false" size="small" class="sm:flex-1-hidden card-wrapper">
+      <template #header-extra>
+        <TableHeaderOperation
+          v-model:columns="columnChecks"
+          :disabled-delete="checkedRowKeys.length === 0"
+          :loading="loading"
+          :show-add="hasAuth('alert:add')"
+          :show-delete="hasAuth('alert:remove')"
+          :show-export="false"
+          @add="handleAdd"
+          @delete="handleBatchDelete"
+          @refresh="getData"
+        >
+          <template #suffix>
+            <NButton type="primary" @click="openAssetAlertModal">
+              <template #icon>
+                <icon-ic-round-plus class="text-icon" />
+              </template>
+              资产预警
+            </NButton>
+          </template>
+        </TableHeaderOperation>
+      </template>
+      
+      <NDataTable
+        v-model:checked-row-keys="checkedRowKeys"
+        :columns="columns"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="962"
+        :loading="loading"
+        remote
+        :row-key="row => row.id"
+        :pagination="mobilePagination"
+        class="sm:h-full"
+      />
+      
+      <!-- 引入预警新增/编辑组件 -->
+      <AlertAddEdit 
+        ref="alertAddEditRef" 
+        v-model:visible="drawerVisible"
+        :operate-type="operateType"
+        :row-data="editingData"
+        @submitted="getDataByPage" 
+      />
 
+      <!-- 引入资产预警新增/编辑组件 -->
+      <AssetAlertAddEdit 
+        ref="assetAlertAddEditRef" 
+        v-model:visible="assetAlertVisible"
+        :operate-type="assetAlertOperateType"
+        :row-data="assetAlertRowData"
+        @submitted="getData" 
+      />
+
+      <!-- 引入预警历史组件 -->
+      <AlertHis ref="alertHisRef" />
+    </NCard>
+  </div>
+</template>
+
+<style scoped>
+.card-wrapper {
+  @apply rounded-8px shadow-sm;
+}
 </style>

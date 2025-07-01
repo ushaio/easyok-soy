@@ -15,8 +15,8 @@ import { useDict } from '@/hooks/business/dict';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
-import AdminExchangeInstrumentOperateDrawer from './modules/admin-exchange-instrument-operate-drawer.vue';
-import AdminExchangeInstrumentSearch from './modules/admin-exchange-instrument-search.vue';
+import AdminExchangeInstrumentOperateDrawer from './modules/adminExchangeInstrumentEdit.vue';
+import AdminExchangeInstrumentSearch from './modules/adminExchangeInstrumentSearch.vue';
 
 // 统一管理字典数据
 const { options: okStateOptions } = useDict('ok_state');
@@ -87,6 +87,64 @@ const {
       type: 'selection',
       align: 'center',
       width: 48
+    },
+    {
+      key: 'operate',
+      title: $t('common.operate'),
+      align: 'center',
+      width: 130,
+      render: row => {
+        const divider = () => {
+          const hasDetailBtn = hasAuth('admin:adminExchangeInstrument:edit');
+          const hasEditBtn = hasAuth('admin:adminExchangeInstrument:edit');
+
+          // 如果没有按钮或只有一个按钮，不显示分隔符
+          const buttonCount = [hasDetailBtn, hasEditBtn].filter(Boolean).length;
+          if (buttonCount <= 1) {
+            return null;
+          }
+
+          return <NDivider vertical />;
+        };
+
+        const editBtn = () => {
+          if (!hasAuth('admin:adminExchangeInstrument:edit')) {
+            return null;
+          }
+          return (
+            <ButtonIcon
+              text
+              type="primary"
+              icon="material-symbols:drive-file-rename-outline-outline"
+              tooltipContent={$t('common.edit')}
+              onClick={() => edit(row.rowId!)}
+            />
+          );
+        };
+        // 明细按钮
+        const detailBtn = () => {
+          if (!hasAuth('admin:adminExchangeInstrument:edit')) {
+            return null;
+          }
+          return (
+            <ButtonIcon
+              text
+              type="info"
+              icon="material-symbols:visibility-outline"
+              tooltipContent="查看详情"
+              onClick={() => detail(row.rowId!)}
+            />
+          );
+        };
+
+        return (
+          <div class="flex-center gap-8px">
+            {editBtn()}
+            {divider()}
+            {detailBtn()}
+          </div>
+        );
+      }
     },
     {
       key: 'index',
@@ -208,64 +266,6 @@ const {
       title: '集合竞价结束时间',
       align: 'center',
       width: 170
-    },
-    {
-      key: 'operate',
-      title: $t('common.operate'),
-      align: 'center',
-      width: 130,
-      render: row => {
-        const divider = () => {
-          const hasDetailBtn = hasAuth('admin:adminExchangeInstrument:edit');
-          const hasEditBtn = hasAuth('admin:adminExchangeInstrument:edit');
-
-          // 如果没有按钮或只有一个按钮，不显示分隔符
-          const buttonCount = [hasDetailBtn, hasEditBtn].filter(Boolean).length;
-          if (buttonCount <= 1) {
-            return null;
-          }
-
-          return <NDivider vertical />;
-        };
-
-        const editBtn = () => {
-          if (!hasAuth('admin:adminExchangeInstrument:edit')) {
-            return null;
-          }
-          return (
-            <ButtonIcon
-              text
-              type="primary"
-              icon="material-symbols:drive-file-rename-outline-outline"
-              tooltipContent={$t('common.edit')}
-              onClick={() => edit(row.rowId!)}
-            />
-          );
-        };
-        // 明细按钮
-        const detailBtn = () => {
-          if (!hasAuth('admin:adminExchangeInstrument:detail')) {
-            return null;
-          }
-          return (
-            <ButtonIcon
-              text
-              type="info"
-              icon="material-symbols:visibility-outline"
-              tooltipContent="查看详情"
-              onClick={() => detail(row.rowId!)}
-            />
-          );
-        };
-
-        return (
-          <div class="flex-center gap-8px">
-            {editBtn()}
-            {divider()}
-            {detailBtn()}
-          </div>
-        );
-      }
     }
   ]
 });
@@ -284,23 +284,28 @@ async function handleBatchDelete() {
 
 async function edit(rowId: CommonType.IdType) {
   // 获取最新的详细数据
-  const { data: detailData, error } = await getAdminExchangeInstrumentDetail(rowId);
-  if (error) return;
+  const result = await getAdminExchangeInstrumentDetail(rowId);
+  if (result.error) return;
 
   // 设置操作类型和数据
   operateType.value = 'edit';
-  editingData.value = { ...detailData, index: 0 };
+  editingData.value = { ...result.data, index: 0 };
   drawerVisible.value = true;
 }
 
+/**
+ * 查看详情
+ *
+ * @param rowId
+ */
 async function detail(rowId: CommonType.IdType) {
   // 获取最新的详细数据
-  const { data: detailData, error } = await getAdminExchangeInstrumentDetail(rowId);
-  if (error) return;
+  const result = await getAdminExchangeInstrumentDetail(rowId);
+  if (result.error) return;
 
   // 设置操作类型和数据（用edit类型，通过抽屉组件区分只读模式）
-  operateType.value = 'edit';
-  editingData.value = { ...detailData, index: 0 };
+  operateType.value = 'detail';
+  editingData.value = { ...result.data, index: 0 };
   drawerVisible.value = true;
 }
 
