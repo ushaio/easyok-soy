@@ -96,5 +96,27 @@ declare namespace Api {
       /** 更新时间 */
       updateTime: string;
     };
+
+    /** 预警历史记录 */
+    type AlertHistoryRecord = {
+      /** 历史记录ID */
+      id: string;
+      /** 预警ID */
+      alertId: string;
+      /** 预警名称 */
+      alertName: string;
+      /** 币种/交易对 */
+      instId: string;
+      /** 预警类型 */
+      alertType: string;
+      /** 触发值 */
+      triggerValue: string;
+      /** 触发时间 */
+      triggerTime: string;
+      /** 状态 */
+      status: string;
+      /** 消息内容 */
+      message: string;
+    };
   }
 }
