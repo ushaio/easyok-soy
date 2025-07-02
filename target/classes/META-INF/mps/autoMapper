@@ -1,4 +1,5 @@
-org.dromara.demo.domain.vo.TestTreeVo
-org.dromara.demo.domain.bo.TestTreeBo
-org.dromara.demo.domain.vo.TestDemoVo
-org.dromara.demo.domain.bo.TestDemoBo
+org.dromara.workflow.domain.vo.FlowCategoryVo
+org.dromara.workflow.domain.vo.TestLeaveVo
+org.dromara.web.domain.vo.TenantListVo
+org.dromara.workflow.domain.bo.TestLeaveBo
+org.dromara.workflow.domain.bo.FlowCategoryBo

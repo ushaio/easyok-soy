@@ -1,6 +1,8 @@
+org.dromara.web.domain.vo.TenantListVoToSysTenantVoMapper
 org.dromara.demo.domain.bo.TestDemoBoToTestDemoMapper
 org.dromara.demo.domain.TestDemoToTestDemoVoMapper
 org.dromara.demo.domain.vo.TestTreeVoToTestTreeMapper
+org.dromara.system.domain.vo.SysTenantVoToTenantListVoMapper
 org.dromara.demo.domain.bo.TestTreeBoToTestTreeMapper
 org.dromara.demo.domain.TestTreeToTestTreeVoMapper
 org.dromara.demo.domain.vo.TestDemoVoToTestDemoMapper
