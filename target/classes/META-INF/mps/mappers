@@ -1,8 +1,11 @@
+org.dromara.workflow.domain.bo.FlowCategoryBoToFlowCategoryMapper
+org.dromara.workflow.domain.TestLeaveToTestLeaveVoMapper
 org.dromara.web.domain.vo.TenantListVoToSysTenantVoMapper
-org.dromara.demo.domain.bo.TestDemoBoToTestDemoMapper
-org.dromara.demo.domain.TestDemoToTestDemoVoMapper
-org.dromara.demo.domain.vo.TestTreeVoToTestTreeMapper
+org.dromara.workflow.domain.vo.FlowCategoryVoToFlowCategoryMapper
+org.dromara.common.log.event.OperLogEventToSysOperLogBoMapper
+org.dromara.system.domain.bo.SysOperLogBoToSysOperLogMapper
+org.dromara.workflow.domain.bo.TestLeaveBoToTestLeaveMapper
 org.dromara.system.domain.vo.SysTenantVoToTenantListVoMapper
-org.dromara.demo.domain.bo.TestTreeBoToTestTreeMapper
-org.dromara.demo.domain.TestTreeToTestTreeVoMapper
-org.dromara.demo.domain.vo.TestDemoVoToTestDemoMapper
+org.dromara.workflow.domain.vo.TestLeaveVoToTestLeaveMapper
+org.dromara.system.domain.bo.SysOperLogBoToOperLogEventMapper
+org.dromara.workflow.domain.FlowCategoryToFlowCategoryVoMapper
