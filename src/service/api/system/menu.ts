@@ -67,3 +67,12 @@ export function fetchCascadeDeleteMenu(menuIds: CommonType.IdType[]) {
     method: 'delete'
   });
 }
+
+/** 导出菜单SQL */
+export function fetchExportMenuSql() {
+  return request<Blob>({
+    url: '/system/menu/exportSql',
+    method: 'get',
+    responseType: 'blob'
+  });
+}

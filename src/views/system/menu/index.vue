@@ -4,7 +4,7 @@ import type { DataTableColumns, TreeInst, TreeOption } from 'naive-ui';
 import { NButton, NDivider, NIcon, NInput, NPopconfirm } from 'naive-ui';
 import { useBoolean, useLoading } from '@sa/hooks';
 import { menuIsFrameRecord, menuTypeRecord } from '@/constants/business';
-import { fetchDeleteMenu, fetchGetMenuList } from '@/service/api/system';
+import { fetchDeleteMenu, fetchExportMenuSql, fetchGetMenuList } from '@/service/api/system';
 import { useAppStore } from '@/store/modules/app';
 import { useDict } from '@/hooks/business/dict';
 import { useAuth } from '@/hooks/business/auth';
@@ -147,6 +147,32 @@ function renderSuffix({ option }: { option: TreeOption }) {
 function reset() {
   name.value = undefined;
   getMeunTree();
+}
+
+// 导出菜单SQL
+async function handleExportMenuSql() {
+  try {
+    const { data, error } = await fetchExportMenuSql();
+    if (error) {
+      window.$message?.error('导出失败');
+      return;
+    }
+
+    // 创建下载链接
+    const blob = new Blob([data], { type: 'application/sql' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sys_menu_${new Date().toISOString().slice(0, 10)}.sql`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+
+    window.$message?.success('导出成功');
+  } catch (error) {
+    window.$message?.error('导出失败');
+  }
 }
 
 function handleClickTree(option: Array<TreeOption | null>) {
@@ -325,6 +351,14 @@ const btnColumns: DataTableColumns<Api.System.Menu> = [
         class="h-28px text-icon color-error"
         :tooltip-content="$t('page.system.menu.cascadeDelete')"
         @click.stop="openCascadeDeleteDrawer"
+      />
+      <ButtonIcon
+        v-hasPermi="['system:menu:export']"
+        size="small"
+        icon="material-symbols:download-rounded"
+        class="h-28px text-icon color-success"
+        tooltip-content="导出菜单SQL"
+        @click.stop="handleExportMenuSql"
       />
       <ButtonIcon
         size="small"
