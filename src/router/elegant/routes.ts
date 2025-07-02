@@ -79,6 +79,26 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'conn',
+    path: '/conn',
+    component: 'layout.base',
+    meta: {
+      title: 'conn',
+      i18nKey: 'route.conn'
+    },
+    children: [
+      {
+        name: 'conn_ws',
+        path: '/conn/ws',
+        component: 'view.conn_ws',
+        meta: {
+          title: 'conn_ws',
+          i18nKey: 'route.conn_ws'
+        }
+      }
+    ]
+  },
+  {
     name: 'dashboard',
     path: '/dashboard',
     component: 'layout.base$view.dashboard',

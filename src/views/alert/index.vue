@@ -62,7 +62,7 @@ const {
     },
     {
       key: 'instId',
-      title: '币种/交易对',
+      title: '交易对',
       align: 'center'
     },
     {
@@ -286,17 +286,17 @@ onMounted(() => {
         </template>
       </NButton>
     </template>
-    
+    <!-- 预警历史抽屉 -->
     <template #sider>
       <AlertHistory ref="alertHistoryRef" @select-alert="handleSelectAlert" />
     </template>
-    
+
     <div class="h-full flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
       <!-- 搜索区域 -->
       <AlertSearch v-model:model="searchParams" @reset="resetSearchParams" @search="getDataByPage" />
 
       <!-- 预警列表 -->
-      <NCard title="预警通知" :bordered="false" size="small" class="sm:flex-1-hidden card-wrapper">
+      <NCard title="预警通知" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
         <template #header-extra>
           <TableHeaderOperation
             v-model:columns="columnChecks"

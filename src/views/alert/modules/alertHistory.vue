@@ -95,7 +95,7 @@ onMounted(() => {
 
 <template>
   <div class="h-full flex-col-stretch">
-    <div class="flex-y-center justify-between mb-12px">
+    <div class="mb-12px flex-y-center justify-between">
       <span class="text-16px font-500">预警历史</span>
       <NButton size="small" text @click="refresh">
         <template #icon>
@@ -103,12 +103,12 @@ onMounted(() => {
         </template>
       </NButton>
     </div>
-    
+
     <NSpin :show="loading" class="flex-1">
       <div v-if="historyData.length === 0" class="h-full">
         <NEmpty description="暂无预警历史记录" class="h-full justify-center" />
       </div>
-      
+
       <NList v-else class="h-full overflow-auto">
         <NListItem
           v-for="record in historyData"
@@ -120,37 +120,27 @@ onMounted(() => {
           @click="handleSelectAlert(record)"
         >
           <div class="w-full">
-            <div class="flex-y-center justify-between mb-8px">
-              <span class="font-500 text-14px truncate flex-1 mr-8px">{{ record.alertName }}</span>
-              <NTag
-                :type="getStatusTag(record.status).type"
-                size="small"
-                :bordered="false"
-              >
+            <div class="mb-8px flex-y-center justify-between">
+              <span class="mr-8px flex-1 truncate text-14px font-500">{{ record.alertName }}</span>
+              <NTag :type="getStatusTag(record.status).type" size="small" :bordered="false">
                 {{ getStatusTag(record.status).label }}
               </NTag>
             </div>
-            
-            <div class="flex-y-center justify-between mb-8px">
+
+            <div class="mb-8px flex-y-center justify-between">
               <span class="text-12px text-gray-500">{{ record.instId }}</span>
-              <NTag
-                :type="getAlertTypeTag(record.alertType).type"
-                size="small"
-                :bordered="false"
-              >
+              <NTag :type="getAlertTypeTag(record.alertType).type" size="small" :bordered="false">
                 {{ getAlertTypeTag(record.alertType).label }}
               </NTag>
             </div>
-            
-            <div class="text-12px text-gray-500 mb-8px">
-              触发值: {{ record.triggerValue }}
-            </div>
-            
+
+            <div class="mb-8px text-12px text-gray-500">触发值: {{ record.triggerValue }}</div>
+
             <div class="text-12px text-gray-400">
               <NTime :time="new Date(record.triggerTime)" format="MM-dd HH:mm" />
             </div>
-            
-            <div v-if="record.message" class="text-12px text-gray-500 mt-8px truncate">
+
+            <div v-if="record.message" class="mt-8px truncate text-12px text-gray-500">
               {{ record.message }}
             </div>
           </div>

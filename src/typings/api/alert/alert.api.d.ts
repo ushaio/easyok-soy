@@ -53,7 +53,7 @@ declare namespace Api {
         | 'lastTriggerTime'
         | 'status'
       > &
-      Api.Common.CommonSearchParams
+        Api.Common.CommonSearchParams
     >;
 
     /** alert operate params */
@@ -78,7 +78,7 @@ declare namespace Api {
 
     /** alert list */
     type AlertList = Api.Common.PaginatingQueryRecord<Alert>;
-    
+
     /** 加密货币价格信息 */
     type CryptoPriceInfo = {
       /** 币种/交易对 */

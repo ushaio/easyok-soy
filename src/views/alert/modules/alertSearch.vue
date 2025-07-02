@@ -38,8 +38,8 @@ async function search() {
               <NInput v-model:value="model.alertName" placeholder="请输入预警名称" />
             </NFormItemGi>
             <NFormItemGi span="8" label="预警类型" path="alertType" class="pr-24px">
-              <NSelect 
-                v-model:value="model.alertType" 
+              <NSelect
+                v-model:value="model.alertType"
                 placeholder="请选择预警类型"
                 :options="[
                   { label: '价格预警', value: 'PRICE' },
@@ -50,7 +50,7 @@ async function search() {
                 clearable
               />
             </NFormItemGi>
-            <NFormItemGi span="8" label="币种/交易对" path="instId" class="pr-24px">
+            <NFormItemGi span="8" label="交易对" path="instId" class="pr-24px">
               <NInput v-model:value="model.instId" placeholder="请输入币种或交易对" />
             </NFormItemGi>
             <NFormItemGi span="8" class="pr-24px">

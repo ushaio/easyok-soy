@@ -173,6 +173,8 @@ const routeMap: RouteMap = {
   "admin": "/admin",
   "admin_instrument": "/admin/instrument",
   "alert": "/alert",
+  "conn": "/conn",
+  "conn_ws": "/conn/ws",
   "dashboard": "/dashboard",
   "demo": "/demo",
   "demo_demo": "/demo/demo",

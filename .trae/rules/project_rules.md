@@ -46,4 +46,7 @@
   - updated_time DATETIME
   - del_flag int 默认0
 
+# 其他补充
+后端:
+- 可以通过LoginHelper.getUserId获取当前用户ID
 

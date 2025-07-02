@@ -27,6 +27,8 @@ declare module "@elegant-router/types" {
     "admin": "/admin";
     "admin_instrument": "/admin/instrument";
     "alert": "/alert";
+    "conn": "/conn";
+    "conn_ws": "/conn/ws";
     "dashboard": "/dashboard";
     "demo": "/demo";
     "demo_demo": "/demo/demo";
@@ -106,6 +108,7 @@ declare module "@elegant-router/types" {
     | "500"
     | "admin"
     | "alert"
+    | "conn"
     | "dashboard"
     | "demo"
     | "feature"
@@ -146,6 +149,7 @@ declare module "@elegant-router/types" {
     | "user-center"
     | "admin_instrument"
     | "alert"
+    | "conn_ws"
     | "dashboard"
     | "demo_demo"
     | "demo_klinechart"
