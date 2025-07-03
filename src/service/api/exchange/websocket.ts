@@ -141,77 +141,77 @@ export function fetchSubscribeTickers(apiId: number, instId: string) {
 }
 
 /** 订阅成交信息 */
-export function fetchSubscribeTrades(apiId: number, instId: string) {
+export function fetchSubscribeTrades(exchangeCode: string, apiId: number, instId: string) {
   return request<boolean>({
-    url: `/exchanges/okx/websocket/subscribe/trades/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/subscribe/trades/${apiId}`,
     method: 'post',
     params: { instId }
   });
 }
 
 /** 订阅订单簿 */
-export function fetchSubscribeBooks(apiId: number, instId: string) {
+export function fetchSubscribeBooks(exchangeCode: string, apiId: number, instId: string) {
   return request<boolean>({
-    url: `/exchanges/okx/websocket/subscribe/books/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/subscribe/books/${apiId}`,
     method: 'post',
     params: { instId }
   });
 }
 
 /** 订阅5档订单簿 */
-export function fetchSubscribeBooks5(apiId: number, instId: string) {
+export function fetchSubscribeBooks5(exchangeCode: string, apiId: number, instId: string) {
   return request<boolean>({
-    url: `/exchanges/okx/websocket/subscribe/books5/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/subscribe/books5/${apiId}`,
     method: 'post',
     params: { instId }
   });
 }
 
 /** 订阅标记价格 */
-export function fetchSubscribeMarkPrice(apiId: number, instId: string) {
+export function fetchSubscribeMarkPrice(exchangeCode: string, apiId: number, instId: string) {
   return request<boolean>({
-    url: `/exchanges/okx/websocket/subscribe/mark-price/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/subscribe/mark-price/${apiId}`,
     method: 'post',
     params: { instId }
   });
 }
 
 /** 获取WebSocket连接列表 */
-export function fetchGetWebSocketConnections() {
+export function fetchGetWebSocketConnections(exchangeCode: string) {
   return request<WebSocketConnection[]>({
-    url: '/exchanges/okx/websocket/connections',
+    url: `/exchanges/${exchangeCode}/websocket/connections`,
     method: 'get'
   });
 }
 
 /** 获取当前用户的WebSocket连接列表 */
-export function fetchGetMyWebSocketConnections() {
+export function fetchGetMyWebSocketConnections(exchangeCode: string) {
   return request<WebSocketConnection[]>({
-    url: '/exchanges/okx/websocket/my-connections',
+    url: `/exchanges/${exchangeCode}/websocket/my-connections`,
     method: 'get'
   });
 }
 
 /** 获取WebSocket连接详情 */
-export function fetchGetWebSocketConnectionDetail(userId: number, apiId: number) {
+export function fetchGetWebSocketConnectionDetail(exchangeCode: string, userId: number, apiId: number) {
   return request<WebSocketConnection>({
-    url: `/exchanges/okx/websocket/detail/${userId}/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/detail/${userId}/${apiId}`,
     method: 'get'
   });
 }
 
 /** 断开WebSocket连接 */
-export function fetchDisconnectWebSocket(userId: number, apiId: number) {
+export function fetchDisconnectWebSocket(exchangeCode: string, userId: number, apiId: number) {
   return request<boolean>({
-    url: `/exchanges/okx/websocket/disconnect/${userId}/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/disconnect/${userId}/${apiId}`,
     method: 'post'
   });
 }
 
 /** 重新连接WebSocket */
-export function fetchReconnectWebSocket(userId: number, apiId: number) {
+export function fetchReconnectWebSocket(exchangeCode: string, userId: number, apiId: number) {
   return request<boolean>({
-    url: `/exchanges/okx/websocket/reconnect/${userId}/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/reconnect/${userId}/${apiId}`,
     method: 'post'
   });
 }
