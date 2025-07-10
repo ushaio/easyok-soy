@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
-import { fetchCreateWsChannel, fetchUpdateWsChannel } from '@/service/api/conn/ws/wsChannel';
+import { fetchCreateWsChannel, fetchUpdateWsChannel } from '@/service/api/conn/ws/connWsChannel';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
@@ -12,7 +12,7 @@ interface Props {
   /** the type of operation */
   operateType: NaiveUI.TableOperateType;
   /** the edit row data */
-  rowData?: Api.Conn.WsChannel | null;
+  rowData?: Api.Conn.SmWsChannel | null;
 }
 
 const props = defineProps<Props>();

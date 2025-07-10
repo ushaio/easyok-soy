@@ -25,6 +25,24 @@ export function transformRecordToOption<T extends Record<string, string>>(record
   })) as CommonType.Option<keyof T, T[keyof T]>[];
 }
 
+/**
+ * websocket 频道列表使用 防抖函数
+ * @param fn 要执行的函数
+ * @param delay 延迟时间，默认300ms
+ */
+export function debounce<T extends (...args: any[]) => any>(
+  fn: T,
+  delay: number = 300
+): (...args: Parameters<T>) => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  return function debounced(this: any, ...args: Parameters<T>) {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      fn.apply(this, args);
+    }, delay);
+  };
+}
+
 export function transformRecordToNumberOption<T extends Record<string, string>>(record: T) {
   return Object.entries(record).map(([value, label]) => ({
     value,

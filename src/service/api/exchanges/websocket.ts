@@ -5,7 +5,7 @@ import { request } from '@/service/request';
 /** 创建WebSocket连接 */
 export function fetchCreateWebSocket(exchangeCode: string, apiId: number) {
   return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/create/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/create/${apiId}`,
     method: 'post'
   });
 }
@@ -13,7 +13,7 @@ export function fetchCreateWebSocket(exchangeCode: string, apiId: number) {
 /** 关闭WebSocket连接 */
 export function fetchCloseWebSocket(exchangeCode: string, apiId: number) {
   return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/close/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/close/${apiId}`,
     method: 'post'
   });
 }
@@ -21,7 +21,7 @@ export function fetchCloseWebSocket(exchangeCode: string, apiId: number) {
 /** 检查WebSocket连接状态 */
 export function fetchCheckWebSocketStatus(exchangeCode: string, apiId: number) {
   return request<string>({
-    url: `/exchanges/websocket/${exchangeCode}/status/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/status/${apiId}`,
     method: 'get'
   });
 }
@@ -29,112 +29,112 @@ export function fetchCheckWebSocketStatus(exchangeCode: string, apiId: number) {
 /** 发送消息 */
 export function fetchSendMessage(exchangeCode: string, apiId: number, message: any) {
   return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/send/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/send/${apiId}`,
     method: 'post',
     data: message
   });
 }
 
+/** 订阅参数接口 */
+export interface SubscribeParams {
+  instId?: string;
+  interval?: string;
+  exchangeCode: string;
+  apiId: number;
+}
+
 /** 订阅K线数据 */
-export function fetchSubscribeKline(exchangeCode: string, apiId: number, instId: string, interval: string) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/kline/${apiId}`,
-    method: 'post',
-    params: { instId, interval }
+export function fetchSubscribeKline(params: SubscribeParams) {
+  const { exchangeCode, apiId, instId, interval } = params;
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'kline',
+    instId,
+    interval
   });
 }
 
 /** 取消订阅K线数据 */
-export function fetchUnsubscribeKline(exchangeCode: string, apiId: number, instId: string, interval: string) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/unsubscribe/kline/${apiId}`,
-    method: 'post',
-    params: { instId, interval }
+export function fetchUnsubscribeKline(params: SubscribeParams) {
+  const { exchangeCode, apiId, instId, interval } = params;
+  return fetchUnsubscribe(exchangeCode, apiId, {
+    channel: 'kline',
+    instId,
+    interval
   });
 }
 
 /** 订阅账户greeks频道 */
 export function fetchSubscribeAccountGreeks(exchangeCode: string, apiId: number) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/account-greeks/${apiId}`,
-    method: 'post'
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'account-greeks'
   });
 }
 
 /** 订阅账户余额和持仓频道 */
 export function fetchSubscribeBalanceAndPosition(exchangeCode: string, apiId: number) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/balance-position/${apiId}`,
-    method: 'post'
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'balance-position'
   });
 }
 
 /** 订阅持仓信息 */
 export function fetchSubscribePositions(exchangeCode: string, apiId: number) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/positions/${apiId}`,
-    method: 'post'
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'positions'
   });
 }
 
 /** 订阅账户余额 */
 export function fetchSubscribeBalance(exchangeCode: string, apiId: number) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/balance/${apiId}`,
-    method: 'post'
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'balance'
   });
 }
 
 /** 订阅订单信息 */
 export function fetchSubscribeOrders(exchangeCode: string, apiId: number) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/orders/${apiId}`,
-    method: 'post'
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'orders'
   });
 }
 
 /** 订阅行情信息 */
 export function fetchSubscribeTickers(exchangeCode: string, apiId: number, instId: string) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/tickers/${apiId}`,
-    method: 'post',
-    params: { instId }
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'tickers',
+    instId
   });
 }
 
 /** 订阅成交信息 */
 export function fetchSubscribeTrades(exchangeCode: string, apiId: number, instId: string) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/trades/${apiId}`,
-    method: 'post',
-    params: { instId }
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'trades',
+    instId
   });
 }
 
 /** 订阅订单簿 */
 export function fetchSubscribeBooks(exchangeCode: string, apiId: number, instId: string) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/books/${apiId}`,
-    method: 'post',
-    params: { instId }
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'books',
+    instId
   });
 }
 
 /** 订阅5档订单簿 */
 export function fetchSubscribeBooks5(exchangeCode: string, apiId: number, instId: string) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/books5/${apiId}`,
-    method: 'post',
-    params: { instId }
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'books5',
+    instId
   });
 }
 
 /** 订阅标记价格 */
 export function fetchSubscribeMarkPrice(exchangeCode: string, apiId: number, instId: string) {
-  return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/mark-price/${apiId}`,
-    method: 'post',
-    params: { instId }
+  return fetchSubscribe(exchangeCode, apiId, {
+    channel: 'mark-price',
+    instId
   });
 }
 
@@ -153,7 +153,7 @@ export function fetchSubscribe(exchangeCode: string, apiId: number, options: Web
   if (options.interval) params.interval = options.interval;
 
   return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/subscribe/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/subscribe/${apiId}`,
     method: 'post',
     params
   });
@@ -166,7 +166,7 @@ export function fetchUnsubscribe(exchangeCode: string, apiId: number, options: W
   if (options.interval) params.interval = options.interval;
 
   return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/unsubscribe/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/unsubscribe/${apiId}`,
     method: 'post',
     params
   });
@@ -175,7 +175,7 @@ export function fetchUnsubscribe(exchangeCode: string, apiId: number, options: W
 /** 获取WebSocket连接列表 */
 export function fetchListConnections(exchangeCode: string) {
   return request<Api.Exchanges.WebSocketConnectionList>({
-    url: `/exchanges/websocket/${exchangeCode}/connections`,
+    url: `/exchanges/${exchangeCode}/websocket/connections`,
     method: 'get'
   });
 }
@@ -186,9 +186,9 @@ export function fetchListMyConnections(exchangeCode: string, channelType?: strin
   if (channelType && channelType !== 'all') {
     params.channelType = channelType;
   }
-  
+
   return request<Api.Exchanges.WebSocketConnectionList>({
-    url: `/exchanges/websocket/${exchangeCode}/my-connections`,
+    url: `/exchanges/${exchangeCode}/websocket/my-connections`,
     method: 'get',
     params
   });
@@ -197,7 +197,7 @@ export function fetchListMyConnections(exchangeCode: string, channelType?: strin
 /** 获取WebSocket连接详情 */
 export function fetchGetConnectionDetail(exchangeCode: string, userId: number, apiId: number) {
   return request<Api.Exchanges.WebSocketConnection>({
-    url: `/exchanges/websocket/${exchangeCode}/detail/${userId}/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/detail/${userId}/${apiId}`,
     method: 'get'
   });
 }
@@ -205,7 +205,7 @@ export function fetchGetConnectionDetail(exchangeCode: string, userId: number, a
 /** 断开WebSocket连接 */
 export function fetchDisconnectWebSocket(exchangeCode: string, userId: number, apiId: number) {
   return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/disconnect/${userId}/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/disconnect/${userId}/${apiId}`,
     method: 'post'
   });
 }
@@ -213,7 +213,23 @@ export function fetchDisconnectWebSocket(exchangeCode: string, userId: number, a
 /** 重新连接WebSocket */
 export function fetchReconnectWebSocket(exchangeCode: string, userId: number, apiId: number) {
   return request<boolean>({
-    url: `/exchanges/websocket/${exchangeCode}/reconnect/${userId}/${apiId}`,
+    url: `/exchanges/${exchangeCode}/websocket/reconnect/${userId}/${apiId}`,
     method: 'post'
+  });
+}
+
+/** 获取WebSocket频道列表 */
+export function fetchWebSocketChannels(exchangeCode: string) {
+  return request<Api.Conn.WsChannel[]>({
+    url: `/exchanges/${exchangeCode}/websocket/channels`,
+    method: 'get'
+  });
+}
+
+/** 获取用户API的频道订阅状态 */
+export function fetchUserChannelSubscriptions(exchangeCode: string, apiId: number | string) {
+  return request<any[]>({
+    url: `/exchanges/${exchangeCode}/websocket/subscriptions/${apiId}`,
+    method: 'get'
   });
 }
