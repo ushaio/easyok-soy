@@ -55,6 +55,7 @@ declare module 'vue' {
     'IconMaterialSymbols:search': typeof import('~icons/material-symbols/search')['default']
     'IconMaterialSymbols:sync': typeof import('~icons/material-symbols/sync')['default']
     'IconMaterialSymbols:syncOutline': typeof import('~icons/material-symbols/sync-outline')['default']
+    'IconMaterialSymbols:trendingUp': typeof import('~icons/material-symbols/trending-up')['default']
     'IconMaterialSymbols:update': typeof import('~icons/material-symbols/update')['default']
     'IconMaterialSymbols:uploadRounded': typeof import('~icons/material-symbols/upload-rounded')['default']
     'IconMaterialSymbols:warningOutlineRounded': typeof import('~icons/material-symbols/warning-outline-rounded')['default']
