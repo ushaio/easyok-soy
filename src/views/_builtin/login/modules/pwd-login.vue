@@ -207,16 +207,15 @@ async function handleSocialLogin(type: Api.System.SocialSource) {
 </template>
 
 <style scoped>
-.login-code img {
-  height: 40px;
-}
+.login-code {
+  &.n-button {
+    --n-padding: 0 8px !important;
+    background-color: #c0c0c0;
+  }
 
-img {
-  height: 52px;
-}
-:deep(.login-code.n-button) {
-  --n-padding: 0 8px !important;
-  background-color: #c0c0c0;
+  img {
+    height: 52px;
+  }
 }
 
 :deep(.n-base-selection),

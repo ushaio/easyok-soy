@@ -60,6 +60,27 @@ const navItems = computed<NavItem[]>(() => [
     path: "/system/dept",
     description: "部门组织管理",
   },
+  {
+    id: 7,
+    title: "角色管理",
+    icon: "ic:outline-security",
+    path: "/system/role",
+    description: "系统角色配置",
+  },
+  {
+    id: 8,
+    title: "参数设置",
+    icon: "ic:outline-tune",
+    path: "/system/config",
+    description: "系统参数配置",
+  },
+  {
+    id: 9,
+    title: "操作日志",
+    icon: "ic:outline-history",
+    path: "/monitor/operlog",
+    description: "操作日志记录",
+  },
 ]);
 
 function navigateTo(path: string) {
@@ -69,34 +90,28 @@ function navigateTo(path: string) {
 
 <template>
   <NCard
-    title="快捷导航"
     :bordered="false"
-    size="small"
-    class="h-full card-wrapper"
+    class="card-wrapper"
   >
-    <!-- <template #header-extra>
-      <a class="text-primary" href="javascript:;">更多</a>
-    </template> -->
-    <NGrid :cols="3" :x-gap="12" :y-gap="12" responsive="screen">
-      <NGi v-for="item in navItems" :key="item.id">
-        <div class="nav-grid-item" @click="navigateTo(item.path)">
-          <div class="nav-icon">
-            <SvgIcon :icon="item.icon" class="text-primary text-24px" />
+    <div class="h-360px overflow-hidden">
+      <NGrid :cols="3" :x-gap="12" :y-gap="12" responsive="screen">
+        <NGi v-for="item in navItems" :key="item.id">
+          <div class="nav-grid-item" @click="navigateTo(item.path)">
+            <div class="nav-icon">
+              <SvgIcon :icon="item.icon" class="text-primary text-24px" />
+            </div>
+            <div class="nav-content">
+              <div class="nav-title">{{ item.title }}</div>
+              <div class="nav-desc">{{ item.description }}</div>
+            </div>
           </div>
-          <div class="nav-content">
-            <div class="nav-title">{{ item.title }}</div>
-            <div class="nav-desc">{{ item.description }}</div>
-          </div>
-        </div>
-      </NGi>
-    </NGrid>
+        </NGi>
+      </NGrid>
+    </div>
   </NCard>
 </template>
 
 <style scoped>
-.card-wrapper {
-  height: 100%;
-}
 .nav-grid-item {
   display: flex;
   flex-direction: column;

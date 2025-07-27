@@ -174,7 +174,7 @@ async function handleCleanOperLog() {
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
     <OperLogSearch v-model:model="searchParams" @reset="resetSearchParams" @search="getDataByPage" />
-    <NCard title="操作日志列表1" :bordered="true" size="small" class="sm:flex-1-hidden card-wrapper">
+    <NCard title="操作日志列表" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
         <TableHeaderOperation
           v-model:columns="columnChecks"
@@ -204,7 +204,6 @@ async function handleCleanOperLog() {
         </TableHeaderOperation>
       </template>
       <NDataTable
-        :bordered="true"
         v-model:checked-row-keys="checkedRowKeys"
         :columns="columns"
         :data="data"

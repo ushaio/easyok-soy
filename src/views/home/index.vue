@@ -5,6 +5,7 @@ import HeaderBanner from './modules/header-banner.vue';
 import CardData from './modules/card-data.vue';
 import LineChart from './modules/line-chart.vue';
 import PieChart from './modules/pie-chart.vue';
+import ProjectNews from './modules/project-news.vue';
 import FastNavigator from './modules/fast-navigator.vue';
 import CreativityBanner from './modules/creativity-banner.vue';
 
@@ -36,7 +37,8 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
       <NGi span="24 s:24 m:14">
         <NCard :bordered="false" class="card-wrapper">
-          <LineChart />
+        <FastNavigator />
+         <!-- <LineChart /> -->
         </NCard>
       </NGi>
       <NGi span="24 s:24 m:10">
@@ -47,7 +49,7 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
     </NGrid>
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
       <NGi span="24 s:24 m:14">
-        <FastNavigator />
+        <ProjectNews />
       </NGi>
       <NGi span="24 s:24 m:10">
         <CreativityBanner />

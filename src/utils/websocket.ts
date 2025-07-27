@@ -1,5 +1,5 @@
 /**
- * socket 通信
+ * socket 通信 soybean 版本
  *
  * @module initWebSocket 初始化
  * @module websocketonopen 连接成功

@@ -7,8 +7,8 @@ import { useDownload } from '@/hooks/business/download';
 import { useTable, useTableOperate } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
-import OkxPositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
-import OkxPositionSearch from './modules/okx-position-search.vue';
+import ExchangePositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
+import ExchangePositionSearch from './modules/okx-position-search.vue';
 
 defineOptions({
   name: 'ExchangePositionList'
@@ -30,17 +30,59 @@ const {
   resetSearchParams
 } = useTable({
   apiFn: fetchGetExchangePositionList,
-  apiParams: { //
+  apiParams: {
     pageNum: 1,
     pageSize: 10,
     // if you want to use the searchParams in Form, you need to define the following properties, and the value is null
     // the value can not be undefined, otherwise the property in Form will not be reactive
-    exchangeCode: 'okx', // 交易所代码
-    instType: null, // 产品类型 MARGIN(币币杠杆)/SWAP(永续合约)/FUTURES(交割合约)/OPTION(期权)
-    marginMode: null, // 保证金模式 cross(全仓)/isolated(逐仓)
-    positionSide: null, // 持仓方向 long(开多)/short(开空)/net(买卖模式)
-    positionAmount: null, // 持仓数量，逐仓自主划转模式下，转入保证金后会产生pos为0的仓位
-    positionCurrency: null, // 仓位资产币种，仅适用于币币杠杆仓位
+    exchangeCode: null,
+    userId: null,
+    instType: null,
+    marginMode: null,
+    positionId: null,
+    positionSide: null,
+    positionAmount: null,
+    positionCurrency: null,
+    availablePosition: null,
+    averagePrice: null,
+    unsettledAveragePrice: null,
+    unrealizedProfitLoss: null,
+    unrealizedProfitLossRate: null,
+    uplBasedOnLastPrice: null,
+    uplRateBasedOnLastPrice: null,
+    instId: null,
+    leverage: null,
+    liquidationPrice: null,
+    markPrice: null,
+    lastTradePrice: null,
+    indexPrice: null,
+    breakEvenPrice: null,
+    initialMarginRequirement: null,
+    marginBalance: null,
+    marginRatio: null,
+    maintenanceMargin: null,
+    marginCurrency: null,
+    liabilityAmount: null,
+    liabilityCurrency: null,
+    interestAccrued: null,
+    tradeId: null,
+    pendingCloseOrderLiability: null,
+    positionNotionalUsd: null,
+    adlSignalZone: null,
+    spotInUseAmount: null,
+    spotInUseCurrency: null,
+    customSpotInUseAmount: null,
+    maxSpotInUseAmount: null,
+    realizedProfitLoss: null,
+    settledProfitLoss: null,
+    cumulativePnl: null,
+    cumulativeFee: null,
+    cumulativeFundingFee: null,
+    liquidationPenalty: null,
+    businessReferenceId: null,
+    businessReferenceType: null,
+    positionCreateTime: null,
+    positionUpdateTime: null,
     params: {}
   },
   columns: () => [
@@ -56,8 +98,67 @@ const {
       width: 64
     },
     {
+      key: 'operate',
+      title: $t('common.operate'),
+      align: 'center',
+      width: 130,
+      render: row => {
+        const divider = () => {
+          if (!hasAuth('position:exchangePosition:edit') || !hasAuth('position:exchangePosition:remove')) {
+            return null;
+          }
+          return <NDivider vertical />;
+        };
+
+        const editBtn = () => {
+          if (!hasAuth('position:exchangePosition:edit')) {
+            return null;
+          }
+          return (
+            <ButtonIcon
+              text
+              type="primary"
+              icon="material-symbols:drive-file-rename-outline-outline"
+              tooltipContent={$t('common.edit')}
+              onClick={() => edit(row.rowId!)}
+            />
+          );
+        };
+
+        const deleteBtn = () => {
+          if (!hasAuth('position:exchangePosition:remove')) {
+            return null;
+          }
+          return (
+            <ButtonIcon
+              text
+              type="error"
+              icon="material-symbols:delete-outline"
+              tooltipContent={$t('common.delete')}
+              popconfirmContent={$t('common.confirmDelete')}
+              onPositiveClick={() => handleDelete(row.rowId!)}
+            />
+          );
+        };
+
+        return (
+          <div class="flex-center gap-8px">
+            {editBtn()}
+            {divider()}
+            {deleteBtn()}
+          </div>
+        );
+      }
+    },
+    {
       key: 'rowId',
       title: '主键ID',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'exchangeCode',
+      title: '交易所代码',
       align: 'center',
       minWidth: 120
     },
@@ -93,7 +194,7 @@ const {
     },
     {
       key: 'positionAmount',
-      title: '持仓数量',
+      title: '持仓数量，逐仓自主划转模式下，转入保证金后会产生pos为0的仓位',
       align: 'center',
       minWidth: 120
     },
@@ -147,7 +248,13 @@ const {
     },
     {
       key: 'instId',
-      title: '产品ID，如 BTC-USDT-SWAP',
+      title: '产品ID，如 BTC-USDT-SWAP;',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'instId',
+      title: '产品ID，如 BTC-USDT-SWAP;',
       align: 'center',
       minWidth: 120
     },
@@ -178,12 +285,6 @@ const {
     {
       key: 'indexPrice',
       title: '最新指数价格',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'usdMarketPrice',
-      title: '保证金币种的市场最新美金价格，仅适用于期权',
       align: 'center',
       minWidth: 120
     },
@@ -248,12 +349,6 @@ const {
       minWidth: 120
     },
     {
-      key: 'optionMarketValue',
-      title: '期权市值，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
       key: 'pendingCloseOrderLiability',
       title: '逐仓杠杆负债对应平仓挂单的数量',
       align: 'center',
@@ -268,54 +363,6 @@ const {
     {
       key: 'adlSignalZone',
       title: 'ADL信号区，分为5档，从1到5，数字越小代表adl强度越弱',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'deltaBs',
-      title: '美金本位持仓仓位delta，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'gammaBs',
-      title: '美金本位持仓仓位gamma，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'thetaBs',
-      title: '美金本位持仓仓位theta，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'vegaBs',
-      title: '美金本位持仓仓位vega，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'deltaPa',
-      title: '币本位持仓仓位delta，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'gammaPa',
-      title: '币本位持仓仓位gamma，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'thetaPa',
-      title: '币本位持仓仓位theta，仅适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'vegaPa',
-      title: '币本位持仓仓位vega，仅适用于期权',
       align: 'center',
       minWidth: 120
     },
@@ -402,59 +449,6 @@ const {
       title: '最近一次持仓更新时间',
       align: 'center',
       minWidth: 120
-    },
-    {
-      key: 'operate',
-      title: $t('common.operate'),
-      align: 'center',
-      width: 130,
-      render: row => {
-        const divider = () => {
-          if (!hasAuth('position:exchangePosition:edit') || !hasAuth('position:exchangePosition:remove')) {
-            return null;
-          }
-          return <NDivider vertical />;
-        };
-
-        const editBtn = () => {
-          if (!hasAuth('position:exchangePosition:edit')) {
-            return null;
-          }
-          return (
-            <ButtonIcon
-              text
-              type="primary"
-              icon="material-symbols:drive-file-rename-outline-outline"
-              tooltipContent={$t('common.edit')}
-              onClick={() => edit(row.rowId!)}
-            />
-          );
-        };
-
-        const deleteBtn = () => {
-          if (!hasAuth('position:exchangePosition:remove')) {
-            return null;
-          }
-          return (
-            <ButtonIcon
-              text
-              type="error"
-              icon="material-symbols:delete-outline"
-              tooltipContent={$t('common.delete')}
-              popconfirmContent={$t('common.confirmDelete')}
-              onPositiveClick={() => handleDelete(row.rowId!)}
-            />
-          );
-        };
-
-        return (
-          <div class="flex-center gap-8px">
-            {editBtn()}
-            {divider()}
-            {deleteBtn()}
-          </div>
-        );
-      }
     }
   ]
 });
@@ -488,19 +482,41 @@ function handleExport() {
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
     <ExchangePositionSearch v-model:model="searchParams" @reset="resetSearchParams" @search="getDataByPage" />
-    <NCard title="持仓列表" :bordered="false" size="small" class="sm:flex-1-hidden card-wrapper">
+    <NCard title="持仓列表" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
-        <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="checkedRowKeys.length === 0"
-          :loading="loading" :show-add="hasAuth('position:exchangePosition:add')"
+        <TableHeaderOperation
+          v-model:columns="columnChecks"
+          :disabled-delete="checkedRowKeys.length === 0"
+          :loading="loading"
+          :show-add="hasAuth('position:exchangePosition:add')"
           :show-delete="hasAuth('position:exchangePosition:remove')"
-          :show-export="hasAuth('position:exchangePosition:export')" @add="handleAdd" @delete="handleBatchDelete"
-          @export="handleExport" @refresh="getData" />
+          :show-export="hasAuth('position:exchangePosition:export')"
+          @add="handleAdd"
+          @delete="handleBatchDelete"
+          @export="handleExport"
+          @refresh="getData"
+        />
       </template>
-      <NDataTable v-model:checked-row-keys="checkedRowKeys" :columns="columns" :data="data" size="small"
-        :flex-height="!appStore.isMobile" :scroll-x="962" :loading="loading" remote :row-key="row => row.rowId"
-        :pagination="mobilePagination" class="sm:h-full" />
-      <ExchangePositionOperateDrawer v-model:visible="drawerVisible" :operate-type="operateType" :row-data="editingData"
-        @submitted="getDataByPage" />
+      <NDataTable
+        v-model:checked-row-keys="checkedRowKeys"
+        :columns="columns"
+        :single-line="false"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="962"
+        :loading="loading"
+        remote
+        :row-key="row => row.rowId"
+        :pagination="mobilePagination"
+        class="sm:h-full"
+      />
+      <ExchangePositionOperateDrawer
+        v-model:visible="drawerVisible"
+        :operate-type="operateType"
+        :row-data="editingData"
+        @submitted="getDataByPage"
+      />
     </NCard>
   </div>
 </template>

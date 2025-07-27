@@ -225,7 +225,7 @@ export class OkxWebSocket {
     }
 
     if (this.state.reconnectAttempts < this.config.maxReconnectAttempts!) {
-      this.state.reconnectAttempts = this.state.reconnectAttempts + 1;
+      this.state.reconnectAttempts += 1;
       // 使用指数退避算法计算重连延迟
       const delay = Math.min(
         this.MIN_RECONNECT_DELAY * 2 ** (this.state.reconnectAttempts - 1),
@@ -258,7 +258,7 @@ export class OkxWebSocket {
           const instId = parts.slice(2).join('-'); // BTC-USD
           return {
             channel: channelName,
-            instId: instId
+            instId
           };
         }
 
@@ -268,7 +268,7 @@ export class OkxWebSocket {
           const instId = parts.slice(3).join('-'); // BTC-USDT-SWAP
           return {
             channel: channelName,
-            instId: instId
+            instId
           };
         }
 
@@ -304,7 +304,7 @@ export class OkxWebSocket {
           instType: rest.length === 0 ? 'SPOT' : undefined
         };
       });
-      
+
       console.log('重新订阅频道列表:', channels);
       this.subscribe(channels);
     }
@@ -497,7 +497,7 @@ export class OkxWebSocket {
     if (arg.channel.includes('candle')) {
       return `${arg.channel}-${arg.instId || ''}`;
     }
-    
+
     // 对于其他频道，使用原来的逻辑
     return `${arg.channel}-${arg.instId || arg.instType || ''}`;
   }

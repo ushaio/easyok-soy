@@ -8,9 +8,8 @@ declare namespace UnionKey {
    * - register: register
    * - reset-pwd: reset password
    * - bind-wechat: bind wechat
-   * - web3-login: web3 login
    */
-  type LoginModule = 'pwd-login' | 'code-login' | 'register' | 'reset-pwd' | 'bind-wechat' | 'web3-login';
+  type LoginModule = 'pwd-login' | 'code-login' | 'register' | 'reset-pwd' | 'bind-wechat';
 
   /** Theme scheme */
   type ThemeScheme = 'light' | 'dark' | 'auto';

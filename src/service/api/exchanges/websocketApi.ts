@@ -220,7 +220,7 @@ export function fetchReconnectWebSocket(exchangeCode: string, userId: number, ap
 
 /** 获取WebSocket频道列表 */
 export function fetchWebSocketChannels(exchangeCode: string) {
-  return request<Api.Conn.WsChannel[]>({
+  return request<Api.Conn.SmWsChannel[]>({
     url: `/exchanges/${exchangeCode}/websocket/channels`,
     method: 'get'
   });
