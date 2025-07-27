@@ -26,6 +26,7 @@ declare module "@elegant-router/types" {
     "500": "/500";
     "admin": "/admin";
     "admin_instrument": "/admin/instrument";
+    "admin_instrument_admin-exchange-instrument": "/admin/instrument/admin-exchange-instrument";
     "alert": "/alert";
     "conn": "/conn";
     "conn_ws": "/conn/ws";
@@ -38,7 +39,7 @@ declare module "@elegant-router/types" {
     "feature_note": "/feature/note";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
-    "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|web3-login)?";
+    "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "monitor": "/monitor";
     "monitor_cache": "/monitor/cache";
     "monitor_logininfor": "/monitor/logininfor";
@@ -147,6 +148,7 @@ declare module "@elegant-router/types" {
     | "login"
     | "social-callback"
     | "user-center"
+    | "admin_instrument_admin-exchange-instrument"
     | "admin_instrument"
     | "alert"
     | "conn_ws"
