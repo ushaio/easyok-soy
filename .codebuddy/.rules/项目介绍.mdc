@@ -1,0 +1,18 @@
+---
+description: 
+globs:
+alwaysApply: true
+---
+# 项目介绍
+
+EasyOK项目源于soybean admin项目，是基于ruoyi-soybena（ruoyi-vue-plus成员项目）开发的加密资金管理系统的前端项目，使用技术栈：
+- Vue3
+- NaiveUI框架
+- TypeScript
+
+## 文档生成规则
+
+- 生成至根路径的`docs`下
+
+代码路径介绍：
+- 
