@@ -86,18 +86,8 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     }
   },
   {
-    name: 'website',
-    path: '/website',
-    component: 'layout.blank$view.website',
-    meta: {
-      title: '官网',
-      constant: true,
-      hideInMenu: true
-    }
-  },
-  {
     name: 'login',
-    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat|web3-login)?',
+    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
     component: 'layout.blank$view.login',
     props: true,
     meta: {
@@ -143,28 +133,6 @@ const dynamicConstantRoutes: ElegantRoute[] = [
       icon: 'material-symbols:account-circle-full',
       hideInMenu: true
     }
-  },
-  {
-    name: 'okx',
-    path: '/okx',
-    component: 'layout.base',
-    meta: {
-      title: 'okx',
-      i18nKey: 'route.okx'
-    },
-    children: [
-      {
-        name: 'okx_trade',
-        path: '/okx/trade',
-        component: 'view.okx_trade',
-        meta: {
-          title: 'okx_trade',
-          i18nKey: 'route.okx_trade',
-          hideInMenu: true,
-          multiTab: true
-        }
-      }
-    ]
   }
 ];
 

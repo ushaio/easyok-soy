@@ -61,6 +61,7 @@ const local: App.I18n.Schema = {
     update: '更新',
     saveSuccess: '保存成功',
     updateSuccess: '更新成功',
+    noChange: '没有进行任何操作',
     userCenter: '个人中心',
     yesOrNo: {
       yes: '是',
@@ -226,7 +227,6 @@ const local: App.I18n.Schema = {
     monitor_cache: '缓存监控',
     monitor_online: '在线用户',
     'user-center': '个人中心',
-    okx_trade: 'OKX交易',
     system_role: '角色管理',
     demo: '测试',
     demo_demo: '测试单表',
@@ -371,26 +371,6 @@ const local: App.I18n.Schema = {
       },
       bindWeChat: {
         title: '绑定微信'
-      },
-      web3Login: {
-        title: 'Web3钱包登录',
-        connectWallet: '连接钱包',
-        connectOkxWallet: '连接OKX钱包',
-        walletConnected: '钱包已连接',
-        walletAddress: '钱包地址',
-        switchAccount: '切换账户',
-        disconnect: '断开连接',
-        connecting: '连接中...',
-        signMessage: '签名验证',
-        signToLogin: '请使用钱包签名以完成登录验证',
-        signing: '签名中...',
-        loginSuccess: '登录成功',
-        walletNotInstalled: '未安装钱包插件',
-        installWallet: '安装钱包',
-        connectionFailed: '连接失败',
-        signatureFailed: '签名失败',
-        unsupportedNetwork: '不支持的网络',
-        switchNetwork: '切换网络'
       }
     },
     home: {

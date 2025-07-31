@@ -61,6 +61,7 @@ const local: App.I18n.Schema = {
     update: 'Update',
     saveSuccess: 'Save Success',
     updateSuccess: 'Update Success',
+    noChange: 'No actions were taken',
     userCenter: 'User Center',
     yesOrNo: {
       yes: 'Yes',
@@ -226,7 +227,6 @@ const local: App.I18n.Schema = {
     monitor_cache: 'Cache Monitor',
     monitor_online: 'Online User',
     'user-center': 'User Center',
-    okx_trade: 'OKX Trade',
     system_role: 'Role Management',
     demo: 'Demo',
     demo_demo: 'Demo Table',
@@ -371,26 +371,6 @@ const local: App.I18n.Schema = {
       },
       bindWeChat: {
         title: 'Bind WeChat'
-      },
-      web3Login: {
-        title: 'Web3 Wallet Login',
-        connectWallet: 'Connect Wallet',
-        connectOkxWallet: 'Connect OKX Wallet',
-        walletConnected: 'Wallet Connected',
-        walletAddress: 'Wallet Address',
-        switchAccount: 'Switch Account',
-        disconnect: 'Disconnect',
-        connecting: 'Connecting...',
-        signMessage: 'Sign Message',
-        signToLogin: 'Please sign with your wallet to complete login verification',
-        signing: 'Signing...',
-        loginSuccess: 'Login Success',
-        walletNotInstalled: 'Wallet plugin not installed',
-        installWallet: 'Install Wallet',
-        connectionFailed: 'Connection Failed',
-        signatureFailed: 'Signature Failed',
-        unsupportedNetwork: 'Unsupported Network',
-        switchNetwork: 'Switch Network'
       }
     },
     home: {

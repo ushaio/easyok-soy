@@ -2,7 +2,7 @@ import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { defineStore } from 'pinia';
 import { useLoading } from '@sa/hooks';
-import { fetchGetUserInfo, fetchLogin, fetchLogout, fetchWeb3Login } from '@/service/api';
+import { fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api';
 import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';
 import { SetupStoreId } from '@/enum';
@@ -182,49 +182,6 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     }
   }
 
-  /**
-   * Web3 wallet login
-   *
-   * @param loginForm Web3 login form data
-   * @param redirect Whether to redirect after login
-   */
-  async function web3Login(loginForm: Api.Auth.Web3LoginForm, redirect = true) {
-    startLoading();
-
-    const { VITE_APP_CLIENT_ID } = import.meta.env;
-
-    const loginData: Api.Auth.Web3LoginForm = {
-      ...loginForm,
-      tenantId: loginForm.tenantId ?? '000000',
-      clientId: VITE_APP_CLIENT_ID!,
-      grantType: 'web3'
-    };
-
-    const { data: loginToken, error } = await fetchWeb3Login(loginData);
-
-    if (!error) {
-      const pass = await loginByToken(loginToken);
-
-      if (pass) {
-        // Check if the tab needs to be cleared
-        const isClear = checkTabClear();
-        let needRedirect = redirect;
-
-        if (isClear) {
-          // If the tab needs to be cleared,it means we don't need to redirect.
-          needRedirect = false;
-        }
-        await redirectFromLogin(needRedirect);
-      }
-    } else {
-      resetStore();
-    }
-
-    endLoading();
-
-    return error ? Promise.reject(error) : Promise.resolve();
-  }
-
   return {
     token,
     userInfo,
@@ -234,7 +191,6 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     resetStore,
     login,
     logout,
-    initUserInfo,
-    web3Login
+    initUserInfo
   };
 });

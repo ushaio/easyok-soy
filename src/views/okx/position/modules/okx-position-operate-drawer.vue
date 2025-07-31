@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
+import { NButton, NCard, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSpace } from 'naive-ui';
 import { fetchCreateExchangePosition, fetchUpdateExchangePosition } from '@/service/api/exchange/position';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
 defineOptions({
-  name: 'OkxPositionOperateDrawer'
+  name: 'ExchangePositionOperateDrawer'
 });
 
 interface Props {
@@ -26,7 +27,6 @@ const emit = defineEmits<Emits>();
 const visible = defineModel<boolean>('visible', {
   default: false
 });
-
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 const { createRequiredRule } = useFormRules();
@@ -66,7 +66,6 @@ function createDefaultModel(): Model {
     markPrice: null,
     lastTradePrice: null,
     indexPrice: null,
-    usdMarketPrice: null,
     breakEvenPrice: null,
     initialMarginRequirement: null,
     marginBalance: null,
@@ -77,18 +76,9 @@ function createDefaultModel(): Model {
     liabilityCurrency: '',
     interestAccrued: null,
     tradeId: '',
-    optionMarketValue: null,
     pendingCloseOrderLiability: null,
     positionNotionalUsd: null,
     adlSignalZone: '',
-    deltaBs: '',
-    gammaBs: '',
-    thetaBs: '',
-    vegaBs: '',
-    deltaPa: '',
-    gammaPa: '',
-    thetaPa: '',
-    vegaPa: '',
     spotInUseAmount: null,
     spotInUseCurrency: '',
     customSpotInUseAmount: null,
@@ -102,17 +92,14 @@ function createDefaultModel(): Model {
     businessReferenceId: '',
     businessReferenceType: '',
     positionCreateTime: null,
-    positionUpdateTime: null,
+    positionUpdateTime: null
   };
 }
 
-type RuleKey = Extract<
-  keyof Model,
-  | 'rowId'
->;
+type RuleKey = Extract<keyof Model, 'rowId'>;
 
 const rules: Record<RuleKey, App.Global.FormRule> = {
-  rowId: createRequiredRule('主键ID不能为空'),
+  rowId: createRequiredRule('主键ID不能为空')
 };
 
 function handleUpdateModelWhenEdit() {
@@ -135,14 +122,212 @@ async function handleSubmit() {
 
   // request
   if (props.operateType === 'add') {
-    const { exchangeCode, userId, instType, marginMode, positionId, positionSide, positionAmount, positionCurrency, availablePosition, averagePrice, unsettledAveragePrice, unrealizedProfitLoss, unrealizedProfitLossRate, uplBasedOnLastPrice, uplRateBasedOnLastPrice, instId, leverage, liquidationPrice, markPrice, lastTradePrice, indexPrice, usdMarketPrice, breakEvenPrice, initialMarginRequirement, marginBalance, marginRatio, maintenanceMargin, marginCurrency, liabilityAmount, liabilityCurrency, interestAccrued, tradeId, optionMarketValue, pendingCloseOrderLiability, positionNotionalUsd, adlSignalZone, deltaBs, gammaBs, thetaBs, vegaBs, deltaPa, gammaPa, thetaPa, vegaPa, spotInUseAmount, spotInUseCurrency, customSpotInUseAmount, maxSpotInUseAmount, realizedProfitLoss, settledProfitLoss, cumulativePnl, cumulativeFee, cumulativeFundingFee, liquidationPenalty, businessReferenceId, businessReferenceType, positionCreateTime, positionUpdateTime, } = model;
-    const { error } = await fetchCreateExchangePosition({ exchangeCode, userId, instType, marginMode, positionId, positionSide, positionAmount, positionCurrency, availablePosition, averagePrice, unsettledAveragePrice, unrealizedProfitLoss, unrealizedProfitLossRate, uplBasedOnLastPrice, uplRateBasedOnLastPrice, instId, leverage, liquidationPrice, markPrice, lastTradePrice, indexPrice, usdMarketPrice, breakEvenPrice, initialMarginRequirement, marginBalance, marginRatio, maintenanceMargin, marginCurrency, liabilityAmount, liabilityCurrency, interestAccrued, tradeId, optionMarketValue, pendingCloseOrderLiability, positionNotionalUsd, adlSignalZone, deltaBs, gammaBs, thetaBs, vegaBs, deltaPa, gammaPa, thetaPa, vegaPa, spotInUseAmount, spotInUseCurrency, customSpotInUseAmount, maxSpotInUseAmount, realizedProfitLoss, settledProfitLoss, cumulativePnl, cumulativeFee, cumulativeFundingFee, liquidationPenalty, businessReferenceId, businessReferenceType, positionCreateTime, positionUpdateTime, });
+    const {
+      exchangeCode,
+      userId,
+      instType,
+      marginMode,
+      positionId,
+      positionSide,
+      positionAmount,
+      positionCurrency,
+      availablePosition,
+      averagePrice,
+      unsettledAveragePrice,
+      unrealizedProfitLoss,
+      unrealizedProfitLossRate,
+      uplBasedOnLastPrice,
+      uplRateBasedOnLastPrice,
+      instId,
+      leverage,
+      liquidationPrice,
+      markPrice,
+      lastTradePrice,
+      indexPrice,
+      breakEvenPrice,
+      initialMarginRequirement,
+      marginBalance,
+      marginRatio,
+      maintenanceMargin,
+      marginCurrency,
+      liabilityAmount,
+      liabilityCurrency,
+      interestAccrued,
+      tradeId,
+      pendingCloseOrderLiability,
+      positionNotionalUsd,
+      adlSignalZone,
+      spotInUseAmount,
+      spotInUseCurrency,
+      customSpotInUseAmount,
+      maxSpotInUseAmount,
+      realizedProfitLoss,
+      settledProfitLoss,
+      cumulativePnl,
+      cumulativeFee,
+      cumulativeFundingFee,
+      liquidationPenalty,
+      businessReferenceId,
+      businessReferenceType,
+      positionCreateTime,
+      positionUpdateTime
+    } = model;
+    const { error } = await fetchCreateExchangePosition({
+      exchangeCode,
+      userId,
+      instType,
+      marginMode,
+      positionId,
+      positionSide,
+      positionAmount,
+      positionCurrency,
+      availablePosition,
+      averagePrice,
+      unsettledAveragePrice,
+      unrealizedProfitLoss,
+      unrealizedProfitLossRate,
+      uplBasedOnLastPrice,
+      uplRateBasedOnLastPrice,
+      instId,
+      leverage,
+      liquidationPrice,
+      markPrice,
+      lastTradePrice,
+      indexPrice,
+      breakEvenPrice,
+      initialMarginRequirement,
+      marginBalance,
+      marginRatio,
+      maintenanceMargin,
+      marginCurrency,
+      liabilityAmount,
+      liabilityCurrency,
+      interestAccrued,
+      tradeId,
+      pendingCloseOrderLiability,
+      positionNotionalUsd,
+      adlSignalZone,
+      spotInUseAmount,
+      spotInUseCurrency,
+      customSpotInUseAmount,
+      maxSpotInUseAmount,
+      realizedProfitLoss,
+      settledProfitLoss,
+      cumulativePnl,
+      cumulativeFee,
+      cumulativeFundingFee,
+      liquidationPenalty,
+      businessReferenceId,
+      businessReferenceType,
+      positionCreateTime,
+      positionUpdateTime
+    });
     if (error) return;
   }
 
   if (props.operateType === 'edit') {
-    const { rowId, exchangeCode, userId, instType, marginMode, positionId, positionSide, positionAmount, positionCurrency, availablePosition, averagePrice, unsettledAveragePrice, unrealizedProfitLoss, unrealizedProfitLossRate, uplBasedOnLastPrice, uplRateBasedOnLastPrice, instId, leverage, liquidationPrice, markPrice, lastTradePrice, indexPrice, usdMarketPrice, breakEvenPrice, initialMarginRequirement, marginBalance, marginRatio, maintenanceMargin, marginCurrency, liabilityAmount, liabilityCurrency, interestAccrued, tradeId, optionMarketValue, pendingCloseOrderLiability, positionNotionalUsd, adlSignalZone, deltaBs, gammaBs, thetaBs, vegaBs, deltaPa, gammaPa, thetaPa, vegaPa, spotInUseAmount, spotInUseCurrency, customSpotInUseAmount, maxSpotInUseAmount, realizedProfitLoss, settledProfitLoss, cumulativePnl, cumulativeFee, cumulativeFundingFee, liquidationPenalty, businessReferenceId, businessReferenceType, positionCreateTime, positionUpdateTime, } = model;
-    const { error } = await fetchUpdateExchangePosition({ rowId, exchangeCode, userId, instType, marginMode, positionId, positionSide, positionAmount, positionCurrency, availablePosition, averagePrice, unsettledAveragePrice, unrealizedProfitLoss, unrealizedProfitLossRate, uplBasedOnLastPrice, uplRateBasedOnLastPrice, instId, leverage, liquidationPrice, markPrice, lastTradePrice, indexPrice, usdMarketPrice, breakEvenPrice, initialMarginRequirement, marginBalance, marginRatio, maintenanceMargin, marginCurrency, liabilityAmount, liabilityCurrency, interestAccrued, tradeId, optionMarketValue, pendingCloseOrderLiability, positionNotionalUsd, adlSignalZone, deltaBs, gammaBs, thetaBs, vegaBs, deltaPa, gammaPa, thetaPa, vegaPa, spotInUseAmount, spotInUseCurrency, customSpotInUseAmount, maxSpotInUseAmount, realizedProfitLoss, settledProfitLoss, cumulativePnl, cumulativeFee, cumulativeFundingFee, liquidationPenalty, businessReferenceId, businessReferenceType, positionCreateTime, positionUpdateTime, });
+    const {
+      rowId,
+      exchangeCode,
+      userId,
+      instType,
+      marginMode,
+      positionId,
+      positionSide,
+      positionAmount,
+      positionCurrency,
+      availablePosition,
+      averagePrice,
+      unsettledAveragePrice,
+      unrealizedProfitLoss,
+      unrealizedProfitLossRate,
+      uplBasedOnLastPrice,
+      uplRateBasedOnLastPrice,
+      instId,
+      leverage,
+      liquidationPrice,
+      markPrice,
+      lastTradePrice,
+      indexPrice,
+      breakEvenPrice,
+      initialMarginRequirement,
+      marginBalance,
+      marginRatio,
+      maintenanceMargin,
+      marginCurrency,
+      liabilityAmount,
+      liabilityCurrency,
+      interestAccrued,
+      tradeId,
+      pendingCloseOrderLiability,
+      positionNotionalUsd,
+      adlSignalZone,
+      spotInUseAmount,
+      spotInUseCurrency,
+      customSpotInUseAmount,
+      maxSpotInUseAmount,
+      realizedProfitLoss,
+      settledProfitLoss,
+      cumulativePnl,
+      cumulativeFee,
+      cumulativeFundingFee,
+      liquidationPenalty,
+      businessReferenceId,
+      businessReferenceType,
+      positionCreateTime,
+      positionUpdateTime
+    } = model;
+    const { error } = await fetchUpdateExchangePosition({
+      rowId,
+      exchangeCode,
+      userId,
+      instType,
+      marginMode,
+      positionId,
+      positionSide,
+      positionAmount,
+      positionCurrency,
+      availablePosition,
+      averagePrice,
+      unsettledAveragePrice,
+      unrealizedProfitLoss,
+      unrealizedProfitLossRate,
+      uplBasedOnLastPrice,
+      uplRateBasedOnLastPrice,
+      instId,
+      leverage,
+      liquidationPrice,
+      markPrice,
+      lastTradePrice,
+      indexPrice,
+      breakEvenPrice,
+      initialMarginRequirement,
+      marginBalance,
+      marginRatio,
+      maintenanceMargin,
+      marginCurrency,
+      liabilityAmount,
+      liabilityCurrency,
+      interestAccrued,
+      tradeId,
+      pendingCloseOrderLiability,
+      positionNotionalUsd,
+      adlSignalZone,
+      spotInUseAmount,
+      spotInUseCurrency,
+      customSpotInUseAmount,
+      maxSpotInUseAmount,
+      realizedProfitLoss,
+      settledProfitLoss,
+      cumulativePnl,
+      cumulativeFee,
+      cumulativeFundingFee,
+      liquidationPenalty,
+      businessReferenceId,
+      businessReferenceType,
+      positionCreateTime,
+      positionUpdateTime
+    });
     if (error) return;
   }
 
@@ -164,152 +349,127 @@ watch(visible, () => {
     <NDrawerContent :title="title" :native-scrollbar="false" closable>
       <NForm ref="formRef" :model="model" :rules="rules">
         <NFormItem label="交易所代码" path="exchangeCode">
-          <NInput v-model:value="model.exchangeCode" placeholder="请输入交易所代码" />
+          <NInput v-model:value="model.exchangeCode" />
         </NFormItem>
-        <NFormItem label="用户ID" path="userId">
-          <NInput v-model:value="model.userId" placeholder="请输入用户ID" />
+        <NFormItem label="产品类型" path="instType">
+          <NInput v-model:value="model.instType" />
         </NFormItem>
-        <NFormItem label="产品类型 MARGIN(币币杠杆)/SWAP(永续合约)/FUTURES(交割合约)/OPTION(期权)" path="instType">
-          <NInput v-model:value="model.instType"
-            placeholder="请输入产品类型 MARGIN(币币杠杆)/SWAP(永续合约)/FUTURES(交割合约)/OPTION(期权)" />
-        </NFormItem>
-        <NFormItem label="保证金模式 cross(全仓)/isolated(逐仓)" path="marginMode">
-          <NInput v-model:value="model.marginMode" placeholder="请输入保证金模式 cross(全仓)/isolated(逐仓)" />
+        <NFormItem label="保证金模式" path="marginMode">
+          <NInput v-model:value="model.marginMode" />
         </NFormItem>
         <NFormItem label="持仓ID" path="positionId">
-          <NInput v-model:value="model.positionId" placeholder="请输入持仓ID" />
+          <NInput v-model:value="model.positionId" />
         </NFormItem>
-        <NFormItem label="持仓方向 long(开多)/short(开空)/net(买卖模式)" path="positionSide">
-          <NInput v-model:value="model.positionSide" placeholder="请输入持仓方向 long(开多)/short(开空)/net(买卖模式)" />
+        <NFormItem label="持仓方向" path="positionSide">
+          <NInput v-model:value="model.positionSide" />
         </NFormItem>
-        <NFormItem label="持仓数量，逐仓自主划转模式下，转入保证金后会产生pos为0的仓位" path="positionAmount">
-          <NInput v-model:value="model.positionAmount" placeholder="请输入持仓数量，逐仓自主划转模式下，转入保证金后会产生pos为0的仓位" />
+        <NFormItem label="持仓数量" path="positionAmount">
+          <NInputNumber v-model:value="model.positionAmount" />
         </NFormItem>
-        <NFormItem label="仓位资产币种，仅适用于币币杠杆仓位" path="positionCurrency">
-          <NInput v-model:value="model.positionCurrency" placeholder="请输入仓位资产币种，仅适用于币币杠杆仓位" />
+        <NFormItem label="仓位币种" path="positionCurrency">
+          <NInput v-model:value="model.positionCurrency" />
         </NFormItem>
-        <NFormItem label="可平仓数量，适用于币币杠杆、期权" path="availablePosition">
-          <NInput v-model:value="model.availablePosition" placeholder="请输入可平仓数量，适用于币币杠杆、期权" />
+        <NFormItem label="可平数量" path="availablePosition">
+          <NInputNumber v-model:value="model.availablePosition" />
         </NFormItem>
-        <NFormItem label="开仓均价，会随结算周期变化" path="averagePrice">
-          <NInput v-model:value="model.averagePrice" placeholder="请输入开仓均价，会随结算周期变化" />
+        <NFormItem label="开仓均价" path="averagePrice">
+          <NInputNumber v-model:value="model.averagePrice" />
+        <NFormItem label="未结算均价" path="unsettledAveragePrice">
+          <NInputNumber v-model:value="model.unsettledAveragePrice" />
         </NFormItem>
-        <NFormItem label="未结算均价，不受结算影响的加权开仓价格" path="unsettledAveragePrice">
-          <NInput v-model:value="model.unsettledAveragePrice" placeholder="请输入未结算均价，不受结算影响的加权开仓价格" />
+        <NFormItem label="未实现盈亏" path="unrealizedProfitLoss">
+          <NInputNumber v-model:value="model.unrealizedProfitLoss" />
         </NFormItem>
-        <NFormItem label="未实现收益（以标记价格计算）" path="unrealizedProfitLoss">
-          <NInput v-model:value="model.unrealizedProfitLoss" placeholder="请输入未实现收益（以标记价格计算）" />
-        </NFormItem>
-        <NFormItem label="未实现收益率（以标记价格计算）" path="unrealizedProfitLossRate">
-          <NInput v-model:value="model.unrealizedProfitLossRate" placeholder="请输入未实现收益率（以标记价格计算）" />
-        </NFormItem>
+        <NFormItem label="未实现盈亏率" path="unrealizedProfitLossRate">
+          <NInputNumber v-model:value="model.unrealizedProfitLossRate" />
         <NFormItem label="以最新成交价格计算的未实现收益，主要做展示使用" path="uplBasedOnLastPrice">
-          <NInput v-model:value="model.uplBasedOnLastPrice" placeholder="请输入以最新成交价格计算的未实现收益，主要做展示使用" />
+          <NInput
+            v-model:value="model.uplBasedOnLastPrice"
+            placeholder="请输入以最新成交价格计算的未实现收益，主要做展示使用"
+          />
         </NFormItem>
         <NFormItem label="以最新成交价格计算的未实现收益率" path="uplRateBasedOnLastPrice">
           <NInput v-model:value="model.uplRateBasedOnLastPrice" placeholder="请输入以最新成交价格计算的未实现收益率" />
         </NFormItem>
-        <NFormItem label="产品ID，如 BTC-USDT-SWAP" path="instId">
-          <NInput v-model:value="model.instId" placeholder="请输入产品ID，如 BTC-USDT-SWAP" />
+        <NFormItem label="产品ID，如 BTC-USDT-SWAP;" path="instId">
+          <NInput v-model:value="model.instId" placeholder="请输入产品ID，如 BTC-USDT-SWAP;" />
+        </NFormItem>
+        <NFormItem label="产品ID，如 BTC-USDT-SWAP;" path="instId">
+          <NInput v-model:value="model.instId" placeholder="请输入产品ID，如 BTC-USDT-SWAP;" />
         </NFormItem>
         <NFormItem label="杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位" path="leverage">
-          <NInput v-model:value="model.leverage" placeholder="请输入杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位" />
+          <NInput
+            v-model:value="model.leverage"
+            placeholder="请输入杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位"
+          />
         </NFormItem>
-        <NFormItem label="预估强平价，不适用于期权" path="liquidationPrice">
-          <NInput v-model:value="model.liquidationPrice" placeholder="请输入预估强平价，不适用于期权" />
+        <NFormItem label="强平价" path="liquidationPrice">
+          <NInputNumber v-model:value="model.liquidationPrice" />
         </NFormItem>
-        <NFormItem label="最新标记价格" path="markPrice">
-          <NInput v-model:value="model.markPrice" placeholder="请输入最新标记价格" />
+        <NFormItem label="标记价格" path="markPrice">
+          <NInputNumber v-model:value="model.markPrice" />
         </NFormItem>
-        <NFormItem label="最新成交价" path="lastTradePrice">
-          <NInput v-model:value="model.lastTradePrice" placeholder="请输入最新成交价" />
+        <NFormItem label="成交价" path="lastTradePrice">
+          <NInputNumber v-model:value="model.lastTradePrice" />
         </NFormItem>
-        <NFormItem label="最新指数价格" path="indexPrice">
-          <NInput v-model:value="model.indexPrice" placeholder="请输入最新指数价格" />
-        </NFormItem>
-        <NFormItem label="保证金币种的市场最新美金价格，仅适用于期权" path="usdMarketPrice">
-          <NInput v-model:value="model.usdMarketPrice" placeholder="请输入保证金币种的市场最新美金价格，仅适用于期权" />
+        <NFormItem label="指数价格" path="indexPrice">
+          <NInputNumber v-model:value="model.indexPrice" />
         </NFormItem>
         <NFormItem label="盈亏平衡价" path="breakEvenPrice">
           <NInput v-model:value="model.breakEvenPrice" placeholder="请输入盈亏平衡价" />
         </NFormItem>
-        <NFormItem label="初始保证金，仅适用于全仓" path="initialMarginRequirement">
-          <NInput v-model:value="model.initialMarginRequirement" placeholder="请输入初始保证金，仅适用于全仓" />
+        <NFormItem label="初始保证金" path="initialMarginRequirement">
+          <NInputNumber v-model:value="model.initialMarginRequirement" />
         </NFormItem>
-        <NFormItem label="保证金余额，可增减，仅适用于逐仓" path="marginBalance">
-          <NInput v-model:value="model.marginBalance" placeholder="请输入保证金余额，可增减，仅适用于逐仓" />
+        <NFormItem label="保证金余额" path="marginBalance">
+          <NInputNumber v-model:value="model.marginBalance" />
         </NFormItem>
         <NFormItem label="保证金率" path="marginRatio">
-          <NInput v-model:value="model.marginRatio" placeholder="请输入保证金率" />
+          <NInputNumber v-model:value="model.marginRatio" />
         </NFormItem>
         <NFormItem label="维持保证金" path="maintenanceMargin">
-          <NInput v-model:value="model.maintenanceMargin" placeholder="请输入维持保证金" />
+          <NInputNumber v-model:value="model.maintenanceMargin" />
         </NFormItem>
-        <NFormItem label="占用保证金的币种" path="marginCurrency">
-          <NInput v-model:value="model.marginCurrency" placeholder="请输入占用保证金的币种" />
+        <NFormItem label="保证金币种" path="marginCurrency">
+          <NInput v-model:value="model.marginCurrency" />
         </NFormItem>
-        <NFormItem label="负债额，仅适用于币币杠杆" path="liabilityAmount">
-          <NInput v-model:value="model.liabilityAmount" placeholder="请输入负债额，仅适用于币币杠杆" />
+        <NFormItem label="负债额" path="liabilityAmount">
+          <NInputNumber v-model:value="model.liabilityAmount" />
         </NFormItem>
-        <NFormItem label="负债币种，仅适用于币币杠杆" path="liabilityCurrency">
-          <NInput v-model:value="model.liabilityCurrency" placeholder="请输入负债币种，仅适用于币币杠杆" />
+        <NFormItem label="负债币种" path="liabilityCurrency">
+          <NInput v-model:value="model.liabilityCurrency" />
         </NFormItem>
-        <NFormItem label="利息，已经生成的未扣利息" path="interestAccrued">
-          <NInput v-model:value="model.interestAccrued" placeholder="请输入利息，已经生成的未扣利息" />
+        <NFormItem label="未扣利息" path="interestAccrued">
+          <NInputNumber v-model:value="model.interestAccrued" />
         </NFormItem>
         <NFormItem label="最新成交ID" path="tradeId">
           <NInput v-model:value="model.tradeId" placeholder="请输入最新成交ID" />
         </NFormItem>
-        <NFormItem label="期权市值，仅适用于期权" path="optionMarketValue">
-          <NInput v-model:value="model.optionMarketValue" placeholder="请输入期权市值，仅适用于期权" />
+        <NFormItem label="挂单平仓量" path="pendingCloseOrderLiability">
+          <NInputNumber v-model:value="model.pendingCloseOrderLiability" />
         </NFormItem>
-        <NFormItem label="逐仓杠杆负债对应平仓挂单的数量" path="pendingCloseOrderLiability">
-          <NInput v-model:value="model.pendingCloseOrderLiability" placeholder="请输入逐仓杠杆负债对应平仓挂单的数量" />
+        <NFormItem label="美金持仓值" path="positionNotionalUsd">
+          <NInputNumber v-model:value="model.positionNotionalUsd" />
         </NFormItem>
-        <NFormItem label="以美金价值为单位的持仓数量" path="positionNotionalUsd">
-          <NInput v-model:value="model.positionNotionalUsd" placeholder="请输入以美金价值为单位的持仓数量" />
+        <NFormItem label="ADL等级" path="adlSignalZone">
+          <NInput v-model:value="model.adlSignalZone" />
         </NFormItem>
-        <NFormItem label="ADL信号区，分为5档，从1到5，数字越小代表adl强度越弱" path="adlSignalZone">
-          <NInput v-model:value="model.adlSignalZone" placeholder="请输入ADL信号区，分为5档，从1到5，数字越小代表adl强度越弱" />
-        </NFormItem>
-        <NFormItem label="美金本位持仓仓位delta，仅适用于期权" path="deltaBs">
-          <NInput v-model:value="model.deltaBs" placeholder="请输入美金本位持仓仓位delta，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="美金本位持仓仓位gamma，仅适用于期权" path="gammaBs">
-          <NInput v-model:value="model.gammaBs" placeholder="请输入美金本位持仓仓位gamma，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="美金本位持仓仓位theta，仅适用于期权" path="thetaBs">
-          <NInput v-model:value="model.thetaBs" placeholder="请输入美金本位持仓仓位theta，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="美金本位持仓仓位vega，仅适用于期权" path="vegaBs">
-          <NInput v-model:value="model.vegaBs" placeholder="请输入美金本位持仓仓位vega，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="币本位持仓仓位delta，仅适用于期权" path="deltaPa">
-          <NInput v-model:value="model.deltaPa" placeholder="请输入币本位持仓仓位delta，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="币本位持仓仓位gamma，仅适用于期权" path="gammaPa">
-          <NInput v-model:value="model.gammaPa" placeholder="请输入币本位持仓仓位gamma，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="币本位持仓仓位theta，仅适用于期权" path="thetaPa">
-          <NInput v-model:value="model.thetaPa" placeholder="请输入币本位持仓仓位theta，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="币本位持仓仓位vega，仅适用于期权" path="vegaPa">
-          <NInput v-model:value="model.vegaPa" placeholder="请输入币本位持仓仓位vega，仅适用于期权" />
-        </NFormItem>
-        <NFormItem label="现货对冲占用数量，适用于组合保证金模式" path="spotInUseAmount">
-          <NInput v-model:value="model.spotInUseAmount" placeholder="请输入现货对冲占用数量，适用于组合保证金模式" />
+        <NFormItem label="现货占用量" path="spotInUseAmount">
+          <NInputNumber v-model:value="model.spotInUseAmount" />
         </NFormItem>
         <NFormItem label="现货对冲占用币种，如 BTC，适用于组合保证金模式" path="spotInUseCurrency">
-          <NInput v-model:value="model.spotInUseCurrency" placeholder="请输入现货对冲占用币种，如 BTC，适用于组合保证金模式" />
+          <NInput
+            v-model:value="model.spotInUseCurrency"
+            placeholder="请输入现货对冲占用币种，如 BTC，适用于组合保证金模式"
+          />
         </NFormItem>
         <NFormItem label="用户自定义现货占用数量，适用于组合保证金模式" path="customSpotInUseAmount">
-          <NInput v-model:value="model.customSpotInUseAmount" placeholder="请输入用户自定义现货占用数量，适用于组合保证金模式" />
+                    <NInputNumber v-model:value="model.customSpotInUseAmount" />
         </NFormItem>
-        <NFormItem label="系统计算得到的最大可能现货占用数量，适用于组合保证金模式" path="maxSpotInUseAmount">
-          <NInput v-model:value="model.maxSpotInUseAmount" placeholder="请输入系统计算得到的最大可能现货占用数量，适用于组合保证金模式" />
-        </NFormItem>
-        <NFormItem label="已实现收益，仅适用于交割/永续/期权" path="realizedProfitLoss">
-          <NInput v-model:value="model.realizedProfitLoss" placeholder="请输入已实现收益，仅适用于交割/永续/期权" />
+                <NFormItem label="最大现货占用量" path="maxSpotInUseAmount">
+          <NInputNumber v-model:value="model.maxSpotInUseAmount" />
+        <NFormItem label="已实现收益" path="realizedProfitLoss">
+          <NInputNumber v-model:value="model.realizedProfitLoss" />
         </NFormItem>
         <NFormItem label="已结算收益，仅适用于全仓交割" path="settledProfitLoss">
           <NInput v-model:value="model.settledProfitLoss" placeholder="请输入已结算收益，仅适用于全仓交割" />
@@ -318,7 +478,10 @@ watch(visible, () => {
           <NInput v-model:value="model.cumulativePnl" placeholder="请输入平仓订单累计收益额" />
         </NFormItem>
         <NFormItem label="累计手续费金额，正数代表平台返佣，负数代表平台扣除" path="cumulativeFee">
-          <NInput v-model:value="model.cumulativeFee" placeholder="请输入累计手续费金额，正数代表平台返佣，负数代表平台扣除" />
+          <NInput
+            v-model:value="model.cumulativeFee"
+            placeholder="请输入累计手续费金额，正数代表平台返佣，负数代表平台扣除"
+          />
         </NFormItem>
         <NFormItem label="累计资金费用" path="cumulativeFundingFee">
           <NInput v-model:value="model.cumulativeFundingFee" placeholder="请输入累计资金费用" />
@@ -333,12 +496,20 @@ watch(visible, () => {
           <NInput v-model:value="model.businessReferenceType" placeholder="请输入外部业务类型" />
         </NFormItem>
         <NFormItem label="持仓创建时间" path="positionCreateTime">
-          <NDatePicker v-model:formatted-value="model.positionCreateTime" type="date" value-format="yyyy-MM-dd HH:mm:ss"
-            clearable />
+          <NDatePicker
+            v-model:formatted-value="model.positionCreateTime"
+            type="date"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            clearable
+          />
         </NFormItem>
         <NFormItem label="最近一次持仓更新时间" path="positionUpdateTime">
-          <NDatePicker v-model:formatted-value="model.positionUpdateTime" type="date" value-format="yyyy-MM-dd HH:mm:ss"
-            clearable />
+          <NDatePicker
+            v-model:formatted-value="model.positionUpdateTime"
+            type="date"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            clearable
+          />
         </NFormItem>
       </NForm>
       <template #footer>

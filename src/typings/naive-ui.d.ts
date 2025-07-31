@@ -38,7 +38,7 @@ declare namespace NaiveUI {
    * - add: add table item
    * - edit: edit table item
    */
-  type TableOperateType = 'add' | 'edit' | 'detail';
+  type TableOperateType = 'add' | 'edit';
 
   type GetTableData<A extends TableApiFn> = A extends TableApiFn<infer T> ? T : never;
 

@@ -58,7 +58,7 @@ export const themeSettings: App.Theme.ThemeSetting = {
   },
   watermark: {
     visible: import.meta.env.VITE_WATERMARK === 'Y',
-    text: 'EasyOK',
+    text: 'RuoYi-Vue-Plus',
     enableUserName: false
   },
   table: {

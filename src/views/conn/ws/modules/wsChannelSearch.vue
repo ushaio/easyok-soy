@@ -16,7 +16,7 @@ const emit = defineEmits<Emits>();
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 
-const model = defineModel<Api.Conn.WsChannelSearchParams>('model', { required: true });
+const model = defineModel<Api.Conn.SmWsChannelSearchParams>('model', { required: true });
 
 async function reset() {
   Object.assign(model.value.params!, {});

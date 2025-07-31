@@ -5,6 +5,7 @@ import HeaderBanner from './modules/header-banner.vue';
 import CardData from './modules/card-data.vue';
 import LineChart from './modules/line-chart.vue';
 import PieChart from './modules/pie-chart.vue';
+import ProjectNews from './modules/project-news.vue';
 import FastNavigator from './modules/fast-navigator.vue';
 import CreativityBanner from './modules/creativity-banner.vue';
 
@@ -15,7 +16,8 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
 
 <template>
   <NSpace vertical :size="16">
-    <!-- <NAlert title="如遇问题请先看这里" type="warning">
+    <!--
+ <NAlert title="如遇问题请先看这里" type="warning">
       <div class="text-18px">
         <div>
           开发前请先查看 ReadMe.md 文件中的
@@ -30,13 +32,15 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
         <div>如遇菜单无法点击，请检查是否已替换菜单 SQL</div>
         <div>如遇代码无法生成，请检查是否已替换代码生成模板</div>
       </div>
-    </NAlert> -->
+    </NAlert> 
+-->
     <!-- <HeaderBanner /> -->
     <CardData />
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
       <NGi span="24 s:24 m:14">
         <NCard :bordered="false" class="card-wrapper">
-          <LineChart />
+          <FastNavigator />
+          <!-- <LineChart /> -->
         </NCard>
       </NGi>
       <NGi span="24 s:24 m:10">
@@ -47,7 +51,7 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
     </NGrid>
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
       <NGi span="24 s:24 m:14">
-        <FastNavigator />
+        <ProjectNews />
       </NGi>
       <NGi span="24 s:24 m:10">
         <CreativityBanner />
