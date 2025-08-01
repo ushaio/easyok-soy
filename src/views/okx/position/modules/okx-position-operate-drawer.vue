@@ -1,6 +1,18 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
-import { NButton, NCard, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSpace } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDatePicker,
+  NDrawer,
+  NDrawerContent,
+  NForm,
+  NFormItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace
+} from 'naive-ui';
 import { fetchCreateExchangePosition, fetchUpdateExchangePosition } from '@/service/api/exchange/position';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
@@ -39,12 +51,15 @@ const title = computed(() => {
   return titles[props.operateType];
 });
 
-type Model = Api.Exchange.PositionOperateParams;
+type Model = Api.Exchange.PositionOperateParams & {
+  rowId?: string | number;
+};
 
 const model: Model = reactive(createDefaultModel());
 
 function createDefaultModel(): Model {
   return {
+    rowId: undefined,
     exchangeCode: '',
     userId: null,
     instType: '',
@@ -96,11 +111,34 @@ function createDefaultModel(): Model {
   };
 }
 
-type RuleKey = Extract<keyof Model, 'rowId'>;
+type RuleKey = Extract<keyof Model, 'exchangeCode' | 'instType' | 'instId'>;
 
 const rules: Record<RuleKey, App.Global.FormRule> = {
-  rowId: createRequiredRule('主键ID不能为空')
+  exchangeCode: createRequiredRule('交易所代码不能为空'),
+  instType: createRequiredRule('产品类型不能为空'),
+  instId: createRequiredRule('产品ID不能为空')
 };
+
+// 产品类型选项
+const instTypeOptions = [
+  { label: '币币杠杆', value: 'MARGIN' },
+  { label: '永续合约', value: 'SWAP' },
+  { label: '交割合约', value: 'FUTURES' },
+  { label: '期权', value: 'OPTION' }
+];
+
+// 保证金模式选项
+const marginModeOptions = [
+  { label: '全仓', value: 'cross' },
+  { label: '逐仓', value: 'isolated' }
+];
+
+// 持仓方向选项
+const positionSideOptions = [
+  { label: '多', value: 'long' },
+  { label: '空', value: 'short' },
+  { label: '买卖模式', value: 'net' }
+];
 
 function handleUpdateModelWhenEdit() {
   if (props.operateType === 'add') {
@@ -352,16 +390,16 @@ watch(visible, () => {
           <NInput v-model:value="model.exchangeCode" />
         </NFormItem>
         <NFormItem label="产品类型" path="instType">
-          <NInput v-model:value="model.instType" />
+          <NSelect v-model:value="model.instType" :options="instTypeOptions" placeholder="请选择产品类型" />
         </NFormItem>
         <NFormItem label="保证金模式" path="marginMode">
-          <NInput v-model:value="model.marginMode" />
+          <NSelect v-model:value="model.marginMode" :options="marginModeOptions" placeholder="请选择保证金模式" />
         </NFormItem>
         <NFormItem label="持仓ID" path="positionId">
           <NInput v-model:value="model.positionId" />
         </NFormItem>
         <NFormItem label="持仓方向" path="positionSide">
-          <NInput v-model:value="model.positionSide" />
+          <NSelect v-model:value="model.positionSide" :options="positionSideOptions" placeholder="请选择持仓方向" />
         </NFormItem>
         <NFormItem label="持仓数量" path="positionAmount">
           <NInputNumber v-model:value="model.positionAmount" />
@@ -374,6 +412,7 @@ watch(visible, () => {
         </NFormItem>
         <NFormItem label="开仓均价" path="averagePrice">
           <NInputNumber v-model:value="model.averagePrice" />
+        </NFormItem>
         <NFormItem label="未结算均价" path="unsettledAveragePrice">
           <NInputNumber v-model:value="model.unsettledAveragePrice" />
         </NFormItem>
@@ -382,26 +421,18 @@ watch(visible, () => {
         </NFormItem>
         <NFormItem label="未实现盈亏率" path="unrealizedProfitLossRate">
           <NInputNumber v-model:value="model.unrealizedProfitLossRate" />
-        <NFormItem label="以最新成交价格计算的未实现收益，主要做展示使用" path="uplBasedOnLastPrice">
-          <NInput
-            v-model:value="model.uplBasedOnLastPrice"
-            placeholder="请输入以最新成交价格计算的未实现收益，主要做展示使用"
-          />
         </NFormItem>
-        <NFormItem label="以最新成交价格计算的未实现收益率" path="uplRateBasedOnLastPrice">
-          <NInput v-model:value="model.uplRateBasedOnLastPrice" placeholder="请输入以最新成交价格计算的未实现收益率" />
+        <NFormItem label="最新价格未实现收益" path="uplBasedOnLastPrice">
+          <NInputNumber v-model:value="model.uplBasedOnLastPrice" />
         </NFormItem>
-        <NFormItem label="产品ID，如 BTC-USDT-SWAP;" path="instId">
-          <NInput v-model:value="model.instId" placeholder="请输入产品ID，如 BTC-USDT-SWAP;" />
+        <NFormItem label="最新价格未实现收益率" path="uplRateBasedOnLastPrice">
+          <NInputNumber v-model:value="model.uplRateBasedOnLastPrice" />
         </NFormItem>
-        <NFormItem label="产品ID，如 BTC-USDT-SWAP;" path="instId">
-          <NInput v-model:value="model.instId" placeholder="请输入产品ID，如 BTC-USDT-SWAP;" />
+        <NFormItem label="产品ID" path="instId">
+          <NInput v-model:value="model.instId" placeholder="请输入产品ID，如 BTC-USDT-SWAP" />
         </NFormItem>
-        <NFormItem label="杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位" path="leverage">
-          <NInput
-            v-model:value="model.leverage"
-            placeholder="请输入杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位"
-          />
+        <NFormItem label="杠杆倍数" path="leverage">
+          <NInputNumber v-model:value="model.leverage" />
         </NFormItem>
         <NFormItem label="强平价" path="liquidationPrice">
           <NInputNumber v-model:value="model.liquidationPrice" />
@@ -416,7 +447,7 @@ watch(visible, () => {
           <NInputNumber v-model:value="model.indexPrice" />
         </NFormItem>
         <NFormItem label="盈亏平衡价" path="breakEvenPrice">
-          <NInput v-model:value="model.breakEvenPrice" placeholder="请输入盈亏平衡价" />
+          <NInputNumber v-model:value="model.breakEvenPrice" />
         </NFormItem>
         <NFormItem label="初始保证金" path="initialMarginRequirement">
           <NInputNumber v-model:value="model.initialMarginRequirement" />
@@ -443,7 +474,7 @@ watch(visible, () => {
           <NInputNumber v-model:value="model.interestAccrued" />
         </NFormItem>
         <NFormItem label="最新成交ID" path="tradeId">
-          <NInput v-model:value="model.tradeId" placeholder="请输入最新成交ID" />
+          <NInput v-model:value="model.tradeId" />
         </NFormItem>
         <NFormItem label="挂单平仓量" path="pendingCloseOrderLiability">
           <NInputNumber v-model:value="model.pendingCloseOrderLiability" />
@@ -457,48 +488,43 @@ watch(visible, () => {
         <NFormItem label="现货占用量" path="spotInUseAmount">
           <NInputNumber v-model:value="model.spotInUseAmount" />
         </NFormItem>
-        <NFormItem label="现货对冲占用币种，如 BTC，适用于组合保证金模式" path="spotInUseCurrency">
-          <NInput
-            v-model:value="model.spotInUseCurrency"
-            placeholder="请输入现货对冲占用币种，如 BTC，适用于组合保证金模式"
-          />
+        <NFormItem label="现货对冲占用币种" path="spotInUseCurrency">
+          <NInput v-model:value="model.spotInUseCurrency" />
         </NFormItem>
-        <NFormItem label="用户自定义现货占用数量，适用于组合保证金模式" path="customSpotInUseAmount">
-                    <NInputNumber v-model:value="model.customSpotInUseAmount" />
+        <NFormItem label="用户自定义现货占用数量" path="customSpotInUseAmount">
+          <NInputNumber v-model:value="model.customSpotInUseAmount" />
         </NFormItem>
-                <NFormItem label="最大现货占用量" path="maxSpotInUseAmount">
+        <NFormItem label="最大现货占用量" path="maxSpotInUseAmount">
           <NInputNumber v-model:value="model.maxSpotInUseAmount" />
+        </NFormItem>
         <NFormItem label="已实现收益" path="realizedProfitLoss">
           <NInputNumber v-model:value="model.realizedProfitLoss" />
         </NFormItem>
-        <NFormItem label="已结算收益，仅适用于全仓交割" path="settledProfitLoss">
-          <NInput v-model:value="model.settledProfitLoss" placeholder="请输入已结算收益，仅适用于全仓交割" />
+        <NFormItem label="已结算收益" path="settledProfitLoss">
+          <NInputNumber v-model:value="model.settledProfitLoss" />
         </NFormItem>
         <NFormItem label="平仓订单累计收益额" path="cumulativePnl">
-          <NInput v-model:value="model.cumulativePnl" placeholder="请输入平仓订单累计收益额" />
+          <NInputNumber v-model:value="model.cumulativePnl" />
         </NFormItem>
-        <NFormItem label="累计手续费金额，正数代表平台返佣，负数代表平台扣除" path="cumulativeFee">
-          <NInput
-            v-model:value="model.cumulativeFee"
-            placeholder="请输入累计手续费金额，正数代表平台返佣，负数代表平台扣除"
-          />
+        <NFormItem label="累计手续费金额" path="cumulativeFee">
+          <NInputNumber v-model:value="model.cumulativeFee" />
         </NFormItem>
         <NFormItem label="累计资金费用" path="cumulativeFundingFee">
-          <NInput v-model:value="model.cumulativeFundingFee" placeholder="请输入累计资金费用" />
+          <NInputNumber v-model:value="model.cumulativeFundingFee" />
         </NFormItem>
-        <NFormItem label="累计爆仓罚金，有值时为负数" path="liquidationPenalty">
-          <NInput v-model:value="model.liquidationPenalty" placeholder="请输入累计爆仓罚金，有值时为负数" />
+        <NFormItem label="累计爆仓罚金" path="liquidationPenalty">
+          <NInputNumber v-model:value="model.liquidationPenalty" />
         </NFormItem>
-        <NFormItem label="外部业务id，如体验券id" path="businessReferenceId">
-          <NInput v-model:value="model.businessReferenceId" placeholder="请输入外部业务id，如体验券id" />
+        <NFormItem label="外部业务ID" path="businessReferenceId">
+          <NInput v-model:value="model.businessReferenceId" />
         </NFormItem>
         <NFormItem label="外部业务类型" path="businessReferenceType">
-          <NInput v-model:value="model.businessReferenceType" placeholder="请输入外部业务类型" />
+          <NInput v-model:value="model.businessReferenceType" />
         </NFormItem>
         <NFormItem label="持仓创建时间" path="positionCreateTime">
           <NDatePicker
             v-model:formatted-value="model.positionCreateTime"
-            type="date"
+            type="datetime"
             value-format="yyyy-MM-dd HH:mm:ss"
             clearable
           />
@@ -506,7 +532,7 @@ watch(visible, () => {
         <NFormItem label="最近一次持仓更新时间" path="positionUpdateTime">
           <NDatePicker
             v-model:formatted-value="model.positionUpdateTime"
-            type="date"
+            type="datetime"
             value-format="yyyy-MM-dd HH:mm:ss"
             clearable
           />

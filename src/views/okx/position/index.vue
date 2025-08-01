@@ -1,11 +1,27 @@
-<script setup lang="tsx">
-import { NDivider } from 'naive-ui';
+<script setup lang="ts">
+import { computed, h, ref } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NPopconfirm,
+  NSpace,
+  NStatistic,
+  NTag,
+  NTooltip
+} from 'naive-ui';
 import { fetchBatchDeleteExchangePosition, fetchGetExchangePositionList } from '@/service/api/exchange/position';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import { useTable, useTableOperate } from '@/hooks/common/table';
 import { $t } from '@/locales';
+import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import ExchangePositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
 import ExchangePositionSearch from './modules/okx-position-search.vue';
@@ -17,6 +33,63 @@ defineOptions({
 const appStore = useAppStore();
 const { download } = useDownload();
 const { hasAuth } = useAuth();
+
+// 产品类型映射
+const instTypeMap: Record<string, { label: string; color: string; bgColor: string }> = {
+  MARGIN: { label: '杠杆', color: '#1890ff', bgColor: '#e6f7ff' },
+  SWAP: { label: '永续', color: '#52c41a', bgColor: '#f6ffed' },
+  FUTURES: { label: '交割', color: '#fa8c16', bgColor: '#fff7e6' },
+  OPTION: { label: '期权', color: '#722ed1', bgColor: '#f9f0ff' }
+};
+
+// 保证金模式映射
+const marginModeMap: Record<string, { label: string; color: string }> = {
+  cross: { label: '全仓', color: '#52c41a' },
+  isolated: { label: '逐仓', color: '#1890ff' }
+};
+
+// 持仓方向映射
+const positionSideMap: Record<string, { label: string; color: string; icon: string }> = {
+  long: { label: '做多', color: '#52c41a', icon: '↗' },
+  short: { label: '做空', color: '#ff4d4f', icon: '↘' },
+  net: { label: '净持仓', color: '#1890ff', icon: '↔' }
+};
+
+// 格式化数字
+const formatNumber = (value: number | null | undefined, decimals = 4): string => {
+  if (value === null || value === undefined) return '--';
+  const num = Number(value);
+  if (Math.abs(num) >= 1000000) {
+    return `${(num / 1000000).toFixed(2)}M`;
+  }
+  if (Math.abs(num) >= 1000) {
+    return `${(num / 1000).toFixed(2)}K`;
+  }
+  return num.toFixed(decimals);
+};
+
+// 格式化百分比
+const formatPercent = (value: number | null | undefined): string => {
+  if (value === null || value === undefined) return '--';
+  const percent = Number(value) * 100;
+  return `${percent >= 0 ? '+' : ''}${percent.toFixed(2)}%`;
+};
+
+// 获取盈亏颜色
+const getPnlColor = (value: number | null | undefined): string => {
+  if (value === null || value === undefined || value === 0) return '#8c8c8c';
+  return value > 0 ? '#52c41a' : '#ff4d4f';
+};
+
+// 获取风险等级颜色
+const getRiskColor = (ratio: number | null | undefined): string => {
+  if (!ratio) return '#8c8c8c';
+  const r = Number(ratio);
+  if (r >= 0.8) return '#ff4d4f';
+  if (r >= 0.6) return '#fa8c16';
+  if (r >= 0.4) return '#fadb14';
+  return '#52c41a';
+};
 
 const {
   columns,
@@ -33,57 +106,22 @@ const {
   apiParams: {
     pageNum: 1,
     pageSize: 10,
-    // if you want to use the searchParams in Form, you need to define the following properties, and the value is null
-    // the value can not be undefined, otherwise the property in Form will not be reactive
-    exchangeCode: null,
-    userId: null,
-    instType: null,
-    marginMode: null,
-    positionId: null,
-    positionSide: null,
-    positionAmount: null,
-    positionCurrency: null,
-    availablePosition: null,
-    averagePrice: null,
-    unsettledAveragePrice: null,
-    unrealizedProfitLoss: null,
-    unrealizedProfitLossRate: null,
-    uplBasedOnLastPrice: null,
-    uplRateBasedOnLastPrice: null,
-    instId: null,
-    leverage: null,
-    liquidationPrice: null,
-    markPrice: null,
-    lastTradePrice: null,
-    indexPrice: null,
-    breakEvenPrice: null,
-    initialMarginRequirement: null,
-    marginBalance: null,
-    marginRatio: null,
-    maintenanceMargin: null,
-    marginCurrency: null,
-    liabilityAmount: null,
-    liabilityCurrency: null,
-    interestAccrued: null,
-    tradeId: null,
-    pendingCloseOrderLiability: null,
-    positionNotionalUsd: null,
-    adlSignalZone: null,
-    spotInUseAmount: null,
-    spotInUseCurrency: null,
-    customSpotInUseAmount: null,
-    maxSpotInUseAmount: null,
-    realizedProfitLoss: null,
-    settledProfitLoss: null,
-    cumulativePnl: null,
-    cumulativeFee: null,
-    cumulativeFundingFee: null,
-    liquidationPenalty: null,
-    businessReferenceId: null,
-    businessReferenceType: null,
-    positionCreateTime: null,
-    positionUpdateTime: null,
-    params: {}
+    exchangeCode: '',
+    userId: '',
+    instType: '',
+    marginMode: '',
+    positionId: '',
+    positionSide: '',
+    instId: '',
+    positionAmount: '',
+    positionCurrency: '',
+    unrealizedProfitLoss: '',
+    leverage: '',
+    markPrice: '',
+    liquidationPrice: '',
+    marginRatio: '',
+    positionCreateTime: '',
+    positionUpdateTime: ''
   },
   columns: () => [
     {
@@ -92,397 +130,369 @@ const {
       width: 48
     },
     {
-      key: 'index',
-      title: $t('common.index'),
-      align: 'center',
-      width: 64
-    },
-    {
-      key: 'operate',
-      title: $t('common.operate'),
-      align: 'center',
-      width: 130,
-      render: row => {
-        const divider = () => {
-          if (!hasAuth('position:exchangePosition:edit') || !hasAuth('position:exchangePosition:remove')) {
-            return null;
-          }
-          return <NDivider vertical />;
-        };
-
-        const editBtn = () => {
-          if (!hasAuth('position:exchangePosition:edit')) {
-            return null;
-          }
-          return (
-            <ButtonIcon
-              text
-              type="primary"
-              icon="material-symbols:drive-file-rename-outline-outline"
-              tooltipContent={$t('common.edit')}
-              onClick={() => edit(row.rowId!)}
-            />
-          );
-        };
-
-        const deleteBtn = () => {
-          if (!hasAuth('position:exchangePosition:remove')) {
-            return null;
-          }
-          return (
-            <ButtonIcon
-              text
-              type="error"
-              icon="material-symbols:delete-outline"
-              tooltipContent={$t('common.delete')}
-              popconfirmContent={$t('common.confirmDelete')}
-              onPositiveClick={() => handleDelete(row.rowId!)}
-            />
-          );
-        };
-
-        return (
-          <div class="flex-center gap-8px">
-            {editBtn()}
-            {divider()}
-            {deleteBtn()}
-          </div>
-        );
+      key: 'instId',
+      title: '交易对',
+      align: 'left',
+      width: 160,
+      fixed: 'left',
+      render: (row: any) => {
+        const config = instTypeMap[row.instType];
+        return h('div', { class: 'flex items-center gap-2' }, [
+          h('div', { class: 'flex flex-col' }, [
+            h('span', { class: 'font-bold text-base trading-pair' }, row.instId || '--'),
+            config
+              ? h(
+                  'span',
+                  {
+                    class: 'text-xs px-1 rounded',
+                    style: { color: config.color, backgroundColor: config.bgColor }
+                  },
+                  config.label
+                )
+              : null
+          ])
+        ]);
       }
     },
     {
-      key: 'rowId',
-      title: '主键ID',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'exchangeCode',
-      title: '交易所代码',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'userId',
-      title: '用户ID',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'instType',
-      title: '产品类型 MARGIN(币币杠杆)/SWAP(永续合约)/FUTURES(交割合约)/OPTION(期权)',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'marginMode',
-      title: '保证金模式 cross(全仓)/isolated(逐仓)',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'positionId',
-      title: '持仓ID',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'positionSide',
-      title: '持仓方向 long(开多)/short(开空)/net(买卖模式)',
-      align: 'center',
-      minWidth: 120
+      key: 'positionInfo',
+      title: '持仓信息',
+      align: 'left',
+      width: 180,
+      render: (row: any) => {
+        const sideConfig = positionSideMap[row.positionSide];
+        const marginConfig = marginModeMap[row.marginMode];
+
+        return h('div', { class: 'flex flex-col gap-1' }, [
+          h('div', { class: 'flex items-center gap-2' }, [
+            sideConfig
+              ? h(
+                  'span',
+                  {
+                    class: 'text-base font-bold',
+                    style: { color: sideConfig.color }
+                  },
+                  sideConfig.icon
+                )
+              : null,
+            h(
+              'span',
+              {
+                class: 'font-semibold text-sm',
+                style: { color: sideConfig?.color || '#8c8c8c' }
+              },
+              sideConfig?.label || row.positionSide
+            ),
+            h('span', { class: 'text-xs px-1 rounded bg-gray-100' }, `${row.leverage || '--'}x`)
+          ]),
+          marginConfig
+            ? h(
+                'span',
+                {
+                  class: 'text-xs',
+                  style: { color: marginConfig.color }
+                },
+                marginConfig.label
+              )
+            : null
+        ]);
+      }
     },
     {
       key: 'positionAmount',
-      title: '持仓数量，逐仓自主划转模式下，转入保证金后会产生pos为0的仓位',
-      align: 'center',
-      minWidth: 120
+      title: '持仓数量',
+      align: 'right',
+      width: 140,
+      render: (row: any) => {
+        const amount = Number(row.positionAmount || 0);
+        return h('div', { class: 'flex flex-col items-end' }, [
+          h(
+            'span',
+            {
+              class: 'font-mono font-semibold',
+              style: { color: getPnlColor(amount) }
+            },
+            formatNumber(amount, 6)
+          ),
+          h('span', { class: 'text-xs text-gray-500' }, row.positionCurrency || '--')
+        ]);
+      }
     },
     {
-      key: 'positionCurrency',
-      title: '仓位资产币种，仅适用于币币杠杆仓位',
-      align: 'center',
-      minWidth: 120
+      key: 'priceInfo',
+      title: '价格信息',
+      align: 'right',
+      width: 160,
+      render: (row: any) => {
+        return h('div', { class: 'flex flex-col items-end gap-1' }, [
+          h('div', { class: 'flex items-center gap-2' }, [
+            h('span', { class: 'text-xs text-gray-500' }, '标记:'),
+            h('span', { class: 'font-mono text-sm' }, formatNumber(row.markPrice, 2))
+          ]),
+          h('div', { class: 'flex items-center gap-2' }, [
+            h('span', { class: 'text-xs text-gray-500' }, '开仓:'),
+            h('span', { class: 'font-mono text-sm' }, formatNumber(row.averagePrice, 2))
+          ]),
+          row.liquidationPrice
+            ? h('div', { class: 'flex items-center gap-2' }, [
+                h(
+                  NTooltip,
+                  {},
+                  {
+                    trigger: () =>
+                      h(
+                        'span',
+                        {
+                          class: 'text-xs font-bold',
+                          style: { color: '#fa8c16' }
+                        },
+                        '⚠'
+                      ),
+                    default: () => '强平价格'
+                  }
+                ),
+                h(
+                  'span',
+                  {
+                    class: 'font-mono text-xs',
+                    style: { color: '#fa8c16' }
+                  },
+                  formatNumber(row.liquidationPrice, 2)
+                )
+              ])
+            : null
+        ]);
+      }
     },
     {
-      key: 'availablePosition',
-      title: '可平仓数量，适用于币币杠杆、期权',
-      align: 'center',
-      minWidth: 120
+      key: 'pnlInfo',
+      title: '盈亏信息',
+      align: 'right',
+      width: 160,
+      render: (row: any) => {
+        const pnl = Number(row.unrealizedProfitLoss || 0);
+        const pnlRate = Number(row.unrealizedProfitLossRate || 0);
+
+        return h('div', { class: 'flex flex-col items-end gap-1' }, [
+          h(
+            'span',
+            {
+              class: 'font-mono font-bold text-base',
+              style: { color: getPnlColor(pnl) }
+            },
+            `${pnl >= 0 ? '+' : ''}${formatNumber(pnl, 2)}`
+          ),
+          h(
+            'span',
+            {
+              class: 'font-mono text-sm',
+              style: { color: getPnlColor(pnlRate) }
+            },
+            formatPercent(pnlRate)
+          )
+        ]);
+      }
     },
     {
-      key: 'averagePrice',
-      title: '开仓均价，会随结算周期变化',
-      align: 'center',
-      minWidth: 120
+      key: 'marginInfo',
+      title: '保证金信息',
+      align: 'right',
+      width: 160,
+      render: (row: any) => {
+        const ratio = Number(row.marginRatio || 0);
+        const balance = Number(row.marginBalance || 0);
+
+        return h('div', { class: 'flex flex-col items-end gap-1' }, [
+          h('div', { class: 'flex items-center gap-2' }, [
+            h('span', { class: 'text-xs text-gray-500' }, '余额:'),
+            h('span', { class: 'font-mono text-sm' }, formatNumber(balance, 2))
+          ]),
+          h('div', { class: 'flex items-center gap-2' }, [
+            h('span', { class: 'text-xs text-gray-500' }, '保证金率:'),
+            h(
+              'span',
+              {
+                class: 'font-mono text-sm font-semibold',
+                style: { color: getRiskColor(ratio) }
+              },
+              formatPercent(ratio)
+            )
+          ])
+        ]);
+      }
     },
     {
-      key: 'unsettledAveragePrice',
-      title: '未结算均价，不受结算影响的加权开仓价格',
+      key: 'operate',
+      title: '操作',
       align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'unrealizedProfitLoss',
-      title: '未实现收益（以标记价格计算）',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'unrealizedProfitLossRate',
-      title: '未实现收益率（以标记价格计算）',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'uplBasedOnLastPrice',
-      title: '以最新成交价格计算的未实现收益，主要做展示使用',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'uplRateBasedOnLastPrice',
-      title: '以最新成交价格计算的未实现收益率',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'instId',
-      title: '产品ID，如 BTC-USDT-SWAP;',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'instId',
-      title: '产品ID，如 BTC-USDT-SWAP;',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'leverage',
-      title: '杠杆倍数，不适用于期权以及组合保证金模式下的全仓仓位',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'liquidationPrice',
-      title: '预估强平价，不适用于期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'markPrice',
-      title: '最新标记价格',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'lastTradePrice',
-      title: '最新成交价',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'indexPrice',
-      title: '最新指数价格',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'breakEvenPrice',
-      title: '盈亏平衡价',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'initialMarginRequirement',
-      title: '初始保证金，仅适用于全仓',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'marginBalance',
-      title: '保证金余额，可增减，仅适用于逐仓',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'marginRatio',
-      title: '保证金率',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'maintenanceMargin',
-      title: '维持保证金',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'marginCurrency',
-      title: '占用保证金的币种',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'liabilityAmount',
-      title: '负债额，仅适用于币币杠杆',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'liabilityCurrency',
-      title: '负债币种，仅适用于币币杠杆',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'interestAccrued',
-      title: '利息，已经生成的未扣利息',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'tradeId',
-      title: '最新成交ID',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'pendingCloseOrderLiability',
-      title: '逐仓杠杆负债对应平仓挂单的数量',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'positionNotionalUsd',
-      title: '以美金价值为单位的持仓数量',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'adlSignalZone',
-      title: 'ADL信号区，分为5档，从1到5，数字越小代表adl强度越弱',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'spotInUseAmount',
-      title: '现货对冲占用数量，适用于组合保证金模式',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'spotInUseCurrency',
-      title: '现货对冲占用币种，如 BTC，适用于组合保证金模式',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'customSpotInUseAmount',
-      title: '用户自定义现货占用数量，适用于组合保证金模式',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'maxSpotInUseAmount',
-      title: '系统计算得到的最大可能现货占用数量，适用于组合保证金模式',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'realizedProfitLoss',
-      title: '已实现收益，仅适用于交割/永续/期权',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'settledProfitLoss',
-      title: '已结算收益，仅适用于全仓交割',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'cumulativePnl',
-      title: '平仓订单累计收益额',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'cumulativeFee',
-      title: '累计手续费金额，正数代表平台返佣，负数代表平台扣除',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'cumulativeFundingFee',
-      title: '累计资金费用',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'liquidationPenalty',
-      title: '累计爆仓罚金，有值时为负数',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'businessReferenceId',
-      title: '外部业务id，如体验券id',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'businessReferenceType',
-      title: '外部业务类型',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'positionCreateTime',
-      title: '持仓创建时间',
-      align: 'center',
-      minWidth: 120
-    },
-    {
-      key: 'positionUpdateTime',
-      title: '最近一次持仓更新时间',
-      align: 'center',
-      minWidth: 120
+      width: 120,
+      fixed: 'right',
+      render: (row: any) => {
+        const showEdit = hasAuth('position:exchangePosition:edit');
+        const showDelete = hasAuth('position:exchangePosition:remove');
+
+        if (!showEdit && !showDelete) return null;
+
+        const buttons = [];
+
+        if (showEdit) {
+          buttons.push(
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                ghost: true,
+                onClick: () => edit(row.rowId)
+              },
+              () => '编辑'
+            )
+          );
+        }
+
+        if (showDelete) {
+          buttons.push(
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row.rowId)
+              },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    {
+                      size: 'small',
+                      type: 'error',
+                      ghost: true
+                    },
+                    () => '删除'
+                  ),
+                default: () => '确认删除此持仓？'
+              }
+            )
+          );
+        }
+
+        return h(NSpace, { size: 8 }, () => buttons);
+      }
     }
   ]
+});
+
+// 计算统计数据
+const statistics = computed(() => {
+  const positions = data.value || [];
+  const totalPnl = positions.reduce((sum, pos) => sum + (pos.unrealizedProfitLoss || 0), 0);
+  const longCount = positions.filter(pos => pos.positionSide === 'long').length;
+  const shortCount = positions.filter(pos => pos.positionSide === 'short').length;
+  const profitCount = positions.filter(pos => (pos.unrealizedProfitLoss || 0) > 0).length;
+
+  return {
+    totalPnl,
+    totalPositions: positions.length,
+    longCount,
+    shortCount,
+    profitCount,
+    lossCount: positions.length - profitCount
+  };
 });
 
 const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedRowKeys, onBatchDeleted, onDeleted } =
   useTableOperate(data, getData);
 
 async function handleBatchDelete() {
-  // request
   const { error } = await fetchBatchDeleteExchangePosition(checkedRowKeys.value);
   if (error) return;
   onBatchDeleted();
 }
 
-async function handleDelete(rowId: CommonType.IdType) {
-  // request
+async function handleDelete(rowId: string | number) {
   const { error } = await fetchBatchDeleteExchangePosition([rowId]);
   if (error) return;
   onDeleted();
 }
 
-function edit(rowId: CommonType.IdType) {
+function edit(rowId: string | number) {
   handleEdit('rowId', rowId);
 }
 
 function handleExport() {
-  download('/position/exchangePosition/export', searchParams, `持仓_${new Date().getTime()}.xlsx`);
+  download('/position/exchangePosition/export', searchParams, `持仓数据_${new Date().getTime()}.xlsx`);
 }
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <ExchangePositionSearch v-model:model="searchParams" @reset="resetSearchParams" @search="getDataByPage" />
-    <NCard title="持仓列表" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+  <div class="trading-position-page">
+    <!-- 搜索区域 -->
+    <ExchangePositionSearch
+      v-model:model="searchParams"
+      class="search-section"
+      @reset="resetSearchParams"
+      @search="getDataByPage"
+    />
+
+    <!-- 统计概览 -->
+    <NCard :bordered="false" size="small" class="stats-card" style="display: none">
+      <NGrid :cols="6" :x-gap="24">
+        <NGridItem>
+          <NStatistic label="总持仓" :value="statistics.totalPositions">
+            <template #suffix>
+              <span class="text-gray-500">个</span>
+            </template>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic
+            label="总盈亏"
+            :value="formatNumber(statistics.totalPnl, 2)"
+            :value-style="{ color: getPnlColor(statistics.totalPnl), fontWeight: 'bold' }"
+          >
+            <template #prefix>
+              <span v-if="statistics.totalPnl >= 0">+</span>
+            </template>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="做多" :value="statistics.longCount">
+            <template #suffix>
+              <span class="text-success">个</span>
+            </template>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="做空" :value="statistics.shortCount">
+            <template #suffix>
+              <span class="text-error">个</span>
+            </template>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="盈利" :value="statistics.profitCount">
+            <template #suffix>
+              <span class="text-success">个</span>
+            </template>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="亏损" :value="statistics.lossCount">
+            <template #suffix>
+              <span class="text-error">个</span>
+            </template>
+          </NStatistic>
+        </NGridItem>
+      </NGrid>
+    </NCard>
+
+    <!-- 持仓列表 -->
+    <NCard :bordered="false" size="small" class="position-table-card">
+      <template #header>
+        <div class="flex items-center gap-2">
+          <span class="text-lg font-semibold">持仓列表</span>
+          <NBadge :value="statistics.totalPositions" :max="99" />
+        </div>
+      </template>
+
       <template #header-extra>
         <TableHeaderOperation
           v-model:columns="columnChecks"
@@ -497,20 +507,28 @@ function handleExport() {
           @refresh="getData"
         />
       </template>
+
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
         :columns="columns"
-        :single-line="false"
         :data="data"
-        size="small"
-        :flex-height="!appStore.isMobile"
-        :scroll-x="962"
         :loading="loading"
-        remote
-        :row-key="row => row.rowId"
         :pagination="mobilePagination"
-        class="sm:h-full"
+        :row-key="(row: any) => row.rowId"
+        :scroll-x="1200"
+        :single-line="false"
+        :flex-height="!appStore.isMobile"
+        :row-class-name="
+          (row: any) => {
+            const pnl = Number(row.unrealizedProfitLoss || 0);
+            return pnl > 0 ? 'profit-row' : pnl < 0 ? 'loss-row' : '';
+          }
+        "
+        size="small"
+        remote
+        class="position-table"
       />
+
       <ExchangePositionOperateDrawer
         v-model:visible="drawerVisible"
         :operate-type="operateType"
@@ -521,4 +539,88 @@ function handleExport() {
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.trading-position-page {
+  @apply min-h-screen bg-gray-50 p-4 space-y-4;
+}
+
+.search-section {
+  @apply mb-4;
+}
+
+.stats-card {
+  @apply bg-white shadow-sm border border-gray-200;
+}
+
+.position-table-card {
+  @apply bg-white shadow-sm border border-gray-200 flex-1;
+}
+
+.position-table {
+  @apply min-h-96;
+}
+
+/* 交易对样式 */
+.trading-pair {
+  @apply text-gray-900 tracking-wide;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+/* 表格行样式 */
+:deep(.profit-row) {
+  background-color: rgba(82, 196, 26, 0.02);
+  border-left: 3px solid #52c41a;
+}
+
+:deep(.loss-row) {
+  background-color: rgba(255, 77, 79, 0.02);
+  border-left: 3px solid #ff4d4f;
+}
+
+:deep(.n-data-table-th) {
+  @apply bg-gray-50 font-semibold text-gray-700;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+:deep(.n-data-table-td) {
+  @apply border-b border-gray-100;
+  padding: 12px 16px;
+}
+
+:deep(.n-data-table-tr:hover .n-data-table-td) {
+  @apply bg-blue-50;
+}
+
+/* 统计卡片样式 */
+:deep(.n-statistic .n-statistic-value) {
+  @apply text-xl font-bold;
+}
+
+:deep(.n-statistic .n-statistic-label) {
+  @apply text-sm text-gray-600 font-medium;
+}
+
+/* 颜色定义 */
+.text-success {
+  color: #52c41a;
+}
+
+.text-error {
+  color: #ff4d4f;
+}
+
+.text-warning {
+  color: #fa8c16;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .trading-position-page {
+    @apply p-2 space-y-2;
+  }
+
+  :deep(.n-grid) {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+</style>
