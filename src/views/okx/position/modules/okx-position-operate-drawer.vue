@@ -156,222 +156,33 @@ function closeDrawer() {
 }
 
 async function handleSubmit() {
-  await validate();
+  try {
+    await validate();
 
-  // request
-  if (props.operateType === 'add') {
-    const {
-      exchangeCode,
-      userId,
-      instType,
-      marginMode,
-      positionId,
-      positionSide,
-      positionAmount,
-      positionCurrency,
-      availablePosition,
-      averagePrice,
-      unsettledAveragePrice,
-      unrealizedProfitLoss,
-      unrealizedProfitLossRate,
-      uplBasedOnLastPrice,
-      uplRateBasedOnLastPrice,
-      instId,
-      leverage,
-      liquidationPrice,
-      markPrice,
-      lastTradePrice,
-      indexPrice,
-      breakEvenPrice,
-      initialMarginRequirement,
-      marginBalance,
-      marginRatio,
-      maintenanceMargin,
-      marginCurrency,
-      liabilityAmount,
-      liabilityCurrency,
-      interestAccrued,
-      tradeId,
-      pendingCloseOrderLiability,
-      positionNotionalUsd,
-      adlSignalZone,
-      spotInUseAmount,
-      spotInUseCurrency,
-      customSpotInUseAmount,
-      maxSpotInUseAmount,
-      realizedProfitLoss,
-      settledProfitLoss,
-      cumulativePnl,
-      cumulativeFee,
-      cumulativeFundingFee,
-      liquidationPenalty,
-      businessReferenceId,
-      businessReferenceType,
-      positionCreateTime,
-      positionUpdateTime
-    } = model;
-    const { error } = await fetchCreateExchangePosition({
-      exchangeCode,
-      userId,
-      instType,
-      marginMode,
-      positionId,
-      positionSide,
-      positionAmount,
-      positionCurrency,
-      availablePosition,
-      averagePrice,
-      unsettledAveragePrice,
-      unrealizedProfitLoss,
-      unrealizedProfitLossRate,
-      uplBasedOnLastPrice,
-      uplRateBasedOnLastPrice,
-      instId,
-      leverage,
-      liquidationPrice,
-      markPrice,
-      lastTradePrice,
-      indexPrice,
-      breakEvenPrice,
-      initialMarginRequirement,
-      marginBalance,
-      marginRatio,
-      maintenanceMargin,
-      marginCurrency,
-      liabilityAmount,
-      liabilityCurrency,
-      interestAccrued,
-      tradeId,
-      pendingCloseOrderLiability,
-      positionNotionalUsd,
-      adlSignalZone,
-      spotInUseAmount,
-      spotInUseCurrency,
-      customSpotInUseAmount,
-      maxSpotInUseAmount,
-      realizedProfitLoss,
-      settledProfitLoss,
-      cumulativePnl,
-      cumulativeFee,
-      cumulativeFundingFee,
-      liquidationPenalty,
-      businessReferenceId,
-      businessReferenceType,
-      positionCreateTime,
-      positionUpdateTime
-    });
-    if (error) return;
+    // request
+    if (props.operateType === 'add') {
+      const { error } = await fetchCreateExchangePosition(model);
+      if (error) {
+        window.$message?.error(error.message || '新增持仓失败');
+        return;
+      }
+    }
+
+    if (props.operateType === 'edit') {
+      const { error } = await fetchUpdateExchangePosition(model);
+      if (error) {
+        window.$message?.error(error.message || '更新持仓失败');
+        return;
+      }
+    }
+
+    window.$message?.success($t('common.updateSuccess'));
+    closeDrawer();
+    emit('submitted');
+  } catch (error) {
+    console.error('handleSubmit error:', error);
+    window.$message?.error('操作失败，请检查表单数据');
   }
-
-  if (props.operateType === 'edit') {
-    const {
-      rowId,
-      exchangeCode,
-      userId,
-      instType,
-      marginMode,
-      positionId,
-      positionSide,
-      positionAmount,
-      positionCurrency,
-      availablePosition,
-      averagePrice,
-      unsettledAveragePrice,
-      unrealizedProfitLoss,
-      unrealizedProfitLossRate,
-      uplBasedOnLastPrice,
-      uplRateBasedOnLastPrice,
-      instId,
-      leverage,
-      liquidationPrice,
-      markPrice,
-      lastTradePrice,
-      indexPrice,
-      breakEvenPrice,
-      initialMarginRequirement,
-      marginBalance,
-      marginRatio,
-      maintenanceMargin,
-      marginCurrency,
-      liabilityAmount,
-      liabilityCurrency,
-      interestAccrued,
-      tradeId,
-      pendingCloseOrderLiability,
-      positionNotionalUsd,
-      adlSignalZone,
-      spotInUseAmount,
-      spotInUseCurrency,
-      customSpotInUseAmount,
-      maxSpotInUseAmount,
-      realizedProfitLoss,
-      settledProfitLoss,
-      cumulativePnl,
-      cumulativeFee,
-      cumulativeFundingFee,
-      liquidationPenalty,
-      businessReferenceId,
-      businessReferenceType,
-      positionCreateTime,
-      positionUpdateTime
-    } = model;
-    const { error } = await fetchUpdateExchangePosition({
-      rowId,
-      exchangeCode,
-      userId,
-      instType,
-      marginMode,
-      positionId,
-      positionSide,
-      positionAmount,
-      positionCurrency,
-      availablePosition,
-      averagePrice,
-      unsettledAveragePrice,
-      unrealizedProfitLoss,
-      unrealizedProfitLossRate,
-      uplBasedOnLastPrice,
-      uplRateBasedOnLastPrice,
-      instId,
-      leverage,
-      liquidationPrice,
-      markPrice,
-      lastTradePrice,
-      indexPrice,
-      breakEvenPrice,
-      initialMarginRequirement,
-      marginBalance,
-      marginRatio,
-      maintenanceMargin,
-      marginCurrency,
-      liabilityAmount,
-      liabilityCurrency,
-      interestAccrued,
-      tradeId,
-      pendingCloseOrderLiability,
-      positionNotionalUsd,
-      adlSignalZone,
-      spotInUseAmount,
-      spotInUseCurrency,
-      customSpotInUseAmount,
-      maxSpotInUseAmount,
-      realizedProfitLoss,
-      settledProfitLoss,
-      cumulativePnl,
-      cumulativeFee,
-      cumulativeFundingFee,
-      liquidationPenalty,
-      businessReferenceId,
-      businessReferenceType,
-      positionCreateTime,
-      positionUpdateTime
-    });
-    if (error) return;
-  }
-
-  window.$message?.success($t('common.updateSuccess'));
-  closeDrawer();
-  emit('submitted');
 }
 
 watch(visible, () => {

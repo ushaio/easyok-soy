@@ -67,6 +67,14 @@ src/
 └── main.ts               # 应用入口
 ```
 
+## 代码生成路径介绍
+
+- `src\components`：存放ruoyi-soybean组件
+- `src\service\api`：存放API接口
+- `src\typings\api`：存放业务实体类
+- `src\utils`：存放工具函数
+- `src\views`：存放业务页面
+
 
 ## 文档生成规则
 
