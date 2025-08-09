@@ -42,6 +42,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
       order: -1
     }
   },
+  // 非数据库配置：
   {
     name: 'dashboard',
     path: '/dashboard',
@@ -51,6 +52,28 @@ const dynamicConstantRoutes: ElegantRoute[] = [
       icon: 'mdi:monitor-dashboard',
       order: -1
     }
+  },
+  {
+    name: 'okx',
+    path: '/okx',
+    component: 'layout.base',
+    meta: {
+      title: 'okx',
+      i18nKey: 'route.okx'
+    },
+    children: [
+      {
+        name: 'okx_trade',
+        path: '/okx/trade',
+        component: 'view.okx_trade',
+        meta: {
+          title: 'okx_trade',
+          i18nKey: 'route.okx_trade',
+          multiTab: true,
+          hideInMenu: true,
+        }
+      }
+    ]
   },
   {
     name: '403',

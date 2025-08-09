@@ -39,6 +39,7 @@ import { useDownload } from '@/hooks/business/download';
 import { useDict } from '@/hooks/business/dict';
 import { useTable, useTableOperate } from '@/hooks/common/table';
 import { useRouterPush } from '@/hooks/common/router';
+import { useTabStore } from '@/store/modules/tab';
 import { $t } from '@/locales';
 import {
   formatNumber,
@@ -63,6 +64,7 @@ const { routerPushByKey } = useRouterPush();
 const { download } = useDownload();
 const { hasAuth } = useAuth();
 const message = useMessage();
+const tabStore = useTabStore();
 
 // 字典数据
 const { options: smExchangeCodeOptions } = useDict('sm_exchange_code');
@@ -504,51 +506,18 @@ function getPositionCardClass(position: any) {
   return classes.join(' ');
 }
 
-// 跳转到交易页面 - 支持多标签页
+// 跳转到交易页面
 async function handleGoToTrade(instId: string, exchangeCode: string) {
-  try {
-    // 从持仓数据中获取实际的交易类型
-    const position = data.value?.find(pos => pos.instId === instId && pos.exchangeCode === exchangeCode);
-    const instType = position?.instType || 'FUTURES';
-    
-    // 构建唯一的路由查询参数，确保每个交易对都能创建独立的标签页
-    const tradeQuery = {
+  const position = data.value?.find(pos => pos.instId === instId && pos.exchangeCode === exchangeCode);
+  const instType = position?.instType || 'FUTURES';
+  
+  await routerPushByKey('okx_trade', {
+    query: {
       instId,
       instType,
-      exchangeCode,
-      // 添加时间戳确保路由的唯一性，但只在首次打开时使用
-      _t: Date.now().toString()
-    };
-    
-    // 检查是否已经存在相同交易对的标签页
-    const existingTabId = `okx_trade?instId=${instId}&instType=${instType}&exchangeCode=${exchangeCode}`;
-    const existingTab = tabStore.tabs.find(tab => 
-      tab.fullPath.includes(`instId=${instId}`) && 
-      tab.fullPath.includes(`instType=${instType}`) && 
-      tab.fullPath.includes(`exchangeCode=${exchangeCode}`)
-    );
-    
-    if (existingTab) {
-      // 如果标签页已存在，直接切换到该标签页
-      await tabStore.switchRouteByTab(existingTab);
-      console.log(`切换到已存在的交易标签页: ${instId} (${instType})`);
-    } else {
-      // 如果标签页不存在，创建新的标签页
-      await routerPushByKey('okx_trade', {
-        query: tradeQuery
-      });
-      console.log(`创建新的交易标签页: ${instId} (${instType})`, tradeQuery);
+      exchangeCode
     }
-
-    // 显示成功提示
-    const exchangeName = exchangeCode.toUpperCase();
-    const typeLabel = instType === 'SPOT' ? '现货' : '合约';
-    message.success(`已打开 ${exchangeName} ${instId} ${typeLabel} 交易页面`);
-    
-  } catch (error) {
-    console.error('跳转到交易页面失败:', error);
-    message.error(`跳转到 ${instId} 交易页面失败，请重试`);
-  }
+  });
 }
 
 // 监听交易所筛选器变化，立即触发查询
