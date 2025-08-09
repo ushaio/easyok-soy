@@ -40,6 +40,6 @@ export function fetchSyncExchangePosition(exchangeCode: string) {
   return request<boolean>({
     url: '/exchange/position/sync',
     method: 'post',
-    data: { exchangeCode }
+    params: { exchangeCode }
   });
 }

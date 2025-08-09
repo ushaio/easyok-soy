@@ -36,99 +36,54 @@ import {
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
+import { useDict } from '@/hooks/business/dict';
 import { useTable, useTableOperate } from '@/hooks/common/table';
+import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
+import {
+  formatNumber,
+  formatPercent,
+  formatLeverage,
+  getPnlColor,
+  getRiskInfo,
+  INST_TYPE_MAP,
+  MARGIN_MODE_MAP,
+  POSITION_SIDE_MAP
+} from '@/utils/exchangeUtils';
 import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import ExchangePositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
-import ExchangePositionSearch from './modules/okx-position-search.vue';
 
 defineOptions({
   name: 'ExchangePositionList'
 });
 
 const appStore = useAppStore();
+const { routerPushByKey } = useRouterPush();
 const { download } = useDownload();
 const { hasAuth } = useAuth();
 const message = useMessage();
 
-// 视图模式
-const viewMode = ref<'card' | 'table'>('table');
+// 字典数据
+const { options: smExchangeCodeOptions } = useDict('sm_exchange_code');
+
+// 视图模式 - 默认显示卡片样式
+const viewMode = ref<'card' | 'table'>('card');
 const showOnlyProfit = ref(false);
 const quickFilter = ref('');
-const exchangeFilter = ref('all');
+const exchangeFilter = ref('okx');
 const sortBy = ref<'pnl' | 'amount' | 'time'>('pnl');
 const sortOrder = ref<'asc' | 'desc'>('desc');
 
 // 同步相关状态
 const syncLoading = ref(false);
-const syncExchangeVisible = ref(false);
 const selectedSyncExchange = ref('okx');
 
-// 交易所选项
-const exchangeOptions = [
+// 交易所选项 - 使用字典数据
+const exchangeOptions = computed(() => [
   { label: '全部交易所', value: 'all' },
-  { label: 'OKX', value: 'okx' },
-  { label: 'Binance', value: 'binance' }
-];
-
-// 产品类型映射
-const instTypeMap: Record<string, { label: string; color: string; bgColor: string; icon: string }> = {
-  MARGIN: { label: '杠杆', color: '#1890ff', bgColor: '#e6f7ff', icon: '⚡' },
-  SWAP: { label: '永续', color: '#52c41a', bgColor: '#f6ffed', icon: '∞' },
-  FUTURES: { label: '交割', color: '#fa8c16', bgColor: '#fff7e6', icon: '📅' },
-  OPTION: { label: '期权', color: '#722ed1', bgColor: '#f9f0ff', icon: '🎯' }
-};
-
-// 保证金模式映射
-const marginModeMap: Record<string, { label: string; color: string; icon: string }> = {
-  cross: { label: '全仓', color: '#52c41a', icon: '🔗' },
-  isolated: { label: '逐仓', color: '#1890ff', icon: '🔒' }
-};
-
-// 持仓方向映射
-const positionSideMap: Record<string, { label: string; color: string; icon: string; bgColor: string }> = {
-  long: { label: '做多', color: '#52c41a', icon: '📈', bgColor: 'rgba(82, 196, 26, 0.1)' },
-  short: { label: '做空', color: '#ff4d4f', icon: '📉', bgColor: 'rgba(255, 77, 79, 0.1)' },
-  net: { label: '净持仓', color: '#1890ff', icon: '⚖️', bgColor: 'rgba(24, 144, 255, 0.1)' }
-};
-
-// 格式化数字
-const formatNumber = (value: number | null | undefined, decimals = 4): string => {
-  if (value === null || value === undefined) return '--';
-  const num = Number(value);
-  if (Math.abs(num) >= 1000000) {
-    return `${(num / 1000000).toFixed(2)}M`;
-  }
-  if (Math.abs(num) >= 1000) {
-    return `${(num / 1000).toFixed(2)}K`;
-  }
-  return num.toFixed(decimals);
-};
-
-// 格式化百分比
-const formatPercent = (value: number | null | undefined): string => {
-  if (value === null || value === undefined) return '--';
-  const percent = Number(value) * 100;
-  return `${percent >= 0 ? '+' : ''}${percent.toFixed(2)}%`;
-};
-
-// 获取盈亏颜色
-const getPnlColor = (value: number | null | undefined): string => {
-  if (value === null || value === undefined || value === 0) return '#8c8c8c';
-  return value > 0 ? '#52c41a' : '#ff4d4f';
-};
-
-// 获取风险等级颜色和状态
-const getRiskInfo = (ratio: number | null | undefined) => {
-  if (!ratio) return { color: '#8c8c8c', level: '安全', percentage: 0 };
-  const r = Number(ratio);
-  if (r >= 0.9) return { color: '#ff4d4f', level: '极高风险', percentage: r * 100 };
-  if (r >= 0.8) return { color: '#ff7875', level: '高风险', percentage: r * 100 };
-  if (r >= 0.6) return { color: '#fa8c16', level: '中风险', percentage: r * 100 };
-  if (r >= 0.4) return { color: '#fadb14', level: '低风险', percentage: r * 100 };
-  return { color: '#52c41a', level: '安全', percentage: r * 100 };
-};
+  ...smExchangeCodeOptions.value
+]);
 
 const {
   columns,
@@ -152,13 +107,7 @@ const {
     positionId: '',
     positionSide: '',
     instId: '',
-    positionAmount: '',
     positionCurrency: '',
-    unrealizedProfitLoss: '',
-    leverage: '',
-    markPrice: '',
-    liquidationPrice: '',
-    marginRatio: '',
     positionCreateTime: '',
     positionUpdateTime: ''
   },
@@ -176,15 +125,18 @@ const {
       width: 180,
       fixed: 'left',
       render: (row: any) => {
-        const config = instTypeMap[row.instType];
+        const config = INST_TYPE_MAP[row.instType];
         return h('div', { class: 'trading-pair-cell' }, [
           h('div', { class: 'pair-main' }, [
-            h('span', { class: 'pair-symbol' }, row.instId || '--'),
+            h('span', {
+              class: 'pair-symbol clickable',
+              onClick: () => handleGoToTrade(row.instId, row.exchangeCode)
+            }, row.instId || '--'),
             config
               ? h('span', { class: 'pair-type', style: { color: config.color, backgroundColor: config.bgColor } }, [
-                  h('span', { class: 'type-icon' }, config.icon),
-                  h('span', {}, config.label)
-                ])
+                h('span', { class: 'type-icon' }, config.icon),
+                h('span', {}, config.label)
+              ])
               : null
           ])
         ]);
@@ -196,8 +148,8 @@ const {
       align: 'left',
       width: 200,
       render: (row: any) => {
-        const sideConfig = positionSideMap[row.positionSide];
-        const marginConfig = marginModeMap[row.marginMode];
+        const sideConfig = POSITION_SIDE_MAP[row.positionSide];
+        const marginConfig = MARGIN_MODE_MAP[row.marginMode];
 
         return h('div', { class: 'position-info-cell' }, [
           h('div', { class: 'position-side', style: { backgroundColor: sideConfig?.bgColor } }, [
@@ -207,7 +159,7 @@ const {
               { class: 'side-label', style: { color: sideConfig?.color } },
               sideConfig?.label || row.positionSide
             ),
-            h('span', { class: 'leverage-badge' }, `${row.leverage || '--'}x`)
+            h('span', { class: 'leverage-badge' }, formatLeverage(row.leverage))
           ]),
           h('div', { class: 'margin-mode' }, [
             h('span', { class: 'mode-icon' }, marginConfig?.icon),
@@ -250,16 +202,16 @@ const {
           ]),
           row.liquidationPrice
             ? h('div', { class: 'price-row liquidation' }, [
-                h(
-                  NTooltip,
-                  {},
-                  {
-                    trigger: () => h('span', { class: 'price-label warning' }, '⚠ 强平'),
-                    default: () => '强制平仓价格'
-                  }
-                ),
-                h('span', { class: 'price-value liq-price' }, formatNumber(row.liquidationPrice, 2))
-              ])
+              h(
+                NTooltip,
+                {},
+                {
+                  trigger: () => h('span', { class: 'price-label warning' }, '⚠ 强平'),
+                  default: () => '强制平仓价格'
+                }
+              ),
+              h('span', { class: 'price-value liq-price' }, formatNumber(row.liquidationPrice, 2))
+            ])
             : null
         ]);
       }
@@ -282,16 +234,16 @@ const {
             ),
             pnl !== 0
               ? h(
-                  NIcon,
-                  {
-                    size: 16,
-                    color: getPnlColor(pnl),
-                    class: 'pnl-trend-icon'
-                  },
-                  {
-                    default: () => (pnl > 0 ? h(RiseOutlined) : h(FallOutlined))
-                  }
-                )
+                NIcon,
+                {
+                  size: 16,
+                  color: getPnlColor(pnl),
+                  class: 'pnl-trend-icon'
+                },
+                {
+                  default: () => (pnl > 0 ? h(RiseOutlined) : h(FallOutlined))
+                }
+              )
               : null
           ]),
           h('span', { class: 'pnl-rate', style: { color: getPnlColor(pnlRate) } }, formatPercent(pnlRate))
@@ -306,7 +258,7 @@ const {
       render: (row: any) => {
         const ratio = Number(row.marginRatio || 0);
         const balance = Number(row.marginBalance || 0);
-        const riskInfo = getRiskInfo(ratio);
+        const riskInfo = getRiskInfo(ratio, row.liquidationPrice, row.markPrice);
 
         return h('div', { class: 'margin-info-cell' }, [
           h('div', { class: 'margin-balance' }, [
@@ -344,7 +296,7 @@ const {
 
         if (!showEdit && !showDelete) return null;
 
-        const buttons = [];
+        const buttons: any[] = [];
 
         if (showEdit) {
           buttons.push(
@@ -394,12 +346,28 @@ const {
 // 计算统计数据
 const statistics = computed(() => {
   const positions = data.value || [];
-  const totalPnl = positions.reduce((sum, pos) => sum + (pos.unrealizedProfitLoss || 0), 0);
-  const totalValue = positions.reduce((sum, pos) => sum + (pos.positionNotionalUsd || 0), 0);
+
+  // 确保数字类型转换正确
+  const totalPnl = positions.reduce((sum, pos) => {
+    const pnl = Number(pos.unrealizedProfitLoss) || 0;
+    return sum + pnl;
+  }, 0);
+
+  const totalValue = positions.reduce((sum, pos) => {
+    const value = Number(pos.positionNotionalUsd) || 0;
+    return sum + value;
+  }, 0);
+
   const longCount = positions.filter(pos => pos.positionSide === 'long').length;
   const shortCount = positions.filter(pos => pos.positionSide === 'short').length;
-  const profitCount = positions.filter(pos => (pos.unrealizedProfitLoss || 0) > 0).length;
-  const highRiskCount = positions.filter(pos => (pos.marginRatio || 0) >= 0.8).length;
+  const profitCount = positions.filter(pos => {
+    const pnl = Number(pos.unrealizedProfitLoss) || 0;
+    return pnl > 0;
+  }).length;
+  const highRiskCount = positions.filter(pos => {
+    const ratio = Number(pos.marginRatio) || 0;
+    return ratio >= 0.8;
+  }).length;
 
   return {
     totalPnl,
@@ -488,14 +456,15 @@ function handleRefresh() {
 
 // 同步持仓数据
 async function handleSync() {
-  if (selectedSyncExchange.value === 'all') {
-    message.warning('请选择具体的交易所进行同步');
+  // 检查上方交易所筛选器是否选择了具体交易所
+  if (exchangeFilter.value === 'all') {
+    message.warning('请先在上方筛选器中选择具体的交易所');
     return;
   }
 
   syncLoading.value = true;
   try {
-    const { error } = await fetchSyncExchangePosition(selectedSyncExchange.value);
+    const { error } = await fetchSyncExchangePosition(exchangeFilter.value);
     if (!error) {
       message.success('同步成功');
       getDataByPage();
@@ -504,13 +473,82 @@ async function handleSync() {
     message.error('同步失败，请重试');
   } finally {
     syncLoading.value = false;
-    syncExchangeVisible.value = false;
   }
 }
 
-// 显示同步对话框
-function showSyncDialog() {
-  syncExchangeVisible.value = true;
+// 获取表格行样式类名
+function getRowClassName(row: any) {
+  const pnl = Number(row.unrealizedProfitLoss || 0);
+  const risk = Number(row.marginRatio || 0);
+  let classes = [];
+
+  if (pnl > 0) classes.push('profit-row');
+  else if (pnl < 0) classes.push('loss-row');
+
+  if (risk >= 0.8) classes.push('high-risk-row');
+
+  return classes.join(' ');
+}
+
+// 获取持仓卡片样式类名
+function getPositionCardClass(position: any) {
+  const pnl = Number(position.unrealizedProfitLoss || 0);
+  const risk = Number(position.marginRatio || 0);
+  let classes = [];
+
+  if (pnl > 0) classes.push('profit-card');
+  else if (pnl < 0) classes.push('loss-card');
+
+  if (risk >= 0.8) classes.push('high-risk-card');
+
+  return classes.join(' ');
+}
+
+// 跳转到交易页面 - 支持多标签页
+async function handleGoToTrade(instId: string, exchangeCode: string) {
+  try {
+    // 从持仓数据中获取实际的交易类型
+    const position = data.value?.find(pos => pos.instId === instId && pos.exchangeCode === exchangeCode);
+    const instType = position?.instType || 'FUTURES';
+    
+    // 构建唯一的路由查询参数，确保每个交易对都能创建独立的标签页
+    const tradeQuery = {
+      instId,
+      instType,
+      exchangeCode,
+      // 添加时间戳确保路由的唯一性，但只在首次打开时使用
+      _t: Date.now().toString()
+    };
+    
+    // 检查是否已经存在相同交易对的标签页
+    const existingTabId = `okx_trade?instId=${instId}&instType=${instType}&exchangeCode=${exchangeCode}`;
+    const existingTab = tabStore.tabs.find(tab => 
+      tab.fullPath.includes(`instId=${instId}`) && 
+      tab.fullPath.includes(`instType=${instType}`) && 
+      tab.fullPath.includes(`exchangeCode=${exchangeCode}`)
+    );
+    
+    if (existingTab) {
+      // 如果标签页已存在，直接切换到该标签页
+      await tabStore.switchRouteByTab(existingTab);
+      console.log(`切换到已存在的交易标签页: ${instId} (${instType})`);
+    } else {
+      // 如果标签页不存在，创建新的标签页
+      await routerPushByKey('okx_trade', {
+        query: tradeQuery
+      });
+      console.log(`创建新的交易标签页: ${instId} (${instType})`, tradeQuery);
+    }
+
+    // 显示成功提示
+    const exchangeName = exchangeCode.toUpperCase();
+    const typeLabel = instType === 'SPOT' ? '现货' : '合约';
+    message.success(`已打开 ${exchangeName} ${instId} ${typeLabel} 交易页面`);
+    
+  } catch (error) {
+    console.error('跳转到交易页面失败:', error);
+    message.error(`跳转到 ${instId} 交易页面失败，请重试`);
+  }
 }
 
 // 监听交易所筛选器变化，立即触发查询
@@ -520,299 +558,536 @@ watch(exchangeFilter, () => {
 </script>
 
 <template>
-  <div class="h-full flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
-    <!-- 搜索区域 -->
-    <ExchangePositionSearch v-model:model="searchParams" @reset="resetSearchParams" @search="getDataByPage" />
+  <div class="position-dashboard">
+    <!-- 统计概览 -->
+    <div class="stats-section">
+      <div class="stats-header">
+        <h3 class="stats-title">持仓概览</h3>
+        <div class="stats-summary">
+          <span class="total-value" :style="{ color: getPnlColor(statistics.totalPnl) }">
+            总盈亏: {{ statistics.totalPnl >= 0 ? '+' : '' }}{{ formatNumber(statistics.totalPnl, 2) }} USDT
+          </span>
+        </div>
+      </div>
 
-    <!-- 统计概览卡片 -->
-    <div class="stats-overview">
-      <NGrid :cols="appStore.isMobile ? 2 : 6" :x-gap="16" :y-gap="16">
-        <NGridItem>
-          <div class="stat-card">
-            <div class="stat-icon total">📊</div>
-            <div class="stat-content">
-              <div class="stat-value">{{ statistics.totalPositions }}</div>
-              <div class="stat-label">总持仓</div>
-            </div>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-icon total">
+            <NIcon size="24" :component="SearchOutlined" />
           </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-card">
-            <div class="stat-icon" :class="statistics.totalPnl >= 0 ? 'profit' : 'loss'">
-              {{ statistics.totalPnl >= 0 ? '📈' : '📉' }}
-            </div>
-            <div class="stat-content">
-              <div class="stat-value" :style="{ color: getPnlColor(statistics.totalPnl) }">
-                {{ statistics.totalPnl >= 0 ? '+' : '' }}{{ formatNumber(statistics.totalPnl, 2) }}
-              </div>
-              <div class="stat-label">总盈亏</div>
-            </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ statistics.totalPositions }}</div>
+            <div class="stat-label">总持仓</div>
           </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-card">
-            <div class="stat-icon long">🟢</div>
-            <div class="stat-content">
-              <div class="stat-value text-success">{{ statistics.longCount }}</div>
-              <div class="stat-label">做多</div>
-            </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon long">
+            <NIcon size="24" :component="RiseOutlined" />
           </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-card">
-            <div class="stat-icon short">🔴</div>
-            <div class="stat-content">
-              <div class="stat-value text-error">{{ statistics.shortCount }}</div>
-              <div class="stat-label">做空</div>
-            </div>
+          <div class="stat-info">
+            <div class="stat-value text-success">{{ statistics.longCount }}</div>
+            <div class="stat-label">做多</div>
           </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-card">
-            <div class="stat-icon profit">💰</div>
-            <div class="stat-content">
-              <div class="stat-value text-success">{{ statistics.profitCount }}</div>
-              <div class="stat-label">盈利</div>
-            </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon short">
+            <NIcon size="24" :component="FallOutlined" />
           </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-card">
-            <div class="stat-icon risk">⚠️</div>
-            <div class="stat-content">
-              <div class="stat-value text-warning">{{ statistics.highRiskCount }}</div>
-              <div class="stat-label">高风险</div>
-            </div>
+          <div class="stat-info">
+            <div class="stat-value text-error">{{ statistics.shortCount }}</div>
+            <div class="stat-label">做空</div>
           </div>
-        </NGridItem>
-      </NGrid>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon profit">
+            <span class="stat-emoji">💰</span>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value text-success">{{ statistics.profitCount }}</div>
+            <div class="stat-label">盈利</div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon loss">
+            <span class="stat-emoji">📉</span>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value text-error">{{ statistics.lossCount }}</div>
+            <div class="stat-label">亏损</div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon risk">
+            <NIcon size="24" :component="WarningOutlined" />
+          </div>
+          <div class="stat-info">
+            <div class="stat-value text-warning">{{ statistics.highRiskCount }}</div>
+            <div class="stat-label">高风险</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 工具栏 -->
-    <NCard :bordered="false" size="small" class="toolbar-card">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <NInput v-model:value="quickFilter" placeholder="快速筛选交易对..." clearable class="quick-filter">
-            <template #prefix>
-              <NIcon :component="SearchOutlined" />
-            </template>
-          </NInput>
+    <div class="toolbar-section">
+      <div class="toolbar-left">
+        <NInput v-model:value="quickFilter" placeholder="搜索交易对..." clearable class="search-input">
+          <template #prefix>
+            <NIcon :component="SearchOutlined" />
+          </template>
+        </NInput>
 
-          <NSelect
-            v-model:value="exchangeFilter"
-            :options="exchangeOptions"
-            placeholder="选择交易所"
-            class="exchange-select"
-          />
+        <NSelect v-model:value="exchangeFilter" :options="exchangeOptions" placeholder="交易所" class="filter-select" />
 
-          <NSelect
-            v-model:value="sortBy"
-            :options="[
-              { label: '按盈亏排序', value: 'pnl' },
-              { label: '按持仓量排序', value: 'amount' },
-              { label: '按时间排序', value: 'time' }
-            ]"
-            class="sort-select"
-          />
+        <NSelect v-model:value="sortBy" :options="[
+          { label: '盈亏', value: 'pnl' },
+          { label: '持仓量', value: 'amount' },
+          { label: '时间', value: 'time' }
+        ]" class="filter-select" />
 
-          <NButton
-            :type="sortOrder === 'desc' ? 'primary' : 'default'"
-            @click="sortOrder = sortOrder === 'desc' ? 'asc' : 'desc'"
-          >
-            {{ sortOrder === 'desc' ? '↓' : '↑' }}
+        <NButton :type="sortOrder === 'desc' ? 'primary' : 'default'" size="small"
+          @click="sortOrder = sortOrder === 'desc' ? 'asc' : 'desc'">
+          {{ sortOrder === 'desc' ? '↓' : '↑' }} {{ sortOrder === 'desc' ? '降序' : '升序' }}
+        </NButton>
+
+        <div class="view-toggle">
+          <NButton :type="viewMode === 'card' ? 'primary' : 'default'" size="small" @click="viewMode = 'card'">
+            卡片
           </NButton>
-        </div>
-
-        <div class="toolbar-right">
-          <div class="filter-switch">
-            <span class="switch-label">仅显示盈利</span>
-            <NSwitch v-model:value="showOnlyProfit" />
-          </div>
-
-          <NButton :loading="loading" @click="handleRefresh">
-            <template #icon>
-              <NIcon :component="ReloadOutlined" />
-            </template>
-            刷新
+          <NButton :type="viewMode === 'table' ? 'primary' : 'default'" size="small" @click="viewMode = 'table'">
+            表格
           </NButton>
         </div>
       </div>
-    </NCard>
 
-    <!-- 持仓列表 -->
-    <NCard title="持仓列表" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
-      <template #header-extra>
-        <div class="flex items-center gap-2">
-          <NBadge :value="filteredData.length" :max="999" />
+      <div class="toolbar-right">
+        <div class="filter-toggle">
+          <NSwitch v-model:value="showOnlyProfit" />
+          <span>仅盈利</span>
+        </div>
 
+        <NButton size="small" :loading="loading" @click="handleRefresh">
+          <template #icon>
+            <NIcon :component="ReloadOutlined" />
+          </template>
+          刷新
+        </NButton>
+      </div>
+    </div>
+
+    <!-- 持仓展示区域 -->
+    <div class="positions-section">
+      <div class="section-header">
+        <div class="section-title">
+          <h3>我的持仓</h3>
+          <NBadge :value="filteredData.length" :max="999" type="info" />
+        </div>
+
+        <div class="section-actions">
           <!-- 同步按钮 -->
-          <NButton type="info" size="small" :loading="syncLoading" @click="showSyncDialog">
-            <template #icon>
-              <NIcon :component="SyncOutlined" />
+          <NPopconfirm @positive-click="handleSync" :positive-button-props="{ loading: syncLoading }">
+            <template #trigger>
+              <NButton type="primary" size="small" :loading="syncLoading">
+                <template #icon>
+                  <NIcon :component="SyncOutlined" />
+                </template>
+                同步持仓
+              </NButton>
             </template>
-            同步持仓
-          </NButton>
+            这将覆盖当前数据，是否继续？
+          </NPopconfirm>
 
-          <TableHeaderOperation
-            v-model:columns="columnChecks"
-            :disabled-delete="checkedRowKeys.length === 0"
-            :loading="loading"
-            :show-add="hasAuth('position:exchangePosition:add')"
+          <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="checkedRowKeys.length === 0"
+            :loading="loading" :show-add="hasAuth('position:exchangePosition:add')"
             :show-delete="hasAuth('position:exchangePosition:remove')"
-            :show-export="hasAuth('position:exchangePosition:export')"
-            @add="handleAdd"
-            @delete="handleBatchDelete"
-            @export="handleExport"
-            @refresh="getData"
-          />
+            :show-export="hasAuth('position:exchangePosition:export')" @add="handleAdd" @delete="handleBatchDelete"
+            @export="handleExport" @refresh="getData" />
         </div>
-      </template>
+      </div>
 
-      <NDataTable
-        v-model:checked-row-keys="checkedRowKeys"
-        :columns="columns"
-        :data="filteredData"
-        :loading="loading"
-        :pagination="mobilePagination"
-        :row-key="(row: any) => row.rowId"
-        :scroll-x="1400"
-        :single-line="false"
-        :flex-height="!appStore.isMobile"
-        :row-class-name="
-          (row: any) => {
-            const pnl = Number(row.unrealizedProfitLoss || 0);
-            const risk = Number(row.marginRatio || 0);
-            let classes = [];
-            if (pnl > 0) classes.push('profit-row');
-            else if (pnl < 0) classes.push('loss-row');
-            if (risk >= 0.8) classes.push('high-risk-row');
-            return classes.join(' ');
-          }
-        "
-        size="small"
-        remote
-        class="sm:h-full"
-      />
+      <!-- 卡片视图 -->
+      <div v-if="viewMode === 'card'" class="positions-cards">
+        <div v-if="loading" class="loading-container">
+          <NSpin size="large" />
+        </div>
+        <div v-else-if="filteredData.length === 0" class="empty-container">
+          <NEmpty description="暂无持仓数据" />
+        </div>
+        <div v-else class="cards-grid">
+          <div v-for="position in filteredData" :key="position.rowId" class="position-card"
+            :class="getPositionCardClass(position)">
+            <!-- 卡片头部 -->
+            <div class="card-header">
+              <div class="trading-pair">
+                <div class="pair-symbol clickable" @click="handleGoToTrade(position.instId, position.exchangeCode)">
+                  {{ position.instId || '--' }}
+                </div>
+                <div class="pair-badges">
+                  <NTag v-if="INST_TYPE_MAP[position.instType]"
+                    :color="{ color: INST_TYPE_MAP[position.instType].color, borderColor: INST_TYPE_MAP[position.instType].color }"
+                    size="small">
+                    {{ INST_TYPE_MAP[position.instType].label }}
+                  </NTag>
+                  <NTag :type="position.positionSide === 'long' ? 'success' : 'error'" size="small">
+                    {{ POSITION_SIDE_MAP[position.positionSide]?.label || position.positionSide }}
+                  </NTag>
+                </div>
+              </div>
+              <div class="card-actions">
+                <NButton size="tiny" quaternary @click="edit(position.rowId)">
+                  编辑
+                </NButton>
+              </div>
+            </div>
 
-      <ExchangePositionOperateDrawer
-        v-model:visible="drawerVisible"
-        :operate-type="operateType"
-        :row-data="editingData"
-        @submitted="getDataByPage"
-      />
-    </NCard>
+            <!-- 卡片内容 -->
+            <div class="card-content">
+              <!-- 持仓信息 -->
+              <div class="info-row">
+                <div class="info-item">
+                  <span class="info-label">持仓量</span>
+                  <span class="info-value">
+                    {{ formatNumber(position.positionAmount, 6) }} {{ position.positionCurrency }}
+                  </span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">杠杆</span>
+                  <span class="info-value leverage">{{ formatLeverage(position.leverage) }}</span>
+                </div>
+              </div>
 
-    <!-- 同步持仓对话框 -->
-    <NPopconfirm
-      v-model:show="syncExchangeVisible"
-      :positive-button-props="{ loading: syncLoading }"
-      @positive-click="handleSync"
-    >
-      <template #trigger>
-        <div />
-      </template>
-      <template #default>
-        <div class="sync-dialog-content">
-          <div class="mb-3">
-            <span class="text-sm text-gray-600">选择要同步的交易所：</span>
+              <!-- 价格信息 -->
+              <div class="info-row">
+                <div class="info-item">
+                  <span class="info-label">标记价</span>
+                  <span class="info-value">{{ formatNumber(position.markPrice, 2) }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">开仓价</span>
+                  <span class="info-value">{{ formatNumber(position.averagePrice, 2) }}</span>
+                </div>
+              </div>
+
+              <!-- 盈亏信息 -->
+              <div class="pnl-section">
+                <div class="pnl-main">
+                  <span class="pnl-label">未实现盈亏</span>
+                  <div class="pnl-values">
+                    <span class="pnl-amount" :style="{ color: getPnlColor(position.unrealizedProfitLoss) }">
+                      {{ position.unrealizedProfitLoss >= 0 ? '+' : '' }}{{ formatNumber(position.unrealizedProfitLoss,
+                        2)
+                      }}
+                    </span>
+                    <span class="pnl-rate" :style="{ color: getPnlColor(position.unrealizedProfitLossRate) }">
+                      {{ formatPercent(position.unrealizedProfitLossRate) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 风险信息 -->
+              <div v-if="position.marginRatio >= 0.6" class="risk-section">
+                <div class="risk-indicator">
+                  <NIcon :component="WarningOutlined" />
+                  <span>保证金率: {{ formatPercent(position.marginRatio) }}</span>
+                  <span class="risk-level" :style="{ color: getRiskInfo(position.marginRatio).color }">
+                    {{ getRiskInfo(position.marginRatio).level }}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
-          <NSelect
-            v-model:value="selectedSyncExchange"
-            :options="exchangeOptions.filter(opt => opt.value !== 'all')"
-            placeholder="选择交易所"
-            class="w-full"
-          />
-          <div class="mt-3 text-xs text-gray-500">同步操作将从交易所获取最新的持仓数据</div>
         </div>
-      </template>
-    </NPopconfirm>
+      </div>
+
+      <!-- 表格视图 -->
+      <div v-else class="positions-table">
+        <NDataTable v-model:checked-row-keys="checkedRowKeys" :columns="columns" :data="filteredData" :loading="loading"
+          :pagination="mobilePagination" :row-key="(row: any) => row.rowId" :scroll-x="1400" :single-line="false"
+          :flex-height="!appStore.isMobile" :row-class-name="getRowClassName" size="small" remote
+          class="modern-table" />
+      </div>
+
+      <ExchangePositionOperateDrawer v-model:visible="drawerVisible" :operate-type="operateType" :row-data="editingData"
+        @submitted="getDataByPage" />
+    </div>
   </div>
 </template>
 
 <style scoped>
-.card-wrapper {
-  @apply rounded-8px shadow-sm;
+/* 主容器 */
+.position-dashboard {
+  @apply h-full flex flex-col gap-4 p-4 bg-gray-50 overflow-hidden;
 }
 
-/* 统计概览 */
-.stats-overview {
-  @apply mb-4;
+/* 统计概览区域 */
+.stats-section {
+  @apply bg-white rounded-xl shadow-sm border border-gray-200 p-6;
 }
 
-.stat-card {
-  @apply bg-white rounded-lg p-4 shadow-sm border border-gray-200 flex items-center gap-3 hover:shadow-md transition-shadow;
+.stats-header {
+  @apply flex items-center justify-between mb-6;
+}
+
+.stats-title {
+  @apply text-xl font-bold text-gray-900 m-0;
+}
+
+.stats-summary {
+  @apply flex items-center gap-4;
+}
+
+.total-value {
+  @apply text-lg font-bold;
+}
+
+.stats-grid {
+  @apply grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4;
+}
+
+.stat-item {
+  @apply bg-gradient-to-br from-gray-50 to-white rounded-lg p-4 border border-gray-100 hover:shadow-md transition-all duration-200 cursor-pointer;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
 }
 
 .stat-icon {
-  @apply w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold;
+  @apply w-12 h-12 rounded-full flex items-center justify-center mb-3 mx-auto;
 }
 
 .stat-icon.total {
-  @apply bg-blue-50 text-blue-600;
-}
-.stat-icon.profit {
-  @apply bg-green-50 text-green-600;
-}
-.stat-icon.loss {
-  @apply bg-red-50 text-red-600;
-}
-.stat-icon.long {
-  @apply bg-green-50;
-}
-.stat-icon.short {
-  @apply bg-red-50;
-}
-.stat-icon.risk {
-  @apply bg-orange-50;
+  @apply bg-gradient-to-br from-blue-100 to-blue-200 text-blue-600;
 }
 
-.stat-content {
-  @apply flex-1;
+.stat-icon.long {
+  @apply bg-gradient-to-br from-green-100 to-green-200 text-green-600;
+}
+
+.stat-icon.short {
+  @apply bg-gradient-to-br from-red-100 to-red-200 text-red-600;
+}
+
+.stat-icon.profit {
+  @apply bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-600;
+}
+
+.stat-icon.loss {
+  @apply bg-gradient-to-br from-rose-100 to-rose-200 text-rose-600;
+}
+
+.stat-icon.risk {
+  @apply bg-gradient-to-br from-orange-100 to-orange-200 text-orange-600;
+}
+
+.stat-emoji {
+  @apply text-2xl;
+}
+
+.stat-info {
+  @apply text-center;
 }
 
 .stat-value {
-  @apply text-xl font-bold text-gray-900;
+  @apply text-2xl font-bold text-gray-900 mb-1;
 }
 
 .stat-label {
-  @apply text-sm text-gray-500 mt-1;
+  @apply text-sm text-gray-500 font-medium;
 }
 
-/* 工具栏 */
-.toolbar-card {
-  @apply bg-white shadow-sm border border-gray-200;
-}
-
-.toolbar {
-  @apply flex items-center justify-between gap-4;
+/* 工具栏区域 */
+.toolbar-section {
+  @apply bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-between gap-4;
 }
 
 .toolbar-left {
-  @apply flex items-center gap-3;
+  @apply flex items-center gap-3 flex-1;
 }
 
 .toolbar-right {
   @apply flex items-center gap-3;
 }
 
-.quick-filter {
-  @apply w-64;
+.search-input {
+  @apply w-64 max-w-xs;
 }
 
-.exchange-select {
+.filter-select {
   @apply w-32;
 }
 
-.sort-select {
-  @apply w-32;
-}
-
-.filter-switch {
+.filter-toggle {
   @apply flex items-center gap-2;
 }
 
-.switch-label {
-  @apply text-sm text-gray-600;
+.filter-toggle span {
+  @apply text-sm text-gray-600 font-medium;
+}
+
+.view-toggle {
+  @apply flex items-center gap-1 ml-4 p-1 bg-gray-100 rounded-lg;
+}
+
+/* 持仓列表区域 */
+.positions-section {
+  @apply bg-white rounded-xl shadow-sm border border-gray-200 flex-1 flex flex-col overflow-hidden;
+}
+
+.section-header {
+  @apply flex items-center justify-between p-6 border-b border-gray-200;
+}
+
+.section-title {
+  @apply flex items-center gap-3;
+}
+
+.section-title h3 {
+  @apply text-lg font-bold text-gray-900 m-0;
+}
+
+.section-actions {
+  @apply flex items-center gap-2;
+}
+
+.positions-table {
+  @apply flex-1 overflow-hidden;
+}
+
+/* 卡片视图样式 */
+.positions-cards {
+  @apply flex-1 overflow-auto p-6;
+}
+
+.loading-container {
+  @apply flex items-center justify-center h-64;
+}
+
+.empty-container {
+  @apply flex items-center justify-center h-64;
+}
+
+.cards-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6;
+}
+
+.position-card {
+  @apply bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer;
+  border-left: 4px solid #e5e7eb;
+}
+
+.position-card:hover {
+  transform: translateY(-2px);
+}
+
+.position-card.profit-card {
+  border-left-color: #10b981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.02) 0%, rgba(255, 255, 255, 1) 100%);
+}
+
+.position-card.loss-card {
+  border-left-color: #ef4444;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.02) 0%, rgba(255, 255, 255, 1) 100%);
+}
+
+.position-card.high-risk-card {
+  border-left-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.2);
+}
+
+.card-header {
+  @apply flex items-start justify-between mb-4;
+}
+
+.trading-pair {
+  @apply flex-1;
+}
+
+.pair-symbol {
+  @apply text-lg font-bold text-gray-900 mb-2;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.pair-badges {
+  @apply flex items-center gap-2;
+}
+
+.card-actions {
+  @apply flex items-center gap-1;
+}
+
+.card-content {
+  @apply space-y-4;
+}
+
+.info-row {
+  @apply flex items-center justify-between;
+}
+
+.info-item {
+  @apply flex flex-col;
+}
+
+.info-label {
+  @apply text-xs text-gray-500 mb-1;
+}
+
+.info-value {
+  @apply text-sm font-semibold text-gray-900;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.info-value.leverage {
+  @apply bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs;
+}
+
+.pnl-section {
+  @apply bg-gray-50 rounded-lg p-3;
+}
+
+.pnl-main {
+  @apply flex items-center justify-between;
+}
+
+.pnl-label {
+  @apply text-sm text-gray-600 font-medium;
+}
+
+.pnl-values {
+  @apply flex flex-col items-end gap-1;
+}
+
+.pnl-amount {
+  @apply text-lg font-bold;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.pnl-rate {
+  @apply text-sm font-medium;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.risk-section {
+  @apply bg-orange-50 border border-orange-200 rounded-lg p-3;
+}
+
+.risk-indicator {
+  @apply flex items-center gap-2 text-sm;
+}
+
+.risk-level {
+  @apply font-semibold;
+}
+
+/* 现代化表格样式 */
+.modern-table {
+  @apply h-full;
 }
 
 /* 表格单元格样式 */
@@ -827,6 +1102,14 @@ watch(exchangeFilter, () => {
 .pair-symbol {
   @apply font-bold text-base text-gray-900 tracking-wide;
   font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.pair-symbol.clickable {
+  @apply cursor-pointer hover:text-blue-600 transition-colors duration-200;
+}
+
+.pair-symbol.clickable:hover {
+  text-decoration: underline;
 }
 
 .pair-type {
@@ -1019,11 +1302,11 @@ watch(exchangeFilter, () => {
 
 /* 响应式设计 */
 @media (max-width: 768px) {
-  .professional-trading-position {
-    @apply p-2 space-y-2;
+  .position-dashboard {
+    @apply p-2 gap-2;
   }
 
-  .toolbar {
+  .toolbar-section {
     @apply flex-col items-stretch gap-3;
   }
 
@@ -1031,11 +1314,11 @@ watch(exchangeFilter, () => {
     @apply flex-wrap;
   }
 
-  .quick-filter {
+  .search-input {
     @apply w-full;
   }
 
-  .sort-select {
+  .filter-select {
     @apply w-full;
   }
 
@@ -1045,14 +1328,8 @@ watch(exchangeFilter, () => {
 }
 
 @media (max-width: 480px) {
-  .stats-overview :deep(.n-grid) {
-    grid-template-columns: 1fr !important;
+  .stats-grid {
+    @apply grid-cols-1;
   }
-}
-
-/* 同步对话框样式 */
-.sync-dialog-content {
-  @apply p-2;
-  min-width: 280px;
 }
 </style>

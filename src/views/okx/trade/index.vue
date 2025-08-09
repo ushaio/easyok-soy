@@ -1,22 +1,142 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
-import { NCard, NGrid, NGridItem, NTabPane, NTabs, NButton, NCollapse, NCollapseItem } from 'naive-ui';
-import { useTabStore } from '@/store/modules/tab';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NCard,
+  NGrid,
+  NGridItem,
+  NTabPane,
+  NTabs,
+  NButton,
+  NCollapse,
+  NCollapseItem,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NStatistic,
+  NTag,
+  NTooltip,
+  NProgress,
+  NIcon,
+  NDivider,
+  useMessage
+} from 'naive-ui';
+import {
+  RiseOutlined,
+  FallOutlined,
+  InfoCircleOutlined,
+  ReloadOutlined,
+  CloseOutlined,
+  ArrowLeftOutlined
+} from '@vicons/antd';
 import KLineChart from '@/components/KLineChart';
 import { okxWebSocketManager, connectOkxWebSocket } from '@/utils/okxWebSocketManager';
+import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
+import { useTabStore } from '@/store/modules/tab';
+import { useRouterPush } from '@/hooks/common/router';
 
-// 获取路由参数
+defineOptions({
+  name: 'OkxTrade'
+});
+
+// 基础服务
+const message = useMessage();
 const route = useRoute();
-const instId = ref(route.query.instId as string);
-const instType = ref((route.query.instType as string) || 'SPOT');
-
-// 获取tab store
+const router = useRouter();
 const tabStore = useTabStore();
+const { routerPushByKey } = useRouterPush();
 
-// 页面布局相关状态
-const activeTab = ref('limit'); // 限价/市价切换
-const chartHeight = ref('500px'); // K线图表高度
+// 使用 computed 获取路由参数
+const routeQuery = computed(() => JSON.stringify(route.query));
+
+// 从路由参数获取交易对配置
+const instId = computed(() => route.query.instId as string || 'BTC-USDT-SWAP');
+const exchangeCode = computed(() => route.query.exchangeCode as string || 'okx');
+const instType = computed(() => route.query.instType as string || 'FUTURES');
+
+// 页面标题和操作
+const pageTitle = computed(() => {
+  const exchangeName = exchangeCode.value.toUpperCase();
+  const typeLabel = instType.value === 'SPOT' ? '现货' : '合约';
+  return `${exchangeName} ${instId.value}-${typeLabel}`;
+});
+
+// Tab标签标题
+const tabLabel = computed(() => pageTitle.value);
+
+// 设置Tab标题
+function setTabTitle() {
+  // 确保标签页标题是唯一的
+  const uniqueTitle = `${pageTitle.value}`;
+  tabStore.setTabLabel(uniqueTitle);
+  
+  // 同时更新浏览器标题
+  document.title = uniqueTitle;
+}
+
+// 关闭当前标签页
+function handleCloseTab() {
+  const currentTabId = tabStore.getTabIdByRoute(route);
+  
+  // 移除当前标签页
+  tabStore.removeTab(currentTabId);
+  
+  // 注意：tabStore.removeTab 会自动处理标签页切换逻辑
+  // 如果移除的是当前活跃标签页，会自动切换到下一个标签页
+  // 如果没有其他标签页，会切换到首页
+  
+  console.log(`已关闭交易标签页: ${instId.value} (${instType.value})`);
+}
+
+// 返回持仓页面
+function handleGoBack() {
+  routerPushByKey('okx_position');
+}
+
+// 页面状态
+const loading = ref(false);
+const activeTab = ref('limit');
+const chartHeight = ref('500px');
+
+// 监听路由参数变化，重新加载数据
+watch(routeQuery, () => {
+  // 更新Tab标题
+  setTabTitle();
+  // 重新加载数据
+  loadMarketData();
+  subscribeMarketData();
+  loadPositions();
+}, { immediate: true });
+
+// 市场数据
+const marketData = ref({
+  lastPrice: 0,
+  priceChange: 0,
+  priceChangePercent: 0,
+  high24h: 0,
+  low24h: 0,
+  volume24h: 0,
+  turnover24h: 0,
+  openInterest: 0,
+  fundingRate: 0,
+  nextFundingTime: '',
+  markPrice: 0,
+  indexPrice: 0
+});
+
+// 交易表单数据
+const tradeForm = ref({
+  side: 'buy', // buy | sell
+  orderType: 'limit', // limit | market
+  price: 0,
+  size: 0,
+  leverage: 10,
+  marginMode: 'cross' // cross | isolated
+});
+
+// 持仓数据
+const positions = ref([]);
 
 // WebSocket调试状态
 const debugInfo = ref<any>({});
@@ -25,55 +145,175 @@ const showDebugPanel = ref(false);
 // K线图组件引用
 const klineChartRef = ref<any>(null);
 
+// 计算属性
+const instrumentInfo = computed(() => ({
+  symbol: instId.value,
+  type: getInstTypeLabel(instType.value),
+  exchange: exchangeCode.value.toUpperCase()
+}));
+
+const priceChangeColor = computed(() => getPnlColor(marketData.value.priceChange));
+
+const leverageOptions = computed(() => [
+  { label: '1x', value: 1 },
+  { label: '2x', value: 2 },
+  { label: '5x', value: 5 },
+  { label: '10x', value: 10 },
+  { label: '20x', value: 20 },
+  { label: '50x', value: 50 },
+  { label: '100x', value: 100 }
+]);
+
 // 获取交易类型标签
-function getinstTypeLabel(type: string) {
+function getInstTypeLabel(type: string) {
   const typeMap: Record<string, string> = {
     SPOT: '现货',
-    FUTURES: '期货',
+    FUTURES: '永续合约',
+    SWAP: '永续合约',
     OPTION: '期权'
   };
   return typeMap[type] || type;
 }
 
-// 设置tab标题
-function setTabTitle() {
-  if (instId.value) {
-    const typeLabel = getinstTypeLabel(instType.value);
-    const title = `${instId.value} ${typeLabel}`;
-    tabStore.setTabLabel(title);
-  }
+// 生成标签页唯一标识
+function generateTabKey(instId: string, instType: string, exchangeCode: string) {
+  return `${exchangeCode}_${instId}_${instType}`;
+}
+
+// 检查是否存在相同的标签页
+function findExistingTab(instId: string, instType: string, exchangeCode: string) {
+  const targetKey = generateTabKey(instId, instType, exchangeCode);
+  return tabStore.tabs.find(tab => {
+    const tabRoute = new URL(tab.fullPath, window.location.origin);
+    const tabInstId = tabRoute.searchParams.get('instId');
+    const tabInstType = tabRoute.searchParams.get('instType');
+    const tabExchangeCode = tabRoute.searchParams.get('exchangeCode');
+    
+    if (tabInstId && tabInstType && tabExchangeCode) {
+      const tabKey = generateTabKey(tabInstId, tabInstType, tabExchangeCode);
+      return tabKey === targetKey;
+    }
+    return false;
+  });
 }
 
 // 组件加载完成后的初始化
 onMounted(() => {
-  // 订阅实时行情数据
+  // 设置Tab标题
+  setTabTitle();
+  loadMarketData();
   subscribeMarketData();
-  // 加载交易对信息
-  loadInstrumentInfo();
+  loadPositions();
+  
+  console.log(`交易页面已加载: ${instId.value} (${instType.value}) - ${exchangeCode.value}`);
 });
 
-// 监听路由参数变化，更新tab标题
-watch(
-  () => route.query,
-  () => {
-    instId.value = route.query.instId as string;
-    instType.value = (route.query.instType as string) || 'SPOT';
-    setTabTitle();
-  },
-  { immediate: false }
-);
+// 加载市场数据
+async function loadMarketData() {
+  loading.value = true;
+  try {
+    // 模拟加载市场数据
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
-// 订阅行情数据
+    // 这里应该调用实际的API获取市场数据
+    marketData.value = {
+      lastPrice: 45230.5,
+      priceChange: 1250.3,
+      priceChangePercent: 2.84,
+      high24h: 46500.0,
+      low24h: 43800.0,
+      volume24h: 125430.5,
+      turnover24h: 5678900000,
+      openInterest: 234567.8,
+      fundingRate: 0.0001,
+      nextFundingTime: '2024-01-01 16:00:00',
+      markPrice: 45235.2,
+      indexPrice: 45228.9
+    };
+
+    // 更新交易表单的价格
+    if (tradeForm.value.price === 0) {
+      tradeForm.value.price = marketData.value.lastPrice;
+    }
+  } catch (error) {
+    console.error('加载市场数据失败:', error);
+    message.error('加载市场数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 订阅实时行情数据
 function subscribeMarketData() {
-  console.log('订阅行情数据');
+  console.log('订阅实时行情数据:', instId.value);
+  // 这里应该通过WebSocket订阅实时数据
 }
 
-// 加载交易对信息
-function loadInstrumentInfo() {
-  console.log('加载交易对信息');
+// 加载持仓信息
+async function loadPositions() {
+  try {
+    // 这里应该调用实际的API获取持仓数据
+    positions.value = [];
+  } catch (error) {
+    console.error('加载持仓信息失败:', error);
+  }
 }
 
-// 调试相关函数
+// 提交订单
+async function submitOrder() {
+  if (!tradeForm.value.size || tradeForm.value.size <= 0) {
+    message.error('请输入有效的数量');
+    return;
+  }
+
+  if (tradeForm.value.orderType === 'limit' && (!tradeForm.value.price || tradeForm.value.price <= 0)) {
+    message.error('请输入有效的价格');
+    return;
+  }
+
+  loading.value = true;
+  try {
+    // 这里应该调用实际的下单API
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    message.success(`${tradeForm.value.side === 'buy' ? '买入' : '卖出'}订单提交成功`);
+
+    // 重置表单
+    tradeForm.value.size = 0;
+
+    // 刷新持仓
+    loadPositions();
+  } catch (error) {
+    console.error('下单失败:', error);
+    message.error('下单失败，请重试');
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 快速设置价格
+function setQuickPrice(type: 'market' | 'best_bid' | 'best_ask') {
+  switch (type) {
+    case 'market':
+      tradeForm.value.price = marketData.value.lastPrice;
+      break;
+    case 'best_bid':
+      tradeForm.value.price = marketData.value.lastPrice - 0.5;
+      break;
+    case 'best_ask':
+      tradeForm.value.price = marketData.value.lastPrice + 0.5;
+      break;
+  }
+}
+
+// 快速设置数量百分比
+function setQuickSize(percent: number) {
+  // 这里应该根据账户余额计算
+  const maxSize = 1000; // 示例最大数量
+  tradeForm.value.size = (maxSize * percent) / 100;
+}
+
+// WebSocket调试相关函数
 function updateDebugInfo() {
   debugInfo.value = {
     连接状态: okxWebSocketManager.getState(),
@@ -83,19 +323,10 @@ function updateDebugInfo() {
   };
 }
 
-function forceConnectWebSocket() {
-  console.log('强制连接WebSocket...');
-  connectOkxWebSocket().then(connected => {
-    console.log('连接结果:', connected);
-    updateDebugInfo();
-  });
-}
-
 function toggleDebugPanel() {
   showDebugPanel.value = !showDebugPanel.value;
   if (showDebugPanel.value) {
     updateDebugInfo();
-    // 每2秒更新一次调试信息
     const timer = setInterval(() => {
       if (showDebugPanel.value) {
         updateDebugInfo();
@@ -106,45 +337,112 @@ function toggleDebugPanel() {
   }
 }
 
-function getDebugInfo() {
-  updateDebugInfo();
-  console.log('=== 交易页面WebSocket调试信息 ===');
-  console.log('交易对:', instId.value);
-  console.log('WebSocket管理器状态:', okxWebSocketManager.getState());
-  console.log('订阅统计:', okxWebSocketManager.getSubscriptionStats());
-  console.log('已订阅频道:', okxWebSocketManager.getSubscribedChannels());
-}
-
-function testKlineSubscription() {
-  console.log('=== 测试K线订阅 ===');
-  if (klineChartRef.value) {
-    console.log('调用K线组件的强制订阅方法...');
-    klineChartRef.value.forceSubscribeKlineData?.();
-  } else {
-    console.error('K线图组件引用不存在');
-  }
+function forceConnectWebSocket() {
+  console.log('强制连接WebSocket...');
+  connectOkxWebSocket().then(connected => {
+    console.log('连接结果:', connected);
+    updateDebugInfo();
+  });
 }
 </script>
 
 <template>
-  <div class="trade-page-container">
-    <!-- 页面头部 -->
+  <div class="trade-page">
+    <!-- 页面头部 - 合并市场数据 -->
     <div class="trade-header">
-      <div class="instrument-info">
-        <h2 class="instrument-title">{{ instId }}</h2>
-        <span class="instrument-type">{{ getinstTypeLabel(instType) }}</span>
+      <div class="header-main">
+        <!-- 交易对信息 -->
+        <div class="instrument-section">
+          <div class="instrument-main">
+            <h2 class="instrument-title">{{ instrumentInfo.symbol }}</h2>
+            <NTag :type="instType === 'FUTURES' ? 'warning' : 'info'" size="small">
+              {{ instrumentInfo.type }}
+            </NTag>
+            <NTag type="default" size="small">{{ instrumentInfo.exchange }}</NTag>
+          </div>
+
+          <div class="price-info">
+            <div class="current-price">
+              <span class="price-value" :style="{ color: priceChangeColor }">
+                {{ formatNumber(marketData.lastPrice, 2) }}
+              </span>
+              <span class="price-currency">USDT</span>
+            </div>
+            <div class="price-change">
+              <span class="change-value" :style="{ color: priceChangeColor }">
+                {{ marketData.priceChange >= 0 ? '+' : '' }}{{ formatNumber(marketData.priceChange, 2) }}
+              </span>
+              <span class="change-percent" :style="{ color: priceChangeColor }">
+                {{ formatPercent(marketData.priceChangePercent / 100) }}
+              </span>
+              <NIcon :component="marketData.priceChange >= 0 ? RiseOutlined : FallOutlined" :color="priceChangeColor" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 市场数据统计 -->
+        <div class="market-stats">
+          <div class="stat-item">
+            <span class="stat-label">24h最高</span>
+            <span class="stat-value">{{ formatNumber(marketData.high24h, 2) }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">24h最低</span>
+            <span class="stat-value">{{ formatNumber(marketData.low24h, 2) }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">24h成交量</span>
+            <span class="stat-value">{{ formatNumber(marketData.volume24h, 2) }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">24h成交额</span>
+            <span class="stat-value">{{ formatNumber(marketData.turnover24h / 1000000, 2) }}M</span>
+          </div>
+          <div v-if="instType === 'FUTURES'" class="stat-item">
+            <span class="stat-label">持仓量</span>
+            <span class="stat-value">{{ formatNumber(marketData.openInterest, 2) }}</span>
+          </div>
+          <div v-if="instType === 'FUTURES'" class="stat-item">
+            <span class="stat-label">资金费率</span>
+            <span class="stat-value">{{ formatPercent(marketData.fundingRate) }}</span>
+          </div>
+        </div>
       </div>
-      <div class="market-info">
-        <!-- 这里将显示实时价格、24h涨跌幅等信息 -->
+
+      <!-- 操作按钮 -->
+      <div class="header-actions">
+        <NButton size="small" @click="loadMarketData" :loading="loading">
+          <template #icon>
+            <NIcon :component="ReloadOutlined" />
+          </template>
+          刷新
+        </NButton>
         <NButton size="small" @click="toggleDebugPanel" quaternary>
           {{ showDebugPanel ? '隐藏调试' : 'WebSocket调试' }}
         </NButton>
-        <NButton size="small" @click="getDebugInfo" quaternary>
-          控制台调试
-        </NButton>
-        <NButton size="small" @click="testKlineSubscription" type="primary">
-          测试K线订阅
-        </NButton>
+        <NDivider vertical />
+        <NTooltip trigger="hover">
+          <template #trigger>
+            <NButton size="small" @click="handleGoBack" quaternary>
+              <template #icon>
+                <NIcon :component="ArrowLeftOutlined" />
+              </template>
+              返回
+            </NButton>
+          </template>
+          返回持仓页面
+        </NTooltip>
+        <NTooltip trigger="hover">
+          <template #trigger>
+            <NButton size="small" @click="handleCloseTab" quaternary type="error">
+              <template #icon>
+                <NIcon :component="CloseOutlined" />
+              </template>
+              关闭
+            </NButton>
+          </template>
+          关闭当前标签页
+        </NTooltip>
       </div>
     </div>
 
@@ -163,77 +461,124 @@ function testKlineSubscription() {
 
     <!-- 主要内容区域 -->
     <div class="trade-content">
-      <!-- 左侧：K线图和交易面板 -->
-      <div class="trade-left-panel">
-        <!-- K线图表区域 -->
+      <!-- 左侧：K线图 -->
+      <div class="chart-section">
         <NCard title="K线图表" class="chart-card">
-          <KLineChart 
-            ref="klineChartRef"
-            :instrument-id="instId" 
-            :instrument-type="instType" 
-            :height="chartHeight"
-            theme="light"
-            exchange-code="okx"
-            :enable-realtime="true"
-            :realtime-data-type="'index'"
-            :default-period="'1m'"
-          />
-        </NCard>
-
-        <!-- 交易面板 -->
-        <NCard title="交易" class="trade-card">
-          <NTabs v-model:value="activeTab" type="segment" class="trade-tabs">
-            <NTabPane name="limit" tab="限价交易">
-              <!-- 限价交易表单 -->
-              <div class="trade-form">
-                <!-- 交易表单内容 -->
-              </div>
-            </NTabPane>
-            <NTabPane name="market" tab="市价交易">
-              <!-- 市价交易表单 -->
-              <div class="trade-form">
-                <!-- 交易表单内容 -->
-              </div>
-            </NTabPane>
-          </NTabs>
+          <KLineChart ref="klineChartRef" :instrument-id="instId" :instrument-type="instType" :height="chartHeight"
+            theme="light" :exchange-code="exchangeCode" :enable-realtime="true" :realtime-data-type="'index'"
+            :default-period="'1m'" />
         </NCard>
       </div>
 
-      <!-- 右侧：数据面板和持仓信息 -->
-      <div class="trade-right-panel">
-        <!-- 数据面板 -->
-        <NCard title="市场数据" class="market-data-card">
-          <NGrid :cols="2" :x-gap="12">
-            <NGridItem>
-              <div class="data-item">
-                <span class="label">24h最高</span>
-                <span class="value">--</span>
+      <!-- 右侧：交易面板 -->
+      <div class="trade-panel">
+        <!-- 交易表单 -->
+        <NCard title="交易" class="trade-form-card">
+          <div class="trade-form">
+            <!-- 买卖方向 -->
+            <div class="trade-direction">
+              <NButton :type="tradeForm.side === 'buy' ? 'success' : 'default'" :ghost="tradeForm.side !== 'buy'" block
+                @click="tradeForm.side = 'buy'">
+                买入 / 做多
+              </NButton>
+              <NButton :type="tradeForm.side === 'sell' ? 'error' : 'default'" :ghost="tradeForm.side !== 'sell'" block
+                @click="tradeForm.side = 'sell'">
+                卖出 / 做空
+              </NButton>
+            </div>
+
+            <!-- 订单类型 -->
+            <div class="form-item">
+              <label class="form-label">订单类型</label>
+              <NSelect v-model:value="tradeForm.orderType" :options="[
+                { label: '限价单', value: 'limit' },
+                { label: '市价单', value: 'market' }
+              ]" />
+            </div>
+
+            <!-- 杠杆倍数 -->
+            <div v-if="instType === 'FUTURES'" class="form-item">
+              <label class="form-label">杠杆倍数</label>
+              <NSelect v-model:value="tradeForm.leverage" :options="leverageOptions" />
+            </div>
+
+            <!-- 价格 -->
+            <div v-if="tradeForm.orderType === 'limit'" class="form-item">
+              <label class="form-label">
+                价格
+                <span class="form-unit">USDT</span>
+              </label>
+              <NInputNumber v-model:value="tradeForm.price" :precision="2" :min="0" placeholder="请输入价格"
+                style="width: 100%" />
+              <div class="quick-price-buttons">
+                <NButton size="tiny" @click="setQuickPrice('best_bid')">买一</NButton>
+                <NButton size="tiny" @click="setQuickPrice('market')">市价</NButton>
+                <NButton size="tiny" @click="setQuickPrice('best_ask')">卖一</NButton>
               </div>
-            </NGridItem>
-            <NGridItem>
-              <div class="data-item">
-                <span class="label">24h最低</span>
-                <span class="value">--</span>
+            </div>
+
+            <!-- 数量 -->
+            <div class="form-item">
+              <label class="form-label">
+                数量
+                <span class="form-unit">{{ instId.split('-')[0] }}</span>
+              </label>
+              <NInputNumber v-model:value="tradeForm.size" :precision="6" :min="0" placeholder="请输入数量"
+                style="width: 100%" />
+              <div class="quick-size-buttons">
+                <NButton size="tiny" @click="setQuickSize(25)">25%</NButton>
+                <NButton size="tiny" @click="setQuickSize(50)">50%</NButton>
+                <NButton size="tiny" @click="setQuickSize(75)">75%</NButton>
+                <NButton size="tiny" @click="setQuickSize(100)">100%</NButton>
               </div>
-            </NGridItem>
-            <NGridItem>
-              <div class="data-item">
-                <span class="label">24h成交量</span>
-                <span class="value">--</span>
+            </div>
+
+            <!-- 预估成交金额 -->
+            <div class="form-item">
+              <div class="estimated-amount">
+                <span class="label">预估成交金额</span>
+                <span class="value">
+                  {{ formatNumber((tradeForm.price || marketData.lastPrice) * tradeForm.size, 2) }} USDT
+                </span>
               </div>
-            </NGridItem>
-            <NGridItem>
-              <div class="data-item">
-                <span class="label">24h成交额</span>
-                <span class="value">--</span>
-              </div>
-            </NGridItem>
-          </NGrid>
+            </div>
+
+            <!-- 提交按钮 -->
+            <NButton :type="tradeForm.side === 'buy' ? 'success' : 'error'" size="large" block :loading="loading"
+              @click="submitOrder">
+              {{ tradeForm.side === 'buy' ? '买入' : '卖出' }} {{ instId.split('-')[0] }}
+            </NButton>
+          </div>
         </NCard>
 
-        <!-- 持仓面板 -->
+        <!-- 持仓信息 -->
         <NCard title="当前持仓" class="positions-card">
-          <div class="no-positions">暂无持仓</div>
+          <div v-if="positions.length === 0" class="no-positions">
+            <div class="empty-icon">📊</div>
+            <div class="empty-text">暂无持仓</div>
+            <div class="empty-tip">下单后持仓信息将在此显示</div>
+          </div>
+          <div v-else class="positions-list">
+            <!-- 持仓列表内容 -->
+          </div>
+        </NCard>
+
+        <!-- 账户信息 -->
+        <NCard title="账户信息" class="account-card">
+          <div class="account-info">
+            <div class="info-item">
+              <span class="label">可用余额</span>
+              <span class="value">-- USDT</span>
+            </div>
+            <div class="info-item">
+              <span class="label">冻结余额</span>
+              <span class="value">-- USDT</span>
+            </div>
+            <div class="info-item">
+              <span class="label">总权益</span>
+              <span class="value">-- USDT</span>
+            </div>
+          </div>
         </NCard>
       </div>
     </div>
@@ -241,163 +586,272 @@ function testKlineSubscription() {
 </template>
 
 <style scoped>
-.trade-page-container {
-  padding: 16px;
-  height: 100%;
-  background-color: #f8f9fa;
+.trade-page {
+  @apply h-full flex flex-col gap-3 p-3 bg-gray-50 overflow-hidden;
 }
 
+/* 页面头部 - 紧凑布局 */
 .trade-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+  @apply bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-between;
 }
 
-.instrument-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.header-main {
+  @apply flex items-center gap-8 flex-1;
+}
+
+.instrument-section {
+  @apply flex items-center gap-6;
+}
+
+.instrument-main {
+  @apply flex items-center gap-3;
 }
 
 .instrument-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #1a1a1a;
-  margin: 0;
+  @apply text-xl font-bold text-gray-900 m-0;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
 }
 
-.instrument-type {
-  padding: 4px 8px;
-  background-color: #f0b90b;
-  color: white;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
+.price-info {
+  @apply flex flex-col gap-1;
 }
 
-.trade-content {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 16px;
-  height: calc(100vh - 120px);
+.current-price {
+  @apply flex items-baseline gap-2;
 }
 
-.trade-left-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.price-value {
+  @apply text-2xl font-bold;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
 }
 
-.chart-card {
-  flex: 1;
+.price-currency {
+  @apply text-sm text-gray-500;
 }
 
-.chart-container {
-  width: 100%;
-  height: 100%;
-  background-color: #fff;
-  border-radius: 4px;
-  position: relative;
+.price-change {
+  @apply flex items-center gap-2 text-sm;
 }
 
-.trade-card {
-  height: 320px;
+.change-value,
+.change-percent {
+  @apply font-semibold;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
 }
 
-.trade-tabs {
-  margin-top: -8px;
+/* 市场数据统计 - 紧凑布局 */
+.market-stats {
+  @apply flex items-center gap-6 flex-1;
 }
 
-.trade-form {
-  padding: 16px 0;
+.stat-item {
+  @apply flex flex-col items-center min-w-20;
 }
 
-.trade-right-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.stat-label {
+  @apply text-xs text-gray-500 mb-1;
 }
 
-.market-data-card,
-.positions-card {
-  background-color: #fff;
+.stat-value {
+  @apply text-sm font-semibold text-gray-900;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
 }
 
-.data-item {
-  display: flex;
-  flex-direction: column;
-  padding: 8px;
+.header-actions {
+  @apply flex items-center gap-2;
 }
 
-.data-item .label {
-  font-size: 12px;
-  color: #666;
-}
-
-.data-item .value {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1a1a1a;
-  margin-top: 4px;
-}
-
-.no-positions {
-  text-align: center;
-  padding: 32px 0;
-  color: #999;
-}
-
-.market-info {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
+/* 调试面板 */
 .debug-panel {
-  margin-bottom: 16px;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
+  @apply bg-white rounded-xl shadow-sm border border-gray-200;
 }
 
 .debug-content {
-  max-height: 300px;
-  overflow-y: auto;
+  @apply max-h-80 overflow-y-auto;
 }
 
 .debug-content pre {
-  background-color: #f5f5f5;
-  padding: 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  margin: 0 0 12px 0;
+  @apply bg-gray-50 p-3 rounded text-xs font-mono;
 }
 
 .debug-actions {
-  display: flex;
-  gap: 8px;
+  @apply flex gap-2 mt-3;
 }
 
-/* 深色模式适配 */
-@media (prefers-color-scheme: dark) {
-  .trade-page-container {
-    background-color: #141414;
+/* 主要内容区域 */
+.trade-content {
+  @apply flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 overflow-hidden;
+}
+
+.chart-section {
+  @apply lg:col-span-2 flex flex-col;
+}
+
+.chart-card {
+  @apply flex-1;
+}
+
+.trade-panel {
+  @apply flex flex-col gap-4 overflow-y-auto;
+}
+
+/* 交易表单 */
+.trade-form-card {
+  @apply bg-white;
+}
+
+.trade-form {
+  @apply space-y-4;
+}
+
+.trade-direction {
+  @apply grid grid-cols-2 gap-2;
+}
+
+.form-item {
+  @apply space-y-2;
+}
+
+.form-label {
+  @apply flex items-center justify-between text-sm font-medium text-gray-700;
+}
+
+.form-unit {
+  @apply text-xs text-gray-500;
+}
+
+.quick-price-buttons,
+.quick-size-buttons {
+  @apply flex gap-1 mt-2;
+}
+
+.estimated-amount {
+  @apply flex items-center justify-between p-3 bg-gray-50 rounded-lg;
+}
+
+.estimated-amount .label {
+  @apply text-sm text-gray-600;
+}
+
+.estimated-amount .value {
+  @apply font-semibold text-gray-900;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+/* 持仓信息 */
+.positions-card,
+.account-card {
+  @apply bg-white;
+}
+
+.no-positions {
+  @apply text-center py-8;
+}
+
+.empty-icon {
+  @apply text-4xl mb-2;
+}
+
+.empty-text {
+  @apply text-lg font-medium text-gray-600 mb-1;
+}
+
+.empty-tip {
+  @apply text-sm text-gray-400;
+}
+
+/* 账户信息 */
+.account-info {
+  @apply space-y-3;
+}
+
+.info-item {
+  @apply flex items-center justify-between;
+}
+
+.info-item .label {
+  @apply text-sm text-gray-600;
+}
+
+.info-item .value {
+  @apply font-semibold text-gray-900;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+/* 统计组件样式 */
+:deep(.n-statistic .n-statistic-value) {
+  @apply text-lg font-bold;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+:deep(.n-statistic .n-statistic-label) {
+  @apply text-sm text-gray-600 font-medium;
+}
+
+/* 响应式设计 */
+@media (max-width: 1024px) {
+  .trade-content {
+    @apply grid-cols-1;
+  }
+
+  .chart-section {
+    @apply order-2;
+  }
+
+  .trade-panel {
+    @apply order-1;
+  }
+
+  .market-stats {
+    @apply gap-4;
+  }
+}
+
+@media (max-width: 768px) {
+  .trade-header {
+    @apply flex-col items-start gap-3 p-3;
+  }
+
+  .header-main {
+    @apply flex-col items-start gap-4 w-full;
+  }
+
+  .instrument-section {
+    @apply flex-col items-start gap-3;
+  }
+
+  .market-stats {
+    @apply grid grid-cols-3 gap-3 w-full;
+  }
+
+  .stat-item {
+    @apply min-w-0;
+  }
+}
+
+@media (max-width: 480px) {
+  .trade-page {
+    @apply p-2 gap-2;
+  }
+
+  .trade-header {
+    @apply p-2;
+  }
+
+  .market-stats {
+    @apply grid-cols-2;
+  }
+
+  .trade-direction {
+    @apply grid-cols-1;
+  }
+
+  .price-value {
+    @apply text-xl;
   }
 
   .instrument-title {
-    color: #fff;
-  }
-
-  .data-item .label {
-    color: #999;
-  }
-
-  .data-item .value {
-    color: #fff;
-  }
-
-  .no-positions {
-    color: #666;
+    @apply text-lg;
   }
 }
 </style>

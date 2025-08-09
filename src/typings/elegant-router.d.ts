@@ -37,6 +37,9 @@ declare module "@elegant-router/types" {
     "demo_tree": "/demo/tree";
     "feature": "/feature";
     "feature_note": "/feature/note";
+    "function": "/function";
+    "function_multi-tab": "/function/multi-tab";
+    "function_tab": "/function/tab";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
@@ -113,6 +116,7 @@ declare module "@elegant-router/types" {
     | "dashboard"
     | "demo"
     | "feature"
+    | "function"
     | "home"
     | "iframe-page"
     | "login"
@@ -157,6 +161,8 @@ declare module "@elegant-router/types" {
     | "demo_klinechart"
     | "demo_tree"
     | "feature_note"
+    | "function_multi-tab"
+    | "function_tab"
     | "home"
     | "monitor_cache"
     | "monitor_logininfor"
