@@ -60,7 +60,7 @@ defineOptions({
 });
 
 const appStore = useAppStore();
-const { routerPushByKey } = useRouterPush();
+const { routerPushByKey, routerPushByKeyWithMeta } = useRouterPush();
 const { download } = useDownload();
 const { hasAuth } = useAuth();
 const message = useMessage();
@@ -510,8 +510,8 @@ function getPositionCardClass(position: any) {
 async function handleGoToTrade(instId: string, exchangeCode: string) {
   const position = data.value?.find(pos => pos.instId === instId && pos.exchangeCode === exchangeCode);
   const instType = position?.instType || 'FUTURES';
-  
-  await routerPushByKey('okx_trade', {
+
+  await routerPushByKeyWithMeta('okx_trade', {}, {
     query: {
       instId,
       instType,

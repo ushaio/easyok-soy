@@ -333,11 +333,9 @@ export const generatedRoutes: GeneratedRoute[] = [
         path: '/okx/trade',
         component: 'view.okx_trade',
         meta: {
-          title: 'okx_trade',
+          title: '交易',
           i18nKey: 'route.okx_trade',
           multiTab: true,
-          dynamicPath: true,
-          keepAlive: true
         }
       }
     ]
