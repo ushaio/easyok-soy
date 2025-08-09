@@ -199,6 +199,7 @@ declare namespace App {
     type RouterPushOptions = {
       query?: Record<string, string>;
       params?: Record<string, string>;
+      meta?: Record<string, any>;
     };
 
     /** The global header props */

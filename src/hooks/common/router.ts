@@ -19,7 +19,7 @@ export function useRouterPush(inSetup = true) {
   const routerBack = router.back;
 
   async function routerPushByKey(key: RouteKey, options?: App.Global.RouterPushOptions) {
-    const { query, params } = options || {};
+    const { query, params, meta } = options || {};
 
     const routeLocation: RouteLocationRaw = {
       name: key
@@ -33,7 +33,35 @@ export function useRouterPush(inSetup = true) {
       routeLocation.params = params;
     }
 
+    // 如果提供了 meta 信息，需要在跳转前更新路由的 meta
+    if (meta) {
+      const allRoutes = router.getRoutes();
+      const targetRoute = allRoutes.find(item => item.name === key);
+
+      if (targetRoute && targetRoute.meta) {
+        // 合并 meta 信息
+        Object.assign(targetRoute.meta, meta);
+      }
+    }
+
     return routerPush(routeLocation);
+  }
+
+  /**
+   * 根据路由key跳转页面，并传入Meta对象
+   * @param key 路由key
+   * @param meta 要设置的Meta对象
+   * @param options 其他路由选项
+   */
+  async function routerPushByKeyWithMeta(
+    key: RouteKey,
+    meta: Record<string, any>,
+    options?: Omit<App.Global.RouterPushOptions, 'meta'>
+  ) {
+    return routerPushByKey(key, {
+      ...options,
+      meta
+    });
   }
 
   function routerPushByKeyWithMetaQuery(key: RouteKey) {
@@ -103,11 +131,13 @@ export function useRouterPush(inSetup = true) {
     }
   }
 
+
   return {
     routerPush,
     routerBack,
     routerPushByKey,
     routerPushByKeyWithMetaQuery,
+    routerPushByKeyWithMeta,
     toLogin,
     toggleLoginModule,
     redirectFromLogin,
