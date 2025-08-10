@@ -95,18 +95,9 @@ onMounted(() => {
 
 <template>
   <div class="h-full flex-col-stretch">
-    <div class="mb-12px flex-y-center justify-between">
-      <span class="text-16px font-500">预警历史</span>
-      <NButton size="small" text @click="refresh">
-        <template #icon>
-          <icon-ic-round-refresh class="text-icon" />
-        </template>
-      </NButton>
-    </div>
-
     <NSpin :show="loading" class="flex-1">
-      <div v-if="historyData.length === 0" class="h-full">
-        <NEmpty description="暂无预警历史记录" class="h-full justify-center" />
+      <div v-if="historyData.length === 0" class="h-full flex items-center justify-center">
+        <NEmpty description="暂无预警历史记录" />
       </div>
 
       <NList v-else class="h-full overflow-auto">

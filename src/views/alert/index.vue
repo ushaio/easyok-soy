@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { h, onMounted, reactive, ref } from 'vue';
-import { NButton, NPopconfirm, NSpace, NSwitch, NTag, useMessage } from 'naive-ui';
+import { NButton, NPopconfirm, NSpace, NSwitch, NTag, NModal, NCard, NForm, NFormItem, NRadioGroup, NRadio, NInput, useMessage } from 'naive-ui';
 import {
   fetchBatchDeleteAlert,
   fetchCreateAlert,
   fetchGetAlertList,
   fetchUpdateAlert,
-  fetchUpdateAlertStatus
+  fetchUpdateAlertStatus,
+  fetchTestSendAlert
 } from '@/service/api/alert/alert';
 import { useAppStore } from '@/store/modules/app';
 import { useTable, useTableOperate } from '@/hooks/common/table';
@@ -272,6 +273,44 @@ function handleSelectAlert(alertId: string) {
   // 可以在这里添加根据预警ID筛选当前列表的逻辑
 }
 
+// 测试预警通知相关状态
+const testAlertVisible = ref(false);
+const testAlertLoading = ref(false);
+const testAlertForm = reactive({
+  channel: 'EMAIL' as Api.Alert.TestSendParams['channel'],
+  message: '这是一条测试预警通知，用于验证通知渠道是否正常工作。'
+});
+
+// 通知渠道选项
+const channelOptions = [
+  { label: '邮箱', value: 'EMAIL', disabled: false },
+  { label: '微信', value: 'WECHAT', disabled: true },
+  { label: '飞书', value: 'FEISHU', disabled: true }
+];
+
+// 打开测试预警通知弹窗
+function openTestAlertModal() {
+  testAlertVisible.value = true;
+}
+
+// 发送测试预警通知
+async function handleTestSendAlert() {
+  if (testAlertLoading.value) return;
+
+  testAlertLoading.value = true;
+  try {
+    await fetchTestSendAlert({
+      channel: testAlertForm.channel,
+      message: testAlertForm.message
+    });
+    testAlertVisible.value = false;
+  } catch (error) {
+    message.error('测试通知发送失败');
+  } finally {
+    testAlertLoading.value = false;
+  }
+}
+
 onMounted(() => {
   getData();
 });
@@ -298,62 +337,71 @@ onMounted(() => {
       <!-- 预警列表 -->
       <NCard title="预警通知" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
         <template #header-extra>
-          <TableHeaderOperation
-            v-model:columns="columnChecks"
-            :disabled-delete="checkedRowKeys.length === 0"
-            :loading="loading"
-            :show-add="hasAuth('alert:add')"
-            :show-delete="hasAuth('alert:remove')"
-            :show-export="false"
-            @add="handleAdd"
-            @delete="handleBatchDelete"
-            @refresh="getData"
-          >
+          <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="checkedRowKeys.length === 0"
+            :loading="loading" :show-add="hasAuth('alert:add')" :show-delete="hasAuth('alert:remove')"
+            :show-export="false" @add="handleAdd" @delete="handleBatchDelete" @refresh="getData">
             <template #prefix>
-              <NButton size="small" ghost type="primary" @click="openAssetAlertModal">
-                <template #icon>
-                  <icon-ic-round-plus class="text-icon" />
-                </template>
-                资产预警
-              </NButton>
+              <NSpace>
+                <NButton size="small" ghost type="info" @click="openTestAlertModal">
+                  <template #icon>
+                    <icon-ic-round-send class="text-icon" />
+                  </template>
+                  测试通知
+                </NButton>
+                <NButton size="small" ghost type="primary" @click="openAssetAlertModal">
+                  <template #icon>
+                    <icon-ic-round-plus class="text-icon" />
+                  </template>
+                  资产预警
+                </NButton>
+              </NSpace>
             </template>
           </TableHeaderOperation>
         </template>
 
-        <NDataTable
-          v-model:checked-row-keys="checkedRowKeys"
-          :columns="columns"
-          :data="data"
-          size="small"
-          :flex-height="!appStore.isMobile"
-          :scroll-x="962"
-          :loading="loading"
-          remote
-          :row-key="row => row.id"
-          :pagination="mobilePagination"
-          class="sm:h-full"
-        />
+        <NDataTable v-model:checked-row-keys="checkedRowKeys" :columns="columns" :data="data" size="small"
+          :flex-height="!appStore.isMobile" :scroll-x="962" :loading="loading" remote :row-key="row => row.id"
+          :pagination="mobilePagination" class="sm:h-full" />
 
         <!-- 引入预警新增/编辑组件 -->
-        <AlertAddEdit
-          ref="alertAddEditRef"
-          v-model:visible="drawerVisible"
-          :operate-type="operateType"
-          :row-data="editingData"
-          @submitted="getDataByPage"
-        />
+        <AlertAddEdit ref="alertAddEditRef" v-model:visible="drawerVisible" :operate-type="operateType"
+          :row-data="editingData" @submitted="getDataByPage" />
 
         <!-- 引入资产预警新增/编辑组件 -->
-        <AssetAlertAddEdit
-          ref="assetAlertAddEditRef"
-          v-model:visible="assetAlertVisible"
-          :operate-type="assetAlertOperateType"
-          :row-data="assetAlertRowData"
-          @submitted="getData"
-        />
+        <AssetAlertAddEdit ref="assetAlertAddEditRef" v-model:visible="assetAlertVisible"
+          :operate-type="assetAlertOperateType" :row-data="assetAlertRowData" @submitted="getData" />
 
         <!-- 引入预警历史组件 -->
         <AlertHis ref="alertHisRef" />
+
+        <!-- 测试预警通知弹窗 -->
+        <NModal v-model:show="testAlertVisible" preset="card" title="测试预警通知" class="w-600px">
+          <NForm :model="testAlertForm" label-placement="left" label-width="100px">
+            <NFormItem label="通知渠道" required>
+              <NRadioGroup v-model:value="testAlertForm.channel">
+                <NSpace>
+                  <NRadio v-for="option in channelOptions" :key="option.value" :value="option.value"
+                    :disabled="option.disabled">
+                    {{ option.label }}
+                    <span v-if="option.disabled" class="text-gray-400 ml-1">(暂未开放)</span>
+                  </NRadio>
+                </NSpace>
+              </NRadioGroup>
+            </NFormItem>
+            <NFormItem label="测试消息">
+              <NInput v-model:value="testAlertForm.message" type="textarea" placeholder="请输入测试消息内容" :rows="3" />
+            </NFormItem>
+          </NForm>
+
+          <template #footer>
+            <NSpace justify="end">
+              <NButton @click="testAlertVisible = false">取消</NButton>
+              <NButton type="primary" :loading="testAlertLoading" @click="handleTestSendAlert">
+                发送测试
+              </NButton>
+            </NSpace>
+          </template>
+        </NModal>
       </NCard>
     </div>
   </TableSiderLayout>

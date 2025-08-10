@@ -3,7 +3,7 @@ import { request } from '@/service/request';
 /** 获取预警表列表 */
 export function fetchGetAlertList(params?: Api.Alert.AlertSearchParams) {
   return request<Api.Alert.AlertList>({
-    url: '/sm/alert/list',
+    url: '/alert/list',
     method: 'get',
     params
   });
@@ -12,7 +12,7 @@ export function fetchGetAlertList(params?: Api.Alert.AlertSearchParams) {
 /** 新增预警表 */
 export function fetchCreateAlert(data: Api.Alert.AlertOperateParams) {
   return request<boolean>({
-    url: '/sm/alert',
+    url: '/alert',
     method: 'post',
     data
   });
@@ -21,7 +21,7 @@ export function fetchCreateAlert(data: Api.Alert.AlertOperateParams) {
 /** 修改预警表 */
 export function fetchUpdateAlert(data: Api.Alert.AlertOperateParams) {
   return request<boolean>({
-    url: '/sm/alert',
+    url: '/alert',
     method: 'put',
     data
   });
@@ -30,7 +30,7 @@ export function fetchUpdateAlert(data: Api.Alert.AlertOperateParams) {
 /** 更新预警状态 */
 export function fetchUpdateAlertStatus(id: CommonType.IdType, status: string) {
   return request<boolean>({
-    url: '/sm/alert/status',
+    url: '/alert/status',
     method: 'put',
     data: { id, status }
   });
@@ -39,7 +39,7 @@ export function fetchUpdateAlertStatus(id: CommonType.IdType, status: string) {
 /** 获取加密货币实时价格 */
 export function fetchGetCryptoPrice(instId: string) {
   return request<Api.Alert.CryptoPriceInfo>({
-    url: `/sm/market/price/${instId}`,
+    url: `/market/price/${instId}`,
     method: 'get'
   });
 }
@@ -47,7 +47,7 @@ export function fetchGetCryptoPrice(instId: string) {
 /** 批量删除预警表 */
 export function fetchBatchDeleteAlert(ids: CommonType.IdType[]) {
   return request<boolean>({
-    url: `/sm/alert/${ids.join(',')}`,
+    url: `/alert/${ids.join(',')}`,
     method: 'delete'
   });
 }
@@ -55,8 +55,17 @@ export function fetchBatchDeleteAlert(ids: CommonType.IdType[]) {
 /** 获取预警历史记录列表 */
 export function fetchGetAlertHistoryList(params?: Api.Common.CommonSearchParams) {
   return request<Api.Common.CommonList<Api.Alert.AlertHistoryRecord>>({
-    url: '/sm/alert/history/list',
+    url: '/alert/history/list',
     method: 'get',
     params
+  });
+}
+
+/** 测试发送预警通知 */
+export function fetchTestSendAlert(data: Api.Alert.TestSendParams) {
+  return request<boolean>({
+    url: '/alert/testSend',
+    method: 'post',
+    data
   });
 }

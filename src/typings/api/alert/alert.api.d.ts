@@ -118,5 +118,13 @@ declare namespace Api {
       /** 消息内容 */
       message: string;
     };
+
+    /** 测试发送预警通知参数 */
+    type TestSendParams = {
+      /** 通知渠道(EMAIL:邮箱,WECHAT:微信,FEISHU:飞书) */
+      channel: 'EMAIL' | 'WECHAT' | 'FEISHU';
+      /** 测试消息内容 */
+      message?: string;
+    };
   }
 }
