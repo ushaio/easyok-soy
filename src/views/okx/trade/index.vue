@@ -70,7 +70,7 @@ function setTabTitle() {
   // 确保标签页标题是唯一的
   const uniqueTitle = `${pageTitle.value}`;
   tabStore.setTabLabel(uniqueTitle);
-  
+
   // 同时更新浏览器标题
   document.title = uniqueTitle;
 }
@@ -78,14 +78,14 @@ function setTabTitle() {
 // 关闭当前标签页
 function handleCloseTab() {
   const currentTabId = tabStore.getTabIdByRoute(route);
-  
+
   // 移除当前标签页
   tabStore.removeTab(currentTabId);
-  
+
   // 注意：tabStore.removeTab 会自动处理标签页切换逻辑
   // 如果移除的是当前活跃标签页，会自动切换到下一个标签页
   // 如果没有其他标签页，会切换到首页
-  
+
   console.log(`已关闭交易标签页: ${instId.value} (${instType.value})`);
 }
 
@@ -188,7 +188,7 @@ function findExistingTab(instId: string, instType: string, exchangeCode: string)
     const tabInstId = tabRoute.searchParams.get('instId');
     const tabInstType = tabRoute.searchParams.get('instType');
     const tabExchangeCode = tabRoute.searchParams.get('exchangeCode');
-    
+
     if (tabInstId && tabInstType && tabExchangeCode) {
       const tabKey = generateTabKey(tabInstId, tabInstType, tabExchangeCode);
       return tabKey === targetKey;
@@ -204,7 +204,7 @@ onMounted(() => {
   loadMarketData();
   subscribeMarketData();
   loadPositions();
-  
+
   console.log(`交易页面已加载: ${instId.value} (${instType.value}) - ${exchangeCode.value}`);
 });
 

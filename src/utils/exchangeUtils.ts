@@ -166,3 +166,106 @@ export const POSITION_SIDE_MAP: Record<string, { label: string; color: string; i
   short: { label: '做空', color: '#ff4d4f', icon: '📉', bgColor: 'rgba(255, 77, 79, 0.1)' },
   net: { label: '净持仓', color: '#1890ff', icon: '⚖️', bgColor: 'rgba(24, 144, 255, 0.1)' }
 };
+
+/**
+ * 获取持仓方向显示文本
+ */
+export function getPositionSideText(side: string): string {
+  const sideMap: Record<string, string> = {
+    'long': '多头',
+    'short': '空头',
+    'net': '净持仓'
+  }
+  return sideMap[side] || side
+}
+
+/**
+ * 获取持仓方向颜色
+ */
+export function getPositionSideColor(side: string): string {
+  const colorMap: Record<string, string> = {
+    'long': 'text-green-500',
+    'short': 'text-red-500',
+    'net': 'text-blue-500'
+  }
+  return colorMap[side] || 'text-gray-500'
+}
+
+/**
+ * 计算持仓盈亏
+ */
+export function calculatePnl(position: any, currentPrice?: number): {
+  unrealizedPnl: number
+  unrealizedPnlRatio: number
+  realizedPnl: number
+} {
+  const avgPx = parseFloat(position.averagePrice || position.avgPx || '0')
+  const pos = parseFloat(position.positionAmount || position.pos || '0')
+  const markPx = currentPrice || parseFloat(position.markPrice || position.markPx || '0')
+  const lever = parseFloat(position.leverage || position.lever || '1')
+  
+  let unrealizedPnl = 0
+  let unrealizedPnlRatio = 0
+  
+  if (pos !== 0 && avgPx > 0 && markPx > 0) {
+    if (position.positionSide === 'long' || position.posSide === 'long') {
+      unrealizedPnl = pos * (markPx - avgPx)
+    } else if (position.positionSide === 'short' || position.posSide === 'short') {
+      unrealizedPnl = pos * (avgPx - markPx)
+    }
+    
+    // 计算收益率
+    const margin = Math.abs(pos) * avgPx / lever
+    if (margin > 0) {
+      unrealizedPnlRatio = unrealizedPnl / margin
+    }
+  }
+  
+  const realizedPnl = parseFloat(position.realizedProfitLoss || position.realizedPnl || '0')
+  
+  return {
+    unrealizedPnl,
+    unrealizedPnlRatio,
+    realizedPnl
+  }
+}
+
+/**
+ * 获取持仓提示信息
+ */
+export function getPositionTooltip(position: any): string {
+  const pos = parseFloat(position.positionAmount || position.pos || '0')
+  const avgPx = parseFloat(position.averagePrice || position.avgPx || '0')
+  const notionalUsd = parseFloat(position.positionNotionalUsd || position.notionalUsd || '0')
+  
+  const contractAmount = Math.abs(pos)
+  const coinAmount = contractAmount * avgPx
+  
+  return `合约数量: ${formatNumber(contractAmount, 0)} 张\n币种数量: ${formatNumber(coinAmount, 4)} ${position.instId?.split('-')[0] || ''}\nUSDT价值: ${formatNumber(notionalUsd, 2)} USDT`
+}
+
+/**
+ * 获取保证金信息
+ */
+export function getMarginInfo(position: any): {
+  margin: number
+  marginRatio: number
+  availableMargin: number
+} {
+  const pos = parseFloat(position.positionAmount || position.pos || '0')
+  const avgPx = parseFloat(position.averagePrice || position.avgPx || '0')
+  const lever = parseFloat(position.leverage || position.lever || '1')
+  const imr = parseFloat(position.imr || '0')
+  const mmr = parseFloat(position.mmr || '0')
+  const marginRatio = parseFloat(position.marginRatio || '0')
+  
+  const margin = Math.abs(pos) * avgPx / lever
+  const ratio = marginRatio || (margin > 0 ? mmr / margin : 0)
+  const availableMargin = margin - imr
+  
+  return {
+    margin,
+    marginRatio: ratio,
+    availableMargin
+  }
+}
