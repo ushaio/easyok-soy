@@ -135,27 +135,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
-        name: 'demo_multitab',
-        path: '/demo/multitab',
-        component: 'view.demo_multitab',
-        meta: {
-          title: 'demo_multitab',
-          multiTab: true,
-          hideInMenu: true,
-          activeMenu: 'demo_tab',
-          i18nKey: 'route.demo_multitab'
-        }
-      },
-      {
-        name: 'demo_tab',
-        path: '/demo/tab',
-        component: 'view.demo_tab',
-        meta: {
-          title: 'demo_tab',
-          i18nKey: 'route.demo_tab'
-        }
-      },
-      {
         name: 'demo_tree',
         path: '/demo/tree',
         component: 'view.demo_tree',
@@ -172,6 +151,7 @@ export const generatedRoutes: GeneratedRoute[] = [
     component: 'layout.base',
     meta: {
       title: 'feature',
+      i18nKey: 'route.feature'
     },
     children: [
       {
@@ -180,6 +160,7 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.feature_note',
         meta: {
           title: 'feature_note',
+          i18nKey: 'route.feature_note'
         }
       }
     ]
@@ -192,6 +173,7 @@ export const generatedRoutes: GeneratedRoute[] = [
       title: 'function',
       icon: 'icon-park-outline:all-application',
       order: 6,
+      i18nKey: 'route.function'
     },
     children: [
       {
@@ -204,6 +186,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           multiTab: true,
           hideInMenu: true,
           activeMenu: 'function_tab',
+          i18nKey: 'route.function_multi-tab'
         }
       },
       {
@@ -214,6 +197,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'function_tab',
           icon: 'ic:round-tab',
           order: 1,
+          i18nKey: 'route.function_tab'
         }
       }
     ]
@@ -335,7 +319,7 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: '交易',
           i18nKey: 'route.okx_trade',
-          multiTab: true,
+          multiTab: true
         }
       }
     ]
