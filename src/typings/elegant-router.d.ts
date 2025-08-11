@@ -27,7 +27,6 @@ declare module "@elegant-router/types" {
     "admin": "/admin";
     "admin_instrument": "/admin/instrument";
     "admin_instrument_admin-exchange-instrument": "/admin/instrument/admin-exchange-instrument";
-    "alert": "/alert";
     "conn": "/conn";
     "conn_ws": "/conn/ws";
     "dashboard": "/dashboard";
@@ -48,6 +47,8 @@ declare module "@elegant-router/types" {
     "monitor_logininfor": "/monitor/logininfor";
     "monitor_online": "/monitor/online";
     "monitor_operlog": "/monitor/operlog";
+    "notify": "/notify";
+    "notify_alert": "/notify/alert";
     "okx": "/okx";
     "okx_instrument": "/okx/instrument";
     "okx_position": "/okx/position";
@@ -111,7 +112,6 @@ declare module "@elegant-router/types" {
     | "404"
     | "500"
     | "admin"
-    | "alert"
     | "conn"
     | "dashboard"
     | "demo"
@@ -121,6 +121,7 @@ declare module "@elegant-router/types" {
     | "iframe-page"
     | "login"
     | "monitor"
+    | "notify"
     | "okx"
     | "social-callback"
     | "system"
@@ -154,7 +155,6 @@ declare module "@elegant-router/types" {
     | "user-center"
     | "admin_instrument_admin-exchange-instrument"
     | "admin_instrument"
-    | "alert"
     | "conn_ws"
     | "dashboard"
     | "demo_demo"
@@ -168,6 +168,7 @@ declare module "@elegant-router/types" {
     | "monitor_logininfor"
     | "monitor_online"
     | "monitor_operlog"
+    | "notify_alert"
     | "okx_instrument"
     | "okx_position"
     | "okx_trade"

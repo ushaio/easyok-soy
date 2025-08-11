@@ -70,15 +70,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
-    name: 'alert',
-    path: '/alert',
-    component: 'layout.base$view.alert',
-    meta: {
-      title: 'alert',
-      i18nKey: 'route.alert'
-    }
-  },
-  {
     name: 'conn',
     path: '/conn',
     component: 'layout.base',
@@ -281,6 +272,26 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'monitor_operlog',
           i18nKey: 'route.monitor_operlog'
+        }
+      }
+    ]
+  },
+  {
+    name: 'notify',
+    path: '/notify',
+    component: 'layout.base',
+    meta: {
+      title: 'notify',
+      i18nKey: 'route.notify'
+    },
+    children: [
+      {
+        name: 'notify_alert',
+        path: '/notify/alert',
+        component: 'view.notify_alert',
+        meta: {
+          title: 'notify_alert',
+          i18nKey: 'route.notify_alert'
         }
       }
     ]
