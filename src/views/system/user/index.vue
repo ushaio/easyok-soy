@@ -335,7 +335,7 @@ function handleResetSearch() {
             </template>
           </TableHeaderOperation>
         </template>
-        <NDataTable
+        <DataTable
           v-model:checked-row-keys="checkedRowKeys"
           :columns="columns"
           :data="data"
