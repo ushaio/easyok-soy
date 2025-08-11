@@ -1,644 +1,734 @@
   <script setup lang="ts">
-import { computed, h, ref, watch, onMounted, onUnmounted } from 'vue';
-import {
-  NBadge,
-  NButton,
-  NDataTable,
-  NIcon,
-  NInput,
-  NPopconfirm,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTag,
-  NTooltip,
-  NSpin,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
-import {
-  FallOutlined,
-  ReloadOutlined,
-  RiseOutlined,
-  SearchOutlined,
-  SyncOutlined,
-  WarningOutlined
-} from '@vicons/antd';
-import {
-  fetchBatchDeleteExchangePosition,
-  fetchGetExchangePositionList,
-  fetchSyncExchangePosition
-} from '@/service/api/exchange/position';
-import { useAppStore } from '@/store/modules/app';
-import { useAuth } from '@/hooks/business/auth';
-import { useDownload } from '@/hooks/business/download';
-import { useDict } from '@/hooks/business/dict';
-import { useTable, useTableOperate } from '@/hooks/common/table';
-import { useRouterPush } from '@/hooks/common/router';
-import {
-  formatNumber,
-  formatPercent,
-  formatLeverage,
-  getPnlColor,
-  getRiskInfo,
-  INST_TYPE_MAP,
-  MARGIN_MODE_MAP,
-  POSITION_SIDE_MAP,
-  getPositionTooltip,
-  calculatePnl,
-  getMarginInfo,
-  getPositionSideText,
-  getPositionSideColor
-} from '@/utils/exchangeUtils';
-import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
-import ExchangePositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
-import TradeHistoryPanel from './modules/trade-history-panel.vue';
-import { usePositionWebSocket } from './websocket';
+  import { computed, h, ref, watch, onMounted, onUnmounted } from 'vue';
+  import {
+    NBadge,
+    NButton,
+    NDataTable,
+    NIcon,
+    NInput,
+    NPopconfirm,
+    NSelect,
+    NSpace,
+    NSwitch,
+    NTag,
+    NTooltip,
+    NSpin,
+    NEmpty,
+    useMessage
+  } from 'naive-ui';
+  import {
+    FallOutlined,
+    ReloadOutlined,
+    RiseOutlined,
+    SearchOutlined,
+    SyncOutlined,
+    WarningOutlined
+  } from '@vicons/antd';
+  import {
+    fetchBatchDeleteExchangePosition,
+    fetchGetExchangePositionList,
+    fetchSyncExchangePosition
+  } from '@/service/api/exchange/position';
+  import { useAppStore } from '@/store/modules/app';
+  import { useAuth } from '@/hooks/business/auth';
+  import { useDownload } from '@/hooks/business/download';
+  import { useDict } from '@/hooks/business/dict';
+  import { useTable, useTableOperate } from '@/hooks/common/table';
+  import { useRouterPush } from '@/hooks/common/router';
+  import {
+    formatNumber,
+    formatPercent,
+    formatLeverage,
+    getPnlColor,
+    getRiskInfo,
+    INST_TYPE_MAP,
+    MARGIN_MODE_MAP,
+    POSITION_SIDE_MAP,
+    getPositionTooltip,
+    calculatePnl,
+    getMarginInfo,
+    getPositionSideText,
+    getPositionSideColor
+  } from '@/utils/exchangeUtils';
+  import { subscribeOkxChannel, unsubscribeOkxChannel } from '@/utils/okxWebSocketManager';
+  import type { Api } from '@/typings/api';
+  import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
+  import ExchangePositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
+  import TradeHistoryPanel from './modules/trade-history-panel.vue';
 
-defineOptions({
-  name: 'ExchangePositionList'
-});
-
-const appStore = useAppStore();
-const { routerPushByKeyWithMeta } = useRouterPush();
-const { download } = useDownload();
-const { hasAuth } = useAuth();
-const message = useMessage();
-
-// 字典数据
-const { options: smExchangeCodeOptions } = useDict('sm_exchange_code');
-
-// WebSocket管理
-const {
-  tickerData,
-  subscribePositionTickers,
-  unsubscribeAllTickers,
-  getCurrentPrice
-} = usePositionWebSocket();
-
-// 视图模式和筛选
-const viewMode = ref<'card' | 'table'>('card');
-const showOnlyProfit = ref(false);
-const quickFilter = ref('');
-const exchangeFilter = ref('okx');
-const sortBy = ref<'pnl' | 'amount' | 'time'>('pnl');
-const sortOrder = ref<'asc' | 'desc'>('desc');
-const syncLoading = ref(false);
-
-// 持仓类型筛选
-const positionTypeFilter = ref<'all' | 'spot' | 'futures'>('all');
-
-// 隐藏小额资产开关（仅现货模式下显示）
-const hideSmallAssets = ref(false);
-const smallAssetThreshold = ref(1); // 小额资产阈值，默认1 USDT
-
-// 选中的持仓和历史交易明细
-const selectedPosition = ref<any>(null);
-const tradeHistoryLoading = ref(false);
-const tradeHistoryData = ref<any[]>([]);
-
-// 交易所选项
-const exchangeOptions = computed(() => [
-  { label: '全部交易所', value: 'all' },
-  ...smExchangeCodeOptions.value
-]);
-
-// 表格配置
-const {
-  columns,
-  columnChecks,
-  data,
-  getData,
-  getDataByPage,
-  loading,
-  mobilePagination,
-  searchParams,
-  resetSearchParams
-} = useTable({
-  apiFn: fetchGetExchangePositionList,
-  apiParams: {
-    pageNum: 1,
-    pageSize: 20,
-    exchangeCode: '',
-    userId: '',
-    instType: '',
-    marginMode: '',
-    positionId: '',
-    positionSide: '',
-    instId: '',
-    positionCurrency: '',
-    positionCreateTime: '',
-    positionUpdateTime: ''
-  },
-  columns: () => [
-    {
-      type: 'selection',
-      align: 'center',
-      width: 48,
-      fixed: 'left'
-    },
-    {
-      key: 'instId',
-      title: '交易对',
-      align: 'left',
-      width: 180,
-      fixed: 'left',
-      render: (row: any) => {
-        const config = INST_TYPE_MAP[row.instType];
-        return h('div', { class: 'trading-pair-cell' }, [
-          h('div', { class: 'pair-main' }, [
-            h('span', {
-              class: 'pair-symbol clickable',
-              onClick: () => handleGoToTrade(row.instId, row.exchangeCode)
-            }, row.instId || '--'),
-            config
-              ? h('span', { class: 'pair-type', style: { color: config.color, backgroundColor: config.bgColor } }, [
-                h('span', { class: 'type-icon' }, config.icon),
-                h('span', {}, config.label)
-              ])
-              : null
-          ])
-        ]);
-      }
-    },
-    {
-      key: 'positionSide',
-      title: '持仓信息',
-      align: 'left',
-      width: 200,
-      render: (row: any) => {
-        const sideConfig = POSITION_SIDE_MAP[row.positionSide];
-        const marginConfig = MARGIN_MODE_MAP[row.marginMode];
-
-        return h('div', { class: 'position-info-cell' }, [
-          h('div', { class: 'position-side', style: { backgroundColor: sideConfig?.bgColor } }, [
-            h('span', { class: 'side-icon' }, sideConfig?.icon),
-            h(
-              'span',
-              { class: 'side-label', style: { color: sideConfig?.color } },
-              sideConfig?.label || row.positionSide
-            ),
-            h('span', { class: 'leverage-badge' }, formatLeverage(row.leverage))
-          ]),
-          h('div', { class: 'margin-mode' }, [
-            h('span', { class: 'mode-icon' }, marginConfig?.icon),
-            h(
-              'span',
-              { class: 'mode-label', style: { color: marginConfig?.color } },
-              marginConfig?.label || row.marginMode
-            )
-          ])
-        ]);
-      }
-    },
-    {
-      key: 'markPrice',
-      title: '价格信息',
-      align: 'right',
-      width: 180,
-      render: (row: any) => {
-        const currentPrice = getCurrentPrice(row.instId) || row.markPrice;
-        return h('div', { class: 'price-info-cell' }, [
-          h('div', { class: 'price-row' }, [
-            h('span', { class: 'price-label' }, '标记'),
-            h('span', { class: 'price-value mark-price' }, formatNumber(currentPrice, 5))
-          ]),
-          h('div', { class: 'price-row' }, [
-            h('span', { class: 'price-label' }, '开仓'),
-            h('span', { class: 'price-value avg-price' }, formatNumber(row.averagePrice, 5))
-          ]),
-          row.liquidationPrice
-            ? h('div', { class: 'price-row liquidation' }, [
-              h(
-                NTooltip,
-                {},
-                {
-                  trigger: () => h('span', { class: 'price-label warning' }, '⚠ 强平'),
-                  default: () => '强制平仓价格'
-                }
-              ),
-              h('span', { class: 'price-value liq-price' }, formatNumber(row.liquidationPrice, 5))
-            ])
-            : null
-        ]);
-      }
-    },
-    {
-      key: 'unrealizedProfitLoss',
-      title: '盈亏信息',
-      align: 'right',
-      width: 180,
-      render: (row: any) => {
-        const currentPrice = getCurrentPrice(row.instId);
-        const pnlData = calculatePnl(row, currentPrice);
-
-        return h('div', { class: 'pnl-cell' }, [
-          h('div', { class: 'pnl-amount' }, [
-            h(
-              'span',
-              { class: 'pnl-value', style: { color: getPnlColor(pnlData.unrealizedPnl) } },
-              `${pnlData.unrealizedPnl >= 0 ? '+' : ''}${formatNumber(pnlData.unrealizedPnl, 2)}`
-            ),
-            pnlData.unrealizedPnl !== 0
-              ? h(
-                NIcon,
-                {
-                  size: 16,
-                  color: getPnlColor(pnlData.unrealizedPnl),
-                  class: 'pnl-trend-icon'
-                },
-                {
-                  default: () => (pnlData.unrealizedPnl > 0 ? h(RiseOutlined) : h(FallOutlined))
-                }
-              )
-              : null
-          ]),
-          h('span', { class: 'pnl-rate', style: { color: getPnlColor(pnlData.unrealizedPnlRatio) } },
-            formatPercent(pnlData.unrealizedPnlRatio))
-        ]);
-      }
-    },
-    {
-      key: 'marginBalance',
-      title: '保证金信息',
-      align: 'right',
-      width: 200,
-      render: (row: any) => {
-        const marginInfo = getMarginInfo(row);
-        const riskInfo = getRiskInfo(marginInfo.marginRatio, row.liquidationPrice, row.markPrice);
-
-        return h('div', { class: 'margin-info-cell' }, [
-          h('div', { class: 'margin-balance' }, [
-            h('span', { class: 'balance-label' }, '余额'),
-            h('span', { class: 'balance-value' }, formatNumber(marginInfo.margin, 2))
-          ]),
-          h('div', { class: 'margin-ratio' }, [
-            h('span', { class: 'ratio-label' }, '保证金率'),
-            h('div', { class: 'ratio-info' }, [
-              h('span', { class: 'ratio-value', style: { color: riskInfo.color } },
-                formatPercent(marginInfo.marginRatio)),
-              marginInfo.marginRatio >= 0.8 ?
-                h(NIcon, { size: 14, color: '#fa8c16' }, { default: () => h(WarningOutlined) }) : null
-            ])
-          ])
-        ]);
-      }
-    },
-    {
-      key: 'operate',
-      title: '操作',
-      align: 'center',
-      width: 140,
-      fixed: 'right',
-      render: (row: any) => {
-        const showEdit = hasAuth('position:exchangePosition:edit');
-        const showDelete = hasAuth('position:exchangePosition:remove');
-
-        if (!showEdit && !showDelete) return null;
-
-        const buttons: any[] = [];
-
-        if (showEdit) {
-          buttons.push(
-            h(
-              NButton,
-              {
-                size: 'small',
-                type: 'primary',
-                ghost: true,
-                onClick: () => edit(row.rowId)
-              },
-              { default: () => '编辑' }
-            )
-          );
-        }
-
-        if (showDelete) {
-          buttons.push(
-            h(
-              NPopconfirm,
-              {
-                onPositiveClick: () => handleDelete(row.rowId)
-              },
-              {
-                trigger: () =>
-                  h(
-                    NButton,
-                    {
-                      size: 'small',
-                      type: 'error',
-                      ghost: true
-                    },
-                    { default: () => '删除' }
-                  ),
-                default: () => '确认删除此持仓？'
-              }
-            )
-          );
-        }
-
-        return h(NSpace, { size: 8 }, { default: () => buttons });
-      }
-    }
-  ]
-});
-
-// 计算统计数据
-const statistics = computed(() => {
-  const positions = data.value || [];
-
-  const totalPnl = positions.reduce((sum, pos) => {
-    const currentPrice = getCurrentPrice(pos.instId);
-    const pnlData = calculatePnl(pos, currentPrice);
-    return sum + pnlData.unrealizedPnl;
-  }, 0);
-
-  const totalValue = positions.reduce((sum, pos) => {
-    const value = Number(pos.positionNotionalUsd) || 0;
-    return sum + value;
-  }, 0);
-
-  const longCount = positions.filter(pos => pos.positionSide === 'long').length;
-  const shortCount = positions.filter(pos => pos.positionSide === 'short').length;
-  const profitCount = positions.filter(pos => {
-    const currentPrice = getCurrentPrice(pos.instId);
-    const pnlData = calculatePnl(pos, currentPrice);
-    return pnlData.unrealizedPnl > 0;
-  }).length;
-  const highRiskCount = positions.filter(pos => {
-    const marginInfo = getMarginInfo(pos);
-    return marginInfo.marginRatio >= 0.8;
-  }).length;
-
-  return {
-    totalPnl,
-    totalValue,
-    totalPositions: positions.length,
-    longCount,
-    shortCount,
-    profitCount,
-    lossCount: positions.length - profitCount,
-    highRiskCount
-  };
-});
-
-// 过滤后的数据
-const filteredData = computed(() => {
-  let filtered = data.value || [];
-
-  if (exchangeFilter.value !== 'all') {
-    filtered = filtered.filter(pos => pos.exchangeCode?.toLowerCase() === exchangeFilter.value);
+  export interface TickerData {
+    instId: string
+    last: string
+    lastSz: string
+    askPx: string
+    askSz: string
+    bidPx: string
+    bidSz: string
+    open24h: string
+    high24h: string
+    low24h: string
+    vol24h: string
+    volCcy24h: string
+    ts: string
   }
+
+  /**
+   * WebSocket管理Hook
+   */
+  function usePositionWebSocket() {
+    const tickerData = ref<Record<string, TickerData>>({})
+    const subscribedChannels = ref<Set<string>>(new Set())
+
+    /**
+     * 订阅持仓行情数据f
+     */
+    const subscribePositionTickers = (positions: Api.OkxPosition[]) => {
+      // 取消之前的订阅
+      unsubscribeAllTickers()
+
+      // 订阅新的行情数据
+      positions.forEach(position => {
+        if (position.instId) {
+          const channel = `tickers:${position.instId}`
+          if (!subscribedChannels.value.has(channel)) {
+            subscribeOkxChannel('tickers', { instId: position.instId }, (data: any) => {
+              if (data && data.instId) {
+                tickerData.value[data.instId] = data
+              }
+            })
+            subscribedChannels.value.add(channel)
+          }
+        }
+      })
+    }
+
+    /**
+     * 取消所有行情订阅
+     */
+    const unsubscribeAllTickers = () => {
+      subscribedChannels.value.forEach(channel => {
+        const [channelType, instId] = channel.split(':')
+        if (channelType === 'tickers' && instId) {
+          unsubscribeOkxChannel('tickers', { instId })
+        }
+      })
+      subscribedChannels.value.clear()
+      tickerData.value = {}
+    }
+
+    /**
+     * 获取指定交易对的当前价格
+     */
+    const getCurrentPrice = (instId: string): number => {
+      const ticker = tickerData.value[instId]
+      return ticker ? parseFloat(ticker.last) : 0
+    }
+
+    /**
+     * 获取指定交易对的行情数据
+     */
+    const getTickerData = (instId: string): TickerData | null => {
+      return tickerData.value[instId] || null
+    }
+
+    // 组件卸载时清理订阅
+    onUnmounted(() => {
+      unsubscribeAllTickers()
+    })
+
+    return {
+      tickerData,
+      subscribePositionTickers,
+      unsubscribeAllTickers,
+      getCurrentPrice,
+      getTickerData
+    }
+  }
+
+  defineOptions({
+    name: 'ExchangePositionList'
+  });
+
+  const appStore = useAppStore();
+  const { routerPushByKeyWithMeta } = useRouterPush();
+  const { download } = useDownload();
+  const { hasAuth } = useAuth();
+  const message = useMessage();
+
+  // 字典数据
+  const { options: smExchangeCodeOptions } = useDict('sm_exchange_code');
+
+  // WebSocket管理
+  const {
+    tickerData,
+    subscribePositionTickers,
+    unsubscribeAllTickers,
+    getCurrentPrice
+  } = usePositionWebSocket();
+
+  // 视图模式和筛选
+  const viewMode = ref<'card' | 'table'>('card');
+  const showOnlyProfit = ref(false);
+  const quickFilter = ref('');
+  const exchangeFilter = ref('okx');
+  const sortBy = ref<'pnl' | 'amount' | 'time'>('pnl');
+  const sortOrder = ref<'asc' | 'desc'>('desc');
+  const syncLoading = ref(false);
 
   // 持仓类型筛选
-  if (positionTypeFilter.value !== 'all') {
-    filtered = filtered.filter(pos => {
-      if (positionTypeFilter.value === 'spot') {
-        return pos.instType === 'SPOT';
-      } else if (positionTypeFilter.value === 'futures') {
-        return pos.instType === 'FUTURES' || pos.instType === 'SWAP';
+  const positionTypeFilter = ref<'all' | 'spot' | 'futures'>('all');
+
+  // 隐藏小额资产开关（仅现货模式下显示）
+  const hideSmallAssets = ref(false);
+  const smallAssetThreshold = ref(1); // 小额资产阈值，默认1 USDT
+
+  // 选中的持仓和历史交易明细
+  const selectedPosition = ref<any>(null);
+  const tradeHistoryLoading = ref(false);
+  const tradeHistoryData = ref<any[]>([]);
+
+  // 交易所选项
+  const exchangeOptions = computed(() => [
+    { label: '全部交易所', value: 'all' },
+    ...smExchangeCodeOptions.value
+  ]);
+
+  // 表格配置
+  const {
+    columns,
+    columnChecks,
+    data,
+    getData,
+    getDataByPage,
+    loading,
+    mobilePagination,
+    searchParams,
+    resetSearchParams
+  } = useTable({
+    apiFn: fetchGetExchangePositionList,
+    apiParams: {
+      pageNum: 1,
+      pageSize: 20,
+      exchangeCode: '',
+      userId: '',
+      instType: '',
+      marginMode: '',
+      positionId: '',
+      positionSide: '',
+      instId: '',
+      positionCurrency: '',
+      positionCreateTime: '',
+      positionUpdateTime: ''
+    },
+    columns: () => [
+      {
+        type: 'selection',
+        align: 'center',
+        width: 48,
+        fixed: 'left'
+      },
+      {
+        key: 'instId',
+        title: '交易对',
+        align: 'left',
+        width: 180,
+        fixed: 'left',
+        render: (row: any) => {
+          const config = INST_TYPE_MAP[row.instType];
+          return h('div', { class: 'trading-pair-cell' }, [
+            h('div', { class: 'pair-main' }, [
+              h('span', {
+                class: 'pair-symbol clickable',
+                onClick: () => handleGoToTrade(row.instId, row.exchangeCode)
+              }, row.instId || '--'),
+              config
+                ? h('span', { class: 'pair-type', style: { color: config.color, backgroundColor: config.bgColor } }, [
+                  h('span', { class: 'type-icon' }, config.icon),
+                  h('span', {}, config.label)
+                ])
+                : null
+            ])
+          ]);
+        }
+      },
+      {
+        key: 'positionSide',
+        title: '持仓信息',
+        align: 'left',
+        width: 200,
+        render: (row: any) => {
+          const sideConfig = POSITION_SIDE_MAP[row.positionSide];
+          const marginConfig = MARGIN_MODE_MAP[row.marginMode];
+
+          return h('div', { class: 'position-info-cell' }, [
+            h('div', { class: 'position-side', style: { backgroundColor: sideConfig?.bgColor } }, [
+              h('span', { class: 'side-icon' }, sideConfig?.icon),
+              h(
+                'span',
+                { class: 'side-label', style: { color: sideConfig?.color } },
+                sideConfig?.label || row.positionSide
+              ),
+              h('span', { class: 'leverage-badge' }, formatLeverage(row.leverage))
+            ]),
+            h('div', { class: 'margin-mode' }, [
+              h('span', { class: 'mode-icon' }, marginConfig?.icon),
+              h(
+                'span',
+                { class: 'mode-label', style: { color: marginConfig?.color } },
+                marginConfig?.label || row.marginMode
+              )
+            ])
+          ]);
+        }
+      },
+      {
+        key: 'markPrice',
+        title: '价格信息',
+        align: 'right',
+        width: 180,
+        render: (row: any) => {
+          const currentPrice = getCurrentPrice(row.instId) || row.markPrice;
+          return h('div', { class: 'price-info-cell' }, [
+            h('div', { class: 'price-row' }, [
+              h('span', { class: 'price-label' }, '标记'),
+              h('span', { class: 'price-value mark-price' }, formatNumber(currentPrice, 5))
+            ]),
+            h('div', { class: 'price-row' }, [
+              h('span', { class: 'price-label' }, '开仓'),
+              h('span', { class: 'price-value avg-price' }, formatNumber(row.averagePrice, 5))
+            ]),
+            row.liquidationPrice
+              ? h('div', { class: 'price-row liquidation' }, [
+                h(
+                  NTooltip,
+                  {},
+                  {
+                    trigger: () => h('span', { class: 'price-label warning' }, '⚠ 强平'),
+                    default: () => '强制平仓价格'
+                  }
+                ),
+                h('span', { class: 'price-value liq-price' }, formatNumber(row.liquidationPrice, 5))
+              ])
+              : null
+          ]);
+        }
+      },
+      {
+        key: 'unrealizedProfitLoss',
+        title: '盈亏信息',
+        align: 'right',
+        width: 180,
+        render: (row: any) => {
+          const currentPrice = getCurrentPrice(row.instId);
+          const pnlData = calculatePnl(row, currentPrice);
+
+          return h('div', { class: 'pnl-cell' }, [
+            h('div', { class: 'pnl-amount' }, [
+              h(
+                'span',
+                { class: 'pnl-value', style: { color: getPnlColor(pnlData.unrealizedPnl) } },
+                `${pnlData.unrealizedPnl >= 0 ? '+' : ''}${formatNumber(pnlData.unrealizedPnl, 2)}`
+              ),
+              pnlData.unrealizedPnl !== 0
+                ? h(
+                  NIcon,
+                  {
+                    size: 16,
+                    color: getPnlColor(pnlData.unrealizedPnl),
+                    class: 'pnl-trend-icon'
+                  },
+                  {
+                    default: () => (pnlData.unrealizedPnl > 0 ? h(RiseOutlined) : h(FallOutlined))
+                  }
+                )
+                : null
+            ]),
+            h('span', { class: 'pnl-rate', style: { color: getPnlColor(pnlData.unrealizedPnlRatio) } },
+              formatPercent(pnlData.unrealizedPnlRatio))
+          ]);
+        }
+      },
+      {
+        key: 'marginBalance',
+        title: '保证金信息',
+        align: 'right',
+        width: 200,
+        render: (row: any) => {
+          const marginInfo = getMarginInfo(row);
+          const riskInfo = getRiskInfo(marginInfo.marginRatio, row.liquidationPrice, row.markPrice);
+
+          return h('div', { class: 'margin-info-cell' }, [
+            h('div', { class: 'margin-balance' }, [
+              h('span', { class: 'balance-label' }, '余额'),
+              h('span', { class: 'balance-value' }, formatNumber(marginInfo.margin, 2))
+            ]),
+            h('div', { class: 'margin-ratio' }, [
+              h('span', { class: 'ratio-label' }, '保证金率'),
+              h('div', { class: 'ratio-info' }, [
+                h('span', { class: 'ratio-value', style: { color: riskInfo.color } },
+                  formatPercent(marginInfo.marginRatio)),
+                marginInfo.marginRatio >= 0.8 ?
+                  h(NIcon, { size: 14, color: '#fa8c16' }, { default: () => h(WarningOutlined) }) : null
+              ])
+            ])
+          ]);
+        }
+      },
+      {
+        key: 'operate',
+        title: '操作',
+        align: 'center',
+        width: 140,
+        fixed: 'right',
+        render: (row: any) => {
+          const showEdit = hasAuth('position:exchangePosition:edit');
+          const showDelete = hasAuth('position:exchangePosition:remove');
+
+          if (!showEdit && !showDelete) return null;
+
+          const buttons: any[] = [];
+
+          if (showEdit) {
+            buttons.push(
+              h(
+                NButton,
+                {
+                  size: 'small',
+                  type: 'primary',
+                  ghost: true,
+                  onClick: () => edit(row.rowId)
+                },
+                { default: () => '编辑' }
+              )
+            );
+          }
+
+          if (showDelete) {
+            buttons.push(
+              h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handleDelete(row.rowId)
+                },
+                {
+                  trigger: () =>
+                    h(
+                      NButton,
+                      {
+                        size: 'small',
+                        type: 'error',
+                        ghost: true
+                      },
+                      { default: () => '删除' }
+                    ),
+                  default: () => '确认删除此持仓？'
+                }
+              )
+            );
+          }
+
+          return h(NSpace, { size: 8 }, { default: () => buttons });
+        }
       }
-      return true;
-    });
-  }
+    ]
+  });
 
-  // 隐藏小额资产筛选（仅现货模式下生效）
-  if (hideSmallAssets.value && positionTypeFilter.value === 'spot') {
-    filtered = filtered.filter(pos => {
-      const positionValue = Number(pos.positionNotionalUsd) || (Math.abs(pos.positionAmount) * pos.averagePrice);
-      return positionValue >= smallAssetThreshold.value;
-    });
-  }
+  // 计算统计数据
+  const statistics = computed(() => {
+    const positions = data.value || [];
 
-  if (showOnlyProfit.value) {
-    filtered = filtered.filter(pos => {
+    const totalPnl = positions.reduce((sum, pos) => {
+      const currentPrice = getCurrentPrice(pos.instId);
+      const pnlData = calculatePnl(pos, currentPrice);
+      return sum + pnlData.unrealizedPnl;
+    }, 0);
+
+    const totalValue = positions.reduce((sum, pos) => {
+      const value = Number(pos.positionNotionalUsd) || 0;
+      return sum + value;
+    }, 0);
+
+    const longCount = positions.filter(pos => pos.positionSide === 'long').length;
+    const shortCount = positions.filter(pos => pos.positionSide === 'short').length;
+    const profitCount = positions.filter(pos => {
       const currentPrice = getCurrentPrice(pos.instId);
       const pnlData = calculatePnl(pos, currentPrice);
       return pnlData.unrealizedPnl > 0;
-    });
-  }
+    }).length;
+    const highRiskCount = positions.filter(pos => {
+      const marginInfo = getMarginInfo(pos);
+      return marginInfo.marginRatio >= 0.8;
+    }).length;
 
-  if (quickFilter.value) {
-    const filter = quickFilter.value.toLowerCase();
-    filtered = filtered.filter(
-      pos => pos.instId?.toLowerCase().includes(filter) || pos.positionCurrency?.toLowerCase().includes(filter)
-    );
-  }
-
-  // 排序
-  filtered.sort((a, b) => {
-    let aVal, bVal;
-    switch (sortBy.value) {
-      case 'pnl':
-        const aPnl = calculatePnl(a, getCurrentPrice(a.instId));
-        const bPnl = calculatePnl(b, getCurrentPrice(b.instId));
-        aVal = aPnl.unrealizedPnl;
-        bVal = bPnl.unrealizedPnl;
-        break;
-      case 'amount':
-        aVal = Math.abs(a.positionAmount || 0);
-        bVal = Math.abs(b.positionAmount || 0);
-        break;
-      case 'time':
-        aVal = new Date(a.positionUpdateTime || 0).getTime();
-        bVal = new Date(b.positionUpdateTime || 0).getTime();
-        break;
-      default:
-        return 0;
-    }
-    return sortOrder.value === 'desc' ? bVal - aVal : aVal - bVal;
+    return {
+      totalPnl,
+      totalValue,
+      totalPositions: positions.length,
+      longCount,
+      shortCount,
+      profitCount,
+      lossCount: positions.length - profitCount,
+      highRiskCount
+    };
   });
 
-  return filtered;
-});
+  // 过滤后的数据
+  const filteredData = computed(() => {
+    let filtered = data.value || [];
 
-const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedRowKeys, onBatchDeleted, onDeleted } =
-  useTableOperate(data, getData);
-
-// 事件处理函数
-async function handleDelete(rowId: string | number) {
-  const { error } = await fetchBatchDeleteExchangePosition([rowId]);
-  if (error) return;
-  onDeleted();
-}
-
-function edit(rowId: string | number) {
-  handleEdit('rowId', rowId);
-}
-
-
-function handleRefresh() {
-  getData();
-}
-
-// 同步持仓数据
-async function handleSync() {
-  if (exchangeFilter.value === 'all') {
-    message.warning('请先在上方筛选器中选择具体的交易所');
-    return;
-  }
-
-  syncLoading.value = true;
-  try {
-    const { error } = await fetchSyncExchangePosition(exchangeFilter.value);
-    if (!error) {
-      message.success('同步成功');
-      getDataByPage();
+    if (exchangeFilter.value !== 'all') {
+      filtered = filtered.filter(pos => pos.exchangeCode?.toLowerCase() === exchangeFilter.value);
     }
-  } catch (err) {
-    message.error('同步失败，请重试');
-  } finally {
-    syncLoading.value = false;
-  }
-}
 
-// 获取表格行样式类名
-function getRowClassName(row: any) {
-  const currentPrice = getCurrentPrice(row.instId);
-  const pnlData = calculatePnl(row, currentPrice);
-  const marginInfo = getMarginInfo(row);
-  let classes = [];
+    // 持仓类型筛选
+    if (positionTypeFilter.value !== 'all') {
+      filtered = filtered.filter(pos => {
+        if (positionTypeFilter.value === 'spot') {
+          return pos.instType === 'SPOT';
+        } else if (positionTypeFilter.value === 'futures') {
+          return pos.instType === 'FUTURES' || pos.instType === 'SWAP';
+        }
+        return true;
+      });
+    }
 
-  if (pnlData.unrealizedPnl > 0) classes.push('profit-row');
-  else if (pnlData.unrealizedPnl < 0) classes.push('loss-row');
+    // 隐藏小额资产筛选（仅现货模式下生效）
+    if (hideSmallAssets.value && positionTypeFilter.value === 'spot') {
+      filtered = filtered.filter(pos => {
+        const positionValue = Number(pos.positionNotionalUsd) || (Math.abs(pos.positionAmount) * pos.averagePrice);
+        return positionValue >= smallAssetThreshold.value;
+      });
+    }
 
-  if (marginInfo.marginRatio >= 0.8) classes.push('high-risk-row');
+    if (showOnlyProfit.value) {
+      filtered = filtered.filter(pos => {
+        const currentPrice = getCurrentPrice(pos.instId);
+        const pnlData = calculatePnl(pos, currentPrice);
+        return pnlData.unrealizedPnl > 0;
+      });
+    }
 
-  return classes.join(' ');
-}
+    if (quickFilter.value) {
+      const filter = quickFilter.value.toLowerCase();
+      filtered = filtered.filter(
+        pos => pos.instId?.toLowerCase().includes(filter) || pos.positionCurrency?.toLowerCase().includes(filter)
+      );
+    }
 
-// 获取持仓卡片样式类名
-function getPositionCardClass(position: any) {
-  const currentPrice = getCurrentPrice(position.instId);
-  const pnlData = calculatePnl(position, currentPrice);
-  const marginInfo = getMarginInfo(position);
-  let classes = [];
-
-  if (pnlData.unrealizedPnl > 0) classes.push('profit-card');
-  else if (pnlData.unrealizedPnl < 0) classes.push('loss-card');
-
-  if (marginInfo.marginRatio >= 0.8) classes.push('high-risk-card');
-
-  return classes.join(' ');
-}
-
-// 跳转到交易页面
-async function handleGoToTrade(instId: string, exchangeCode: string) {
-  const position = data.value?.find(pos => pos.instId === instId && pos.exchangeCode === exchangeCode);
-  const instType = position?.instType || 'FUTURES';
-
-  await routerPushByKeyWithMeta('okx_trade',
-    {
-      activeMenu: 'okx_position',
-      title: `【${exchangeCode}】${instId} 交易`
-    },
-    {
-      query: {
-        instId,
-        instType,
-        exchangeCode
+    // 排序
+    filtered.sort((a, b) => {
+      let aVal, bVal;
+      switch (sortBy.value) {
+        case 'pnl':
+          const aPnl = calculatePnl(a, getCurrentPrice(a.instId));
+          const bPnl = calculatePnl(b, getCurrentPrice(b.instId));
+          aVal = aPnl.unrealizedPnl;
+          bVal = bPnl.unrealizedPnl;
+          break;
+        case 'amount':
+          aVal = Math.abs(a.positionAmount || 0);
+          bVal = Math.abs(b.positionAmount || 0);
+          break;
+        case 'time':
+          aVal = new Date(a.positionUpdateTime || 0).getTime();
+          bVal = new Date(b.positionUpdateTime || 0).getTime();
+          break;
+        default:
+          return 0;
       }
+      return sortOrder.value === 'desc' ? bVal - aVal : aVal - bVal;
     });
-}
 
-// 止盈止损
-function handleStopLoss(position: any) {
-  message.info(`设置 ${position.instId} 止盈止损`);
-  // TODO: 实现止盈止损功能
-}
+    return filtered;
+  });
 
-// 平仓
-function handleClosePosition(position: any) {
-  message.info(`平仓 ${position.instId}`);
-  // TODO: 实现平仓功能
-}
+  const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedRowKeys, onBatchDeleted, onDeleted } =
+    useTableOperate(data, getData);
 
-// 市价全平
-function handleMarketCloseAll(position: any) {
-  message.warning(`确认市价全平 ${position.instId}？此操作不可撤销`);
-  // TODO: 实现市价全平功能
-}
-
-// 反向开仓
-function handleReversePosition(position: any) {
-  const reverseSide = position.positionSide === 'long' ? 'short' : 'long';
-  message.info(`反向开仓 ${position.instId} (${reverseSide})`);
-  // TODO: 实现反向开仓功能
-}
-
-// 选择持仓
-function handleSelectPosition(position: any) {
-  selectedPosition.value = position;
-}
-
-// 获取指定类型的持仓数量
-function getPositionCountByType(type: 'spot' | 'futures') {
-  const positions = data.value || [];
-  if (type === 'spot') {
-    return positions.filter(pos => pos.instType === 'SPOT').length;
-  } else if (type === 'futures') {
-    return positions.filter(pos => pos.instType === 'FUTURES' || pos.instType === 'SWAP').length;
-  }
-  return 0;
-}
-
-// 持久化存储键名
-const HIDE_SMALL_ASSETS_KEY = 'okx_position_hide_small_assets';
-const SMALL_ASSET_THRESHOLD_KEY = 'okx_position_small_asset_threshold';
-
-// 从本地存储加载设置
-function loadSettings() {
-  const savedHideSmallAssets = localStorage.getItem(HIDE_SMALL_ASSETS_KEY);
-  const savedThreshold = localStorage.getItem(SMALL_ASSET_THRESHOLD_KEY);
-
-  if (savedHideSmallAssets !== null) {
-    hideSmallAssets.value = JSON.parse(savedHideSmallAssets);
+  // 事件处理函数
+  async function handleDelete(rowId: string | number) {
+    const { error } = await fetchBatchDeleteExchangePosition([rowId]);
+    if (error) return;
+    onDeleted();
   }
 
-  if (savedThreshold !== null) {
-    smallAssetThreshold.value = Number(savedThreshold);
+  function edit(rowId: string | number) {
+    handleEdit('rowId', rowId);
   }
-}
 
-// 保存设置到本地存储
-function saveSettings() {
-  localStorage.setItem(HIDE_SMALL_ASSETS_KEY, JSON.stringify(hideSmallAssets.value));
-  localStorage.setItem(SMALL_ASSET_THRESHOLD_KEY, String(smallAssetThreshold.value));
-}
 
-// 监听器
-watch(exchangeFilter, () => {
-  getDataByPage();
-});
-
-watch(data, (newData) => {
-  if (newData && newData.length > 0) {
-    subscribePositionTickers(newData);
+  function handleRefresh() {
+    getData();
   }
-}, { deep: true, immediate: false });
 
-// 监听隐藏小额资产开关变化，保存到本地存储
-watch(hideSmallAssets, () => {
-  saveSettings();
-});
+  // 同步持仓数据
+  async function handleSync() {
+    if (exchangeFilter.value === 'all') {
+      message.warning('请先在上方筛选器中选择具体的交易所');
+      return;
+    }
 
-watch(smallAssetThreshold, () => {
-  saveSettings();
-});
-
-// 生命周期
-onMounted(() => {
-  // 加载本地存储的设置
-  loadSettings();
-
-  if (data.value && data.value.length > 0) {
-    subscribePositionTickers(data.value);
+    syncLoading.value = true;
+    try {
+      const { error } = await fetchSyncExchangePosition(exchangeFilter.value);
+      if (!error) {
+        message.success('同步成功');
+        getDataByPage();
+      }
+    } catch (err) {
+      message.error('同步失败，请重试');
+    } finally {
+      syncLoading.value = false;
+    }
   }
-});
 
-onUnmounted(() => {
-  unsubscribeAllTickers();
-});
+  // 获取表格行样式类名
+  function getRowClassName(row: any) {
+    const currentPrice = getCurrentPrice(row.instId);
+    const pnlData = calculatePnl(row, currentPrice);
+    const marginInfo = getMarginInfo(row);
+    let classes = [];
+
+    if (pnlData.unrealizedPnl > 0) classes.push('profit-row');
+    else if (pnlData.unrealizedPnl < 0) classes.push('loss-row');
+
+    if (marginInfo.marginRatio >= 0.8) classes.push('high-risk-row');
+
+    return classes.join(' ');
+  }
+
+  // 获取持仓卡片样式类名
+  function getPositionCardClass(position: any) {
+    const currentPrice = getCurrentPrice(position.instId);
+    const pnlData = calculatePnl(position, currentPrice);
+    const marginInfo = getMarginInfo(position);
+    let classes = [];
+
+    if (pnlData.unrealizedPnl > 0) classes.push('profit-card');
+    else if (pnlData.unrealizedPnl < 0) classes.push('loss-card');
+
+    if (marginInfo.marginRatio >= 0.8) classes.push('high-risk-card');
+
+    return classes.join(' ');
+  }
+
+  // 跳转到交易页面
+  async function handleGoToTrade(instId: string, exchangeCode: string) {
+    const position = data.value?.find(pos => pos.instId === instId && pos.exchangeCode === exchangeCode);
+    const instType = position?.instType || 'FUTURES';
+
+    await routerPushByKeyWithMeta('okx_trade',
+      {
+        activeMenu: 'okx_position',
+        title: `【${exchangeCode}】${instId} 交易`
+      },
+      {
+        query: {
+          instId,
+          instType,
+          exchangeCode
+        }
+      });
+  }
+
+  // 止盈止损
+  function handleStopLoss(position: any) {
+    message.info(`设置 ${position.instId} 止盈止损`);
+    // TODO: 实现止盈止损功能
+  }
+
+  // 平仓
+  function handleClosePosition(position: any) {
+    message.info(`平仓 ${position.instId}`);
+    // TODO: 实现平仓功能
+  }
+
+  // 市价全平
+  function handleMarketCloseAll(position: any) {
+    message.warning(`确认市价全平 ${position.instId}？此操作不可撤销`);
+    // TODO: 实现市价全平功能
+  }
+
+  // 反向开仓
+  function handleReversePosition(position: any) {
+    const reverseSide = position.positionSide === 'long' ? 'short' : 'long';
+    message.info(`反向开仓 ${position.instId} (${reverseSide})`);
+    // TODO: 实现反向开仓功能
+  }
+
+  // 选择持仓
+  function handleSelectPosition(position: any) {
+    selectedPosition.value = position;
+  }
+
+  // 获取指定类型的持仓数量
+  function getPositionCountByType(type: 'spot' | 'futures') {
+    const positions = data.value || [];
+    if (type === 'spot') {
+      return positions.filter(pos => pos.instType === 'SPOT').length;
+    } else if (type === 'futures') {
+      return positions.filter(pos => pos.instType === 'FUTURES' || pos.instType === 'SWAP').length;
+    }
+    return 0;
+  }
+
+  // 持久化存储键名
+  const HIDE_SMALL_ASSETS_KEY = 'okx_position_hide_small_assets';
+  const SMALL_ASSET_THRESHOLD_KEY = 'okx_position_small_asset_threshold';
+
+  // 从本地存储加载设置
+  function loadSettings() {
+    const savedHideSmallAssets = localStorage.getItem(HIDE_SMALL_ASSETS_KEY);
+    const savedThreshold = localStorage.getItem(SMALL_ASSET_THRESHOLD_KEY);
+
+    if (savedHideSmallAssets !== null) {
+      hideSmallAssets.value = JSON.parse(savedHideSmallAssets);
+    }
+
+    if (savedThreshold !== null) {
+      smallAssetThreshold.value = Number(savedThreshold);
+    }
+  }
+
+  // 保存设置到本地存储
+  function saveSettings() {
+    localStorage.setItem(HIDE_SMALL_ASSETS_KEY, JSON.stringify(hideSmallAssets.value));
+    localStorage.setItem(SMALL_ASSET_THRESHOLD_KEY, String(smallAssetThreshold.value));
+  }
+
+  // 监听器
+  watch(exchangeFilter, () => {
+    getDataByPage();
+  });
+
+  watch(data, (newData) => {
+    if (newData && newData.length > 0) {
+      subscribePositionTickers(newData);
+    }
+  }, { deep: true, immediate: false });
+
+  // 监听隐藏小额资产开关变化，保存到本地存储
+  watch(hideSmallAssets, () => {
+    saveSettings();
+  });
+
+  watch(smallAssetThreshold, () => {
+    saveSettings();
+  });
+
+  // 生命周期
+  onMounted(() => {
+    // 加载本地存储的设置
+    loadSettings();
+
+    if (data.value && data.value.length > 0) {
+      subscribePositionTickers(data.value);
+    }
+  });
+
+  onUnmounted(() => {
+    unsubscribeAllTickers();
+  });
 </script>
 
 <template>
@@ -906,7 +996,7 @@ onUnmounted(() => {
                       <span class="info-label">标记价</span>
                       <span class="info-value">{{ formatNumber(getCurrentPrice(position.instId) || position.markPrice,
                         4)
-                      }}</span>
+                        }}</span>
                     </div>
                     <div class="info-item-horizontal">
                       <span class="info-label">开仓价</span>
@@ -1236,7 +1326,8 @@ onUnmounted(() => {
 
 .small-assets-filter-action .filter-toggle {
   @apply flex items-center gap-2 px-3 py-1 bg-gray-50 rounded-lg border border-gray-200;
-  height: 28px; /* 与其他按钮高度保持一致 */
+  height: 28px;
+  /* 与其他按钮高度保持一致 */
 }
 
 .filter-label {
