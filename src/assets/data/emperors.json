@@ -1,0 +1,124 @@
+{
+  "emperors": [
+    {
+      "id": "qin-shihuang",
+      "name": "秦始皇嬴政",
+      "dynasty": "秦朝",
+      "reign": "公元前259年-公元前210年",
+      "years": "在位37年",
+      "period": "公元前221年",
+      "description": "中国历史上第一个皇帝，统一六国，建立了中央集权制度。结束了春秋战国时期的分裂局面，开创了中国封建社会的新纪元。",
+      "achievements": ["统一六国", "统一文字、货币、度量衡", "修建万里长城", "建立郡县制", "焚书坑儒"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#FF4757"
+    },
+    {
+      "id": "han-gaozu",
+      "name": "汉高祖刘邦",
+      "dynasty": "西汉",
+      "reign": "公元前256年-公元前195年",
+      "years": "在位7年",
+      "period": "公元前202年",
+      "description": "汉朝开国皇帝，推翻秦朝暴政，建立汉朝，开创了汉族文化的基础。实行休养生息政策，为汉朝的繁荣奠定了基础。",
+      "achievements": ["推翻秦朝", "建立汉朝", "实行休养生息政策", "分封制与郡县制并行", "约法三章"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#FFA502"
+    },
+    {
+      "id": "han-wudi",
+      "name": "汉武帝刘彻",
+      "dynasty": "西汉",
+      "reign": "公元前156年-公元前87年",
+      "years": "在位54年",
+      "period": "公元前140年",
+      "description": "西汉第七位皇帝，在位期间国力达到鼎盛，开拓丝绸之路。推行独尊儒术政策，奠定了中华文化的基础。",
+      "achievements": ["开拓丝绸之路", "独尊儒术", "设立太学", "北击匈奴", "开疆拓土"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#2ED573"
+    },
+    {
+      "id": "tang-taizong",
+      "name": "唐太宗李世民",
+      "dynasty": "唐朝",
+      "reign": "公元598年-公元649年",
+      "years": "在位23年",
+      "period": "公元626年",
+      "description": "唐朝第二位皇帝，开创了贞观之治，是中国历史上著名的明君。虚心纳谏，任人唯贤，开创了中国古代政治的黄金时代。",
+      "achievements": ["贞观之治", "虚心纳谏", "完善科举制", "民族融合政策", "开放包容"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#1DD1A1"
+    },
+    {
+      "id": "wu-zetian",
+      "name": "武则天",
+      "dynasty": "武周",
+      "reign": "公元624年-公元705年",
+      "years": "在位15年",
+      "period": "公元690年",
+      "description": "中国历史上唯一的女皇帝，政治手腕高超，促进了社会经济发展。打破了男性垄断政治的传统，展现了女性的政治才能。",
+      "achievements": ["中国唯一女皇", "发展科举制", "重用人才", "社会经济繁荣", "文化艺术发展"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#5352ED"
+    },
+    {
+      "id": "song-taizu",
+      "name": "宋太祖赵匡胤",
+      "dynasty": "北宋",
+      "reign": "公元927年-公元976年",
+      "years": "在位16年",
+      "period": "公元960年",
+      "description": "宋朝开国皇帝，通过陈桥兵变建立宋朝，结束了五代十国的分裂局面。实行杯酒释兵权，加强中央集权。",
+      "achievements": ["结束五代十国", "杯酒释兵权", "重文轻武政策", "加强中央集权", "经济文化繁荣"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#FF6B6B"
+    },
+    {
+      "id": "yuan-shizu",
+      "name": "元世祖忽必烈",
+      "dynasty": "元朝",
+      "reign": "公元1215年-公元1294年",
+      "years": "在位34年",
+      "period": "公元1271年",
+      "description": "元朝开国皇帝，蒙古族，统一中国，建立了疆域辽阔的元朝。促进了中外文化交流，推动了商业贸易的发展。",
+      "achievements": ["统一中国", "建立元朝", "促进中外交流", "发展海上贸易", "文化融合"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#4ECDC4"
+    },
+    {
+      "id": "ming-taizu",
+      "name": "明太祖朱元璋",
+      "dynasty": "明朝",
+      "reign": "公元1328年-公元1398年",
+      "years": "在位30年",
+      "period": "公元1368年",
+      "description": "明朝开国皇帝，推翻元朝统治，建立明朝，实行高度中央集权。出身贫寒，通过农民起义建立政权，是中国历史上的传奇人物。",
+      "achievements": ["推翻元朝", "建立明朝", "废除丞相制", "设立锦衣卫", "整顿吏治"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#A55EEA"
+    },
+    {
+      "id": "ming-chengzu",
+      "name": "明成祖朱棣",
+      "dynasty": "明朝",
+      "reign": "公元1360年-公元1424年",
+      "years": "在位22年",
+      "period": "公元1402年",
+      "description": "明朝第三位皇帝，迁都北京，派遣郑和下西洋，编纂永乐大典。开创了明朝的鼎盛时期，被称为永乐盛世。",
+      "achievements": ["迁都北京", "郑和下西洋", "编纂永乐大典", "加强边防", "永乐盛世"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#26C6DA"
+    },
+    {
+      "id": "qing-kangxi",
+      "name": "清圣祖康熙",
+      "dynasty": "清朝",
+      "reign": "公元1654年-公元1722年",
+      "years": "在位61年",
+      "period": "公元1661年",
+      "description": "清朝第四位皇帝，在位时间最长的皇帝之一，开创了康乾盛世。平定三藩，收复台湾，奠定了清朝的统治基础。",
+      "achievements": ["康乾盛世", "平定三藩", "收复台湾", "编纂康熙字典", "文治武功"],
+      "image": "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop",
+      "color": "#FF7675"
+    }
+  ]
+}

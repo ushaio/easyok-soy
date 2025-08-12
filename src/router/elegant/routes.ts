@@ -126,6 +126,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'demo_timeline',
+        path: '/demo/timeline',
+        component: 'view.demo_timeline',
+        meta: {
+          title: 'demo_timeline',
+          i18nKey: 'route.demo_timeline'
+        }
+      },
+      {
         name: 'demo_tree',
         path: '/demo/tree',
         component: 'view.demo_tree',

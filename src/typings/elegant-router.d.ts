@@ -33,6 +33,7 @@ declare module "@elegant-router/types" {
     "demo": "/demo";
     "demo_demo": "/demo/demo";
     "demo_klinechart": "/demo/klinechart";
+    "demo_timeline": "/demo/timeline";
     "demo_tree": "/demo/tree";
     "feature": "/feature";
     "feature_note": "/feature/note";
@@ -159,6 +160,7 @@ declare module "@elegant-router/types" {
     | "dashboard"
     | "demo_demo"
     | "demo_klinechart"
+    | "demo_timeline"
     | "demo_tree"
     | "feature_note"
     | "function_multi-tab"

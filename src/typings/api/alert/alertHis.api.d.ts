@@ -1,11 +1,5 @@
-
-/**
- * namespace System
- *
- * backend api module: "System"
- */
 declare namespace Api {
-    namespace AlertHis {
+    namespace Alert {
         /** alert his */
         type AlertHis = Common.CommonRecord<{
             /** 历史记录ID */
@@ -27,7 +21,7 @@ declare namespace Api {
         /** alert his search params */
         type AlertHisSearchParams = CommonType.RecordNullable<
             Pick<
-                Api.AlertHis.AlertHis,
+                Api.Alert.AlertHis,
                 | 'alertId'
                 | 'userId'
                 | 'triggerTime'
@@ -40,7 +34,7 @@ declare namespace Api {
         /** alert his operate params */
         type AlertHisOperateParams = CommonType.RecordNullable<
             Pick<
-                Api.AlertHis.AlertHis,
+                Api.Alert.AlertHis,
                 | 'id'
                 | 'alertId'
                 | 'userId'

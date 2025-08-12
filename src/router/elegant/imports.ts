@@ -28,6 +28,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   dashboard: () => import("@/views/dashboard/index.vue"),
   demo_demo: () => import("@/views/demo/demo/index.vue"),
   demo_klinechart: () => import("@/views/demo/klinechart/index.vue"),
+  demo_timeline: () => import("@/views/demo/timeline/index.vue"),
   demo_tree: () => import("@/views/demo/tree/index.vue"),
   feature_note: () => import("@/views/feature/note/index.vue"),
   "function_multi-tab": () => import("@/views/function/multi-tab/index.vue"),

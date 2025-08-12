@@ -20,10 +20,9 @@ import {
 } from 'naive-ui';
 import {
   fetchCreateUserAlert,
-  fetchGetCryptoPrice,
   fetchUpdateUserAlert,
   fetchUserAlertDetail
-} from '@/service/api/alert/alert';
+} from '@/service/api/alert/alertConfig';
 
 // Props
 interface Props {
@@ -294,10 +293,17 @@ async function initForm() {
 // 获取市场数据
 async function fetchMarketData(instId: string) {
   try {
-    const { data } = await fetchGetCryptoPrice(instId);
-    currentPrice.value = data.price;
-    priceChangeRate.value = data.changeRate;
-    volume.value = data.volume;
+    // TODO: 实现获取市场数据的逻辑
+    // 临时使用模拟数据
+    const mockData = {
+      price: '50000.00',
+      changeRate: 2.5,
+      volume: '1,234,567,890'
+    };
+
+    currentPrice.value = mockData.price;
+    priceChangeRate.value = mockData.changeRate;
+    volume.value = mockData.volume;
   } catch (error) {
     console.error('获取市场数据失败:', error);
     resetMarketData();

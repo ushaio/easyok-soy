@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpace, NTag, NText, NTime, NModal, NDescriptions, NDescriptionsItem, NSpin, NScrollbar } from 'naive-ui';
 import { BellOutlined, CheckCircleOutlined, CloseCircleOutlined, ClockCircleOutlined, InfoCircleOutlined } from '@vicons/antd';
-import { fetchAlertHistoryList } from '@/service/api/alert/alert';
+import { fetchAlertHistoryList } from '@/service/api/alert/alertConfig';
 
 defineOptions({
   name: 'AlertHistory'
@@ -16,8 +16,8 @@ const emit = defineEmits<Emits>();
 
 // 数据状态
 const loading = ref(false);
-const data = ref<Api.AlertHis.AlertHis[]>([]);
-const selectedRecord = ref<Api.AlertHis.AlertHis | null>(null);
+const data = ref<Api.Alert.AlertHis[]>([]);
+const selectedRecord = ref<Api.Alert.AlertHis | null>(null);
 const detailVisible = ref(false);
 
 // 获取历史数据
@@ -53,14 +53,14 @@ const typeMap: Record<string, { label: string; color: string }> = {
 };
 
 // 格式化触发值
-function formatTriggerValue(record: Api.AlertHis.AlertHis) {
+function formatTriggerValue(record: Api.Alert.AlertHis) {
   let unit = '';
   // 根据预警类型添加单位
   return `${record.triggerValue}`;
 }
 
 // 显示详情
-function showDetail(record: Api.AlertHis.AlertHis) {
+function showDetail(record: Api.Alert.AlertHis) {
   selectedRecord.value = record;
   detailVisible.value = true;
 }
@@ -83,9 +83,9 @@ function handleAlertTriggered(alertUserId: string) {
 // 统计信息
 const statistics = computed(() => {
   const total = data.value.length;
-  const success = data.value.filter(item => item.notifyStatus === 'success').length;
-  const failed = data.value.filter(item => item.notifyStatus === 'failed').length;
-  const pending = data.value.filter(item => item.notifyStatus === 'pending').length;
+  const success = data.value.filter((item: Api.Alert.AlertHis) => item.notifyStatus === 'success').length;
+  const failed = data.value.filter((item: Api.Alert.AlertHis) => item.notifyStatus === 'failed').length;
+  const pending = data.value.filter((item: Api.Alert.AlertHis) => item.notifyStatus === 'pending').length;
 
   return { total, success, failed, pending };
 });

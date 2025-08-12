@@ -39,11 +39,19 @@ export function fetchDeleteUserAlerts(ids: CommonType.IdType[]) {
   });
 }
 
+/** 获取用户预警详情 */
+export function fetchUserAlertDetail(id: CommonType.IdType) {
+  return request<Api.Alert.AlertConfig>({
+    url: `/alert/user/${id}`,
+    method: 'get'
+  });
+}
+
 /** 预警历史接口 */
 
 /** 查询预警触发历史 */
-export function fetchAlertHistoryList(params?: Api.AlertHis.AlertHisSearchParams) {
-  return request<Api.AlertHis.AlertHisList>({
+export function fetchAlertHistoryList(params?: Api.Alert.AlertHisSearchParams) {
+  return request<Api.Alert.AlertHisList>({
     url: '/alert/history/list',
     method: 'get',
     params
@@ -52,7 +60,7 @@ export function fetchAlertHistoryList(params?: Api.AlertHis.AlertHisSearchParams
 
 /** 获取预警历史详情 */
 export function fetchAlertHistoryDetail(id: CommonType.IdType) {
-  return request<Api.AlertHis.AlertHis>({
+  return request<Api.Alert.AlertHis>({
     url: `/alert/history/${id}`,
     method: 'get'
   });

@@ -6,11 +6,8 @@ import {
   fetchCreateUserAlert,
   fetchUserAlertList,
   fetchUpdateUserAlert,
-  fetchUpdateUserAlertStatus,
-  fetchTestSendAlert,
-  fetchAlertStatistics,
   fetchTriggerAlert
-} from '@/service/api/alert/alert';
+} from '@/service/api/alert/alertConfig';
 import { useAppStore } from '@/store/modules/app';
 import { useTable, useTableOperate } from '@/hooks/common/table';
 import { useAuth } from '@/hooks/business/auth';
@@ -65,7 +62,7 @@ const {
       title: '交易对',
       align: 'center',
       width: 120,
-      render(row: Api.System.Alert) {
+      render(row: Api.Alert.AlertConfig) {
         return row.instId || '--';
       }
     },
@@ -74,7 +71,7 @@ const {
       title: '预警类型',
       align: 'center',
       width: 120,
-      render(row: Api.System.Alert) {
+      render(row: Api.Alert.AlertConfig) {
         const typeMap = {
           price: '价格预警',
           change: '涨跌幅预警',
@@ -107,7 +104,7 @@ const {
       title: '触发条件',
       align: 'center',
       width: 180,
-      render(row: Api.System.Alert) {
+      render(row: Api.Alert.AlertConfig) {
         const conditionMap = {
           gte: '大于等于',
           lte: '小于等于',
@@ -126,12 +123,12 @@ const {
       }
     },
     {
-      key: 'notifyType',
+      key: 'notifyTypes',
       title: '通知方式',
       align: 'center',
       width: 150,
-      render(row: Api.System.Alert) {
-        const types = row.notifyType?.split(',') || [];
+      render(row: Api.Alert.AlertConfig) {
+        const types = row.notifyTypes?.split(',') || [];
         const typeMap = {
           system: '系统通知',
           email: '邮件',
@@ -157,7 +154,7 @@ const {
       title: '触发次数',
       align: 'center',
       width: 100,
-      render(row: Api.System.Alert) {
+      render(row: Api.Alert.AlertConfig) {
         return h(
           NTag,
           {
@@ -173,7 +170,7 @@ const {
       title: '状态',
       align: 'center',
       width: 80,
-      render(row: Api.System.Alert) {
+      render(row: Api.Alert.AlertConfig) {
         return h(NSwitch, {
           value: row.status === '1',
           onUpdateValue: (value: boolean) => handleStatusChange(row.id, value ? '1' : '0')
@@ -185,7 +182,7 @@ const {
       title: '最后触发时间',
       align: 'center',
       width: 160,
-      render(row: Api.System.Alert) {
+      render(row: Api.Alert.AlertConfig) {
         return row.lastTriggerTime || '--';
       }
     },
@@ -201,7 +198,7 @@ const {
       align: 'center',
       width: 180,
       fixed: 'right',
-      render(row: Api.System.Alert) {
+      render(row: Api.Alert.AlertConfig) {
         return h(
           NSpace,
           { justify: 'center', size: 4 },
@@ -271,7 +268,8 @@ const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedR
 // 预警状态切换
 async function handleStatusChange(id: CommonType.IdType, status: '0' | '1') {
   try {
-    await fetchUpdateUserAlertStatus(id, status);
+    // 通过更新预警来改变状态
+    await fetchUpdateUserAlert({ id, status });
     message.success('状态更新成功');
     await getData();
   } catch (error) {
@@ -280,7 +278,7 @@ async function handleStatusChange(id: CommonType.IdType, status: '0' | '1') {
 }
 
 // 查看预警历史
-function handleViewHistory(row: Api.System.Alert) {
+function handleViewHistory(row: Api.Alert.AlertConfig) {
   // 侧边栏模式下，历史记录会自动显示，这里可以进行一些相关处理
   console.log('查看预警历史:', row);
   // 刷新历史数据
@@ -346,17 +344,13 @@ async function handleTestSendAlert() {
 
   testAlertLoading.value = true;
   try {
-    await fetchTestSendAlert({
-      channel: testAlertForm.channel,
-      message: testAlertForm.message
-    });
-    message.success('测试通知发送成功');
+    // 模拟测试通知发送
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    message.success('测试通知发送成功（模拟）');
     testAlertVisible.value = false;
 
     // 发送成功后刷新预警历史数据
     await refreshAlertHistory();
-    // 同时刷新统计信息
-    await loadStatistics();
   } catch (error) {
     message.error('测试通知发送失败');
   } finally {
@@ -375,41 +369,39 @@ async function refreshAlertHistory() {
 }
 
 // 模拟预警触发
-async function handleSimulateTrigger(row: Api.System.Alert) {
+async function handleSimulateTrigger(row: Api.Alert.AlertConfig) {
   try {
     // 生成模拟触发值
     let triggerValue = 0;
-    let message = '';
+    let triggerMessage = '';
 
-    if (row.config) {
-      const { alertType, threshold, instId, conditionType } = row.config;
+    // 根据预警类型生成合适的触发值
+    const { alertType, threshold, instId } = row;
 
-      // 根据预警类型生成合适的触发值
-      switch (alertType) {
-        case 'price':
-          triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.1; // 阈值附近10%范围内
-          message = `${instId} 价格预警触发，当前价格 ${triggerValue.toFixed(2)} USDT`;
-          break;
-        case 'change':
-          triggerValue = threshold + (Math.random() - 0.5) * 5; // 阈值附近5%范围内
-          message = `${instId} 涨跌幅预警触发，当前涨跌幅 ${triggerValue.toFixed(2)}%`;
-          break;
-        case 'volume':
-          triggerValue = threshold * (1 + Math.random() * 0.5); // 阈值的1-1.5倍
-          message = `${instId} 成交量预警触发，当前成交量 ${triggerValue.toFixed(2)}`;
-          break;
-        case 'position':
-          triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.2; // 阈值附近20%范围内
-          message = `${instId} 持仓预警触发，当前持仓 ${triggerValue.toFixed(4)}`;
-          break;
-      }
+    switch (alertType) {
+      case 'price':
+        triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.1; // 阈值附近10%范围内
+        triggerMessage = `${instId} 价格预警触发，当前价格 ${triggerValue.toFixed(2)} USDT`;
+        break;
+      case 'change':
+        triggerValue = threshold + (Math.random() - 0.5) * 5; // 阈值附近5%范围内
+        triggerMessage = `${instId} 涨跌幅预警触发，当前涨跌幅 ${triggerValue.toFixed(2)}%`;
+        break;
+      case 'volume':
+        triggerValue = threshold * (1 + Math.random() * 0.5); // 阈值的1-1.5倍
+        triggerMessage = `${instId} 成交量预警触发，当前成交量 ${triggerValue.toFixed(2)}`;
+        break;
+      case 'position':
+        triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.2; // 阈值附近20%范围内
+        triggerMessage = `${instId} 持仓预警触发，当前持仓 ${triggerValue.toFixed(4)}`;
+        break;
     }
 
     // 调用触发API
     await fetchTriggerAlert({
       alertUserId: row.id,
       triggerValue,
-      message
+      message: triggerMessage
     });
 
     message.success('预警触发成功');
@@ -417,9 +409,11 @@ async function handleSimulateTrigger(row: Api.System.Alert) {
     // 刷新相关数据
     await Promise.all([
       getData(), // 刷新预警列表（更新触发次数等）
-      refreshAlertHistory(), // 刷新预警历史
-      loadStatistics() // 刷新统计信息
+      refreshAlertHistory() // 刷新预警历史
     ]);
+
+    // 重新计算统计信息
+    loadStatistics();
 
     // 通知历史组件有新的触发记录
     alertHistoryRef.value?.handleAlertTriggered(row.id.toString());
@@ -443,27 +437,25 @@ async function handleBatchSimulateTrigger() {
       let triggerValue = 0;
       let triggerMessage = '';
 
-      if (row.config) {
-        const { alertType, threshold, instId } = row.config;
+      const { alertType, threshold, instId } = row;
 
-        switch (alertType) {
-          case 'price':
-            triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.1;
-            triggerMessage = `${instId} 价格预警触发，当前价格 ${triggerValue.toFixed(2)} USDT`;
-            break;
-          case 'change':
-            triggerValue = threshold + (Math.random() - 0.5) * 5;
-            triggerMessage = `${instId} 涨跌幅预警触发，当前涨跌幅 ${triggerValue.toFixed(2)}%`;
-            break;
-          case 'volume':
-            triggerValue = threshold * (1 + Math.random() * 0.5);
-            triggerMessage = `${instId} 成交量预警触发，当前成交量 ${triggerValue.toFixed(2)}`;
-            break;
-          case 'position':
-            triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.2;
-            triggerMessage = `${instId} 持仓预警触发，当前持仓 ${triggerValue.toFixed(4)}`;
-            break;
-        }
+      switch (alertType) {
+        case 'price':
+          triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.1;
+          triggerMessage = `${instId} 价格预警触发，当前价格 ${triggerValue.toFixed(2)} USDT`;
+          break;
+        case 'change':
+          triggerValue = threshold + (Math.random() - 0.5) * 5;
+          triggerMessage = `${instId} 涨跌幅预警触发，当前涨跌幅 ${triggerValue.toFixed(2)}%`;
+          break;
+        case 'volume':
+          triggerValue = threshold * (1 + Math.random() * 0.5);
+          triggerMessage = `${instId} 成交量预警触发，当前成交量 ${triggerValue.toFixed(2)}`;
+          break;
+        case 'position':
+          triggerValue = threshold + (Math.random() - 0.5) * threshold * 0.2;
+          triggerMessage = `${instId} 持仓预警触发，当前持仓 ${triggerValue.toFixed(4)}`;
+          break;
       }
 
       return fetchTriggerAlert({
@@ -480,9 +472,11 @@ async function handleBatchSimulateTrigger() {
     // 刷新相关数据
     await Promise.all([
       getData(),
-      refreshAlertHistory(),
-      loadStatistics()
+      refreshAlertHistory()
     ]);
+
+    // 重新计算统计信息
+    loadStatistics();
 
     // 清空选择
     checkedRowKeys.value = [];
@@ -494,13 +488,27 @@ async function handleBatchSimulateTrigger() {
 }
 
 // 统计信息
-const statistics = ref<Api.Alert.AlertStatistics | null>(null);
+const statistics = ref({
+  totalAlerts: 0,
+  activeAlerts: 0,
+  todayTriggers: 0,
+  configReuseRate: 0
+});
 
 // 加载统计信息
 async function loadStatistics() {
   try {
-    const { data: stats } = await fetchAlertStatistics();
-    statistics.value = stats;
+    // 基于当前数据计算统计信息
+    const total = data.value.length;
+    const active = data.value.filter(item => item.status === '1').length;
+    const triggered = data.value.filter(item => (item.triggerCount || 0) > 0).length;
+
+    statistics.value = {
+      totalAlerts: total,
+      activeAlerts: active,
+      todayTriggers: triggered,
+      configReuseRate: total > 0 ? (active / total) : 0
+    };
   } catch (error) {
     console.error('加载统计信息失败:', error);
   }

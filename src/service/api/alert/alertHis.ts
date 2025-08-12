@@ -6,8 +6,8 @@
 import { request } from '@/service/request';
 
 /** 获取预警触发历史记录列表 */
-export function fetchGetAlertHisList(params?: Api.AlertHis.AlertHisSearchParams) {
-    return request<Api.AlertHis.AlertHisList>({
+export function fetchGetAlertHisList(params?: Api.Alert.AlertHisSearchParams) {
+    return request<Api.Alert.AlertHisList>({
         url: '/alert/alertHis/list',
         method: 'get',
         params
@@ -15,7 +15,7 @@ export function fetchGetAlertHisList(params?: Api.AlertHis.AlertHisSearchParams)
 }
 
 /** 新增预警触发历史记录 */
-export function fetchCreateAlertHis(data: Api.AlertHis.AlertHisOperateParams) {
+export function fetchCreateAlertHis(data: Api.Alert.AlertHisOperateParams) {
     return request<boolean>({
         url: '/alert/alertHis',
         method: 'post',
@@ -24,7 +24,7 @@ export function fetchCreateAlertHis(data: Api.AlertHis.AlertHisOperateParams) {
 }
 
 /** 修改预警触发历史记录 */
-export function fetchUpdateAlertHis(data: Api.AlertHis.AlertHisOperateParams) {
+export function fetchUpdateAlertHis(data: Api.Alert.AlertHisOperateParams) {
     return request<boolean>({
         url: '/alert/alertHis',
         method: 'put',
