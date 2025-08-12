@@ -1,12 +1,7 @@
-/**
- * namespace System
- *
- * backend api module: "System"
- */
 declare namespace Api {
   namespace Alert {
     /** alert */
-    type Alert = Common.CommonRecord<{
+    type AlertConfig = Common.CommonRecord<{
       /** 预警ID */
       id: CommonType.IdType;
       /** 用户ID */
@@ -40,7 +35,7 @@ declare namespace Api {
     /** alert search params */
     type AlertSearchParams = CommonType.RecordNullable<
       Pick<
-        Api.System.Alert,
+        Api.Alert.AlertConfig,
         | 'userId'
         | 'alertName'
         | 'instId'
@@ -53,13 +48,13 @@ declare namespace Api {
         | 'lastTriggerTime'
         | 'status'
       > &
-        Api.Common.CommonSearchParams
+      Api.Common.CommonSearchParams
     >;
 
     /** alert operate params */
     type AlertOperateParams = CommonType.RecordNullable<
       Pick<
-        Api.System.Alert,
+        Api.Alert.AlertConfig,
         | 'id'
         | 'userId'
         | 'alertName'
@@ -77,7 +72,7 @@ declare namespace Api {
     >;
 
     /** alert list */
-    type AlertList = Api.Common.PaginatingQueryRecord<Alert>;
+    type AlertList = Api.Common.PaginatingQueryRecord<AlertConfig>;
 
     /** 加密货币价格信息 */
     type CryptoPriceInfo = {
@@ -121,8 +116,8 @@ declare namespace Api {
 
     /** 测试发送预警通知参数 */
     type TestSendParams = {
-      /** 通知渠道(EMAIL:邮箱,WECHAT:微信,FEISHU:飞书) */
-      channel: 'EMAIL' | 'WECHAT' | 'FEISHU';
+      /** 通知渠道(email:邮箱,wechat:微信,FEISHU:飞书) */
+      channel: 'email' | 'wechat' | 'feishu';
       /** 测试消息内容 */
       message?: string;
     };
