@@ -37,6 +37,9 @@ declare module "@elegant-router/types" {
     "demo_tree": "/demo/tree";
     "feature": "/feature";
     "feature_note": "/feature/note";
+    "feature_note_add": "/feature/note/add";
+    "feature_note_detail": "/feature/note/detail";
+    "feature_note_edit": "/feature/note/edit";
     "function": "/function";
     "function_multi-tab": "/function/multi-tab";
     "function_tab": "/function/tab";
@@ -162,6 +165,9 @@ declare module "@elegant-router/types" {
     | "demo_klinechart"
     | "demo_timeline"
     | "demo_tree"
+    | "feature_note_add"
+    | "feature_note_detail"
+    | "feature_note_edit"
     | "feature_note"
     | "function_multi-tab"
     | "function_tab"

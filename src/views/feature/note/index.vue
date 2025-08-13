@@ -1,51 +1,50 @@
 <template>
   <div class="note-container">
-    <n-card>
-      <template #header>
-        <div class="header-wrapper">
-          <div class="title-section">
-            <h2 class="page-title">笔记管理</h2>
-            <n-space>
-              <n-select v-model:value="queryParams.categoryId" :options="categoryOptions" placeholder="选择分类" clearable
-                style="width: 150px" @update:value="handleSearch" />
-              <n-select v-model:value="queryParams.noteType" :options="noteTypeOptions" placeholder="笔记类型" clearable
-                style="width: 120px" @update:value="handleSearch" />
-              <n-select v-model:value="queryParams.isFavorite" :options="favoriteOptions" placeholder="收藏状态" clearable
-                style="width: 120px" @update:value="handleSearch" />
-            </n-space>
-          </div>
+    <!-- 顶部搜索和操作区 -->
+    <n-card class="header-card">
+      <div class="header-wrapper">
+        <div class="title-section">
+          <h2 class="page-title">笔记管理</h2>
           <n-space>
-            <n-input v-model:value="searchKeyword" placeholder="搜索笔记标题或内容" style="width: 250px"
-              @keyup.enter="handleSearch">
-              <template #suffix>
-                <n-button text @click="handleSearch">
-                  <template #icon>
-                    <icon-carbon-search />
-                  </template>
-                </n-button>
-              </template>
-            </n-input>
-            <n-button @click="showCategoryModal = true">
-              <template #icon>
-                <icon-carbon-folder />
-              </template>
-              分类管理
-            </n-button>
-            <n-button @click="showTagModal = true">
-              <template #icon>
-                <icon-carbon-tag />
-              </template>
-              标签管理
-            </n-button>
-            <n-button type="primary" @click="handleAddNote">
-              <template #icon>
-                <icon-carbon-add />
-              </template>
-              新增笔记
-            </n-button>
+            <n-select v-model:value="queryParams.categoryId" :options="categoryOptions" placeholder="选择分类" clearable
+              style="width: 150px" @update:value="handleSearch" />
+            <n-select v-model:value="queryParams.noteType" :options="noteTypeOptions" placeholder="笔记类型" clearable
+              style="width: 120px" @update:value="handleSearch" />
+            <n-select v-model:value="queryParams.isFavorite" :options="favoriteOptions" placeholder="收藏状态" clearable
+              style="width: 120px" @update:value="handleSearch" />
           </n-space>
         </div>
-      </template>
+        <n-space>
+          <n-input v-model:value="searchKeyword" placeholder="搜索笔记标题或内容" style="width: 250px"
+            @keyup.enter="handleSearch">
+            <template #suffix>
+              <n-button text @click="handleSearch">
+                <template #icon>
+                  <icon-carbon-search />
+                </template>
+              </n-button>
+            </template>
+          </n-input>
+          <n-button @click="showCategoryModal = true">
+            <template #icon>
+              <icon-carbon-folder />
+            </template>
+            分类管理
+          </n-button>
+          <n-button @click="showTagModal = true">
+            <template #icon>
+              <icon-carbon-tag />
+            </template>
+            标签管理
+          </n-button>
+          <n-button type="primary" @click="handleAddNote">
+            <template #icon>
+              <icon-carbon-add />
+            </template>
+            新增笔记
+          </n-button>
+        </n-space>
+      </div>
 
       <!-- 标签筛选 -->
       <div v-if="allTags.length > 0" class="tag-filter-section">
@@ -59,17 +58,19 @@
           </n-tag>
         </n-space>
       </div>
+    </n-card>
 
-      <n-spin :show="loading">
-        <n-empty v-if="noteList.length === 0 && !loading" description="暂无笔记数据">
+    <!-- 主要内容区域 -->
+    <div class="main-content">
+      <n-spin :show="loading" class="content-spin">
+        <n-empty v-if="noteList.length === 0 && !loading" description="暂无笔记数据" class="empty-state">
           <template #extra>
             <n-button type="primary" @click="handleAddNote">创建第一篇笔记</n-button>
           </template>
         </n-empty>
 
         <div v-else class="note-list">
-          <n-card v-for="note in noteList" :key="note?.id || Math.random()" class="note-card" hoverable
-            @click="note && handleViewNote(note)">
+          <n-card v-for="note in noteList" :key="note?.id || Math.random()" class="note-card" hoverable>
             <template v-if="note" #header>
               <div class="note-header">
                 <div class="note-title-section">
@@ -89,11 +90,6 @@
                     <template #icon>
                       <icon-carbon-favorite v-if="note.isFavorite === '1'" />
                       <icon-carbon-favorite-half v-else />
-                    </template>
-                  </n-button>
-                  <n-button quaternary circle size="small" @click="handleEditNote(note)">
-                    <template #icon>
-                      <icon-carbon-edit />
                     </template>
                   </n-button>
                   <n-popconfirm @positive-click="() => handleDeleteNote([note.id])">
@@ -127,22 +123,19 @@
                   <span class="note-time">{{ formatDateTime(note.createTime) }}</span>
                   <span class="note-views">查看 {{ note.viewCount || 0 }} 次</span>
                 </div>
-                <n-button text type="primary" @click.stop="handleViewNote(note)">
-                  查看详情
-                </n-button>
               </div>
             </template>
           </n-card>
         </div>
       </n-spin>
+    </div>
 
-      <!-- 分页 -->
-      <div v-if="noteList.length > 0" class="pagination-wrapper">
-        <n-pagination v-model:page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total"
-          :page-sizes="[12, 24, 48]" show-size-picker show-quick-jumper @update:page="handlePageChange"
-          @update:page-size="handlePageSizeChange" />
-      </div>
-    </n-card>
+    <!-- 底部分页器 -->
+    <div v-if="noteList.length > 0 || loading" class="pagination-footer">
+      <n-pagination v-model:page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total"
+        :page-sizes="[12, 24, 48]" show-size-picker show-quick-jumper @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange" />
+    </div>
 
     <!-- 分类管理弹窗 -->
     <CategoryManager v-model:show="showCategoryModal" @refresh="loadCategories" />
@@ -156,6 +149,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
+import { useRouterPush } from '@/hooks/common/router';
 import { formatDateTime } from '@/utils/date';
 import {
   getNoteList,
@@ -169,6 +163,7 @@ import CategoryManager from './modules/CategoryManager.vue';
 import TagManager from './modules/TagManager.vue';
 
 const router = useRouter();
+const { routerPushByKeyWithMeta } = useRouterPush();
 const message = useMessage();
 
 // 响应式数据
@@ -248,13 +243,28 @@ const loadNoteList = async () => {
   try {
     const params = {
       ...queryParams.value,
-      tagNames: selectedTags.value.length > 0 ? selectedTags.value : undefined
+      tagNames: selectedTags.value.length > 0 ? selectedTags.value : undefined,
+      pageNum: pagination.value.page,
+      pageSize: pagination.value.pageSize
     };
 
-    const res = await getNoteList(params);
-    // 过滤掉空值
-    noteList.value = (res || []).filter(note => note && note.id);
-    pagination.value.total = noteList.value.length;
+    const { data, error } = await getNoteList(params);
+    if (error) {
+      console.error('获取笔记列表失败', error);
+      message.error('获取笔记列表失败');
+      noteList.value = [];
+      pagination.value.total = 0;
+      return;
+    }
+
+    // 处理返回的数据
+    if (data) {
+      noteList.value = (data.rows || data || []).filter(note => note && note.id);
+      pagination.value.total = data.total || noteList.value.length;
+    } else {
+      noteList.value = [];
+      pagination.value.total = 0;
+    }
   } catch (error) {
     console.error('获取笔记列表失败', error);
     message.error('获取笔记列表失败');
@@ -268,37 +278,59 @@ const loadNoteList = async () => {
 const loadCategories = async () => {
   try {
     const res = await getCategoryList();
-    allCategories.value = res || [];
+    allCategories.value = res.data || [];
   } catch (error) {
     console.error('获取分类列表失败', error);
+    allCategories.value = [];
   }
 };
 
 const loadTags = async () => {
   try {
     const res = await getTagList();
-    allTags.value = res || [];
+    allTags.value = res.data || [];
   } catch (error) {
     console.error('获取标签列表失败', error);
+    allTags.value = [];
   }
 };
 
 // 事件处理
 const handleSearch = async () => {
+  pagination.value.page = 1; // 重置到第一页
+
   if (searchKeyword.value.trim()) {
     // 使用搜索接口
     loading.value = true;
     try {
-      const res = await searchNotes({
+      const { data, error } = await searchNotes({
         keyword: searchKeyword.value,
         ...queryParams.value,
-        tagNames: selectedTags.value.length > 0 ? selectedTags.value : undefined
+        tagNames: selectedTags.value.length > 0 ? selectedTags.value : undefined,
+        pageNum: pagination.value.page,
+        pageSize: pagination.value.pageSize
       });
-      noteList.value = res || [];
-      pagination.value.total = res?.length || 0;
+
+      if (error) {
+        console.error('搜索笔记失败', error);
+        message.error('搜索笔记失败');
+        noteList.value = [];
+        pagination.value.total = 0;
+        return;
+      }
+
+      if (data) {
+        noteList.value = (data.rows || data || []).filter(note => note && note.id);
+        pagination.value.total = data.total || noteList.value.length;
+      } else {
+        noteList.value = [];
+        pagination.value.total = 0;
+      }
     } catch (error) {
       console.error('搜索笔记失败', error);
       message.error('搜索笔记失败');
+      noteList.value = [];
+      pagination.value.total = 0;
     } finally {
       loading.value = false;
     }
@@ -320,23 +352,13 @@ const handleTagFilter = (tagName: string, checked: boolean) => {
   handleSearch();
 };
 
-const handleAddNote = () => {
-  router.push('/feature/note/add');
-};
-
-const handleEditNote = (note: Api.Note.Note) => {
-  router.push({
-    path: '/feature/note/edit',
-    query: { id: note.id.toString() }
+const handleAddNote = async () => {
+  await routerPushByKeyWithMeta('feature_note_add', {
+    activeMenu: 'feature_note',
+    title: '新增笔记'
   });
 };
 
-const handleViewNote = (note: Api.Note.Note) => {
-  router.push({
-    path: '/feature/note/detail',
-    query: { id: note.id.toString() }
-  });
-};
 
 const handleToggleFavorite = async (note: Api.Note.Note) => {
   try {
@@ -382,7 +404,17 @@ onMounted(() => {
 
 <style scoped>
 .note-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
+  gap: 16px;
+  overflow: hidden;
+}
+
+/* 顶部搜索卡片 */
+.header-card {
+  flex-shrink: 0;
 }
 
 .header-wrapper {
@@ -409,7 +441,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-top: 16px;
   padding: 12px;
   background: var(--n-color-target);
   border-radius: 6px;
@@ -424,16 +456,47 @@ onMounted(() => {
   cursor: pointer;
 }
 
+/* 主要内容区域 */
+.main-content {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.content-spin {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.content-spin :deep(.n-spin-container) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .note-list {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
   gap: 16px;
-  margin-top: 16px;
+  padding: 16px 0;
+  overflow-y: auto;
+  align-content: start;
 }
 
 .note-card {
   transition: all 0.3s ease;
   cursor: pointer;
+  height: fit-content;
 }
 
 .note-card:hover {
@@ -499,13 +562,23 @@ onMounted(() => {
   color: var(--n-text-color-3);
 }
 
-.pagination-wrapper {
+/* 底部分页器 */
+.pagination-footer {
+  flex-shrink: 0;
   display: flex;
   justify-content: center;
-  margin-top: 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--n-border-color);
+  background: var(--n-card-color);
 }
 
+/* 响应式设计 */
 @media (max-width: 768px) {
+  .note-container {
+    padding: 12px;
+    gap: 12px;
+  }
+
   .header-wrapper {
     flex-direction: column;
     align-items: stretch;
@@ -519,11 +592,32 @@ onMounted(() => {
 
   .note-list {
     grid-template-columns: 1fr;
+    padding: 12px 0;
   }
 
   .tag-filter-section {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .pagination-footer {
+    padding: 12px 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .note-container {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .note-list {
+    padding: 8px 0;
+    gap: 12px;
+  }
+
+  .pagination-footer {
+    padding: 8px 0;
   }
 }
 </style>

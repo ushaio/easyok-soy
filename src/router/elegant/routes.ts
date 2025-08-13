@@ -161,7 +161,36 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'feature_note',
           i18nKey: 'route.feature_note'
-        }
+        },
+        children: [
+          {
+            name: 'feature_note_add',
+            path: '/feature/note/add',
+            component: 'view.feature_note_add',
+            meta: {
+              title: 'feature_note_add',
+              i18nKey: 'route.feature_note_add'
+            }
+          },
+          {
+            name: 'feature_note_detail',
+            path: '/feature/note/detail',
+            component: 'view.feature_note_detail',
+            meta: {
+              title: 'feature_note_detail',
+              i18nKey: 'route.feature_note_detail'
+            }
+          },
+          {
+            name: 'feature_note_edit',
+            path: '/feature/note/edit',
+            component: 'view.feature_note_edit',
+            meta: {
+              title: 'feature_note_edit',
+              i18nKey: 'route.feature_note_edit'
+            }
+          }
+        ]
       }
     ]
   },

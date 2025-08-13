@@ -74,6 +74,49 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     ]
   },
   {
+    name: 'feature',
+    path: '/feature',
+    component: 'layout.base',
+    meta: {
+      title: '特色功能',
+    },
+    children: [
+      {
+        name: 'feature_note_add',
+        path: '/feature/note/add',
+        component: 'view.feature_note_add',
+        meta: {
+          title: '新增笔记',
+          hideInMenu: true,
+          multiTab: true,
+          activeMenu: 'feature_note'
+        }
+      },
+      {
+        name: 'feature_note_edit',
+        path: '/feature/note/edit',
+        component: 'view.feature_note_edit',
+        meta: {
+          title: '编辑笔记',
+          hideInMenu: true,
+          multiTab: true,
+          activeMenu: 'feature_note'
+        }
+      },
+      {
+        name: 'feature_note_detail',
+        path: '/feature/note/detail',
+        component: 'view.feature_note_detail',
+        meta: {
+          title: '笔记详情',
+          hideInMenu: true,
+          multiTab: true,
+          activeMenu: 'feature_note'
+        }
+      }
+    ]
+  },
+  {
     name: '403',
     path: '/403',
     component: 'layout.blank$view.403',
