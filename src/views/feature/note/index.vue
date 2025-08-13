@@ -3,33 +3,102 @@
     <n-card>
       <template #header>
         <div class="header-wrapper">
-          <div class="title">交易复盘笔记</div>
-          <n-button type="primary" @click="handleAddNote">
-            <template #icon>
-              <icon-carbon-add />
-            </template>
-            新增笔记
-          </n-button>
+          <div class="title-section">
+            <h2 class="page-title">笔记管理</h2>
+            <n-space>
+              <n-select v-model:value="queryParams.categoryId" :options="categoryOptions" placeholder="选择分类" clearable
+                style="width: 150px" @update:value="handleSearch" />
+              <n-select v-model:value="queryParams.noteType" :options="noteTypeOptions" placeholder="笔记类型" clearable
+                style="width: 120px" @update:value="handleSearch" />
+              <n-select v-model:value="queryParams.isFavorite" :options="favoriteOptions" placeholder="收藏状态" clearable
+                style="width: 120px" @update:value="handleSearch" />
+            </n-space>
+          </div>
+          <n-space>
+            <n-input v-model:value="searchKeyword" placeholder="搜索笔记标题或内容" style="width: 250px"
+              @keyup.enter="handleSearch">
+              <template #suffix>
+                <n-button text @click="handleSearch">
+                  <template #icon>
+                    <icon-carbon-search />
+                  </template>
+                </n-button>
+              </template>
+            </n-input>
+            <n-button @click="showCategoryModal = true">
+              <template #icon>
+                <icon-carbon-folder />
+              </template>
+              分类管理
+            </n-button>
+            <n-button @click="showTagModal = true">
+              <template #icon>
+                <icon-carbon-tag />
+              </template>
+              标签管理
+            </n-button>
+            <n-button type="primary" @click="handleAddNote">
+              <template #icon>
+                <icon-carbon-add />
+              </template>
+              新增笔记
+            </n-button>
+          </n-space>
         </div>
       </template>
 
+      <!-- 标签筛选 -->
+      <div v-if="allTags.length > 0" class="tag-filter-section">
+        <div class="filter-label">标签筛选：</div>
+        <n-space>
+          <n-tag v-for="tag in allTags" :key="tag.id" :type="selectedTags.includes(tag.tagName) ? 'primary' : 'default'"
+            :color="selectedTags.includes(tag.tagName) ? { color: tag.tagColor, textColor: '#fff' } : undefined"
+            checkable :checked="selectedTags.includes(tag.tagName)"
+            @update:checked="(checked) => handleTagFilter(tag.tagName, checked)" class="tag-filter">
+            {{ tag.tagName }} ({{ tag.useCount }})
+          </n-tag>
+        </n-space>
+      </div>
+
       <n-spin :show="loading">
-        <n-empty v-if="noteList.length === 0 && !loading" description="暂无笔记数据" />
-        
+        <n-empty v-if="noteList.length === 0 && !loading" description="暂无笔记数据">
+          <template #extra>
+            <n-button type="primary" @click="handleAddNote">创建第一篇笔记</n-button>
+          </template>
+        </n-empty>
+
         <div v-else class="note-list">
-          <n-card v-for="note in noteList" :key="note.id" class="note-card" hoverable>
-            <template #header>
+          <n-card v-for="note in noteList" :key="note?.id || Math.random()" class="note-card" hoverable
+            @click="note && handleViewNote(note)">
+            <template v-if="note" #header>
               <div class="note-header">
-                <h3 class="note-title">{{ note.title }}</h3>
-                <n-space>
+                <div class="note-title-section">
+                  <h3 class="note-title">{{ note.title || '无标题' }}</h3>
+                  <n-space size="small">
+                    <n-tag :type="getNoteTypeColor(note.noteType || 'personal')" size="small">
+                      {{ getNoteTypeLabel(note.noteType || 'personal') }}
+                    </n-tag>
+                    <n-tag v-if="note.categoryName" size="small" type="info">
+                      {{ note.categoryName }}
+                    </n-tag>
+                  </n-space>
+                </div>
+                <n-space @click.stop>
+                  <n-button quaternary circle size="small" :type="note.isFavorite === '1' ? 'warning' : 'default'"
+                    @click="handleToggleFavorite(note)">
+                    <template #icon>
+                      <icon-carbon-favorite v-if="note.isFavorite === '1'" />
+                      <icon-carbon-favorite-half v-else />
+                    </template>
+                  </n-button>
                   <n-button quaternary circle size="small" @click="handleEditNote(note)">
                     <template #icon>
                       <icon-carbon-edit />
                     </template>
                   </n-button>
-                  <n-popconfirm @positive-click="handleDeleteNote(note.id)">
+                  <n-popconfirm @positive-click="() => handleDeleteNote([note.id])">
                     <template #trigger>
-                      <n-button quaternary circle size="small">
+                      <n-button quaternary circle size="small" type="error">
                         <template #icon>
                           <icon-carbon-trash-can />
                         </template>
@@ -40,111 +109,274 @@
                 </n-space>
               </div>
             </template>
-            
-            <div class="note-tags" v-if="note.tags && note.tags.length">
-              <n-tag v-for="tag in note.tags" :key="tag" size="small" type="info" class="note-tag">{{ tag }}</n-tag>
+
+            <div v-if="note && note.tags && note.tags.length" class="note-tags">
+              <n-tag v-for="tag in note.tags" :key="tag.id" size="small"
+                :color="{ color: tag.tagColor, textColor: '#fff' }" class="note-tag">
+                {{ tag.tagName }}
+              </n-tag>
             </div>
-            
-            <div class="note-preview" @click="handleViewNote(note)">
-              {{ note.content.length > 200 ? note.content.substring(0, 200) + '...' : note.content }}
+
+            <div v-if="note" class="note-preview">
+              {{ getContentPreview(note.content || '') }}
             </div>
-            
-            <template #footer>
+
+            <template v-if="note" #footer>
               <div class="note-footer">
-                <span class="note-time">创建时间: {{ formatDateTime(note.createTime) }}</span>
-                <n-button text type="primary" @click="handleViewNote(note)">查看详情</n-button>
+                <div class="note-meta">
+                  <span class="note-time">{{ formatDateTime(note.createTime) }}</span>
+                  <span class="note-views">查看 {{ note.viewCount || 0 }} 次</span>
+                </div>
+                <n-button text type="primary" @click.stop="handleViewNote(note)">
+                  查看详情
+                </n-button>
               </div>
             </template>
           </n-card>
         </div>
       </n-spin>
+
+      <!-- 分页 -->
+      <div v-if="noteList.length > 0" class="pagination-wrapper">
+        <n-pagination v-model:page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total"
+          :page-sizes="[12, 24, 48]" show-size-picker show-quick-jumper @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange" />
+      </div>
     </n-card>
+
+    <!-- 分类管理弹窗 -->
+    <CategoryManager v-model:show="showCategoryModal" @refresh="loadCategories" />
+
+    <!-- 标签管理弹窗 -->
+    <TagManager v-model:show="showTagModal" @refresh="loadTags" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { formatDateTime } from '@/utils/date';
-import { getNoteList, deleteNote, type NoteItem } from '@/service/api/feature/note';
 import { useMessage } from 'naive-ui';
+import { formatDateTime } from '@/utils/date';
+import {
+  getNoteList,
+  deleteNote,
+  toggleNoteFavorite,
+  getCategoryList,
+  getTagList,
+  searchNotes
+} from '@/service/api/feature/note';
+import CategoryManager from './modules/CategoryManager.vue';
+import TagManager from './modules/TagManager.vue';
 
 const router = useRouter();
-const loading = ref(false);
 const message = useMessage();
 
-// 笔记列表
-const noteList = ref<NoteItem[]>([]);
+// 响应式数据
+const loading = ref(false);
+const noteList = ref<Api.Note.Note[]>([]);
+const allCategories = ref<Api.Note.Category[]>([]);
+const allTags = ref<Api.Note.Tag[]>([]);
+const searchKeyword = ref('');
+const selectedTags = ref<string[]>([]);
+const showCategoryModal = ref(false);
+const showTagModal = ref(false);
 
-// 获取笔记列表
-const fetchNoteList = async () => {
+// 查询参数
+const queryParams = ref<Api.Note.NoteQuery>({
+  categoryId: undefined,
+  noteType: undefined,
+  isFavorite: undefined
+});
+
+// 分页参数
+const pagination = ref({
+  page: 1,
+  pageSize: 12,
+  total: 0
+});
+
+// 计算属性
+const categoryOptions = computed(() => [
+  { label: '全部分类', value: undefined },
+  ...allCategories.value.map(cat => ({
+    label: cat.categoryName,
+    value: cat.id
+  }))
+]);
+
+const noteTypeOptions = [
+  { label: '全部类型', value: undefined },
+  { label: '个人笔记', value: 'personal' },
+  { label: '交易复盘', value: 'trading' },
+  { label: '市场分析', value: 'market' }
+];
+
+const favoriteOptions = [
+  { label: '全部', value: undefined },
+  { label: '已收藏', value: '1' },
+  { label: '未收藏', value: '0' }
+];
+
+// 工具函数
+const getNoteTypeLabel = (type: string) => {
+  const typeMap = {
+    personal: '个人笔记',
+    trading: '交易复盘',
+    market: '市场分析'
+  };
+  return typeMap[type as keyof typeof typeMap] || type;
+};
+
+const getNoteTypeColor = (type: string): 'default' | 'success' | 'error' | 'warning' | 'info' | 'primary' => {
+  const colorMap: Record<string, 'default' | 'success' | 'error' | 'warning' | 'info' | 'primary'> = {
+    personal: 'default',
+    trading: 'success',
+    market: 'warning'
+  };
+  return colorMap[type] || 'default';
+};
+
+const getContentPreview = (content: string) => {
+  if (!content) return '';
+  const plainText = content.replace(/[#*`\[\]]/g, '').trim();
+  return plainText.length > 150 ? plainText.substring(0, 150) + '...' : plainText;
+};
+
+// 数据加载
+const loadNoteList = async () => {
   loading.value = true;
   try {
-    const res = await getNoteList();
-    // 如果API返回数据则使用，否则使用模拟数据
-    if (res && Array.isArray(res)) {
-      noteList.value = res;
-    } else {
-      // 模拟笔记数据
-      noteList.value = [
-        {
-          id: '1',
-          title: '比特币突破30000美元的交易复盘',
-          content: '今日比特币突破30000美元，我在28500位置做多，止盈位设置在31000。\n\n## 市场分析\n- 整体市场呈现上涨趋势\n- 交易量放大\n- 主要阻力位在32000附近\n\n## 交易策略\n1. 设置止损在27500\n2. 分批止盈：30000, 30500, 31000\n3. 使用5倍杠杆\n\n## 心得体会\n这次交易成功主要是因为把握了市场情绪，在恐慌时坚定做多。',
-          tags: ['比特币', '做多', '技术分析'],
-          createTime: '2023-11-01 14:30:00'
-        },
-        {
-          id: '2',
-          title: 'ETH/USDT交易失误分析',
-          content: '今天在ETH/USDT对上做空失败，总结如下：\n\n## 错误分析\n- 未注意大盘整体趋势\n- 止损位设置过紧\n- 仓位过重\n\n## 改进方向\n1. 交易前必须关注大盘走势\n2. 控制单次风险在总资金的2%以内\n3. 避免追涨杀跌',
-          tags: ['以太坊', '做空', '失误分析'],
-          createTime: '2023-10-25 09:15:00'
-        }
-      ];
-    }
+    const params = {
+      ...queryParams.value,
+      tagNames: selectedTags.value.length > 0 ? selectedTags.value : undefined
+    };
+
+    const res = await getNoteList(params);
+    // 过滤掉空值
+    noteList.value = (res || []).filter(note => note && note.id);
+    pagination.value.total = noteList.value.length;
   } catch (error) {
     console.error('获取笔记列表失败', error);
+    message.error('获取笔记列表失败');
+    noteList.value = [];
+    pagination.value.total = 0;
   } finally {
     loading.value = false;
   }
 };
 
-// 新增笔记
+const loadCategories = async () => {
+  try {
+    const res = await getCategoryList();
+    allCategories.value = res || [];
+  } catch (error) {
+    console.error('获取分类列表失败', error);
+  }
+};
+
+const loadTags = async () => {
+  try {
+    const res = await getTagList();
+    allTags.value = res || [];
+  } catch (error) {
+    console.error('获取标签列表失败', error);
+  }
+};
+
+// 事件处理
+const handleSearch = async () => {
+  if (searchKeyword.value.trim()) {
+    // 使用搜索接口
+    loading.value = true;
+    try {
+      const res = await searchNotes({
+        keyword: searchKeyword.value,
+        ...queryParams.value,
+        tagNames: selectedTags.value.length > 0 ? selectedTags.value : undefined
+      });
+      noteList.value = res || [];
+      pagination.value.total = res?.length || 0;
+    } catch (error) {
+      console.error('搜索笔记失败', error);
+      message.error('搜索笔记失败');
+    } finally {
+      loading.value = false;
+    }
+  } else {
+    // 普通查询
+    await loadNoteList();
+  }
+};
+
+const handleTagFilter = (tagName: string, checked: boolean) => {
+  if (checked) {
+    selectedTags.value.push(tagName);
+  } else {
+    const index = selectedTags.value.indexOf(tagName);
+    if (index > -1) {
+      selectedTags.value.splice(index, 1);
+    }
+  }
+  handleSearch();
+};
+
 const handleAddNote = () => {
   router.push('/feature/note/add');
 };
 
-// 编辑笔记
-const handleEditNote = (note: NoteItem) => {
+const handleEditNote = (note: Api.Note.Note) => {
   router.push({
     path: '/feature/note/edit',
-    query: { id: note.id }
+    query: { id: note.id.toString() }
   });
 };
 
-// 查看笔记详情
-const handleViewNote = (note: NoteItem) => {
+const handleViewNote = (note: Api.Note.Note) => {
   router.push({
     path: '/feature/note/detail',
-    query: { id: note.id }
+    query: { id: note.id.toString() }
   });
 };
 
-// 删除笔记
-const handleDeleteNote = async (id: string) => {
+const handleToggleFavorite = async (note: Api.Note.Note) => {
   try {
-    await deleteNote(id);
-    message.success('删除成功');
-    noteList.value = noteList.value.filter(item => item.id !== id);
+    const newFavorite = note.isFavorite === '1' ? '0' : '1';
+    await toggleNoteFavorite(note.id, newFavorite);
+    note.isFavorite = newFavorite;
+    message.success(newFavorite === '1' ? '已收藏' : '已取消收藏');
   } catch (error) {
-    message.error('删除失败');
-    console.error(error);
+    console.error('操作失败', error);
+    message.error('操作失败');
   }
 };
 
+const handleDeleteNote = async (ids: number[]) => {
+  try {
+    await deleteNote(ids);
+    message.success('删除成功');
+    noteList.value = noteList.value.filter((item: Api.Note.Note) => item && !ids.includes(item.id));
+  } catch (error) {
+    console.error('删除失败', error);
+    message.error('删除失败');
+  }
+};
+
+const handlePageChange = (page: number) => {
+  pagination.value.page = page;
+  loadNoteList();
+};
+
+const handlePageSizeChange = (pageSize: number) => {
+  pagination.value.pageSize = pageSize;
+  pagination.value.page = 1;
+  loadNoteList();
+};
+
+// 生命周期
 onMounted(() => {
-  fetchNoteList();
+  loadNoteList();
+  loadCategories();
+  loadTags();
 });
 </script>
 
@@ -157,70 +389,141 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.title {
-  font-size: 18px;
-  font-weight: bold;
+.title-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.tag-filter-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--n-color-target);
+  border-radius: 6px;
+}
+
+.filter-label {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tag-filter {
+  cursor: pointer;
 }
 
 .note-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
   gap: 16px;
   margin-top: 16px;
 }
 
 .note-card {
-  transition: all 0.3s;
+  transition: all 0.3s ease;
+  cursor: pointer;
 }
 
 .note-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 .note-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.note-title-section {
+  flex: 1;
+  min-width: 0;
 }
 
 .note-title {
-  margin: 0;
+  margin: 0 0 8px 0;
   font-size: 16px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .note-tags {
-  margin: 8px 0;
+  margin: 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .note-tag {
-  margin-right: 8px;
-  margin-bottom: 8px;
+  font-size: 12px;
 }
 
 .note-preview {
-  margin: 8px 0;
+  margin: 12px 0;
   font-size: 14px;
-  color: #666;
-  line-height: 1.5;
+  color: var(--n-text-color-2);
+  line-height: 1.6;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  cursor: pointer;
 }
 
 .note-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.note-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-size: 12px;
-  color: #999;
+  color: var(--n-text-color-3);
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+@media (max-width: 768px) {
+  .header-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .title-section {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .note-list {
+    grid-template-columns: 1fr;
+  }
+
+  .tag-filter-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 </style>
