@@ -80,3 +80,13 @@ export function fetchTriggerAlert(data: {
   });
 }
 
+/** 测试发送预警通知 */
+export function fetchTestSendAlert(data: Api.Alert.TestSendParams) {
+  return request<boolean>({
+    url: '/alert/test/send',
+    method: 'post',
+    data
+  });
+}
+
+

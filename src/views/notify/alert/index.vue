@@ -6,7 +6,8 @@ import {
   fetchCreateUserAlert,
   fetchUserAlertList,
   fetchUpdateUserAlert,
-  fetchTriggerAlert
+  fetchTriggerAlert,
+  fetchTestSendAlert
 } from '@/service/api/alert/alertConfig';
 import { useAppStore } from '@/store/modules/app';
 import { useTable, useTableOperate } from '@/hooks/common/table';
@@ -344,15 +345,24 @@ async function handleTestSendAlert() {
 
   testAlertLoading.value = true;
   try {
-    // 模拟测试通知发送
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    message.success('测试通知发送成功（模拟）');
+    // 调用测试预警通知接口
+    const { error } = await fetchTestSendAlert({
+      channel: testAlertForm.channel,
+      message: testAlertForm.message
+    });
+    
+    if (error) {
+      throw new Error(error.message || '测试通知发送失败');
+    }
+    
+    message.success('测试通知发送成功');
     testAlertVisible.value = false;
 
     // 发送成功后刷新预警历史数据
     await refreshAlertHistory();
   } catch (error) {
-    message.error('测试通知发送失败');
+    message.error('测试通知发送失败: ' + (error instanceof Error ? error.message : '未知错误'));
+    console.error('测试通知发送失败:', error);
   } finally {
     testAlertLoading.value = false;
   }

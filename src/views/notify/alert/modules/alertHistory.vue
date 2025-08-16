@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { NButton, NCard, NEmpty, NIcon, NSpace, NTag, NText, NTime, NModal, NDescriptions, NDescriptionsItem, NSpin, NScrollbar } from 'naive-ui';
 import { BellOutlined, CheckCircleOutlined, CloseCircleOutlined, ClockCircleOutlined, InfoCircleOutlined } from '@vicons/antd';
-import { fetchAlertHistoryList } from '@/service/api/alert/alertConfig';
+import { fetchAlertHistoryList, fetchAlertHistoryDetail } from '@/service/api/alert/alertConfig';
 
 defineOptions({
   name: 'AlertHistory'
@@ -16,8 +16,8 @@ const emit = defineEmits<Emits>();
 
 // 数据状态
 const loading = ref(false);
-const data = ref<Api.Alert.AlertHis[]>([]);
-const selectedRecord = ref<Api.Alert.AlertHis | null>(null);
+const data = ref<Api.Alert.AlertHistoryRecord[]>([]);
+const selectedRecord = ref<Api.Alert.AlertHistoryRecord | null>(null);
 const detailVisible = ref(false);
 
 // 获取历史数据
@@ -53,14 +53,13 @@ const typeMap: Record<string, { label: string; color: string }> = {
 };
 
 // 格式化触发值
-function formatTriggerValue(record: Api.Alert.AlertHis) {
-  let unit = '';
-  // 根据预警类型添加单位
-  return `${record.triggerValue}`;
+function formatTriggerValue(record: Api.Alert.AlertHistoryRecord) {
+  if (!record || !record.triggerValue) return '--';
+  return record.triggerValue;
 }
 
 // 显示详情
-function showDetail(record: Api.Alert.AlertHis) {
+function showDetail(record: Api.Alert.AlertHistoryRecord) {
   selectedRecord.value = record;
   detailVisible.value = true;
 }
@@ -83,9 +82,9 @@ function handleAlertTriggered(alertUserId: string) {
 // 统计信息
 const statistics = computed(() => {
   const total = data.value.length;
-  const success = data.value.filter((item: Api.Alert.AlertHis) => item.notifyStatus === 'success').length;
-  const failed = data.value.filter((item: Api.Alert.AlertHis) => item.notifyStatus === 'failed').length;
-  const pending = data.value.filter((item: Api.Alert.AlertHis) => item.notifyStatus === 'pending').length;
+  const success = data.value.filter((item) => item.status === 'success').length;
+  const failed = data.value.filter((item) => item.status === 'failed').length;
+  const pending = data.value.filter((item) => item.status === 'pending' || item.status === 'sending').length;
 
   return { total, success, failed, pending };
 });
@@ -151,8 +150,8 @@ onMounted(() => {
                     {{ formatTriggerValue(record) }}
                   </div>
                   <div class="status-indicator">
-                    <NIcon size="12" :color="statusMap[record.notifyStatus]?.color || '#909399'">
-                      <component :is="statusMap[record.notifyStatus]?.icon || ClockCircleOutlined" />
+                    <NIcon size="12" :color="statusMap[record.status]?.color || '#909399'">
+                      <component :is="statusMap[record.status]?.icon || ClockCircleOutlined" />
                     </NIcon>
                   </div>
                 </div>
@@ -180,90 +179,111 @@ onMounted(() => {
 
     <!-- 详情弹窗 -->
     <NModal v-model:show="detailVisible" preset="card" title="预警触发详情" class="alert-detail-modal" :mask-closable="true"
-      :closable="true" :auto-focus="false" :style="{ width: '520px', maxWidth: '90vw' }">
+      :closable="true" :auto-focus="false" :style="{ width: '580px', maxWidth: '90vw' }">
       <div v-if="selectedRecord" class="detail-content">
         <!-- 头部信息卡片 -->
-        <div class="detail-header">
+        <div class="detail-header" :style="{ background: `linear-gradient(135deg, ${typeMap[selectedRecord.alertType]?.color || '#2080f0'}80 0%, ${typeMap[selectedRecord.alertType]?.color || '#2080f0'} 100%)` }">
           <div class="alert-info">
             <div class="alert-title">
-              <NIcon size="18" :color="typeMap[selectedRecord.alertType]?.color || '#2080f0'">
+              <NIcon size="20" color="rgba(255, 255, 255, 0.95)">
                 <BellOutlined />
               </NIcon>
               <span class="alert-name">{{ selectedRecord.alertName }}</span>
             </div>
             <div class="alert-meta">
-              <NTag size="small" type="info">{{ selectedRecord.instId }}</NTag>
-              <NTag size="small" :type="typeMap[selectedRecord.alertType]?.color === '#18a058' ? 'success' : 'info'">
+              <NTag size="small" round :bordered="false" :color="{ color: 'rgba(255, 255, 255, 0.2)', textColor: '#ffffff' }">
+                {{ selectedRecord.instId }}
+              </NTag>
+              <NTag size="small" round :bordered="false" :color="{ color: 'rgba(255, 255, 255, 0.2)', textColor: '#ffffff' }">
                 {{ typeMap[selectedRecord.alertType]?.label || selectedRecord.alertType }}
               </NTag>
             </div>
           </div>
           <div class="status-badge">
-            <div class="status-indicator-large" :class="selectedRecord.notifyStatus">
-              <NIcon size="24" :color="statusMap[selectedRecord.notifyStatus]?.color || '#909399'">
-                <component :is="statusMap[selectedRecord.notifyStatus]?.icon || ClockCircleOutlined" />
+            <div class="status-indicator-large" :class="selectedRecord.status">
+              <NIcon size="24" :color="statusMap[selectedRecord.status]?.color || '#909399'">
+                <component :is="statusMap[selectedRecord.status]?.icon || ClockCircleOutlined" />
               </NIcon>
             </div>
             <div class="status-text">
-              {{ statusMap[selectedRecord.notifyStatus]?.label || '未知' }}
+              {{ statusMap[selectedRecord.status]?.label || '未知' }}
             </div>
           </div>
         </div>
 
-        <!-- 触发信息 -->
-        <div class="detail-section">
-          <div class="section-title">
-            <NIcon size="14" color="#2080f0">
-              <InfoCircleOutlined />
-            </NIcon>
-            <span>触发信息</span>
-          </div>
-          <div class="trigger-info-grid">
-            <div class="info-item">
-              <div class="info-label">触发值</div>
-              <div class="info-value highlight">{{ formatTriggerValue(selectedRecord) }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">触发时间</div>
-              <div class="info-value">
-                <NTime :time="new Date(selectedRecord.triggerTime)" format="MM-dd HH:mm:ss" />
+        <!-- 触发信息卡片 -->
+        <NCard class="info-card" size="small" :bordered="false">
+          <div class="trigger-summary">
+            <div class="trigger-value-display">
+              <div class="value-label">触发值</div>
+              <div class="value-number" :style="{ color: typeMap[selectedRecord.alertType]?.color || '#2080f0' }">
+                {{ selectedRecord.triggerValue }}
+                <span class="value-unit">{{ selectedRecord.alertType === 'price' ? 'USDT' : selectedRecord.alertType === 'change' ? '%' : '' }}</span>
               </div>
             </div>
           </div>
-        </div>
+        </NCard>
 
-        <!-- 详细时间信息 -->
-        <div class="detail-section">
-          <div class="section-title">
-            <NIcon size="14" color="#f0a020">
-              <ClockCircleOutlined />
-            </NIcon>
-            <span>时间详情</span>
-          </div>
+        <!-- 时间信息卡片 -->
+        <NCard class="info-card" size="small" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="16" color="#f0a020">
+                <ClockCircleOutlined />
+              </NIcon>
+              <span>触发时间</span>
+            </div>
+          </template>
+          
           <div class="time-info">
             <div class="time-item">
-              <span class="time-label">完整时间：</span>
-              <NTime :time="new Date(selectedRecord.triggerTime)" format="yyyy年MM月dd日 HH:mm:ss" />
-            </div>
-            <div class="time-item">
-              <span class="time-label">相对时间：</span>
-              <NTime :time="new Date(selectedRecord.triggerTime)" :to="Date.now()" type="relative" />
+              <div class="time-main">
+                <NTime :time="new Date(selectedRecord.triggerTime)" format="yyyy年MM月dd日 HH:mm:ss" />
+              </div>
+              <div class="time-relative">
+                <NTag size="small" round :bordered="false" :color="{ color: 'rgba(240, 160, 32, 0.1)', textColor: '#f0a020' }">
+                  <NTime :time="new Date(selectedRecord.triggerTime)" :to="Date.now()" type="relative" />
+                </NTag>
+              </div>
             </div>
           </div>
-        </div>
+        </NCard>
 
-        <!-- 触发消息 -->
-        <div v-if="selectedRecord.message" class="detail-section">
-          <div class="section-title">
-            <NIcon size="14" color="#18a058">
-              <BellOutlined />
-            </NIcon>
-            <span>触发消息</span>
+        <!-- 通知信息卡片 -->
+        <NCard class="info-card" size="small" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="16" color="#18a058">
+                <BellOutlined />
+              </NIcon>
+              <span>通知信息</span>
+            </div>
+          </template>
+          
+          <div class="notify-info">
+            <!-- 通知状态 -->
+            <div class="notify-status-details">
+              <div class="status-label">通知状态:</div>
+              <div class="status-value">
+                <NTag :type="selectedRecord.status === 'success' ? 'success' : 
+                            selectedRecord.status === 'failed' ? 'error' : 
+                            selectedRecord.status === 'sending' ? 'info' : 'warning'" 
+                      size="small" round>
+                  {{ statusMap[selectedRecord.status]?.label || '未知' }}
+                </NTag>
+              </div>
+            </div>
           </div>
-          <div class="message-content">
-            {{ selectedRecord.message }}
+          
+          <!-- 触发消息 -->
+          <div v-if="selectedRecord.message" class="message-section">
+            <div class="message-header">通知内容:</div>
+            <div class="message-content">
+              {{ selectedRecord.message }}
+            </div>
           </div>
-        </div>
+        </NCard>
+
       </div>
 
       <template #footer>
@@ -278,7 +298,7 @@ onMounted(() => {
               </template>
               刷新历史
             </NButton>
-            <NButton size="small" type="primary" @click="handleSelectAlert(selectedRecord.alertUserId.toString())">
+            <NButton size="small" type="primary" @click="handleSelectAlert(selectedRecord?.alertId.toString() || '')">
               查看预警配置
             </NButton>
           </NSpace>
@@ -468,22 +488,25 @@ onMounted(() => {
 
 /* 详情弹窗样式 */
 .alert-detail-modal {
-  max-width: 520px;
+  max-width: 580px;
 }
 
 .detail-content {
-  padding: 4px 0;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .detail-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 16px;
+  padding: 12px;
   background: linear-gradient(135deg, var(--n-primary-color-hover) 0%, var(--n-primary-color) 100%);
-  border-radius: 8px;
-  margin-bottom: 16px;
+  border-radius: 6px;
   color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .alert-info {
@@ -493,12 +516,12 @@ onMounted(() => {
 .alert-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .alert-name {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -512,18 +535,19 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .status-indicator-large {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(10px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
 .status-indicator-large.success {
@@ -534,7 +558,7 @@ onMounted(() => {
   background: rgba(208, 48, 80, 0.2);
 }
 
-.status-indicator-large.pending {
+.status-indicator-large.pending, .status-indicator-large.sending {
   background: rgba(144, 147, 153, 0.2);
 }
 
@@ -544,87 +568,129 @@ onMounted(() => {
   opacity: 0.9;
 }
 
-.detail-section {
-  margin-bottom: 20px;
+/* 信息卡片样式 */
+.info-card {
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
 }
 
-.section-title {
+.info-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.info-card :deep(.n-card__content) {
+  padding: 12px;
+}
+
+.info-card :deep(.n-card__header) {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--n-divider-color);
+}
+
+.card-header {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--n-text-color-1);
-  margin-bottom: 12px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--n-border-color);
 }
 
-.trigger-info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* 触发信息样式 */
+.trigger-summary {
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
 
-.info-item {
-  padding: 12px;
-  background: var(--n-modal-color);
+.trigger-value-display {
+  text-align: center;
+  padding: 10px;
+  background: var(--n-card-color);
   border-radius: 6px;
   border: 1px solid var(--n-border-color);
 }
 
-.info-label {
-  font-size: 12px;
+.value-label {
+  font-size: 11px;
   color: var(--n-text-color-3);
   margin-bottom: 4px;
 }
 
-.info-value {
+.value-number {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.value-unit {
   font-size: 14px;
   font-weight: 500;
-  color: var(--n-text-color-1);
+  opacity: 0.8;
+  margin-left: 2px;
 }
 
-.info-value.highlight {
-  color: var(--n-primary-color);
-  font-weight: 600;
-  font-size: 16px;
-}
-
+/* 时间信息样式 */
 .time-info {
-  background: var(--n-modal-color);
-  border-radius: 6px;
-  padding: 12px;
-  border: 1px solid var(--n-border-color);
+  padding: 4px;
 }
 
 .time-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 0;
 }
 
-.time-item:not(:last-child) {
-  border-bottom: 1px solid var(--n-divider-color);
-  margin-bottom: 6px;
-  padding-bottom: 12px;
-}
-
-.time-label {
-  font-size: 12px;
-  color: var(--n-text-color-3);
+.time-main {
+  font-size: 13px;
   font-weight: 500;
 }
 
-.message-content {
-  background: var(--n-modal-color);
-  border-radius: 6px;
-  padding: 12px;
-  border: 1px solid var(--n-border-color);
-  font-size: 13px;
-  line-height: 1.5;
+.time-relative {
+  font-size: 11px;
+}
+
+/* 通知信息样式 */
+.notify-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+}
+
+.notify-status-details, .notify-channels {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-label, .channel-label {
+  font-size: 12px;
   color: var(--n-text-color-2);
+  min-width: 60px;
+}
+
+/* 消息内容样式 */
+.message-section {
+  margin-top: 10px;
+  padding: 4px;
+}
+
+.message-header {
+  font-size: 12px;
+  color: var(--n-text-color-2);
+  margin-bottom: 4px;
+}
+
+.message-content {
+  background: var(--n-card-color);
+  border-radius: 6px;
+  padding: 8px;
+  border: 1px solid var(--n-border-color);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--n-text-color-1);
+  white-space: pre-wrap;
 }
 
 /* 弹窗动画 */
@@ -656,15 +722,15 @@ onMounted(() => {
     text-align: center;
   }
 
-  .trigger-info-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
   .time-item {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+  }
+  
+  .notify-status-details, .notify-channels {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
