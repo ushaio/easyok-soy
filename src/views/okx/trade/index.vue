@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NCard,
@@ -31,7 +31,7 @@ import {
   ArrowLeftOutlined
 } from '@vicons/antd';
 import KLineChart from '@/components/KLineChart';
-import { okxWebSocketManager, connectOkxWebSocket } from '@/utils/okxWebSocketManager';
+import { okxWebSocketManager, type SubscriptionCallback } from '@/utils/okxWebSocketManager';
 import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
 import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
@@ -46,6 +46,11 @@ const route = useRoute();
 const router = useRouter();
 const tabStore = useTabStore();
 const { routerPushByKey } = useRouterPush();
+
+// WebSocket管理
+const componentName = 'OkxTrade';
+const subscriptionIds = ref<string[]>([]);
+const isComponentActive = ref(true);
 
 // 使用 computed 获取路由参数
 const routeQuery = computed(() => JSON.stringify(route.query));
@@ -99,13 +104,35 @@ const loading = ref(false);
 const activeTab = ref('limit');
 const chartHeight = ref('500px');
 
-// 监听路由参数变化，重新加载数据
+// 优化后的路由参数变化监听
 watch(routeQuery, () => {
+  console.log('路由参数变化，重新加载数据和订阅');
+  
+  // 先清理之前的订阅
+  if (subscriptionIds.value.length > 0) {
+    try {
+      const wsManager = okxWebSocketManager.getInstance();
+      subscriptionIds.value.forEach(id => {
+        wsManager.unsubscribe(id, componentName);
+      });
+      subscriptionIds.value = [];
+      console.log('已清理之前的订阅');
+    } catch (error) {
+      console.error('清理之前的订阅失败:', error);
+    }
+  }
+  
   // 更新Tab标题
   setTabTitle();
+  
   // 重新加载数据
   loadMarketData();
-  subscribeMarketData();
+  
+  // 延迟订阅，确保数据加载完成
+  setTimeout(() => {
+    subscribeMarketData();
+  }, 500);
+  
   loadPositions();
 }, { immediate: true });
 
@@ -208,6 +235,27 @@ onMounted(() => {
   console.log(`交易页面已加载: ${instId.value} (${instType.value}) - ${exchangeCode.value}`);
 });
 
+// 组件卸载时清理WebSocket订阅
+onUnmounted(() => {
+  console.log('交易页面组件卸载，清理WebSocket订阅');
+  
+  isComponentActive.value = false;
+  
+  // 清理所有订阅
+  if (subscriptionIds.value.length > 0) {
+    try {
+      const wsManager = okxWebSocketManager.getInstance();
+      subscriptionIds.value.forEach(id => {
+        wsManager.unsubscribe(id, componentName);
+      });
+      subscriptionIds.value = [];
+      console.log('已清理所有WebSocket订阅');
+    } catch (error) {
+      console.error('清理WebSocket订阅失败:', error);
+    }
+  }
+});
+
 // 加载市场数据
 async function loadMarketData() {
   loading.value = true;
@@ -243,10 +291,112 @@ async function loadMarketData() {
   }
 }
 
-// 订阅实时行情数据
+// 优化后的订阅实时行情数据函数
 function subscribeMarketData() {
   console.log('订阅实时行情数据:', instId.value);
-  // 这里应该通过WebSocket订阅实时数据
+  
+  if (!isComponentActive.value) {
+    console.log('组件未激活，跳过订阅');
+    return;
+  }
+
+  try {
+    const wsManager = okxWebSocketManager.getInstance();
+    
+    // 清理之前的订阅
+    if (subscriptionIds.value.length > 0) {
+      subscriptionIds.value.forEach(id => {
+        wsManager.unsubscribe(id, componentName);
+      });
+      subscriptionIds.value = [];
+    }
+
+    // 订阅ticker数据
+    const tickerCallback: SubscriptionCallback = (data: any) => {
+      if (data && data.instId === instId.value) {
+        updateMarketData(data);
+      }
+    };
+
+    const tickerSubscriptionId = wsManager.subscribe(
+      {
+        channel: 'tickers',
+        instId: instId.value
+      },
+      tickerCallback,
+      componentName
+    );
+
+    subscriptionIds.value.push(tickerSubscriptionId);
+
+    // 如果是合约，还需要订阅资金费率
+    if (instType.value === 'FUTURES' || instType.value === 'SWAP') {
+      const fundingRateCallback: SubscriptionCallback = (data: any) => {
+        if (data && data.instId === instId.value) {
+          updateFundingRateData(data);
+        }
+      };
+
+      const fundingSubscriptionId = wsManager.subscribe(
+        {
+          channel: 'funding-rate',
+          instId: instId.value
+        },
+        fundingRateCallback,
+        componentName
+      );
+
+      subscriptionIds.value.push(fundingSubscriptionId);
+    }
+
+    console.log(`已订阅 ${subscriptionIds.value.length} 个频道`);
+    
+  } catch (error) {
+    console.error('订阅实时行情数据失败:', error);
+  }
+}
+
+// 更新市场数据
+function updateMarketData(data: any) {
+  try {
+    marketData.value = {
+      ...marketData.value,
+      lastPrice: parseFloat(data.last || data.lastPx || '0'),
+      priceChange: parseFloat(data.change || '0'),
+      priceChangePercent: parseFloat(data.changePercent || '0'),
+      high24h: parseFloat(data.high24h || '0'),
+      low24h: parseFloat(data.low24h || '0'),
+      volume24h: parseFloat(data.vol24h || '0'),
+      turnover24h: parseFloat(data.volCcy24h || '0'),
+      openInterest: parseFloat(data.oi || '0'),
+      markPrice: parseFloat(data.markPx || '0'),
+      indexPrice: parseFloat(data.idxPx || '0')
+    };
+
+    // 更新交易表单的价格（如果用户没有手动设置）
+    if (tradeForm.value.orderType === 'market' || tradeForm.value.price === 0) {
+      tradeForm.value.price = marketData.value.lastPrice;
+    }
+
+    console.log(`更新市场数据: ${instId.value} 价格: ${marketData.value.lastPrice}`);
+  } catch (error) {
+    console.error('更新市场数据失败:', error);
+  }
+}
+
+// 更新资金费率数据
+function updateFundingRateData(data: any) {
+  try {
+    marketData.value = {
+      ...marketData.value,
+      fundingRate: parseFloat(data.fundingRate || '0'),
+      nextFundingTime: data.nextFundingTime || ''
+    };
+
+    console.log(`更新资金费率: ${instId.value} 费率: ${marketData.value.fundingRate}`);
+  } catch (error) {
+    console.error('更新资金费率数据失败:', error);
+  }
 }
 
 // 加载持仓信息
@@ -313,14 +463,24 @@ function setQuickSize(percent: number) {
   tradeForm.value.size = (maxSize * percent) / 100;
 }
 
-// WebSocket调试相关函数
+// 优化后的WebSocket调试相关函数
 function updateDebugInfo() {
-  debugInfo.value = {
-    连接状态: okxWebSocketManager.getState(),
-    订阅统计: okxWebSocketManager.getSubscriptionStats(),
-    已订阅频道: okxWebSocketManager.getSubscribedChannels(),
-    调试时间: new Date().toLocaleTimeString()
-  };
+  try {
+    const wsManager = okxWebSocketManager.getInstance();
+    debugInfo.value = {
+      连接状态: wsManager.isConnected() ? '已连接' : '未连接',
+      当前订阅数量: subscriptionIds.value.length,
+      订阅ID列表: subscriptionIds.value,
+      交易对: instId.value,
+      组件状态: isComponentActive.value ? '激活' : '未激活',
+      调试时间: new Date().toLocaleTimeString()
+    };
+  } catch (error) {
+    debugInfo.value = {
+      错误: error.message,
+      调试时间: new Date().toLocaleTimeString()
+    };
+  }
 }
 
 function toggleDebugPanel() {
@@ -339,10 +499,21 @@ function toggleDebugPanel() {
 
 function forceConnectWebSocket() {
   console.log('强制连接WebSocket...');
-  connectOkxWebSocket().then(connected => {
-    console.log('连接结果:', connected);
+  try {
+    const wsManager = okxWebSocketManager.getInstance();
+    wsManager.initialize();
+    
+    // 重新订阅市场数据
+    setTimeout(() => {
+      subscribeMarketData();
+      updateDebugInfo();
+    }, 1000);
+    
+    console.log('WebSocket重新初始化完成');
+  } catch (error) {
+    console.error('强制连接WebSocket失败:', error);
     updateDebugInfo();
-  });
+  }
 }
 </script>
 

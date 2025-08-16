@@ -134,7 +134,7 @@ export function getRiskInfo(ratio: number | null | undefined, liquidationPrice?:
  * 交易所代码映射
  */
 export const EXCHANGE_CODE_MAP: Record<string, string> = {
-  okx: 'OKX',
+  okx: 'okx',
   binance: 'Binance',
   huobi: 'Huobi',
   bybit: 'Bybit'

@@ -119,7 +119,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
     instId: '',
     instType: 'SPOT',
-    exchangeCode: 'OKX',
+    exchangeCode: 'okx',
     height: '500px',
     theme: 'light',
     autoRefresh: false,

@@ -1,6 +1,5 @@
-// OKX WebSocket 全局管理器
-// 支持多种连接类型：public、business
-// 每种类型单独维护连接，但统一管理订阅
+// OKX WebSocket 统一管理器
+// 优化版本：简化管理，提升性能，增强稳定性
 
 import { OkxWebSocket, createOkxWebSocket, type OkxSubscribeArg } from './okxWebSocket';
 
@@ -15,12 +14,12 @@ const WS_URLS = {
 
 // 根据频道类型判断需要连接的WebSocket类型
 function getWebSocketTypeForChannel(channel: string): WebSocketType {
-  // K线相关频道需要连接到business
+  // K线相关频道使用business连接
   if (channel.includes('candle') || channel.includes('mark-price-candle') || channel.includes('index-candle')) {
     return 'business';
   }
   
-  // 其他频道连接到public
+  // 行情数据使用public连接
   return 'public';
 }
 
@@ -272,19 +271,18 @@ export class OkxWebSocketManager {
   }
 
   /**
-   * 订阅频道
+   * 订阅频道 - 优化版本
    */
   public subscribe(
     arg: OkxSubscribeArg, 
     callback: SubscriptionCallback, 
     componentName: string = 'unknown'
   ): string {
-    // 根据频道类型确定WebSocket类型
     const wsType = getWebSocketTypeForChannel(arg.channel);
     const channelKey = this.getChannelKey(arg);
     const subscriptionId = this.generateSubscriptionId();
     
-    console.log(`[WebSocketManager] 订阅频道: ${channelKey} (${wsType} WebSocket)`);
+    console.log(`[WebSocketManager] 订阅频道: ${channelKey} (${wsType})`);
     
     // 获取或创建频道订阅
     let channelSub = this.channelSubscriptions.get(channelKey);
@@ -305,12 +303,44 @@ export class OkxWebSocketManager {
       wsType
     });
     
-    // 如果这是第一个订阅者，需要向服务器发送订阅请求
+    // 如果这是第一个订阅者，发送订阅请求
     if (channelSub.subscribers.size === 1) {
       this.sendSubscribeRequest(channelSub);
     }
     
     return subscriptionId;
+  }
+
+  /**
+   * 批量订阅频道 - 新增方法
+   */
+  public batchSubscribe(
+    args: OkxSubscribeArg[], 
+    callback: SubscriptionCallback, 
+    componentName: string = 'unknown'
+  ): string[] {
+    const subscriptionIds: string[] = [];
+    
+    // 按WebSocket类型分组
+    const groupedArgs = new Map<WebSocketType, OkxSubscribeArg[]>();
+    
+    args.forEach(arg => {
+      const wsType = getWebSocketTypeForChannel(arg.channel);
+      if (!groupedArgs.has(wsType)) {
+        groupedArgs.set(wsType, []);
+      }
+      groupedArgs.get(wsType)!.push(arg);
+    });
+    
+    // 分组订阅
+    groupedArgs.forEach((groupArgs, wsType) => {
+      groupArgs.forEach(arg => {
+        const subscriptionId = this.subscribe(arg, callback, componentName);
+        subscriptionIds.push(subscriptionId);
+      });
+    });
+    
+    return subscriptionIds;
   }
 
   /**

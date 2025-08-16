@@ -142,6 +142,15 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'demo_tree',
           i18nKey: 'route.demo_tree'
         }
+      },
+      {
+        name: 'demo_ws',
+        path: '/demo/ws',
+        component: 'view.demo_ws',
+        meta: {
+          title: 'demo_ws',
+          i18nKey: 'route.demo_ws'
+        }
       }
     ]
   },

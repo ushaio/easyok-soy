@@ -33,9 +33,9 @@ defineOptions({
 // 交易所选择
 const selectedExchange = ref('okx');
 const exchangeOptions = [
-  { label: 'OKX', value: 'okx' },
-  { label: 'Binance', value: 'binance' },
-  { label: 'Huobi', value: 'huobi' }
+  { label: '欧易', value: 'okx' },
+  { label: '币安', value: 'binance' },
+  { label: '火币', value: 'huobi' }
 ];
 
 // 频道类型选择

@@ -189,13 +189,13 @@ const notifyTypeOptions = [
 // 交易所选项
 const exchangeOptions = [
   {
-    label: 'OKX',
+    label: '欧易',
     value: 'okx',
     icon: 'ic-round-currency-exchange',
     color: '#18a058'
   },
   {
-    label: 'Binance',
+    label: '币安',
     value: 'binance',
     disabled: true,
     icon: 'ic-round-currency-exchange',
