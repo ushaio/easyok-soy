@@ -361,6 +361,7 @@ export class OkxWebSocket {
   private sendPing() {
     if (this.ws && this.state.isConnected) {
       try {
+        console.log('okxWebSocket发送ping')
         this.ws.send('ping');
       } catch (error) {
         console.error('Error sending ping:', error);
