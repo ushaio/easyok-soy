@@ -7,38 +7,45 @@
         <div class="flex-col-stretch gap-12px">
           <!-- 消息内容输入 -->
           <div class="flex-col-stretch gap-8px">
-            <span class="text-14px font-medium">备注信息 (可选):</span>
-            <NInput
-              v-model:value="messageInput"
-              type="textarea"
-              placeholder="可输入备注信息，实际发送内容固定为 {type:test}"
-              :rows="4"
-              clearable
-            />
+            <span class="text-14px font-medium">WebSocket消息内容:</span>
+            <NInput v-model:value="messageInput" type="textarea" placeholder='输入要发送的WebSocket消息，例如：
+{
+  "type": "subscribe","exchangeCode":"okx","ws":"public",
+  "message": "{\"op\":\"subscribe\",\"args\":[{\"channel\":\"mark-price\",\"instId\":\"BTC-USDT\"}]}"
+}' :rows="8" clearable />
           </div>
 
           <!-- 发送内容预览 -->
           <div class="flex-col-stretch gap-8px">
-            <span class="text-14px font-medium">将要发送的内容:</span>
-            <div class="p-12px bg-gray-50 border border-gray-200 rounded-6px">
-              <code class="text-14px">{{ JSON.stringify({ type: 'test' }) }}</code>
+            <span class="text-14px font-medium">将要发送的消息:</span>
+            <div class="flex gap-12px">
+              <div class="flex-1 p-12px bg-gray-50 border border-gray-200 rounded-6px">
+                <div class="text-12px text-gray-600 mb-4px">测试消息:</div>
+                <code class="text-12px break-all">{{ messageInput || '{"type": "easyok", "message": "{\"op\":\"subscribe\",\"args\":[{\"channel\":\"mark-price\",\"instId\":\"BTC-USDT\"}]}"}' }}</code>
+              </div>
+              <div class="flex-1 p-12px bg-gray-50 border border-gray-200 rounded-6px">
+                <div class="text-12px text-gray-600 mb-4px">心跳消息:</div>
+                <code class="text-14px">{{ JSON.stringify({ type: 'ping' }) }}</code>
+              </div>
             </div>
           </div>
 
           <!-- 操作按钮 -->
-          <div class="flex justify-between items-center">
+          <div class="flex flex-col gap-12px lt-sm:gap-8px">
             <div class="flex gap-8px">
               <NButton @click="fillTestMessage">填充备注</NButton>
               <NButton @click="clearInputs">清空</NButton>
             </div>
-            <NButton
-              type="primary"
-              :loading="sending"
-              :disabled="sending"
-              @click="sendTestMessage"
-            >
-              发送测试消息
-            </NButton>
+            <div class="flex gap-8px flex-wrap">
+              <NButton type="primary" :loading="sending" :disabled="sending" @click="sendTestMessage"
+                class="flex-1 lt-sm:min-w-120px">
+                发送测试消息
+              </NButton>
+              <NButton type="warning" :loading="sendingHeartbeat" :disabled="sendingHeartbeat"
+                @click="sendHeartbeatMessage" class="flex-1 lt-sm:min-w-120px">
+                发送心跳消息
+              </NButton>
+            </div>
           </div>
         </div>
 
@@ -50,18 +57,14 @@
             <span class="text-16px font-medium">消息记录</span>
             <NButton size="small" @click="clearHistory">清空记录</NButton>
           </div>
-          
+
           <div class="h-300px overflow-auto border border-gray-200 rounded-6px p-12px">
             <div v-if="messageHistory.length === 0" class="flex-center h-full text-gray-400">
               暂无消息记录
             </div>
             <div v-else class="flex-col-stretch gap-8px">
-              <div
-                v-for="(record, index) in messageHistory"
-                :key="index"
-                class="p-12px border-radius-6px"
-                :class="getMessageClass(record.type)"
-              >
+              <div v-for="(record, index) in messageHistory" :key="index" class="p-12px border-radius-6px"
+                :class="getMessageClass(record.type)">
                 <div class="flex items-center justify-between mb-4px">
                   <NTag :type="getMessageTagType(record.type)" size="small">
                     {{ getMessageTypeText(record.type) }}
@@ -96,7 +99,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { NCard, NInput, NButton, NTag, NDivider, useMessage } from 'naive-ui';
-import { initWebSocket, sendMsg } from '@/utils/websocket';
+import { sendMsg } from '@/utils/websocket';
 
 defineOptions({
   name: 'DemoWebSocket'
@@ -112,10 +115,9 @@ interface MessageRecord {
 // 响应式数据
 const messageInput = ref('');
 const sending = ref(false);
+const sendingHeartbeat = ref(false);
 const messageHistory = ref<MessageRecord[]>([]);
 
-// WebSocket实例
-let ws: any = null;
 const message = useMessage();
 
 // 获取消息类型标签类型
@@ -156,65 +158,37 @@ const addMessageRecord = (type: MessageRecord['type'], msg: string, error?: stri
     error,
     timestamp: new Date().toLocaleTimeString()
   });
-  
+
   // 限制记录数量
   if (messageHistory.value.length > 100) {
     messageHistory.value = messageHistory.value.slice(0, 100);
   }
 };
 
+
 // 发送测试消息
 const sendTestMessage = async () => {
   sending.value = true;
 
   try {
-    // 每次发送前都重新初始化WebSocket连接
-    const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/websocket/message`;
-    ws = initWebSocket(wsUrl);
-    
-    if (!ws) {
-      throw new Error('WebSocket初始化失败');
-    }
+    // 默认消息
+    const defaultMessage = '{"type":"test","message":"默认测试消息"}';
 
-    // 等待WebSocket连接建立
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        reject(new Error('WebSocket连接超时'));
-      }, 5000);
-
-      if (ws.readyState === WebSocket.OPEN) {
-        clearTimeout(timeout);
-        resolve(true);
-      } else {
-        ws.onopen = () => {
-          clearTimeout(timeout);
-          resolve(true);
-        };
-        ws.onerror = () => {
-          clearTimeout(timeout);
-          reject(new Error('WebSocket连接失败'));
-        };
-      }
-    });
-
-    // 构建测试消息 - 固定格式
-    const testMessage = {
-      type: 'test'
-    };
+    // 直接发送用户输入的内容，如果为空则使用默认消息
+    const messageToSend = messageInput.value.trim() || defaultMessage;
 
     // 使用工具的sendMsg方法发送消息
-    sendMsg(JSON.stringify(testMessage));
+    sendMsg(messageToSend);
 
-    const displayMessage = messageInput.value.trim() || '默认测试消息';
-    addMessageRecord('send', `发送内容: ${JSON.stringify(testMessage)} | 备注: ${displayMessage}`);
-    message.success('测试消息发送成功');
-    
+    addMessageRecord('send', `发送消息: ${messageToSend}`);
+    message.success('消息发送成功');
+
     // 清空消息输入
     messageInput.value = '';
-    
+
   } catch (error: any) {
     const errorMsg = error?.message || '发送失败';
-    addMessageRecord('send', `发送失败: ${JSON.stringify({ type: 'test' })}`, errorMsg);
+    addMessageRecord('send', `发送失败: ${messageInput.value.trim() || '默认测试消息'}`, errorMsg);
     message.error(`消息发送失败: ${errorMsg}`);
     console.error('Send message error:', error);
   } finally {
@@ -222,9 +196,33 @@ const sendTestMessage = async () => {
   }
 };
 
+// 发送心跳消息
+const sendHeartbeatMessage = async () => {
+  sendingHeartbeat.value = true;
+
+  try {
+    // 使用工具的sendMsg方法发送心跳消息
+    sendMsg(JSON.stringify({ type: 'ping' }));
+
+    addMessageRecord('send', `手动发送心跳: ${JSON.stringify({ type: 'ping' })}`);
+    message.success('心跳消息发送成功');
+
+  } catch (error: any) {
+    const errorMsg = error?.message || '发送失败';
+    addMessageRecord('send', `心跳发送失败: ${JSON.stringify({ type: 'ping' })}`, errorMsg);
+    message.error(`心跳消息发送失败: ${errorMsg}`);
+    console.error('Send heartbeat error:', error);
+  } finally {
+    sendingHeartbeat.value = false;
+  }
+};
+
 // 填充测试消息
 const fillTestMessage = () => {
-  messageInput.value = `测试消息 - ${new Date().toLocaleString()}`;
+  messageInput.value = JSON.stringify({
+    "type": "test",
+    "message": "这是一条测试消息"
+  }, null, 2);
 };
 
 // 清空输入
@@ -245,10 +243,7 @@ onMounted(() => {
 
 // 组件卸载时
 onUnmounted(() => {
-  if (ws) {
-    ws.close();
-    ws = null;
-  }
+  // 清理资源
 });
 </script>
 
