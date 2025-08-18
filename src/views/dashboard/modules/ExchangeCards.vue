@@ -490,7 +490,7 @@ export default {
         />
       </NFormItem>
 
-      <NFormItem label="Passphrase" path="passphrase">
+      <NFormItem label="passphrase" path="passphrase">
         <NInput
           v-model:value="exchangeForm.passphrase"
           placeholder="仅欧易(OKX)需要输入"

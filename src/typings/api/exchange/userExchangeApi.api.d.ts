@@ -22,8 +22,8 @@ declare namespace Api {
             exchangeName: string;
             /** api_key */
             apiKey: string;
-            /** Passphrase密码 */
-            passPhrase: string;
+            /** passphrase密码 */
+            passphrase: string;
             /**  */
             secretKey: string;
             /** 项目ID */
@@ -46,7 +46,7 @@ declare namespace Api {
                 | 'exchangeCode'
                 | 'exchangeName'
                 | 'apiKey'
-                | 'passPhrase'
+                | 'passphrase'
                 | 'secretKey'
                 | 'projectId'
                 | 'projectName'
@@ -64,7 +64,7 @@ declare namespace Api {
                 | 'exchangeCode'
                 | 'exchangeName'
                 | 'apiKey'
-                | 'passPhrase'
+                | 'passphrase'
                 | 'secretKey'
                 | 'projectId'
                 | 'projectName'
