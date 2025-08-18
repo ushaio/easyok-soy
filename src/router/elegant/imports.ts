@@ -24,6 +24,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "user-center": () => import("@/views/_builtin/user-center/index.vue"),
   "admin_instrument_admin-exchange-instrument": () => import("@/views/admin/instrument/admin-exchange-instrument/index.vue"),
   admin_instrument: () => import("@/views/admin/instrument/index.vue"),
+  conn_userapi: () => import("@/views/conn/userapi/index.vue"),
   conn_ws: () => import("@/views/conn/ws/index.vue"),
   dashboard: () => import("@/views/dashboard/index.vue"),
   demo_demo: () => import("@/views/demo/demo/index.vue"),

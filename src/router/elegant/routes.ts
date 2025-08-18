@@ -79,6 +79,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     },
     children: [
       {
+        name: 'conn_userapi',
+        path: '/conn/userapi',
+        component: 'view.conn_userapi',
+        meta: {
+          title: 'conn_userapi',
+          i18nKey: 'route.conn_userapi'
+        }
+      },
+      {
         name: 'conn_ws',
         path: '/conn/ws',
         component: 'view.conn_ws',

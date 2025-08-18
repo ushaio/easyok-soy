@@ -810,10 +810,10 @@ onMounted(async () => {
   await getUserSubscriptions();
   
   // 定时刷新状态
-  setInterval(async () => {
-    await getConnectionStatus();
-    await getOnlineUsers();
-  }, 30000); // 每30秒刷新一次
+  // setInterval(async () => {
+  //   await getConnectionStatus();
+  //   await getOnlineUsers();
+  // }, 30000); // 每30秒刷新一次
 });
 </script>
 

@@ -28,6 +28,7 @@ declare module "@elegant-router/types" {
     "admin_instrument": "/admin/instrument";
     "admin_instrument_admin-exchange-instrument": "/admin/instrument/admin-exchange-instrument";
     "conn": "/conn";
+    "conn_userapi": "/conn/userapi";
     "conn_ws": "/conn/ws";
     "dashboard": "/dashboard";
     "demo": "/demo";
@@ -160,6 +161,7 @@ declare module "@elegant-router/types" {
     | "user-center"
     | "admin_instrument_admin-exchange-instrument"
     | "admin_instrument"
+    | "conn_userapi"
     | "conn_ws"
     | "dashboard"
     | "demo_demo"

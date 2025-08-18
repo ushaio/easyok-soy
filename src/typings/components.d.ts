@@ -92,6 +92,7 @@ declare module 'vue' {
     'IconMaterialSymbols:recyclingOutline': typeof import('~icons/material-symbols/recycling-outline')['default']
     'IconMaterialSymbols:refreshRounded': typeof import('~icons/material-symbols/refresh-rounded')['default']
     'IconMaterialSymbols:search': typeof import('~icons/material-symbols/search')['default']
+    'IconMaterialSymbols:security': typeof import('~icons/material-symbols/security')['default']
     'IconMaterialSymbols:sync': typeof import('~icons/material-symbols/sync')['default']
     'IconMaterialSymbols:syncOutline': typeof import('~icons/material-symbols/sync-outline')['default']
     'IconMaterialSymbols:trendingUp': typeof import('~icons/material-symbols/trending-up')['default']
