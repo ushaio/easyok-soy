@@ -362,6 +362,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     },
     children: [
       {
+        name: 'okx_history',
+        path: '/okx/history',
+        component: 'view.okx_history',
+        meta: {
+          title: 'okx_history',
+          i18nKey: 'route.okx_history'
+        }
+      },
+      {
         name: 'okx_instrument',
         path: '/okx/instrument',
         component: 'view.okx_instrument',

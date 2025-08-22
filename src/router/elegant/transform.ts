@@ -202,6 +202,7 @@ const routeMap: RouteMap = {
   "notify": "/notify",
   "notify_alert": "/notify/alert",
   "okx": "/okx",
+  "okx_history": "/okx/history",
   "okx_instrument": "/okx/instrument",
   "okx_position": "/okx/position",
   "okx_trade": "/okx/trade",

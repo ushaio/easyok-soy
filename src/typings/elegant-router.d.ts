@@ -56,6 +56,7 @@ declare module "@elegant-router/types" {
     "notify": "/notify";
     "notify_alert": "/notify/alert";
     "okx": "/okx";
+    "okx_history": "/okx/history";
     "okx_instrument": "/okx/instrument";
     "okx_position": "/okx/position";
     "okx_trade": "/okx/trade";
@@ -181,6 +182,7 @@ declare module "@elegant-router/types" {
     | "monitor_online"
     | "monitor_operlog"
     | "notify_alert"
+    | "okx_history"
     | "okx_instrument"
     | "okx_position"
     | "okx_trade"

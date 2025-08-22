@@ -54,9 +54,9 @@ export function fetchExportUserExchangeApiList(params?: Api.Conn.UserExchangeApi
 }
 
 /** 刷新用户API缓存 */
-export function fetchRefreshUserApiCache(userId: CommonType.IdType) {
+export function fetchRefreshUserApiCache(id: CommonType.IdType) {
   return request<boolean>({
-    url: `/conn/userapi/cache/refresh/${userId}`,
+    url: `/conn/userapi/cache/refresh/${id}`,
     method: 'post'
   });
 }
@@ -70,9 +70,9 @@ export function fetchPreloadUserApiCache() {
 }
 
 /** 检查用户API配置有效性 */
-export function fetchCheckUserApiValidity(userId: CommonType.IdType, exchangeCode: string) {
+export function fetchCheckUserApiValidity(id: CommonType.IdType) {
   return request<boolean>({
-    url: `/conn/userapi/check/${userId}/${exchangeCode}`,
+    url: `/conn/userapi/check/${id}`,
     method: 'get'
   });
 }

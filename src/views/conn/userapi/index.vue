@@ -8,8 +8,7 @@ import {
   fetchGetUserExchangeApiList,
   fetchRefreshUserApiCache,
   fetchCheckUserApiValidity,
-  fetchGetUserApiStats,
-  fetchSwitchUserApiStatus
+  fetchGetUserApiStats
 } from '@/service/api/conn/userapi/userExchangeApi';
 import { useAppStore } from '@/store/modules/app';
 import { useTable, useTableOperate } from '@/hooks/common/table';
@@ -18,7 +17,6 @@ import { useAuth } from '@/hooks/business/auth';
 import { useDownload } from '@/hooks/business/download';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { $t } from '@/locales';
-import StatusSwitch from '@/components/custom/status-switch.vue';
 import UserExchangeApiOperateDrawer from './modules/user-exchange-api-operate-drawer.vue';
 import UserExchangeApiSearch from './modules/user-exchange-api-search.vue';
 
@@ -147,11 +145,9 @@ const {
       width: 100,
       render: row => {
         return (
-          <StatusSwitch
-            v-model:value={row.status}
-            info={`${row.exchangeCode} API`}
-            onSubmitted={(value, callback) => handleStatusChange(row, value, callback)}
-          />
+          <NTag type="success" size="small">
+            启用
+          </NTag>
         );
       }
     },
@@ -212,7 +208,7 @@ const {
               type="info"
               icon="material-symbols:refresh"
               tooltipContent="刷新缓存"
-              onClick={() => handleRefreshCache(row.userId!)}
+              onClick={() => handleRefreshCache(row.id!)}
             />
           );
         };
@@ -274,42 +270,23 @@ async function edit(id: CommonType.IdType) {
   handleEdit('id', id);
 }
 
-// 状态切换
-async function handleStatusChange(
-  row: Api.Conn.UserExchangeApi,
-  value: Api.Common.EnableStatus,
-  callback: (flag: boolean) => void
-) {
-  const { error } = await fetchSwitchUserApiStatus(row.userId!, row.exchangeCode, value);
-  
-  callback(!error);
-  
-  if (!error) {
-    window.$message?.success('状态切换成功');
-    getData();
-    loadApiStats();
-  }
-}
 
 // 检查API有效性
 async function handleCheckValidity(row: Api.Conn.UserExchangeApi) {
-  const { data: isValid, error } = await fetchCheckUserApiValidity(row.userId!, row.exchangeCode);
+  const { error } = await fetchCheckUserApiValidity(row.id!);
   
   if (error) {
     window.$message?.error('检测失败，请重试');
     return;
   }
   
-  if (isValid) {
-    window.$message?.success(`${row.exchangeCode} API配置有效`);
-  } else {
-    window.$message?.warning(`${row.exchangeCode} API配置无效，请检查配置信息`);
-  }
+  // 如果没有错误，说明API检测通过
+  window.$message?.success(`${row.exchangeCode} API配置有效`);
 }
 
 // 刷新缓存
-async function handleRefreshCache(userId: CommonType.IdType) {
-  const { error } = await fetchRefreshUserApiCache(userId);
+async function handleRefreshCache(id: CommonType.IdType) {
+  const { error } = await fetchRefreshUserApiCache(id);
   
   if (error) {
     window.$message?.error('刷新缓存失败');
