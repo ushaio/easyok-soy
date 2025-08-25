@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch, computed } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -7,22 +7,18 @@ import {
   NDrawerContent,
   NForm,
   NFormItem,
+  NIcon,
   NInput,
   NInputNumber,
   NSelect,
   NSpace,
   NSwitch,
-  NText,
-  NIcon,
   NTag,
+  NText,
   NTooltip,
   useMessage
 } from 'naive-ui';
-import {
-  fetchCreateUserAlert,
-  fetchUpdateUserAlert,
-  fetchUserAlertDetail
-} from '@/service/api/alert/alertConfig';
+import { fetchCreateUserAlert, fetchUpdateUserAlert, fetchUserAlertDetail } from '@/service/api/alert/alertConfig';
 
 // Props
 interface Props {
@@ -240,16 +236,19 @@ const rules = {
 };
 
 // 监听弹窗显示状态
-watch(() => props.visible, (visible) => {
-  if (visible) {
-    initForm();
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) {
+      initForm();
+    }
   }
-});
+);
 
 // 监听instId变化，加载最新价格
 watch(
   () => formData.instId,
-  async (newVal) => {
+  async newVal => {
     if (newVal) {
       await fetchMarketData(newVal);
     } else {
@@ -394,17 +393,19 @@ async function handleSubmit() {
 
 // 获取预警类型信息
 function getAlertTypeInfo(type: string) {
-  return alertTypeOptions.find(option => option.value === type) || {
-    icon: 'ic-round-help',
-    color: '#909399'
-  };
+  return (
+    alertTypeOptions.find(option => option.value === type) || {
+      icon: 'ic-round-help',
+      color: '#909399'
+    }
+  );
 }
 
 // 智能推荐阈值
 function getRecommendedThreshold() {
   if (!formData.instId || !currentPrice.value || currentPrice.value === '--') return 0;
 
-  const price = parseFloat(currentPrice.value);
+  const price = Number.parseFloat(currentPrice.value);
   if (isNaN(price)) return 0;
 
   switch (formData.alertType) {
@@ -429,10 +430,10 @@ function applyRecommendedThreshold() {
 // 获取条件符号
 function getConditionSymbol(condition: string) {
   const symbolMap = {
-    'gte': '≥',
-    'lte': '≤',
-    'break_above': '↗',
-    'break_below': '↘'
+    gte: '≥',
+    lte: '≤',
+    break_above: '↗',
+    break_below: '↘'
   };
   return symbolMap[condition] || condition;
 }
@@ -466,17 +467,17 @@ function getConditionDescription() {
   if (!formData.instId || !formData.condition || !formData.threshold) return '';
 
   const conditionTexts = {
-    'gte': '大于等于',
-    'lte': '小于等于',
-    'break_above': '突破',
-    'break_below': '跌破'
+    gte: '大于等于',
+    lte: '小于等于',
+    break_above: '突破',
+    break_below: '跌破'
   };
 
   const typeTexts = {
-    'price': '价格',
-    'change': '涨跌幅',
-    'volume': '成交量',
-    'position': '持仓量'
+    price: '价格',
+    change: '涨跌幅',
+    volume: '成交量',
+    position: '持仓量'
   };
 
   const conditionText = conditionTexts[formData.condition] || formData.condition;
@@ -528,14 +529,12 @@ watch(visible, () => {
                 <span class="price-value">{{ currentPrice }}</span>
                 <span class="price-unit">USDT</span>
               </div>
-              <div class="price-change" :class="{ 'positive': priceChangeRate >= 0, 'negative': priceChangeRate < 0 }">
+              <div class="price-change" :class="{ positive: priceChangeRate >= 0, negative: priceChangeRate < 0 }">
                 <NIcon size="16" class="trend-icon">
                   <icon-ic-round-trending-up v-if="priceChangeRate >= 0" />
                   <icon-ic-round-trending-down v-else />
                 </NIcon>
-                <span class="change-text">
-                  {{ priceChangeRate >= 0 ? '+' : '' }}{{ priceChangeRate }}%
-                </span>
+                <span class="change-text">{{ priceChangeRate >= 0 ? '+' : '' }}{{ priceChangeRate }}%</span>
               </div>
             </div>
           </div>
@@ -574,9 +573,15 @@ watch(visible, () => {
       </NCard>
 
       <!-- 表单 -->
-      <NForm ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="110px"
-        require-mark-placement="right-hanging" class="alert-form">
-
+      <NForm
+        ref="formRef"
+        :model="formData"
+        :rules="rules"
+        label-placement="left"
+        label-width="110px"
+        require-mark-placement="right-hanging"
+        class="alert-form"
+      >
         <!-- 基础信息 -->
         <div class="form-section">
           <div class="section-title">
@@ -587,13 +592,23 @@ watch(visible, () => {
           </div>
 
           <NFormItem label="预警名称" path="alertName">
-            <NInput v-model:value="formData.alertName" placeholder="请输入预警名称，如：BTC突破50000" clearable maxlength="50"
-              show-count />
+            <NInput
+              v-model:value="formData.alertName"
+              placeholder="请输入预警名称，如：BTC突破50000"
+              clearable
+              maxlength="50"
+              show-count
+            />
           </NFormItem>
 
           <NFormItem label="交易对" path="instId">
-            <NSelect v-model:value="formData.instId" filterable placeholder="请选择币种或交易对" :options="instIdOptions"
-              clearable />
+            <NSelect
+              v-model:value="formData.instId"
+              filterable
+              placeholder="请选择币种或交易对"
+              :options="instIdOptions"
+              clearable
+            />
           </NFormItem>
 
           <NFormItem label="交易所" path="exchangeCode">
@@ -621,8 +636,13 @@ watch(visible, () => {
           </div>
 
           <NFormItem label="预警类型" path="alertType">
-            <NSelect v-model:value="formData.alertType" placeholder="请选择预警类型" :options="alertTypeOptions"
-              @update:value="handleAlertTypeChange" clearable>
+            <NSelect
+              v-model:value="formData.alertType"
+              placeholder="请选择预警类型"
+              :options="alertTypeOptions"
+              clearable
+              @update:value="handleAlertTypeChange"
+            >
               <template #option="{ node, option }">
                 <div class="alert-type-option">
                   <NSpace align="center">
@@ -646,18 +666,28 @@ watch(visible, () => {
             <NIcon size="14" :color="getAlertTypeInfo(formData.alertType).color">
               <component :is="`icon-${getAlertTypeInfo(formData.alertType).icon}`" />
             </NIcon>
-            <span>{{alertTypeOptions.find(t => t.value === formData.alertType)?.label}}设置</span>
+            <span>{{ alertTypeOptions.find(t => t.value === formData.alertType)?.label }}设置</span>
           </div>
 
           <NFormItem label="触发条件" path="condition">
-            <NSelect v-model:value="formData.condition" placeholder="请选择触发条件" :options="currentConditionOptions"
-              clearable />
+            <NSelect
+              v-model:value="formData.condition"
+              placeholder="请选择触发条件"
+              :options="currentConditionOptions"
+              clearable
+            />
           </NFormItem>
 
           <NFormItem label="阈值设置" path="threshold">
             <NSpace align="center">
-              <NInputNumber v-model:value="formData.threshold" placeholder="请输入阈值" :precision="thresholdPrecision"
-                :min="0" style="flex: 1" clearable>
+              <NInputNumber
+                v-model:value="formData.threshold"
+                placeholder="请输入阈值"
+                :precision="thresholdPrecision"
+                :min="0"
+                style="flex: 1"
+                clearable
+              >
                 <template #suffix>
                   <NText depth="3">{{ thresholdUnit }}</NText>
                 </template>
@@ -703,8 +733,12 @@ watch(visible, () => {
           </div>
 
           <NFormItem label="通知方式" path="notifyType">
-            <NSelect v-model:value="formData.notifyType" placeholder="请选择通知方式" multiple
-              :options="notifyTypeOptions.filter(opt => !opt.disabled)">
+            <NSelect
+              v-model:value="formData.notifyType"
+              placeholder="请选择通知方式"
+              multiple
+              :options="notifyTypeOptions.filter(opt => !opt.disabled)"
+            >
               <template #option="{ node, option }">
                 <NSpace align="center">
                   <NIcon size="16" :color="option.color">
@@ -719,9 +753,12 @@ watch(visible, () => {
           <NFormItem label="预警状态" path="status">
             <div class="status-control">
               <div class="switch-container">
-                <NSwitch :value="formData.status === '1'"
-                  @update:value="(value: boolean) => formData.status = value ? '1' : '0'" size="large"
-                  class="status-switch">
+                <NSwitch
+                  :value="formData.status === '1'"
+                  size="large"
+                  class="status-switch"
+                  @update:value="(value: boolean) => (formData.status = value ? '1' : '0')"
+                >
                   <template #checked>
                     <div class="switch-content checked">
                       <NIcon size="16" class="switch-icon">
@@ -739,7 +776,7 @@ watch(visible, () => {
                     </div>
                   </template>
                 </NSwitch>
-                <div class="status-badge" :class="{ 'active': formData.status === '1' }">
+                <div class="status-badge" :class="{ active: formData.status === '1' }">
                   <NIcon size="12" class="badge-icon">
                     <icon-ic-round-circle />
                   </NIcon>
@@ -757,8 +794,14 @@ watch(visible, () => {
           </NFormItem>
 
           <NFormItem label="备注信息" path="remark">
-            <NInput v-model:value="formData.remark" type="textarea" placeholder="请输入备注信息（可选），如：重要支撑位预警"
-              :autosize="{ minRows: 2, maxRows: 4 }" maxlength="200" show-count />
+            <NInput
+              v-model:value="formData.remark"
+              type="textarea"
+              placeholder="请输入备注信息（可选），如：重要支撑位预警"
+              :autosize="{ minRows: 2, maxRows: 4 }"
+              maxlength="200"
+              show-count
+            />
           </NFormItem>
         </div>
       </NForm>
@@ -1101,7 +1144,6 @@ watch(visible, () => {
 }
 
 @keyframes pulse {
-
   0%,
   100% {
     opacity: 1;

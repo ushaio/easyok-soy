@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue';
-import HorizontalTimeline from '@/components/custom/HorizontalTimeline.vue';
+import { onMounted, ref } from 'vue';
 import emperorsData from '@/assets/data/emperors.json';
+import HorizontalTimeline from '@/components/custom/HorizontalTimeline.vue';
 
 interface TimelineItem {
   id: string;
@@ -26,17 +26,13 @@ onMounted(() => {
 <template>
   <div class="timeline-page">
     <!-- 页面标题 -->
-    <div class="text-center mb-8">
-      <h1 class="text-3xl font-bold text-gray-800 mb-2">中国古代皇帝时间线</h1>
+    <div class="mb-8 text-center">
+      <h1 class="mb-2 text-3xl text-gray-800 font-bold">中国古代皇帝时间线</h1>
       <p class="text-gray-600">点击时间节点查看皇帝详细信息</p>
     </div>
 
     <!-- S形时间线组件 -->
-    <HorizontalTimeline 
-      :data="timelineData" 
-      height="300px" 
-      min-width="1200px"
-    />
+    <HorizontalTimeline :data="timelineData" height="300px" min-width="1200px" />
   </div>
 </template>
 

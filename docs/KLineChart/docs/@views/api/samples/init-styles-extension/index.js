@@ -1,4 +1,4 @@
-import { init, registerStyles } from 'klinecharts'
+import { init, registerStyles } from 'klinecharts';
 
 registerStyles('customTheme', {
   candle: {
@@ -11,23 +11,18 @@ registerStyles('customTheme', {
       downWickColor: '#c12e34'
     }
   }
-})
+});
 
-const chart = init(
-  'init-styles-extension-chart',
-  { styles: 'customTheme' }
-)
+const chart = init('init-styles-extension-chart', { styles: 'customTheme' });
 
-chart.setSymbol({ ticker: 'TestSymbol' })
-chart.setPeriod({ span: 1, type: 'day' })
+chart.setSymbol({ ticker: 'TestSymbol' });
+chart.setPeriod({ span: 1, type: 'day' });
 chart.setDataLoader({
-  getBars: ({
-    callback
-  }) => {
+  getBars: ({ callback }) => {
     fetch('https://klinecharts.com/datas/kline.json')
       .then(res => res.json())
       .then(dataList => {
-        callback(dataList)
-      })
+        callback(dataList);
+      });
   }
-})
+});

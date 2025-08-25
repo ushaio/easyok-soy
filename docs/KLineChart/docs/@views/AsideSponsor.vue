@@ -1,13 +1,15 @@
 <script setup>
 import { useData } from 'vitepress';
 
-const { isDark, lang } = useData()
+const { isDark, lang } = useData();
 </script>
 
 <template>
   <a class="asideSponsor" href="https://www.tradingx.cloud/" target="_blank" rel="noopener noreferrer">
-    <img :class="{ 'invert': isDark }" src="/images/sponsors/tradingx.png" alt="tradingx" />
-    <span style="padding: 6px 22px 0 22px;text-align: center;">{{ lang === 'zh-CN' ? '以免费赋能专业，以创新重塑交易' : 'Free is the new benchmark of trading innovation.' }}</span>
+    <img :class="{ invert: isDark }" src="/images/sponsors/tradingx.png" alt="tradingx" />
+    <span style="padding: 6px 22px 0 22px; text-align: center">
+      {{ lang === 'zh-CN' ? '以免费赋能专业，以创新重塑交易' : 'Free is the new benchmark of trading innovation.' }}
+    </span>
   </a>
 </template>
 

@@ -1,14 +1,14 @@
 <script setup>
-import ChartType from "./chart/ChartType.vue";
-import Indicator from "./chart/Indicator.vue";
-import Theme from "./chart/Theme.vue";
-import Language from "./chart/Language.vue";
-import YAxis from "./chart/YAxis.vue";
-import Tooltip from "./chart/Tooltip.vue";
-import Timezone from "./chart/Timezone.vue";
-import Overlay from "./chart/Overlay.vue";
-import LoadMore from "./chart/LoadMore.vue";
-import Update from "./chart/Update.vue";
+import ChartType from './chart/ChartType.vue';
+import Indicator from './chart/Indicator.vue';
+import Theme from './chart/Theme.vue';
+import Language from './chart/Language.vue';
+import YAxis from './chart/YAxis.vue';
+import Tooltip from './chart/Tooltip.vue';
+import Timezone from './chart/Timezone.vue';
+import Overlay from './chart/Overlay.vue';
+import LoadMore from './chart/LoadMore.vue';
+import Update from './chart/Update.vue';
 </script>
 
 <template>

@@ -3,10 +3,10 @@
   "version": "9.x",
   "private": true,
   "scripts": {
-    "start": "vite",
     "build": "vite build",
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore"
+    "start": "vite"
   },
   "dependencies": {
     "klinecharts": "^9.0.1",

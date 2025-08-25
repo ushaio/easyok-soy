@@ -1,16 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import {
-  NButton,
-  NModal,
-  NDivider,
-  NTag,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NEllipsis,
-  NSpin
-} from 'naive-ui';
+import { NButton, NDivider, NEllipsis, NModal, NSpace, NSpin, NTabPane, NTabs, NTag } from 'naive-ui';
+defineOptions({
+  name: 'PositionDetailDialog'
+});
 
 // 定义类型
 interface TradeDetail {
@@ -69,7 +62,7 @@ const emit = defineEmits(['update:show', 'refresh']);
 // 控制显示状态
 const showModal = computed({
   get: () => props.show,
-  set: (value) => emit('update:show', value)
+  set: value => emit('update:show', value)
 });
 
 // 当前活动的tab
@@ -88,19 +81,26 @@ const handleRefresh = () => {
 // 获取交易类型显示文本
 const getTradeTypeText = (tradeType: string) => {
   switch (tradeType) {
-    case 'spot': return '现货';
-    case 'margin': return '杠杆';
-    case 'futures': return '期货';
-    default: return tradeType;
+    case 'spot':
+      return '现货';
+    case 'margin':
+      return '杠杆';
+    case 'futures':
+      return '期货';
+    default:
+      return tradeType;
   }
 };
 
 // 获取订单类型显示文本
 const getOrderTypeText = (orderType: string) => {
   switch (orderType) {
-    case 'market': return '市价';
-    case 'limit': return '限价';
-    default: return orderType;
+    case 'market':
+      return '市价';
+    case 'limit':
+      return '限价';
+    default:
+      return orderType;
   }
 };
 
@@ -119,17 +119,12 @@ const totalFee = computed(() => {
 // 按时间倒序排列的交易记录
 const sortedTrades = computed(() => {
   if (!props.position || !props.position.tradeDetails) return [];
-  return [...props.position.tradeDetails].sort(
-    (a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()
-  );
+  return [...props.position.tradeDetails].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
 });
 </script>
 
 <script lang="ts">
 // 添加命名组件导出
-export default {
-  name: 'PositionDetailDialog'
-};
 </script>
 
 <template>
@@ -145,7 +140,7 @@ export default {
       footer: 'soft'
     }"
   >
-    <template #header-extra v-if="props.position">
+    <template v-if="props.position" #header-extra>
       <NSpace>
         <NTag :type="props.position.pnl >= 0 ? 'success' : 'error'">
           {{ props.position.pnl >= 0 ? '盈利' : '亏损' }} {{ Math.abs(props.position.pnlPercentage).toFixed(2) }}%
@@ -158,18 +153,22 @@ export default {
         </NButton>
       </NSpace>
     </template>
-    
+
     <NSpin :show="props.loading">
       <div v-if="props.position" class="trade-modal-content">
         <!-- 持仓摘要信息 -->
         <div class="position-summary">
           <div class="position-summary-item">
             <div class="summary-label">平均成本</div>
-            <div class="summary-value">{{ props.position.averagePrice.toFixed(props.position.averagePrice < 1 ? 6 : 2) }}</div>
+            <div class="summary-value">
+              {{ props.position.averagePrice.toFixed(props.position.averagePrice < 1 ? 6 : 2) }}
+            </div>
           </div>
           <div class="position-summary-item">
             <div class="summary-label">当前价格</div>
-            <div class="summary-value">{{ props.position.currentPrice.toFixed(props.position.currentPrice < 1 ? 6 : 2) }}</div>
+            <div class="summary-value">
+              {{ props.position.currentPrice.toFixed(props.position.currentPrice < 1 ? 6 : 2) }}
+            </div>
           </div>
           <div class="position-summary-item">
             <div class="summary-label">持有数量</div>
@@ -182,7 +181,7 @@ export default {
           <div class="position-summary-item">
             <div class="summary-label">未实现盈亏</div>
             <div class="summary-value" :class="props.position.pnl >= 0 ? 'profit' : 'loss'">
-              {{ (props.position.pnl >= 0 ? '+' : '') + props.position.pnl.toFixed(2) }} 
+              {{ (props.position.pnl >= 0 ? '+' : '') + props.position.pnl.toFixed(2) }}
               {{ props.currency }}
             </div>
           </div>
@@ -191,14 +190,16 @@ export default {
             <div class="summary-value">{{ props.position.leverage }}x</div>
           </div>
         </div>
-        
+
         <!-- 选项卡：交易记录、成本分析、绩效统计 -->
         <NTabs v-model:value="activeTab" type="line" animated>
           <NTabPane name="trades" tab="交易记录">
             <div class="trades-header">
               <div class="trades-summary">
                 <div class="trades-count">
-                  共 <span class="trades-count-number">{{ totalTradeCount }}</span> 笔交易
+                  共
+                  <span class="trades-count-number">{{ totalTradeCount }}</span>
+                  笔交易
                 </div>
                 <div class="trades-fee">
                   <span class="fee-label">总手续费:</span>
@@ -206,33 +207,27 @@ export default {
                 </div>
               </div>
             </div>
-            
+
             <!-- 交易明细列表 -->
             <div class="trade-list">
-              <div 
-                v-for="detail in sortedTrades"
-                :key="detail.id"
-                class="trade-item"
-              >
+              <div v-for="detail in sortedTrades" :key="detail.id" class="trade-item">
                 <div class="trade-item-header">
                   <div class="trade-item-meta">
                     <span class="trade-item-time">{{ detail.time }}</span>
-                    <span class="trade-item-id">单号: <NEllipsis :tooltip="{ placement: 'top' }" style="max-width: 180px">{{ detail.id }}</NEllipsis></span>
+                    <span class="trade-item-id">
+                      单号:
+                      <NEllipsis :tooltip="{ placement: 'top' }" style="max-width: 180px">{{ detail.id }}</NEllipsis>
+                    </span>
                   </div>
                   <div class="trade-item-tags">
-                    <div 
-                      :class="[
-                        'trade-type-tag', 
-                        detail.type === 'buy' ? 'buy-tag' : 'sell-tag'
-                      ]"
-                    >
+                    <div class="trade-type-tag" :class="[detail.type === 'buy' ? 'buy-tag' : 'sell-tag']">
                       {{ detail.type === 'buy' ? '买入' : '卖出' }}
                     </div>
                     <div class="trade-tag">{{ getTradeTypeText(detail.tradeType) }}</div>
                     <div class="trade-tag">{{ getOrderTypeText(detail.orderType) }}</div>
                   </div>
                 </div>
-                
+
                 <div class="trade-item-body">
                   <div class="trade-details-left">
                     <div class="trade-amount-line">
@@ -243,17 +238,14 @@ export default {
                     <div class="trade-value-line">
                       <span class="trade-value-label">价值:</span>
                       <span class="trade-value">{{ detail.value.toFixed(2) }} {{ props.currency }}</span>
-                      <span class="trade-fee">手续费: {{ detail.fee.toFixed(detail.fee < 0.1 ? 4 : 2) }} {{ detail.feeSymbol }}</span>
+                      <span class="trade-fee">
+                        手续费: {{ detail.fee.toFixed(detail.fee < 0.1 ? 4 : 2) }} {{ detail.feeSymbol }}
+                      </span>
                     </div>
                   </div>
-                  
+
                   <div class="trade-pnl-container">
-                    <div 
-                      :class="[
-                        'trade-pnl',
-                        detail.pnl >= 0 ? 'profit' : 'loss'
-                      ]"
-                    >
+                    <div class="trade-pnl" :class="[detail.pnl >= 0 ? 'profit' : 'loss']">
                       {{ (detail.pnl >= 0 ? '+' : '') + detail.pnl.toFixed(2) }}
                       <span class="trade-pnl-percentage">
                         ({{ (detail.pnl >= 0 ? '+' : '') + detail.pnlPercentage.toFixed(2) }}%)
@@ -262,20 +254,18 @@ export default {
                   </div>
                 </div>
               </div>
-              
+
               <!-- 无数据提示 -->
-              <div v-if="sortedTrades.length === 0" class="no-data">
-                暂无交易记录
-              </div>
+              <div v-if="sortedTrades.length === 0" class="no-data">暂无交易记录</div>
             </div>
           </NTabPane>
-          
+
           <NTabPane name="analysis" tab="成本分析">
             <div class="analysis-content">
               <p class="coming-soon">成本分析功能开发中，敬请期待...</p>
             </div>
           </NTabPane>
-          
+
           <NTabPane name="performance" tab="绩效统计">
             <div class="performance-content">
               <p class="coming-soon">绩效统计功能开发中，敬请期待...</p>
@@ -283,13 +273,11 @@ export default {
           </NTabPane>
         </NTabs>
       </div>
-      
+
       <!-- 无数据提示 -->
-      <div v-else class="no-position-data">
-        暂无持仓数据
-      </div>
+      <div v-else class="no-position-data">暂无持仓数据</div>
     </NSpin>
-    
+
     <template #footer>
       <div style="text-align: right">
         <NButton @click="handleClose">关闭</NButton>
@@ -328,7 +316,7 @@ export default {
 .summary-value {
   font-size: 16px;
   font-weight: 500;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .trades-header {
@@ -365,7 +353,7 @@ export default {
 
 .fee-value {
   font-weight: 500;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .trade-list {
@@ -421,7 +409,8 @@ export default {
   align-items: center;
 }
 
-.trade-type-tag, .trade-tag {
+.trade-type-tag,
+.trade-tag {
   font-size: 12px;
   padding: 2px 6px;
   border-radius: 4px;
@@ -464,7 +453,7 @@ export default {
 .trade-amount {
   font-weight: 600;
   font-size: 15px;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .trade-at {
@@ -476,7 +465,7 @@ export default {
 .trade-price {
   font-weight: 600;
   font-size: 15px;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .trade-value-line {
@@ -509,7 +498,7 @@ export default {
   font-weight: 600;
   padding: 4px 8px;
   border-radius: 4px;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .trade-pnl-percentage {
@@ -526,7 +515,9 @@ export default {
   color: var(--error-color, #d03050);
 }
 
-.no-data, .no-position-data, .coming-soon {
+.no-data,
+.no-position-data,
+.coming-soon {
   text-align: center;
   padding: 40px 0;
   color: var(--text-color-3);
@@ -539,17 +530,17 @@ export default {
     flex-direction: column;
     gap: 8px;
   }
-  
+
   .trade-item-tags {
     justify-content: flex-start;
   }
-  
+
   .trade-item-body {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
   }
-  
+
   .trade-pnl-container {
     align-items: flex-start;
     width: 100%;

@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Psy {
-  psy?: number
-  maPsy?: number
+  psy?: number;
+  maPsy?: number;
 }
 
 /**
@@ -32,32 +32,32 @@ const psychologicalLine: IndicatorTemplate<Psy, number> = {
     { key: 'maPsy', title: 'MAPSY: ', type: 'line' }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    let upCount = 0
-    let psySum = 0
-    const upList: number[] = []
-    const psyList: Psy[] = []
-    const result: Record<number, Psy> = {}
+    const params = indicator.calcParams;
+    let upCount = 0;
+    let psySum = 0;
+    const upList: number[] = [];
+    const psyList: Psy[] = [];
+    const result: Record<number, Psy> = {};
     dataList.forEach((kLineData, i) => {
-      const psy: Psy = {}
-      const prevClose = (dataList[i - 1] ?? kLineData).close
-      const upFlag = kLineData.close - prevClose > 0 ? 1 : 0
-      upList.push(upFlag)
-      upCount += upFlag
+      const psy: Psy = {};
+      const prevClose = (dataList[i - 1] ?? kLineData).close;
+      const upFlag = kLineData.close - prevClose > 0 ? 1 : 0;
+      upList.push(upFlag);
+      upCount += upFlag;
       if (i >= params[0] - 1) {
-        psy.psy = upCount / params[0] * 100
-        psySum += psy.psy
+        psy.psy = (upCount / params[0]) * 100;
+        psySum += psy.psy;
         if (i >= params[0] + params[1] - 2) {
-          psy.maPsy = psySum / params[1]
-          psySum -= (psyList[i - (params[1] - 1)].psy ?? 0)
+          psy.maPsy = psySum / params[1];
+          psySum -= psyList[i - (params[1] - 1)].psy ?? 0;
         }
-        upCount -= upList[i - (params[0] - 1)]
+        upCount -= upList[i - (params[0] - 1)];
       }
-      psyList.push(psy)
-      result[kLineData.timestamp] = psy
-    })
-    return result
+      psyList.push(psy);
+      result[kLineData.timestamp] = psy;
+    });
+    return result;
   }
-}
+};
 
-export default psychologicalLine
+export default psychologicalLine;

@@ -1,1 +1,1 @@
-export { default } from './KLineChart.vue'; 
+export { default } from './KLineChart.vue';

@@ -13,8 +13,8 @@
  */
 
 export default interface SymbolInfo {
-  ticker: string
-  pricePrecision: number
-  volumePrecision: number
-  [key: string]: unknown
+  ticker: string;
+  pricePrecision: number;
+  volumePrecision: number;
+  [key: string]: unknown;
 }

@@ -12,51 +12,45 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import type Bounding from '../common/Bounding'
-import { isFunction, isNumber, isString } from '../common/utils/typeChecks'
+import type Nullable from '../common/Nullable';
+import type Bounding from '../common/Bounding';
+import { isFunction, isNumber, isString } from '../common/utils/typeChecks';
+import type DrawPane from '../pane/DrawPane';
+import { calcTextWidth } from '../common/utils/canvas';
+import { PeriodTypeXAxisFormat } from '../common/Period';
+import AxisImp, { type Axis, type AxisRange, type AxisTemplate, type AxisTick } from './Axis';
 
-import AxisImp, { type AxisTemplate, type Axis, type AxisRange, type AxisTick } from './Axis'
-
-import type DrawPane from '../pane/DrawPane'
-import { calcTextWidth } from '../common/utils/canvas'
-import { PeriodTypeXAxisFormat } from '../common/Period'
-
-export type XAxisTemplate = Pick<AxisTemplate, 'name' | 'scrollZoomEnabled' | 'createTicks'>
+export type XAxisTemplate = Pick<AxisTemplate, 'name' | 'scrollZoomEnabled' | 'createTicks'>;
 
 export interface XAxis extends Axis, Required<XAxisTemplate> {
-  convertTimestampFromPixel: (pixel: number) => Nullable<number>
-  convertTimestampToPixel: (timestamp: number) => number
+  convertTimestampFromPixel: (pixel: number) => Nullable<number>;
+  convertTimestampToPixel: (timestamp: number) => number;
 }
 
-export type XAxisConstructor = new (parent: DrawPane) => XAxis
+export type XAxisConstructor = new (parent: DrawPane) => XAxis;
 
 export default abstract class XAxisImp extends AxisImp implements XAxis {
-  constructor (parent: DrawPane, xAxis: XAxisTemplate) {
-    super(parent)
-    this.override(xAxis)
+  constructor(parent: DrawPane, xAxis: XAxisTemplate) {
+    super(parent);
+    this.override(xAxis);
   }
 
-  override (xAxis: XAxisTemplate): void {
-    const {
-      name,
-      scrollZoomEnabled,
-      createTicks
-    } = xAxis
+  override(xAxis: XAxisTemplate): void {
+    const { name, scrollZoomEnabled, createTicks } = xAxis;
     if (!isString(this.name)) {
-      this.name = name
+      this.name = name;
     }
-    this.scrollZoomEnabled = scrollZoomEnabled ?? this.scrollZoomEnabled
-    this.createTicks = createTicks ?? this.createTicks
+    this.scrollZoomEnabled = scrollZoomEnabled ?? this.scrollZoomEnabled;
+    this.createTicks = createTicks ?? this.createTicks;
   }
 
-  protected override createRangeImp (): AxisRange {
-    const chartStore = this.getParent().getChart().getChartStore()
-    const visibleDataRange = chartStore.getVisibleRange()
-    const { realFrom, realTo } = visibleDataRange
-    const af = realFrom
-    const at = realTo
-    const diff = realTo - realFrom + 1
+  protected override createRangeImp(): AxisRange {
+    const chartStore = this.getParent().getChart().getChartStore();
+    const visibleDataRange = chartStore.getVisibleRange();
+    const { realFrom, realTo } = visibleDataRange;
+    const af = realFrom;
+    const at = realTo;
+    const diff = realTo - realFrom + 1;
     const range = {
       from: af,
       to: at,
@@ -67,35 +61,38 @@ export default abstract class XAxisImp extends AxisImp implements XAxis {
       displayFrom: af,
       displayTo: at,
       displayRange: diff
-    }
-    return range
+    };
+    return range;
   }
 
-  protected override createTicksImp (): AxisTick[] {
-    const { realFrom, realTo, from } = this.getRange()
-    const chartStore = this.getParent().getChart().getChartStore()
-    const formatDate = chartStore.getInnerFormatter().formatDate
-    const period = chartStore.getPeriod()
-    const ticks: AxisTick[] = []
+  protected override createTicksImp(): AxisTick[] {
+    const { realFrom, realTo, from } = this.getRange();
+    const chartStore = this.getParent().getChart().getChartStore();
+    const formatDate = chartStore.getInnerFormatter().formatDate;
+    const period = chartStore.getPeriod();
+    const ticks: AxisTick[] = [];
 
-    const barSpace = chartStore.getBarSpace().bar
-    const textStyles = chartStore.getStyles().xAxis.tickText
-    const tickTextWidth = Math.max(calcTextWidth('YYYY-MM-DD HH:mm:ss', textStyles.size, textStyles.weight, textStyles.family), this.getBounding().width / 8)
-    let tickBetweenBarCount = Math.ceil(tickTextWidth / barSpace)
+    const barSpace = chartStore.getBarSpace().bar;
+    const textStyles = chartStore.getStyles().xAxis.tickText;
+    const tickTextWidth = Math.max(
+      calcTextWidth('YYYY-MM-DD HH:mm:ss', textStyles.size, textStyles.weight, textStyles.family),
+      this.getBounding().width / 8
+    );
+    let tickBetweenBarCount = Math.ceil(tickTextWidth / barSpace);
     if (tickBetweenBarCount % 2 !== 0) {
-      tickBetweenBarCount += 1
+      tickBetweenBarCount += 1;
     }
-    const startDataIndex = Math.max(0, Math.floor(realFrom / tickBetweenBarCount) * tickBetweenBarCount)
+    const startDataIndex = Math.max(0, Math.floor(realFrom / tickBetweenBarCount) * tickBetweenBarCount);
 
     for (let i = startDataIndex; i < realTo; i += tickBetweenBarCount) {
       if (i >= from) {
-        const timestamp = chartStore.dataIndexToTimestamp(i)
+        const timestamp = chartStore.dataIndexToTimestamp(i);
         if (isNumber(timestamp)) {
           ticks.push({
             coord: this.convertToPixel(i),
             value: timestamp,
             text: formatDate(timestamp, PeriodTypeXAxisFormat[period?.type ?? 'day'], 'xAxis')
-          })
+          });
         }
       }
     }
@@ -105,77 +102,72 @@ export default abstract class XAxisImp extends AxisImp implements XAxis {
         range: this.getRange(),
         bounding: this.getBounding(),
         defaultTicks: ticks
-      })
+      });
     }
-    return ticks
+    return ticks;
   }
 
-  override getAutoSize (): number {
-    const styles = this.getParent().getChart().getStyles()
-    const xAxisStyles = styles.xAxis
-    const height = xAxisStyles.size
+  override getAutoSize(): number {
+    const styles = this.getParent().getChart().getStyles();
+    const xAxisStyles = styles.xAxis;
+    const height = xAxisStyles.size;
     if (height !== 'auto') {
-      return height
+      return height;
     }
-    const crosshairStyles = styles.crosshair
-    let xAxisHeight = 0
+    const crosshairStyles = styles.crosshair;
+    let xAxisHeight = 0;
     if (xAxisStyles.show) {
       if (xAxisStyles.axisLine.show) {
-        xAxisHeight += xAxisStyles.axisLine.size
+        xAxisHeight += xAxisStyles.axisLine.size;
       }
       if (xAxisStyles.tickLine.show) {
-        xAxisHeight += xAxisStyles.tickLine.length
+        xAxisHeight += xAxisStyles.tickLine.length;
       }
       if (xAxisStyles.tickText.show) {
-        xAxisHeight += (xAxisStyles.tickText.marginStart + xAxisStyles.tickText.marginEnd + xAxisStyles.tickText.size)
+        xAxisHeight += xAxisStyles.tickText.marginStart + xAxisStyles.tickText.marginEnd + xAxisStyles.tickText.size;
       }
     }
-    let crosshairVerticalTextHeight = 0
-    if (
-      crosshairStyles.show &&
-      crosshairStyles.vertical.show &&
-      crosshairStyles.vertical.text.show
-    ) {
-      crosshairVerticalTextHeight += (
+    let crosshairVerticalTextHeight = 0;
+    if (crosshairStyles.show && crosshairStyles.vertical.show && crosshairStyles.vertical.text.show) {
+      crosshairVerticalTextHeight +=
         crosshairStyles.vertical.text.paddingTop +
         crosshairStyles.vertical.text.paddingBottom +
         crosshairStyles.vertical.text.borderSize * 2 +
-        crosshairStyles.vertical.text.size
-      )
+        crosshairStyles.vertical.text.size;
     }
-    return Math.max(xAxisHeight, crosshairVerticalTextHeight)
+    return Math.max(xAxisHeight, crosshairVerticalTextHeight);
   }
 
-  protected override getBounding (): Bounding {
-    return this.getParent().getMainWidget().getBounding()
+  protected override getBounding(): Bounding {
+    return this.getParent().getMainWidget().getBounding();
   }
 
-  convertTimestampFromPixel (pixel: number): Nullable<number> {
-    const chartStore = this.getParent().getChart().getChartStore()
-    const dataIndex = chartStore.coordinateToDataIndex(pixel)
-    return chartStore.dataIndexToTimestamp(dataIndex)
+  convertTimestampFromPixel(pixel: number): Nullable<number> {
+    const chartStore = this.getParent().getChart().getChartStore();
+    const dataIndex = chartStore.coordinateToDataIndex(pixel);
+    return chartStore.dataIndexToTimestamp(dataIndex);
   }
 
-  convertTimestampToPixel (timestamp: number): number {
-    const chartStore = this.getParent().getChart().getChartStore()
-    const dataIndex = chartStore.timestampToDataIndex(timestamp)
-    return chartStore.dataIndexToCoordinate(dataIndex)
+  convertTimestampToPixel(timestamp: number): number {
+    const chartStore = this.getParent().getChart().getChartStore();
+    const dataIndex = chartStore.timestampToDataIndex(timestamp);
+    return chartStore.dataIndexToCoordinate(dataIndex);
   }
 
-  convertFromPixel (pixel: number): number {
-    return this.getParent().getChart().getChartStore().coordinateToDataIndex(pixel)
+  convertFromPixel(pixel: number): number {
+    return this.getParent().getChart().getChartStore().coordinateToDataIndex(pixel);
   }
 
-  convertToPixel (value: number): number {
-    return this.getParent().getChart().getChartStore().dataIndexToCoordinate(value)
+  convertToPixel(value: number): number {
+    return this.getParent().getChart().getChartStore().dataIndexToCoordinate(value);
   }
 
-  static extend (template: XAxisTemplate): XAxisConstructor {
+  static extend(template: XAxisTemplate): XAxisConstructor {
     class Custom extends XAxisImp {
-      constructor (parent: DrawPane) {
-        super(parent, template)
+      constructor(parent: DrawPane) {
+        super(parent, template);
       }
     }
-    return Custom
+    return Custom;
   }
 }

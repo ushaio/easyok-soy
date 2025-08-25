@@ -12,10 +12,10 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Pvt {
-  pvt?: number
+  pvt?: number;
 }
 
 /**
@@ -28,27 +28,25 @@ interface Pvt {
 const priceAndVolumeTrend: IndicatorTemplate<Pvt> = {
   name: 'PVT',
   shortName: 'PVT',
-  figures: [
-    { key: 'pvt', title: 'PVT: ', type: 'line' }
-  ],
-  calc: (dataList) => {
-    let sum = 0
+  figures: [{ key: 'pvt', title: 'PVT: ', type: 'line' }],
+  calc: dataList => {
+    let sum = 0;
     return dataList.reduce((prev, kLineData, i) => {
-      const pvt: Pvt = {}
-      const close = kLineData.close
-      const volume = kLineData.volume ?? 1
-      const prevClose = (dataList[i - 1] ?? kLineData).close
-      let x = 0
-      const total = prevClose * volume
+      const pvt: Pvt = {};
+      const close = kLineData.close;
+      const volume = kLineData.volume ?? 1;
+      const prevClose = (dataList[i - 1] ?? kLineData).close;
+      let x = 0;
+      const total = prevClose * volume;
       if (total !== 0) {
-        x = (close - prevClose) / total
+        x = (close - prevClose) / total;
       }
-      sum += x
-      pvt.pvt = sum
-      prev[kLineData.timestamp] = pvt
-      return prev
-    }, {})
+      sum += x;
+      pvt.pvt = sum;
+      prev[kLineData.timestamp] = pvt;
+      return prev;
+    }, {});
   }
-}
+};
 
-export default priceAndVolumeTrend
+export default priceAndVolumeTrend;

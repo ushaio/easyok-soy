@@ -1,3 +1,11 @@
+<script setup>
+import { useData } from 'vitepress';
+import i18n from '../../@i18n';
+import FeatureList from './FeatureList.vue';
+
+const { lang } = useData();
+</script>
+
 <template>
   <div class="customize">
     <h1 class="customize-title">{{ i18n('view_customize_title', lang) }}</h1>
@@ -10,7 +18,7 @@
             {{ i18n('view_customize_free_price', lang) }}
           </p>
         </div>
-        <FeatureList :features="i18n('view_customize_free_features', lang)"/>
+        <FeatureList :features="i18n('view_customize_free_features', lang)" />
         <p class="customize-content-item-tip">
           {{ i18n('view_customize_free_tip', lang) }}
         </p>
@@ -18,16 +26,16 @@
       <div class="customize-content-item customize-content-qa-item">
         <div class="customize-content-item-title-container">
           <h3 class="customize-content-item-title">{{ i18n('view_customize_sponsor_title', lang) }}</h3>
-            <p class="customize-content-item-sub-title">{{ i18n('view_customize_sponsor_desc', lang) }}</p>
-            <p class="customize-content-item-price">
-              <span style="font-size: 14px; padding-right: 6px; padding-top: 4px; font-weight: normal;">
-                {{ i18n('view_customize_sponsor_sponsor', lang) }}
-              </span>
-              {{ i18n('view_customize_sponsor_price', lang) }}
-            </p>
+          <p class="customize-content-item-sub-title">{{ i18n('view_customize_sponsor_desc', lang) }}</p>
+          <p class="customize-content-item-price">
+            <span style="font-size: 14px; padding-right: 6px; padding-top: 4px; font-weight: normal">
+              {{ i18n('view_customize_sponsor_sponsor', lang) }}
+            </span>
+            {{ i18n('view_customize_sponsor_price', lang) }}
+          </p>
         </div>
-        
-        <FeatureList :features="i18n('view_customize_sponsor_features', lang)"/>
+
+        <FeatureList :features="i18n('view_customize_sponsor_features', lang)" />
         <p class="customize-content-item-tip">
           {{ i18n('view_customize_sponsor_tip', lang) }}
         </p>
@@ -40,7 +48,7 @@
             {{ i18n('view_customize_custom_price', lang) }}
           </p>
         </div>
-        <FeatureList :features="i18n('view_customize_custom_features', lang)"/>
+        <FeatureList :features="i18n('view_customize_custom_features', lang)" />
         <p class="customize-content-item-tip">
           {{ i18n('view_customize_custom_tip', lang) }}
         </p>
@@ -49,18 +57,7 @@
   </div>
 </template>
 
-<script setup>
-import { useData } from 'vitepress'
-
-import i18n from '../../@i18n'
-
-import FeatureList from './FeatureList.vue'
-
-const { lang } = useData()
-
-</script>
 <style scoped>
-
 .customize {
   padding-top: 80px;
   box-sizing: border-box;
@@ -108,7 +105,10 @@ const { lang } = useData()
 
 .customize-content-item:hover {
   transform: scale(1.02);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 1px 2px 0 rgba(0, 0, 0, 0.03),
+    0 1px 6px -1px rgba(0, 0, 0, 0.02),
+    0 2px 4px 0 rgba(0, 0, 0, 0.02);
 }
 
 .customize-content-free-item {
@@ -225,5 +225,4 @@ const { lang } = useData()
     padding-right: 20px;
   }
 }
-
 </style>

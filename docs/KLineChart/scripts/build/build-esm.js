@@ -1,11 +1,11 @@
-import build from './build.js'
-import { resolvePath } from '../utils.js'
+import { resolvePath } from '../utils.js';
+import build from './build.js';
 
-const fileName = 'index.esm.js'
-const index = resolvePath('index.ts', resolvePath('src'))
+const fileName = 'index.esm.js';
+const index = resolvePath('index.ts', resolvePath('src'));
 
 build({
   index,
   fileName,
   format: 'esm'
-})
+});

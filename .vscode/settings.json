@@ -22,9 +22,6 @@
   "search.exclude": {
     "/docs": true
   },
-  "cSpell.words": [
-    "Axios",
-    "tinymce"
-  ],
+  "cSpell.words": ["Axios", "tinymce"],
   "vue-i18n.i18nPaths": "src\\locales,dist\\assets\\langs,src\\locales\\lang,src\\locales\\langs,packages\\scripts\\src\\locales,packages\\tinymce\\dist\\langs,dist\\assets\\plugins\\help\\js\\i18n,packages\\tinymce\\dist\\plugins\\help\\js\\i18n"
 }

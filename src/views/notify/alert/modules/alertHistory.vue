@@ -1,8 +1,28 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { NButton, NCard, NEmpty, NIcon, NSpace, NTag, NText, NTime, NModal, NDescriptions, NDescriptionsItem, NSpin, NScrollbar } from 'naive-ui';
-import { BellOutlined, CheckCircleOutlined, CloseCircleOutlined, ClockCircleOutlined, InfoCircleOutlined } from '@vicons/antd';
-import { fetchAlertHistoryList, fetchAlertHistoryDetail } from '@/service/api/alert/alertConfig';
+import {
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NIcon,
+  NModal,
+  NScrollbar,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  NTime
+} from 'naive-ui';
+import {
+  BellOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  InfoCircleOutlined
+} from '@vicons/antd';
+import { fetchAlertHistoryDetail, fetchAlertHistoryList } from '@/service/api/alert/alertConfig';
 
 defineOptions({
   name: 'AlertHistory'
@@ -82,9 +102,9 @@ function handleAlertTriggered(alertUserId: string) {
 // 统计信息
 const statistics = computed(() => {
   const total = data.value.length;
-  const success = data.value.filter((item) => item.status === 'success').length;
-  const failed = data.value.filter((item) => item.status === 'failed').length;
-  const pending = data.value.filter((item) => item.status === 'pending' || item.status === 'sending').length;
+  const success = data.value.filter(item => item.status === 'success').length;
+  const failed = data.value.filter(item => item.status === 'failed').length;
+  const pending = data.value.filter(item => item.status === 'pending' || item.status === 'sending').length;
 
   return { total, success, failed, pending };
 });
@@ -127,7 +147,7 @@ onMounted(() => {
     <!-- 历史记录列表 -->
     <div class="history-content">
       <NSpin :show="loading" size="small">
-        <NScrollbar style="max-height: calc(100vh - 280px);">
+        <NScrollbar style="max-height: calc(100vh - 280px)">
           <div v-if="data.length === 0 && !loading" class="empty-state">
             <NEmpty description="暂无预警触发记录" size="small">
               <template #icon>
@@ -178,11 +198,24 @@ onMounted(() => {
     </div>
 
     <!-- 详情弹窗 -->
-    <NModal v-model:show="detailVisible" preset="card" title="预警触发详情" class="alert-detail-modal" :mask-closable="true"
-      :closable="true" :auto-focus="false" :style="{ width: '580px', maxWidth: '90vw' }">
+    <NModal
+      v-model:show="detailVisible"
+      preset="card"
+      title="预警触发详情"
+      class="alert-detail-modal"
+      :mask-closable="true"
+      :closable="true"
+      :auto-focus="false"
+      :style="{ width: '580px', maxWidth: '90vw' }"
+    >
       <div v-if="selectedRecord" class="detail-content">
         <!-- 头部信息卡片 -->
-        <div class="detail-header" :style="{ background: `linear-gradient(135deg, ${typeMap[selectedRecord.alertType]?.color || '#2080f0'}80 0%, ${typeMap[selectedRecord.alertType]?.color || '#2080f0'} 100%)` }">
+        <div
+          class="detail-header"
+          :style="{
+            background: `linear-gradient(135deg, ${typeMap[selectedRecord.alertType]?.color || '#2080f0'}80 0%, ${typeMap[selectedRecord.alertType]?.color || '#2080f0'} 100%)`
+          }"
+        >
           <div class="alert-info">
             <div class="alert-title">
               <NIcon size="20" color="rgba(255, 255, 255, 0.95)">
@@ -191,10 +224,20 @@ onMounted(() => {
               <span class="alert-name">{{ selectedRecord.alertName }}</span>
             </div>
             <div class="alert-meta">
-              <NTag size="small" round :bordered="false" :color="{ color: 'rgba(255, 255, 255, 0.2)', textColor: '#ffffff' }">
+              <NTag
+                size="small"
+                round
+                :bordered="false"
+                :color="{ color: 'rgba(255, 255, 255, 0.2)', textColor: '#ffffff' }"
+              >
                 {{ selectedRecord.instId }}
               </NTag>
-              <NTag size="small" round :bordered="false" :color="{ color: 'rgba(255, 255, 255, 0.2)', textColor: '#ffffff' }">
+              <NTag
+                size="small"
+                round
+                :bordered="false"
+                :color="{ color: 'rgba(255, 255, 255, 0.2)', textColor: '#ffffff' }"
+              >
                 {{ typeMap[selectedRecord.alertType]?.label || selectedRecord.alertType }}
               </NTag>
             </div>
@@ -218,7 +261,9 @@ onMounted(() => {
               <div class="value-label">触发值</div>
               <div class="value-number" :style="{ color: typeMap[selectedRecord.alertType]?.color || '#2080f0' }">
                 {{ selectedRecord.triggerValue }}
-                <span class="value-unit">{{ selectedRecord.alertType === 'price' ? 'USDT' : selectedRecord.alertType === 'change' ? '%' : '' }}</span>
+                <span class="value-unit">
+                  {{ selectedRecord.alertType === 'price' ? 'USDT' : selectedRecord.alertType === 'change' ? '%' : '' }}
+                </span>
               </div>
             </div>
           </div>
@@ -234,14 +279,19 @@ onMounted(() => {
               <span>触发时间</span>
             </div>
           </template>
-          
+
           <div class="time-info">
             <div class="time-item">
               <div class="time-main">
                 <NTime :time="new Date(selectedRecord.triggerTime)" format="yyyy年MM月dd日 HH:mm:ss" />
               </div>
               <div class="time-relative">
-                <NTag size="small" round :bordered="false" :color="{ color: 'rgba(240, 160, 32, 0.1)', textColor: '#f0a020' }">
+                <NTag
+                  size="small"
+                  round
+                  :bordered="false"
+                  :color="{ color: 'rgba(240, 160, 32, 0.1)', textColor: '#f0a020' }"
+                >
                   <NTime :time="new Date(selectedRecord.triggerTime)" :to="Date.now()" type="relative" />
                 </NTag>
               </div>
@@ -259,22 +309,29 @@ onMounted(() => {
               <span>通知信息</span>
             </div>
           </template>
-          
+
           <div class="notify-info">
             <!-- 通知状态 -->
             <div class="notify-status-details">
               <div class="status-label">通知状态:</div>
               <div class="status-value">
-                <NTag :type="selectedRecord.status === 'success' ? 'success' : 
-                            selectedRecord.status === 'failed' ? 'error' : 
-                            selectedRecord.status === 'sending' ? 'info' : 'warning'" 
-                      size="small" round>
+                <NTag
+                  :type="selectedRecord.status === 'success' ? 'success' : 
+                      : selectedRecord.status === 'failed'
+                        ? 'error'
+                        : selectedRecord.status === 'sending'
+                          ? 'info'
+                          : 'warning'
+                  "
+                  size="small"
+                  round
+                >
                   {{ statusMap[selectedRecord.status]?.label || '未知' }}
                 </NTag>
               </div>
             </div>
           </div>
-          
+
           <!-- 触发消息 -->
           <div v-if="selectedRecord.message" class="message-section">
             <div class="message-header">通知内容:</div>
@@ -283,14 +340,11 @@ onMounted(() => {
             </div>
           </div>
         </NCard>
-
       </div>
 
       <template #footer>
         <NSpace justify="space-between">
-          <NButton size="small" @click="detailVisible = false">
-            关闭
-          </NButton>
+          <NButton size="small" @click="detailVisible = false">关闭</NButton>
           <NSpace>
             <NButton size="small" type="info" ghost @click="refresh">
               <template #icon>
@@ -558,7 +612,8 @@ onMounted(() => {
   background: rgba(208, 48, 80, 0.2);
 }
 
-.status-indicator-large.pending, .status-indicator-large.sending {
+.status-indicator-large.pending,
+.status-indicator-large.sending {
   background: rgba(144, 147, 153, 0.2);
 }
 
@@ -658,13 +713,15 @@ onMounted(() => {
   padding: 4px;
 }
 
-.notify-status-details, .notify-channels {
+.notify-status-details,
+.notify-channels {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.status-label, .channel-label {
+.status-label,
+.channel-label {
   font-size: 12px;
   color: var(--n-text-color-2);
   min-width: 60px;
@@ -727,8 +784,9 @@ onMounted(() => {
     align-items: flex-start;
     gap: 4px;
   }
-  
-  .notify-status-details, .notify-channels {
+
+  .notify-status-details,
+  .notify-channels {
     flex-direction: column;
     align-items: flex-start;
   }

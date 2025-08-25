@@ -45,11 +45,14 @@ export function fetchUserSubscriptions(exchangeCode: string) {
 }
 
 /** 订阅频道 */
-export function subscribeChannel(exchangeCode: string, params: {
-  channel: string;
-  instId?: string;
-  interval?: string;
-}) {
+export function subscribeChannel(
+  exchangeCode: string,
+  params: {
+    channel: string;
+    instId?: string;
+    interval?: string;
+  }
+) {
   return request<boolean>({
     url: `/conn/ws/manage/${exchangeCode}/subscribe`,
     method: 'post',
@@ -58,11 +61,14 @@ export function subscribeChannel(exchangeCode: string, params: {
 }
 
 /** 取消订阅频道 */
-export function unsubscribeChannel(exchangeCode: string, params: {
-  channel: string;
-  instId?: string;
-  interval?: string;
-}) {
+export function unsubscribeChannel(
+  exchangeCode: string,
+  params: {
+    channel: string;
+    instId?: string;
+    interval?: string;
+  }
+) {
   return request<boolean>({
     url: `/conn/ws/manage/${exchangeCode}/unsubscribe`,
     method: 'post',

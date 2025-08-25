@@ -1,15 +1,15 @@
 <script setup>
-import { useData } from 'vitepress'
-import i18n from '../../@i18n'
+import { useData } from 'vitepress';
+import i18n from '../../@i18n';
 
-const { isDark, lang } = useData()
+const { isDark, lang } = useData();
 </script>
 
 <template>
   <div class="topSponsor">
     <a href="https://www.tradingx.cloud/" target="_blank" rel="noopener noreferrer">
       <span>{{ i18n('view_home_top_sponsor', lang) }}</span>
-      <img :class="{ 'invert': isDark }" src="/images/sponsors/tradingx.png" alt="tradingx" />
+      <img :class="{ invert: isDark }" src="/images/sponsors/tradingx.png" alt="tradingx" />
     </a>
   </div>
 </template>
@@ -39,7 +39,7 @@ const { isDark, lang } = useData()
 }
 
 .topSponsor a img.invert {
-  filter: invert(1)
+  filter: invert(1);
 }
 
 @media (min-width: 640px) {
@@ -54,7 +54,7 @@ const { isDark, lang } = useData()
 @media (min-width: 960px) {
   .topSponsor {
     margin-bottom: 68px;
-    font-size:16px;
+    font-size: 16px;
   }
   .topSponsor a {
     padding: 18px 0;

@@ -1,19 +1,17 @@
-import { init } from 'klinecharts'
+import { init } from 'klinecharts';
 
-const chart = init('getSymbol-chart')
+const chart = init('getSymbol-chart');
 
-chart.setSymbol({ ticker: 'TestSymbol' })
-chart.setPeriod({ span: 1, type: 'day' })
+chart.setSymbol({ ticker: 'TestSymbol' });
+chart.setPeriod({ span: 1, type: 'day' });
 chart.setDataLoader({
-  getBars: ({
-    callback
-  }) => {
+  getBars: ({ callback }) => {
     fetch('https://klinecharts.com/datas/kline.json')
       .then(res => res.json())
       .then(dataList => {
-        callback(dataList)
-      })
+        callback(dataList);
+      });
   }
-})
+});
 
-const symbol = chart.getSymbol()
+const symbol = chart.getSymbol();

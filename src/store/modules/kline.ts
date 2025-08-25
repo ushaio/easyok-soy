@@ -19,10 +19,10 @@ export const useKLineStore = defineStore('kline', {
 
   getters: {
     // 获取当前选中的周期
-    getCurrentPeriod: (state) => state.selectedPeriod,
+    getCurrentPeriod: state => state.selectedPeriod,
 
     // 获取图表配置
-    getChartConfig: (state) => ({
+    getChartConfig: state => ({
       theme: state.chartTheme,
       height: state.chartHeight,
       autoRefresh: state.autoRefresh,
@@ -104,4 +104,4 @@ export const useKLineStore = defineStore('kline', {
       this.saveToLocalStorage();
     }
   }
-}); 
+});

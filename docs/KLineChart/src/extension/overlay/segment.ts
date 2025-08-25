@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import type { OverlayTemplate } from '../../component/Overlay'
+import type { OverlayTemplate } from '../../component/Overlay';
 
 const segment: OverlayTemplate = {
   name: 'segment',
@@ -27,10 +27,10 @@ const segment: OverlayTemplate = {
           type: 'line',
           attrs: { coordinates }
         }
-      ]
+      ];
     }
-    return []
+    return [];
   }
-}
+};
 
-export default segment
+export default segment;

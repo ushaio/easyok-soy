@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
-import { $t } from "@/locales";
+import { computed, reactive, ref, watch } from 'vue';
+import { $t } from '@/locales';
 
 defineOptions({
-  name: "OkxQuickTradeDrawer",
+  name: 'OkxQuickTradeDrawer'
 });
 
 interface Props {
@@ -16,26 +16,26 @@ interface Props {
 const props = defineProps<Props>();
 
 interface Emits {
-  (e: "submitted"): void;
+  (e: 'submitted'): void;
 }
 
 const emit = defineEmits<Emits>();
 
-const visible = defineModel<boolean>("visible", {
-  default: false,
+const visible = defineModel<boolean>('visible', {
+  default: false
 });
 
 // 交易类型：buy 买入，sell 卖出
-const tradeType = ref<"buy" | "sell">("buy");
+const tradeType = ref<'buy' | 'sell'>('buy');
 
 // 订单类型：market 市价，limit 限价
-const orderType = ref<"market" | "limit">("limit");
+const orderType = ref<'market' | 'limit'>('limit');
 
 // 交易表单数据
 const tradeForm = reactive({
-  price: "", // 价格
-  quantity: "", // 数量
-  amount: "", // 金额
+  price: '', // 价格
+  quantity: '', // 数量
+  amount: '' // 金额
 });
 
 // 计算属性
@@ -44,11 +44,11 @@ const title = computed(() => {
 });
 
 const currentPrice = computed(() => {
-  return props.marketData?.last || "0";
+  return props.marketData?.last || '0';
 });
 
 const priceChange = computed(() => {
-  return props.marketData?.changePercent || "0.00";
+  return props.marketData?.changePercent || '0.00';
 });
 
 const isPriceUp = computed(() => {
@@ -58,8 +58,8 @@ const isPriceUp = computed(() => {
 // 重置表单
 function resetForm() {
   tradeForm.price = currentPrice.value;
-  tradeForm.quantity = "";
-  tradeForm.amount = "";
+  tradeForm.quantity = '';
+  tradeForm.amount = '';
 }
 
 // 关闭抽屉
@@ -69,14 +69,14 @@ function closeDrawer() {
 }
 
 // 切换交易类型
-function switchTradeType(type: "buy" | "sell") {
+function switchTradeType(type: 'buy' | 'sell') {
   tradeType.value = type;
 }
 
 // 切换订单类型
-function switchOrderType(type: "market" | "limit") {
+function switchOrderType(type: 'market' | 'limit') {
   orderType.value = type;
-  if (type === "market") {
+  if (type === 'market') {
     tradeForm.price = currentPrice.value;
   }
 }
@@ -118,38 +118,33 @@ async function handleSubmit() {
   try {
     // 验证表单
     if (!tradeForm.quantity || Number.parseFloat(tradeForm.quantity) <= 0) {
-      window.$message?.error("请输入有效的交易数量");
+      window.$message?.error('请输入有效的交易数量');
       return;
     }
 
-    if (
-      orderType.value === "limit" &&
-      (!tradeForm.price || Number.parseFloat(tradeForm.price) <= 0)
-    ) {
-      window.$message?.error("请输入有效的交易价格");
+    if (orderType.value === 'limit' && (!tradeForm.price || Number.parseFloat(tradeForm.price) <= 0)) {
+      window.$message?.error('请输入有效的交易价格');
       return;
     }
 
     // 这里应该调用实际的交易API
-    console.log("提交交易订单:", {
+    console.log('提交交易订单:', {
       instId: props.instId,
       tradeType: tradeType.value,
       orderType: orderType.value,
       price: tradeForm.price,
       quantity: tradeForm.quantity,
-      amount: tradeForm.amount,
+      amount: tradeForm.amount
     });
 
     // 模拟API调用
-    window.$message?.success(
-      `${tradeType.value === "buy" ? "买入" : "卖出"}订单提交成功`
-    );
+    window.$message?.success(`${tradeType.value === 'buy' ? '买入' : '卖出'}订单提交成功`);
 
     closeDrawer();
-    emit("submitted");
+    emit('submitted');
   } catch (error) {
-    window.$message?.error("交易提交失败，请重试");
-    console.error("交易提交错误:", error);
+    window.$message?.error('交易提交失败，请重试');
+    console.error('交易提交错误:', error);
   }
 }
 
@@ -159,7 +154,7 @@ watch(() => tradeForm.quantity, calculateAmount);
 watch(() => tradeForm.amount, calculateQuantity);
 
 // 监听抽屉显示状态
-watch(visible, (newVisible) => {
+watch(visible, newVisible => {
   if (newVisible) {
     resetForm();
   }
@@ -168,8 +163,8 @@ watch(visible, (newVisible) => {
 // 监听当前价格变化
 watch(
   () => currentPrice.value,
-  (newPrice) => {
-    if (orderType.value === "market") {
+  newPrice => {
+    if (orderType.value === 'market') {
       tradeForm.price = newPrice;
     }
   }
@@ -185,11 +180,8 @@ watch(
           <span class="text-lg font-bold">{{ instId }}</span>
           <div class="flex items-center gap-2">
             <span class="text-xl font-mono">{{ currentPrice }}</span>
-            <span :class="[
-              'text-sm font-medium',
-              isPriceUp ? 'text-green-500' : 'text-red-500',
-            ]">
-              {{ isPriceUp ? "+" : "" }}{{ priceChange }}%
+            <span class="text-sm font-medium" :class="[isPriceUp ? 'text-green-500' : 'text-red-500']">
+              {{ isPriceUp ? '+' : '' }}{{ priceChange }}%
             </span>
           </div>
         </div>
@@ -198,12 +190,8 @@ watch(
       <!-- 交易类型切换 -->
       <div class="trade-type-tabs mb-4">
         <NButtonGroup>
-          <NButton :type="tradeType === 'buy' ? 'success' : 'default'" @click="switchTradeType('buy')">
-            买入
-          </NButton>
-          <NButton :type="tradeType === 'sell' ? 'error' : 'default'" @click="switchTradeType('sell')">
-            卖出
-          </NButton>
+          <NButton :type="tradeType === 'buy' ? 'success' : 'default'" @click="switchTradeType('buy')">买入</NButton>
+          <NButton :type="tradeType === 'sell' ? 'error' : 'default'" @click="switchTradeType('sell')">卖出</NButton>
         </NButtonGroup>
       </div>
 
@@ -229,9 +217,7 @@ watch(
         <NFormItem label="数量">
           <NInputGroup>
             <NInput v-model:value="tradeForm.quantity" placeholder="请输入数量" />
-            <NInputGroupLabel>{{
-              instId.split("-")[0]
-            }}</NInputGroupLabel>
+            <NInputGroupLabel>{{ instId.split('-')[0] }}</NInputGroupLabel>
           </NInputGroup>
 
           <!-- 快捷数量按钮 -->
@@ -252,29 +238,28 @@ watch(
       </NForm>
 
       <!-- 交易信息摘要 -->
-      <div class="trade-summary mt-4 p-3 bg-gray-50 rounded">
+      <div class="trade-summary mt-4 rounded bg-gray-50 p-3">
         <div class="flex justify-between text-sm">
           <span>交易类型:</span>
           <span :class="tradeType === 'buy' ? 'text-green-600' : 'text-red-600'">
-            {{ tradeType === "buy" ? "买入" : "卖出" }}
+            {{ tradeType === 'buy' ? '买入' : '卖出' }}
           </span>
         </div>
-        <div class="flex justify-between text-sm mt-1">
+        <div class="mt-1 flex justify-between text-sm">
           <span>订单类型:</span>
-          <span>{{ orderType === "limit" ? "限价单" : "市价单" }}</span>
+          <span>{{ orderType === 'limit' ? '限价单' : '市价单' }}</span>
         </div>
-        <div v-if="orderType === 'limit'" class="flex justify-between text-sm mt-1">
+        <div v-if="orderType === 'limit'" class="mt-1 flex justify-between text-sm">
           <span>价格:</span>
-          <span>{{ tradeForm.price || "-" }} USDT</span>
+          <span>{{ tradeForm.price || '-' }} USDT</span>
         </div>
-        <div class="flex justify-between text-sm mt-1">
+        <div class="mt-1 flex justify-between text-sm">
           <span>数量:</span>
-          <span>{{ tradeForm.quantity || "-" }}
-            {{ instId.split("-")[0] }}</span>
+          <span>{{ tradeForm.quantity || '-' }} {{ instId.split('-')[0] }}</span>
         </div>
-        <div class="flex justify-between text-sm mt-1">
+        <div class="mt-1 flex justify-between text-sm">
           <span>预估金额:</span>
-          <span>{{ tradeForm.amount || "-" }} USDT</span>
+          <span>{{ tradeForm.amount || '-' }} USDT</span>
         </div>
       </div>
 
@@ -282,8 +267,8 @@ watch(
         <NSpace :size="16">
           <NButton @click="closeDrawer">取消</NButton>
           <NButton :type="tradeType === 'buy' ? 'success' : 'error'" @click="handleSubmit">
-            {{ tradeType === "buy" ? "买入" : "卖出" }}
-            {{ instId.split("-")[0] }}
+            {{ tradeType === 'buy' ? '买入' : '卖出' }}
+            {{ instId.split('-')[0] }}
           </NButton>
         </NSpace>
       </template>

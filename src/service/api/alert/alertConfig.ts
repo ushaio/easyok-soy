@@ -11,7 +11,6 @@ export function fetchUserAlertList(params?: Api.Alert.AlertSearchParams) {
   });
 }
 
-
 /** 创建用户预警(实现配置共享逻辑) */
 export function fetchCreateUserAlert(data: Api.Alert.AlertOperateParams) {
   return request<boolean>({
@@ -29,7 +28,6 @@ export function fetchUpdateUserAlert(data: Api.Alert.AlertOperateParams) {
     data
   });
 }
-
 
 /** 删除用户预警(实现引用计数管理) */
 export function fetchDeleteUserAlerts(ids: CommonType.IdType[]) {
@@ -66,13 +64,8 @@ export function fetchAlertHistoryDetail(id: CommonType.IdType) {
   });
 }
 
-
 /** 处理预警触发（模拟预警系统触发） */
-export function fetchTriggerAlert(data: {
-  alertUserId: CommonType.IdType;
-  triggerValue: number;
-  message?: string;
-}) {
+export function fetchTriggerAlert(data: { alertUserId: CommonType.IdType; triggerValue: number; message?: string }) {
   return request<boolean>({
     url: '/alert/trigger',
     method: 'post',
@@ -88,5 +81,3 @@ export function fetchTestSendAlert(data: Api.Alert.TestSendParams) {
     data
   });
 }
-
-

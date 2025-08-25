@@ -1,7 +1,7 @@
 <script lang="ts">
-import { defineComponent, ref, onMounted, onUnmounted, watch } from "vue";
-import { NCard } from "naive-ui";
-import * as echarts from "echarts";
+import { defineComponent, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard } from 'naive-ui';
+import * as echarts from 'echarts';
 
 export default defineComponent({
   name: 'TrendChart',
@@ -20,17 +20,14 @@ export default defineComponent({
     const getLineChartData = (period: string) => {
       // 生成不同周期的数据
       const data: any = {
-        "7d": {
-          xAxis: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
-          series: [150, 160, 155, 170, 165, 180, 190],
+        '7d': {
+          xAxis: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+          series: [150, 160, 155, 170, 165, 180, 190]
         },
-        "30d": {
+        '30d': {
           xAxis: Array.from({ length: 30 }, (_, i) => `${i + 1}日`),
-          series: Array.from(
-            { length: 30 },
-            (_, i) => 200 + i * 2 + (Math.random() * 60 - 30)
-          ),
-        },
+          series: Array.from({ length: 30 }, (_, i) => 200 + i * 2 + (Math.random() * 60 - 30))
+        }
       };
 
       return data[period as keyof typeof data];
@@ -38,7 +35,7 @@ export default defineComponent({
 
     // 初始化折线图
     const initLineChart = () => {
-      const chartDom = document.getElementById("line-chart");
+      const chartDom = document.getElementById('line-chart');
       if (!chartDom) return;
 
       if (lineChart) lineChart.dispose();
@@ -49,40 +46,40 @@ export default defineComponent({
       // 设置图表选项
       lineChart.setOption({
         tooltip: {
-          trigger: "axis",
+          trigger: 'axis'
         },
         grid: {
-          left: "3%",
-          right: "4%",
-          bottom: "3%",
-          containLabel: true,
+          left: '3%',
+          right: '4%',
+          bottom: '3%',
+          containLabel: true
         },
         xAxis: {
-          type: "category",
+          type: 'category',
           boundaryGap: false,
           data: data.xAxis,
           axisLine: {
             lineStyle: {
-              color: "#ddd",
-            },
-          },
+              color: '#ddd'
+            }
+          }
         },
         yAxis: {
-          type: "value",
+          type: 'value',
           axisLine: {
             lineStyle: {
-              color: "#ddd",
-            },
-          },
+              color: '#ddd'
+            }
+          }
         },
         series: [
           {
             data: data.series,
-            type: "line",
+            type: 'line',
             smooth: true,
             areaStyle: {
               color: {
-                type: "linear",
+                type: 'linear',
                 x: 0,
                 y: 0,
                 x2: 0,
@@ -90,24 +87,24 @@ export default defineComponent({
                 colorStops: [
                   {
                     offset: 0,
-                    color: "rgba(51, 136, 255, 0.5)",
+                    color: 'rgba(51, 136, 255, 0.5)'
                   },
                   {
                     offset: 1,
-                    color: "rgba(51, 136, 255, 0.1)",
-                  },
-                ],
-              },
+                    color: 'rgba(51, 136, 255, 0.1)'
+                  }
+                ]
+              }
             },
             itemStyle: {
-              color: "#3388ff",
+              color: '#3388ff'
             },
             lineStyle: {
-              color: "#3388ff",
-              width: 2,
-            },
-          },
-        ],
+              color: '#3388ff',
+              width: 2
+            }
+          }
+        ]
       });
     };
 
@@ -122,28 +119,31 @@ export default defineComponent({
     };
 
     // 监听timeframe变化
-    watch(() => props.timeframe, (newValue) => {
-      if (lineChart) {
-        const data = getLineChartData(newValue);
-        lineChart.setOption({
-          xAxis: { data: data.xAxis },
-          series: [{ data: data.series }],
-        });
+    watch(
+      () => props.timeframe,
+      newValue => {
+        if (lineChart) {
+          const data = getLineChartData(newValue);
+          lineChart.setOption({
+            xAxis: { data: data.xAxis },
+            series: [{ data: data.series }]
+          });
+        }
       }
-    });
+    );
 
     // 组件挂载
     onMounted(() => {
       // 延迟初始化图表
       setTimeout(() => {
         initLineChart();
-        window.addEventListener("resize", handleResize);
+        window.addEventListener('resize', handleResize);
       }, 300);
     });
 
     // 组件卸载
     onUnmounted(() => {
-      window.removeEventListener("resize", handleResize);
+      window.removeEventListener('resize', handleResize);
       if (lineChart) {
         lineChart.dispose();
         lineChart = null;
@@ -158,25 +158,13 @@ export default defineComponent({
 </script>
 
 <template>
-  <NCard
-    class="chart-card income-trend-card"
-    hoverable
-    :bordered="false"
-  >
+  <NCard class="chart-card income-trend-card" hoverable :bordered="false">
     <template #header>
       <div class="card-header">
         <span>收益趋势</span>
         <div class="time-filters">
-          <span
-            :class="{ 'active-filter': timeframe === '7d' }"
-            @click="changeTimeframe('7d')"
-            >7天</span
-          >
-          <span
-            :class="{ 'active-filter': timeframe === '30d' }"
-            @click="changeTimeframe('30d')"
-            >30天</span
-          >
+          <span :class="{ 'active-filter': timeframe === '7d' }" @click="changeTimeframe('7d')">7天</span>
+          <span :class="{ 'active-filter': timeframe === '30d' }" @click="changeTimeframe('30d')">30天</span>
         </div>
       </div>
     </template>
@@ -217,4 +205,4 @@ export default defineComponent({
 .chart {
   height: 220px;
 }
-</style> 
+</style>

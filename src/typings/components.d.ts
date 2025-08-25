@@ -74,6 +74,7 @@ declare module 'vue' {
     IconIcRoundSearch: typeof import('~icons/ic/round-search')['default']
     IconIcRoundSend: typeof import('~icons/ic/round-send')['default']
     IconIcRoundSettings: typeof import('~icons/ic/round-settings')['default']
+    IconIcRoundStop: typeof import('~icons/ic/round-stop')['default']
     IconIcRoundTrendingDown: typeof import('~icons/ic/round-trending-down')['default']
     IconIcRoundTrendingUp: typeof import('~icons/ic/round-trending-up')['default']
     IconLocalBanner: typeof import('~icons/local/banner')['default']

@@ -63,13 +63,9 @@ async function search() {
         <NForm ref="formRef" :model="model" label-placement="left" :label-width="80">
           <NGrid responsive="screen" item-responsive>
             <NFormItemGi span="24 s:12 m:6" label="预警名称" path="alertName" class="pr-24px">
-              <NInput 
-                v-model:value="model.alertName" 
-                placeholder="请输入预警名称"
-                clearable
-              />
+              <NInput v-model:value="model.alertName" placeholder="请输入预警名称" clearable />
             </NFormItemGi>
-            
+
             <NFormItemGi span="24 s:12 m:6" label="交易对" path="instId" class="pr-24px">
               <NSelect
                 v-model:value="model.instId"
@@ -79,7 +75,7 @@ async function search() {
                 clearable
               />
             </NFormItemGi>
-            
+
             <NFormItemGi span="24 s:12 m:6" label="预警类型" path="alertType" class="pr-24px">
               <NSelect
                 v-model:value="model.alertType"
@@ -88,16 +84,11 @@ async function search() {
                 clearable
               />
             </NFormItemGi>
-            
+
             <NFormItemGi span="24 s:12 m:6" label="状态" path="status" class="pr-24px">
-              <NSelect
-                v-model:value="model.status"
-                placeholder="请选择状态"
-                :options="statusOptions"
-                clearable
-              />
+              <NSelect v-model:value="model.status" placeholder="请选择状态" :options="statusOptions" clearable />
             </NFormItemGi>
-            
+
             <NFormItemGi span="24 s:12 m:12" class="pr-24px">
               <NSpace class="w-full" justify="end">
                 <NButton @click="reset">

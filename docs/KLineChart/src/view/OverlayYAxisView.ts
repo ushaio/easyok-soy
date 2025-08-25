@@ -12,93 +12,86 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import type Coordinate from '../common/Coordinate'
-import { formatPrecision } from '../common/utils/format'
-import { isNumber } from '../common/utils/typeChecks'
-
-import type { Axis } from '../component/Axis'
-import type { YAxis } from '../component/YAxis'
-import type { OverlayFigure, Overlay } from '../component/Overlay'
-import type OverlayImp from '../component/Overlay'
-
-import OverlayView from './OverlayView'
-
-import type YAxisImp from '../component/YAxis'
+import type Nullable from '../common/Nullable';
+import type Coordinate from '../common/Coordinate';
+import { formatPrecision } from '../common/utils/format';
+import { isNumber } from '../common/utils/typeChecks';
+import type { Axis } from '../component/Axis';
+import type { YAxis } from '../component/YAxis';
+import type { Overlay, OverlayFigure } from '../component/Overlay';
+import type OverlayImp from '../component/Overlay';
+import type YAxisImp from '../component/YAxis';
+import OverlayView from './OverlayView';
 
 export default class OverlayYAxisView<C extends Axis = YAxis> extends OverlayView<C> {
-  override coordinateToPointTimestampDataIndexFlag (): boolean {
-    return false
+  override coordinateToPointTimestampDataIndexFlag(): boolean {
+    return false;
   }
 
-  override drawDefaultFigures (
-    ctx: CanvasRenderingContext2D,
-    overlay: OverlayImp,
-    coordinates: Coordinate[]
-  ): void {
-    this.drawFigures(
-      ctx,
-      overlay,
-      this.getDefaultFigures(overlay, coordinates)
-    )
+  override drawDefaultFigures(ctx: CanvasRenderingContext2D, overlay: OverlayImp, coordinates: Coordinate[]): void {
+    this.drawFigures(ctx, overlay, this.getDefaultFigures(overlay, coordinates));
   }
 
-  protected getDefaultFigures (
-    overlay: Overlay,
-    coordinates: Coordinate[]
-  ): OverlayFigure[] {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const chartStore = pane.getChart().getChartStore()
-    const clickOverlayInfo = chartStore.getClickOverlayInfo()
-    const figures: OverlayFigure[] = []
+  protected getDefaultFigures(overlay: Overlay, coordinates: Coordinate[]): OverlayFigure[] {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const chartStore = pane.getChart().getChartStore();
+    const clickOverlayInfo = chartStore.getClickOverlayInfo();
+    const figures: OverlayFigure[] = [];
     if (
       overlay.needDefaultYAxisFigure &&
       overlay.id === clickOverlayInfo.overlay?.id &&
       clickOverlayInfo.paneId === pane.getId()
     ) {
-      const yAxis = pane.getAxisComponent() as unknown as YAxisImp
-      const bounding = widget.getBounding()
-      let topY = Number.MAX_SAFE_INTEGER
-      let bottomY = Number.MIN_SAFE_INTEGER
-      const isFromZero = yAxis.isFromZero()
-      let textAlign: CanvasTextAlign = 'left'
-      let x = 0
+      const yAxis = pane.getAxisComponent() as unknown as YAxisImp;
+      const bounding = widget.getBounding();
+      let topY = Number.MAX_SAFE_INTEGER;
+      let bottomY = Number.MIN_SAFE_INTEGER;
+      const isFromZero = yAxis.isFromZero();
+      let textAlign: CanvasTextAlign = 'left';
+      let x = 0;
       if (isFromZero) {
-        textAlign = 'left'
-        x = 0
+        textAlign = 'left';
+        x = 0;
       } else {
-        textAlign = 'right'
-        x = bounding.width
+        textAlign = 'right';
+        x = bounding.width;
       }
-      const decimalFold = chartStore.getDecimalFold()
-      const thousandsSeparator = chartStore.getThousandsSeparator()
+      const decimalFold = chartStore.getDecimalFold();
+      const thousandsSeparator = chartStore.getThousandsSeparator();
       coordinates.forEach((coordinate, index) => {
-        const point = overlay.points[index]
+        const point = overlay.points[index];
         if (isNumber(point.value)) {
-          topY = Math.min(topY, coordinate.y)
-          bottomY = Math.max(bottomY, coordinate.y)
-          const text = decimalFold.format(thousandsSeparator.format(formatPrecision(point.value, chartStore.getSymbol()?.pricePrecision ?? 2)))
-          figures.push({ type: 'text', attrs: { x, y: coordinate.y, text, align: textAlign, baseline: 'middle' }, ignoreEvent: true })
+          topY = Math.min(topY, coordinate.y);
+          bottomY = Math.max(bottomY, coordinate.y);
+          const text = decimalFold.format(
+            thousandsSeparator.format(formatPrecision(point.value, chartStore.getSymbol()?.pricePrecision ?? 2))
+          );
+          figures.push({
+            type: 'text',
+            attrs: { x, y: coordinate.y, text, align: textAlign, baseline: 'middle' },
+            ignoreEvent: true
+          });
         }
-      })
+      });
       if (coordinates.length > 1) {
-        figures.unshift({ type: 'rect', attrs: { x: 0, y: topY, width: bounding.width, height: bottomY - topY }, ignoreEvent: true })
+        figures.unshift({
+          type: 'rect',
+          attrs: { x: 0, y: topY, width: bounding.width, height: bottomY - topY },
+          ignoreEvent: true
+        });
       }
     }
-    return figures
+    return figures;
   }
 
-  override getFigures (
-    overlay: Overlay,
-    coordinates: Coordinate[]
-  ): OverlayFigure | OverlayFigure[] {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const chart = pane.getChart()
-    const yAxis = pane.getAxisComponent() as unknown as Nullable<YAxis>
-    const xAxis = chart.getXAxisPane().getAxisComponent()
-    const bounding = widget.getBounding()
-    return overlay.createYAxisFigures?.({ chart, overlay, coordinates, bounding, xAxis, yAxis }) ?? []
+  override getFigures(overlay: Overlay, coordinates: Coordinate[]): OverlayFigure | OverlayFigure[] {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const chart = pane.getChart();
+    const yAxis = pane.getAxisComponent() as unknown as Nullable<YAxis>;
+    const xAxis = chart.getXAxisPane().getAxisComponent();
+    const bounding = widget.getBounding();
+    return overlay.createYAxisFigures?.({ chart, overlay, coordinates, bounding, xAxis, yAxis }) ?? [];
   }
 }

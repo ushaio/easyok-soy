@@ -1,11 +1,8 @@
 <script setup>
 import ChartPreview from '../../../../@components/ChartPreview.vue';
-import { data } from './index.data'
+import { data } from './index.data';
 </script>
 
 <template>
-  <ChartPreview
-    title="setPaneOptions-state"
-    chartId="setPaneOptions-state-chart"
-    :code="data.js"/>
+  <ChartPreview title="setPaneOptions-state" chart-id="setPaneOptions-state-chart" :code="data.js" />
 </template>

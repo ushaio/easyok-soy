@@ -10,18 +10,18 @@
  */
 export function formatDateTime(dateString: string | Date, format = 'YYYY-MM-DD HH:mm:ss'): string {
   if (!dateString) return '';
-  
+
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
-  
+
   if (isNaN(date.getTime())) return '';
-  
+
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   const seconds = String(date.getSeconds()).padStart(2, '0');
-  
+
   return format
     .replace('YYYY', String(year))
     .replace('MM', month)
@@ -56,20 +56,20 @@ export function formatTime(dateString: string | Date): string {
  */
 export function getRelativeTime(dateString: string | Date): string {
   if (!dateString) return '';
-  
+
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  
+
   if (diff < 0) return '未来时间';
-  
+
   const seconds = Math.floor(diff / 1000);
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
   const months = Math.floor(days / 30);
   const years = Math.floor(days / 365);
-  
+
   if (seconds < 60) return '刚刚';
   if (minutes < 60) return `${minutes}分钟前`;
   if (hours < 24) return `${hours}小时前`;
@@ -85,13 +85,15 @@ export function getRelativeTime(dateString: string | Date): string {
  */
 export function isToday(dateString: string | Date): boolean {
   if (!dateString) return false;
-  
+
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
   const today = new Date();
-  
-  return date.getFullYear() === today.getFullYear() &&
-         date.getMonth() === today.getMonth() &&
-         date.getDate() === today.getDate();
+
+  return (
+    date.getFullYear() === today.getFullYear() &&
+    date.getMonth() === today.getMonth() &&
+    date.getDate() === today.getDate()
+  );
 }
 
 /**
@@ -101,14 +103,16 @@ export function isToday(dateString: string | Date): boolean {
  */
 export function isYesterday(dateString: string | Date): boolean {
   if (!dateString) return false;
-  
+
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  
-  return date.getFullYear() === yesterday.getFullYear() &&
-         date.getMonth() === yesterday.getMonth() &&
-         date.getDate() === yesterday.getDate();
+
+  return (
+    date.getFullYear() === yesterday.getFullYear() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getDate() === yesterday.getDate()
+  );
 }
 
 /**
@@ -118,16 +122,16 @@ export function isYesterday(dateString: string | Date): boolean {
  */
 export function getFriendlyDate(dateString: string | Date): string {
   if (!dateString) return '';
-  
+
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
-  
+
   if (isToday(date)) {
     return `今天 ${formatTime(date).substring(0, 5)}`;
   }
-  
+
   if (isYesterday(date)) {
     return `昨天 ${formatTime(date).substring(0, 5)}`;
   }
-  
+
   return formatDateTime(date, 'YYYY-MM-DD HH:mm');
 }

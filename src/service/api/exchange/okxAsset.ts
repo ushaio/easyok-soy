@@ -25,11 +25,13 @@ interface OkxApiResponse {
 interface AssetValuationResponse {
   code: number;
   msg: string;
-  data: OkxApiResponse | {
-    totalAsset: number;
-    change24h?: number;
-    [key: string]: any;
-  };
+  data:
+    | OkxApiResponse
+    | {
+        totalAsset: number;
+        change24h?: number;
+        [key: string]: any;
+      };
 }
 
 /**
@@ -76,4 +78,4 @@ export function getExchangePositions(exchangeCode: string = 'okx', apiId?: strin
     method: 'get',
     params: { exchangeCode, apiId }
   });
-} 
+}

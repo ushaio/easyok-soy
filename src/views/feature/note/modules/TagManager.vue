@@ -1,79 +1,7 @@
-<template>
-  <n-modal v-model:show="showModal" preset="dialog" title="标签管理" style="width: 800px">
-    <div class="tag-manager">
-      <!-- 添加标签表单 -->
-      <n-card title="添加标签" size="small" class="add-form">
-        <n-form
-          ref="formRef"
-          :model="formData"
-          :rules="formRules"
-          inline
-          label-placement="left"
-        >
-          <n-form-item label="标签名称" path="tagName">
-            <n-input
-              v-model:value="formData.tagName"
-              placeholder="请输入标签名称"
-              style="width: 150px"
-            />
-          </n-form-item>
-          <n-form-item label="标签颜色" path="tagColor">
-            <n-color-picker
-              v-model:value="formData.tagColor"
-              :modes="['hex']"
-              style="width: 100px"
-            />
-          </n-form-item>
-          <n-form-item>
-            <n-space>
-              <n-button
-                type="primary"
-                :loading="saving"
-                @click="handleSave"
-              >
-                {{ editingId ? '更新' : '添加' }}
-              </n-button>
-              <n-button v-if="editingId" @click="handleCancelEdit">
-                取消
-              </n-button>
-            </n-space>
-          </n-form-item>
-        </n-form>
-      </n-card>
-
-      <!-- 标签列表 -->
-      <n-card title="标签列表" size="small" class="list-card">
-        <template #header-extra>
-          <n-button size="small" @click="handleCleanup">
-            清理无用标签
-          </n-button>
-        </template>
-        <n-data-table
-          :columns="columns"
-          :data="tagList"
-          :loading="loading"
-          :pagination="false"
-          size="small"
-        />
-      </n-card>
-    </div>
-
-    <template #action>
-      <n-button @click="handleClose">关闭</n-button>
-    </template>
-  </n-modal>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, h } from 'vue';
-import { useMessage, type FormInst, type FormRules, type DataTableColumns } from 'naive-ui';
-import {
-  getTagList,
-  createTag,
-  updateTag,
-  deleteTag,
-  cleanupTags
-} from '@/service/api/feature/note';
+import { computed, h, onMounted, ref, watch } from 'vue';
+import { type DataTableColumns, type FormInst, type FormRules, useMessage } from 'naive-ui';
+import { cleanupTags, createTag, deleteTag, getTagList, updateTag } from '@/service/api/feature/note';
 
 interface Props {
   show: boolean;
@@ -97,7 +25,7 @@ const editingId = ref<number>();
 
 const showModal = computed({
   get: () => props.show,
-  set: (value) => emit('update:show', value)
+  set: value => emit('update:show', value)
 });
 
 // 表单数据
@@ -112,9 +40,7 @@ const formRules: FormRules = {
     { required: true, message: '请输入标签名称', trigger: 'blur' },
     { min: 1, max: 50, message: '标签名称长度在1到50个字符', trigger: 'blur' }
   ],
-  tagColor: [
-    { required: true, message: '请选择标签颜色', trigger: 'change' }
-  ]
+  tagColor: [{ required: true, message: '请选择标签颜色', trigger: 'change' }]
 };
 
 // 表格列定义
@@ -123,24 +49,30 @@ const columns: DataTableColumns<Api.Note.Tag> = [
     title: '标签名称',
     key: 'tagName',
     width: 120,
-    render: (row) => h('n-tag', {
-      color: { color: row.tagColor, textColor: '#fff' },
-      size: 'small'
-    }, row.tagName)
+    render: row =>
+      h(
+        'n-tag',
+        {
+          color: { color: row.tagColor, textColor: '#fff' },
+          size: 'small'
+        },
+        row.tagName
+      )
   },
   {
     title: '标签颜色',
     key: 'tagColor',
     width: 100,
-    render: (row) => h('div', {
-      style: {
-        width: '20px',
-        height: '20px',
-        backgroundColor: row.tagColor,
-        borderRadius: '4px',
-        display: 'inline-block'
-      }
-    })
+    render: row =>
+      h('div', {
+        style: {
+          width: '20px',
+          height: '20px',
+          backgroundColor: row.tagColor,
+          borderRadius: '4px',
+          display: 'inline-block'
+        }
+      })
   },
   {
     title: '使用次数',
@@ -152,30 +84,43 @@ const columns: DataTableColumns<Api.Note.Tag> = [
     title: '创建时间',
     key: 'createTime',
     width: 160,
-    render: (row) => new Date(row.createTime).toLocaleString()
+    render: row => new Date(row.createTime).toLocaleString()
   },
   {
     title: '操作',
     key: 'actions',
     width: 120,
-    render: (row) => [
-      h('n-button', {
-        size: 'small',
-        type: 'primary',
-        quaternary: true,
-        onClick: () => handleEdit(row)
-      }, '编辑'),
-      h('n-popconfirm', {
-        onPositiveClick: () => handleDelete(row.id)
-      }, {
-        trigger: () => h('n-button', {
+    render: row => [
+      h(
+        'n-button',
+        {
           size: 'small',
-          type: 'error',
+          type: 'primary',
           quaternary: true,
-          style: { marginLeft: '8px' }
-        }, '删除'),
-        default: () => '确定要删除这个标签吗？'
-      })
+          onClick: () => handleEdit(row)
+        },
+        '编辑'
+      ),
+      h(
+        'n-popconfirm',
+        {
+          onPositiveClick: () => handleDelete(row.id)
+        },
+        {
+          trigger: () =>
+            h(
+              'n-button',
+              {
+                size: 'small',
+                type: 'error',
+                quaternary: true,
+                style: { marginLeft: '8px' }
+              },
+              '删除'
+            ),
+          default: () => '确定要删除这个标签吗？'
+        }
+      )
     ]
   }
 ];
@@ -197,11 +142,11 @@ const loadTagList = async () => {
 // 事件处理
 const handleSave = async () => {
   if (!formRef.value) return;
-  
+
   try {
     await formRef.value.validate();
     saving.value = true;
-    
+
     if (editingId.value) {
       await updateTag({ ...formData.value, id: editingId.value });
       message.success('更新成功');
@@ -209,7 +154,7 @@ const handleSave = async () => {
       await createTag(formData.value);
       message.success('添加成功');
     }
-    
+
     handleCancelEdit();
     await loadTagList();
     emit('refresh');
@@ -270,7 +215,7 @@ const handleClose = () => {
 // 监听弹窗显示状态
 watch(
   () => props.show,
-  (newValue) => {
+  newValue => {
     if (newValue) {
       loadTagList();
     }
@@ -283,6 +228,44 @@ onMounted(() => {
   }
 });
 </script>
+
+<template>
+  <NModal v-model:show="showModal" preset="dialog" title="标签管理" style="width: 800px">
+    <div class="tag-manager">
+      <!-- 添加标签表单 -->
+      <NCard title="添加标签" size="small" class="add-form">
+        <NForm ref="formRef" :model="formData" :rules="formRules" inline label-placement="left">
+          <NFormItem label="标签名称" path="tagName">
+            <NInput v-model:value="formData.tagName" placeholder="请输入标签名称" style="width: 150px" />
+          </NFormItem>
+          <NFormItem label="标签颜色" path="tagColor">
+            <NColorPicker v-model:value="formData.tagColor" :modes="['hex']" style="width: 100px" />
+          </NFormItem>
+          <NFormItem>
+            <NSpace>
+              <NButton type="primary" :loading="saving" @click="handleSave">
+                {{ editingId ? '更新' : '添加' }}
+              </NButton>
+              <NButton v-if="editingId" @click="handleCancelEdit">取消</NButton>
+            </NSpace>
+          </NFormItem>
+        </NForm>
+      </NCard>
+
+      <!-- 标签列表 -->
+      <NCard title="标签列表" size="small" class="list-card">
+        <template #header-extra>
+          <NButton size="small" @click="handleCleanup">清理无用标签</NButton>
+        </template>
+        <NDataTable :columns="columns" :data="tagList" :loading="loading" :pagination="false" size="small" />
+      </NCard>
+    </div>
+
+    <template #action>
+      <NButton @click="handleClose">关闭</NButton>
+    </template>
+  </NModal>
+</template>
 
 <style scoped>
 .tag-manager {

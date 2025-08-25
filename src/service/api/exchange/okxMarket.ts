@@ -75,4 +75,4 @@ export function getOkxInstruments(instType: string = 'SPOT') {
     method: 'get',
     params: { instType }
   });
-} 
+}

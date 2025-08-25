@@ -12,15 +12,14 @@
  * limitations under the License.
  */
 
-import type { KLineData } from '../../common/Data'
-import type { IndicatorTemplate } from '../../component/Indicator'
-
-import { getMaxMin } from '../../common/utils/number'
+import type { KLineData } from '../../common/Data';
+import type { IndicatorTemplate } from '../../component/Indicator';
+import { getMaxMin } from '../../common/utils/number';
 
 interface Kdj {
-  k?: number
-  d?: number
-  j?: number
+  k?: number;
+  d?: number;
+  j?: number;
 }
 
 /**
@@ -41,27 +40,27 @@ const stoch: IndicatorTemplate<Kdj, number> = {
     { key: 'j', title: 'J: ', type: 'line' }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    const kdjList: Kdj[] = []
-    const result: Record<number, Kdj> = {}
+    const params = indicator.calcParams;
+    const kdjList: Kdj[] = [];
+    const result: Record<number, Kdj> = {};
     dataList.forEach((kLineData, i) => {
-      const kdj: Kdj = {}
-      const close = kLineData.close
+      const kdj: Kdj = {};
+      const close = kLineData.close;
       if (i >= params[0] - 1) {
-        const lhn = getMaxMin<KLineData>(dataList.slice(i - (params[0] - 1), i + 1), 'high', 'low')
-        const hn = lhn[0]
-        const ln = lhn[1]
-        const hnSubLn = hn - ln
-        const rsv = (close - ln) / (hnSubLn === 0 ? 1 : hnSubLn) * 100
-        kdj.k = ((params[1] - 1) * (kdjList[i - 1]?.k ?? 50) + rsv) / params[1]
-        kdj.d = ((params[2] - 1) * (kdjList[i - 1]?.d ?? 50) + kdj.k) / params[2]
-        kdj.j = 3.0 * kdj.k - 2.0 * kdj.d
+        const lhn = getMaxMin<KLineData>(dataList.slice(i - (params[0] - 1), i + 1), 'high', 'low');
+        const hn = lhn[0];
+        const ln = lhn[1];
+        const hnSubLn = hn - ln;
+        const rsv = ((close - ln) / (hnSubLn === 0 ? 1 : hnSubLn)) * 100;
+        kdj.k = ((params[1] - 1) * (kdjList[i - 1]?.k ?? 50) + rsv) / params[1];
+        kdj.d = ((params[2] - 1) * (kdjList[i - 1]?.d ?? 50) + kdj.k) / params[2];
+        kdj.j = 3.0 * kdj.k - 2.0 * kdj.d;
       }
-      kdjList.push(kdj)
-      result[kLineData.timestamp] = kdj
-    })
-    return result
+      kdjList.push(kdj);
+      result[kLineData.timestamp] = kdj;
+    });
+    return result;
   }
-}
+};
 
-export default stoch
+export default stoch;

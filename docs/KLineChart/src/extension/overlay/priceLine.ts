@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import type { OverlayTemplate } from '../../component/Overlay'
+import type { OverlayTemplate } from '../../component/Overlay';
 
 const priceLine: OverlayTemplate = {
   name: 'priceLine',
@@ -21,16 +21,16 @@ const priceLine: OverlayTemplate = {
   needDefaultXAxisFigure: true,
   needDefaultYAxisFigure: true,
   createPointFigures: ({ chart, coordinates, bounding, overlay, yAxis }) => {
-    let precision = 0
+    let precision = 0;
     if (yAxis?.isInCandle() ?? true) {
-      precision = chart.getSymbol()?.pricePrecision ?? 2
+      precision = chart.getSymbol()?.pricePrecision ?? 2;
     } else {
-      const indicators = chart.getIndicators({ paneId: overlay.paneId })
+      const indicators = chart.getIndicators({ paneId: overlay.paneId });
       indicators.forEach(indicator => {
-        precision = Math.max(precision, indicator.precision)
-      })
+        precision = Math.max(precision, indicator.precision);
+      });
     }
-    const { value = 0 } = (overlay.points)[0]
+    const { value = 0 } = overlay.points[0];
     return [
       {
         type: 'line',
@@ -46,8 +46,8 @@ const priceLine: OverlayTemplate = {
           baseline: 'bottom'
         }
       }
-    ]
+    ];
   }
-}
+};
 
-export default priceLine
+export default priceLine;

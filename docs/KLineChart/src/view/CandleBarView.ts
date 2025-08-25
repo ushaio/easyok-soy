@@ -12,103 +12,99 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import type { VisibleRangeData } from '../common/Data'
-import type BarSpace from '../common/BarSpace'
-import { isValid } from '../common/utils/typeChecks'
-import type { EventHandler } from '../common/EventHandler'
-import type { CandleType, CandleBarColor, RectStyle } from '../common/Styles'
-
-import type { FigureCreate } from '../component/Figure'
-import type { RectAttrs } from '../extension/figure/rect'
-
-import ChildrenView from './ChildrenView'
-
-import { PaneIdConstants } from '../pane/types'
+import type Nullable from '../common/Nullable';
+import type { VisibleRangeData } from '../common/Data';
+import type BarSpace from '../common/BarSpace';
+import { isValid } from '../common/utils/typeChecks';
+import type { EventHandler } from '../common/EventHandler';
+import type { CandleBarColor, CandleType, RectStyle } from '../common/Styles';
+import type { FigureCreate } from '../component/Figure';
+import type { RectAttrs } from '../extension/figure/rect';
+import { PaneIdConstants } from '../pane/types';
+import ChildrenView from './ChildrenView';
 
 export interface CandleBarOptions {
-  type: Exclude<CandleType, 'area'>
-  styles: CandleBarColor
+  type: Exclude<CandleType, 'area'>;
+  styles: CandleBarColor;
 }
 
 export default class CandleBarView extends ChildrenView {
   private readonly _boundCandleBarClickEvent = (data: VisibleRangeData) => () => {
-    this.getWidget().getPane().getChart().getChartStore().executeAction('onCandleBarClick', data)
-    return false
-  }
+    this.getWidget().getPane().getChart().getChartStore().executeAction('onCandleBarClick', data);
+    return false;
+  };
 
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const pane = this.getWidget().getPane()
-    const isMain = pane.getId() === PaneIdConstants.CANDLE
-    const chartStore = pane.getChart().getChartStore()
-    const candleBarOptions = this.getCandleBarOptions()
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const pane = this.getWidget().getPane();
+    const isMain = pane.getId() === PaneIdConstants.CANDLE;
+    const chartStore = pane.getChart().getChartStore();
+    const candleBarOptions = this.getCandleBarOptions();
     if (candleBarOptions !== null) {
-      const { type, styles } = candleBarOptions
-      let ohlcSize = 0
-      let halfOhlcSize = 0
+      const { type, styles } = candleBarOptions;
+      let ohlcSize = 0;
+      let halfOhlcSize = 0;
       if (candleBarOptions.type === 'ohlc') {
-        const { gapBar } = chartStore.getBarSpace()
-        ohlcSize = Math.min(Math.max(Math.round(gapBar * 0.2), 1), 8)
+        const { gapBar } = chartStore.getBarSpace();
+        ohlcSize = Math.min(Math.max(Math.round(gapBar * 0.2), 1), 8);
         if (ohlcSize > 2 && ohlcSize % 2 === 1) {
-          ohlcSize--
+          ohlcSize--;
         }
-        halfOhlcSize = Math.floor(ohlcSize / 2)
+        halfOhlcSize = Math.floor(ohlcSize / 2);
       }
-      const yAxis = pane.getAxisComponent()
+      const yAxis = pane.getAxisComponent();
       this.eachChildren((visibleData, barSpace) => {
-        const { x, data: { current, prev } } = visibleData
+        const {
+          x,
+          data: { current, prev }
+        } = visibleData;
         if (isValid(current)) {
-          const { open, high, low, close } = current
-          const comparePrice = styles.compareRule === 'current_open' ? open : (prev?.close ?? close)
-          const colors: string[] = []
+          const { open, high, low, close } = current;
+          const comparePrice = styles.compareRule === 'current_open' ? open : (prev?.close ?? close);
+          const colors: string[] = [];
           if (close > comparePrice) {
-            colors[0] = styles.upColor
-            colors[1] = styles.upBorderColor
-            colors[2] = styles.upWickColor
+            colors[0] = styles.upColor;
+            colors[1] = styles.upBorderColor;
+            colors[2] = styles.upWickColor;
           } else if (close < comparePrice) {
-            colors[0] = styles.downColor
-            colors[1] = styles.downBorderColor
-            colors[2] = styles.downWickColor
+            colors[0] = styles.downColor;
+            colors[1] = styles.downBorderColor;
+            colors[2] = styles.downWickColor;
           } else {
-            colors[0] = styles.noChangeColor
-            colors[1] = styles.noChangeBorderColor
-            colors[2] = styles.noChangeWickColor
+            colors[0] = styles.noChangeColor;
+            colors[1] = styles.noChangeBorderColor;
+            colors[2] = styles.noChangeWickColor;
           }
-          const openY = yAxis.convertToPixel(open)
-          const closeY = yAxis.convertToPixel(close)
-          const priceY = [
-            openY, closeY,
-            yAxis.convertToPixel(high),
-            yAxis.convertToPixel(low)
-          ]
-          priceY.sort((a, b) => a - b)
+          const openY = yAxis.convertToPixel(open);
+          const closeY = yAxis.convertToPixel(close);
+          const priceY = [openY, closeY, yAxis.convertToPixel(high), yAxis.convertToPixel(low)];
+          priceY.sort((a, b) => a - b);
 
-          const correction = barSpace.gapBar % 2 === 0 ? 1 : 0
-          let rects: Array<FigureCreate<RectAttrs | RectAttrs[], Partial<RectStyle>>> = []
+          const correction = barSpace.gapBar % 2 === 0 ? 1 : 0;
+          let rects: Array<FigureCreate<RectAttrs | RectAttrs[], Partial<RectStyle>>> = [];
           switch (type) {
             case 'candle_solid': {
-              rects = this._createSolidBar(x, priceY, barSpace, colors, correction)
-              break
+              rects = this._createSolidBar(x, priceY, barSpace, colors, correction);
+              break;
             }
             case 'candle_stroke': {
-              rects = this._createStrokeBar(x, priceY, barSpace, colors, correction)
-              break
+              rects = this._createStrokeBar(x, priceY, barSpace, colors, correction);
+              break;
             }
             case 'candle_up_stroke': {
               if (close > open) {
-                rects = this._createStrokeBar(x, priceY, barSpace, colors, correction)
+                rects = this._createStrokeBar(x, priceY, barSpace, colors, correction);
               } else {
-                rects = this._createSolidBar(x, priceY, barSpace, colors, correction)
+                rects = this._createSolidBar(x, priceY, barSpace, colors, correction);
               }
-              break
+              break;
             }
             case 'candle_down_stroke': {
               if (open > close) {
-                rects = this._createStrokeBar(x, priceY, barSpace, colors, correction)
+                rects = this._createStrokeBar(x, priceY, barSpace, colors, correction);
               } else {
-                rects = this._createSolidBar(x, priceY, barSpace, colors, correction)
+                rects = this._createSolidBar(x, priceY, barSpace, colors, correction);
               }
-              break
+              break;
             }
             case 'ohlc': {
               rects = [
@@ -136,33 +132,39 @@ export default class CandleBarView extends ChildrenView {
                   ],
                   styles: { color: colors[0] }
                 }
-              ]
-              break
+              ];
+              break;
             }
           }
           rects.forEach(rect => {
-            let handler: Nullable<EventHandler> = null
+            let handler: Nullable<EventHandler> = null;
             if (isMain) {
               handler = {
                 mouseClickEvent: this._boundCandleBarClickEvent(visibleData)
-              }
+              };
             }
-            this.createFigure(rect, handler ?? undefined)?.draw(ctx)
-          })
+            this.createFigure(rect, handler ?? undefined)?.draw(ctx);
+          });
         }
-      })
+      });
     }
   }
 
-  protected getCandleBarOptions (): Nullable<CandleBarOptions> {
-    const candleStyles = this.getWidget().getPane().getChart().getStyles().candle
+  protected getCandleBarOptions(): Nullable<CandleBarOptions> {
+    const candleStyles = this.getWidget().getPane().getChart().getStyles().candle;
     return {
       type: candleStyles.type as Exclude<CandleType, 'area'>,
       styles: candleStyles.bar
-    }
+    };
   }
 
-  private _createSolidBar (x: number, priceY: number[], barSpace: BarSpace, colors: string[], correction: number): Array<FigureCreate<RectAttrs | RectAttrs[], Partial<RectStyle>>> {
+  private _createSolidBar(
+    x: number,
+    priceY: number[],
+    barSpace: BarSpace,
+    colors: string[],
+    correction: number
+  ): Array<FigureCreate<RectAttrs | RectAttrs[], Partial<RectStyle>>> {
     return [
       {
         name: 'rect',
@@ -188,10 +190,16 @@ export default class CandleBarView extends ChildrenView {
           borderColor: colors[1]
         }
       }
-    ]
+    ];
   }
 
-  private _createStrokeBar (x: number, priceY: number[], barSpace: BarSpace, colors: string[], correction: number): Array<FigureCreate<RectAttrs | RectAttrs[], Partial<RectStyle>>> {
+  private _createStrokeBar(
+    x: number,
+    priceY: number[],
+    barSpace: BarSpace,
+    colors: string[],
+    correction: number
+  ): Array<FigureCreate<RectAttrs | RectAttrs[], Partial<RectStyle>>> {
     return [
       {
         name: 'rect',
@@ -224,6 +232,6 @@ export default class CandleBarView extends ChildrenView {
           borderColor: colors[1]
         }
       }
-    ]
+    ];
   }
 }

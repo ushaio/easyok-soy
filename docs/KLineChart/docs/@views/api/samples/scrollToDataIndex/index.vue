@@ -1,11 +1,8 @@
 <script setup>
 import ChartPreview from '../../../../@components/ChartPreview.vue';
-import { data } from './index.data'
+import { data } from './index.data';
 </script>
 
 <template>
-  <ChartPreview
-    title="scrollToDataIndex"
-    chartId="scrollToDataIndex-chart"
-    :code="data.js"/>
+  <ChartPreview title="scrollToDataIndex" chart-id="scrollToDataIndex-chart" :code="data.js" />
 </template>

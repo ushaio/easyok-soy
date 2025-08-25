@@ -12,38 +12,35 @@
  * limitations under the License.
  */
 
-import { isNumber, isValid } from '../common/utils/typeChecks'
-
-import { eachFigures, type IndicatorFigure, type IndicatorFigureStyle } from '../component/Indicator'
-
-import View from './View'
-
-import type { YAxis } from '../component/YAxis'
+import { isNumber, isValid } from '../common/utils/typeChecks';
+import { type IndicatorFigure, type IndicatorFigureStyle, eachFigures } from '../component/Indicator';
+import type { YAxis } from '../component/YAxis';
+import View from './View';
 
 export default class IndicatorLastValueView extends View<YAxis> {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const bounding = widget.getBounding()
-    const chartStore = pane.getChart().getChartStore()
-    const defaultStyles = chartStore.getStyles().indicator
-    const lastValueMarkStyles = defaultStyles.lastValueMark
-    const lastValueMarkTextStyles = lastValueMarkStyles.text
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const bounding = widget.getBounding();
+    const chartStore = pane.getChart().getChartStore();
+    const defaultStyles = chartStore.getStyles().indicator;
+    const lastValueMarkStyles = defaultStyles.lastValueMark;
+    const lastValueMarkTextStyles = lastValueMarkStyles.text;
     if (lastValueMarkStyles.show) {
-      const yAxis = pane.getAxisComponent()
-      const yAxisRange = yAxis.getRange()
-      const dataList = chartStore.getDataList()
-      const kLineData = dataList[dataList.length - 1] ?? {}
-      const prevKLineData = dataList[dataList.length - 2] ?? {}
-      const indicators = chartStore.getIndicatorsByPaneId(pane.getId())
-      const formatter = chartStore.getInnerFormatter()
-      const decimalFold = chartStore.getDecimalFold()
-      const thousandsSeparator = chartStore.getThousandsSeparator()
+      const yAxis = pane.getAxisComponent();
+      const yAxisRange = yAxis.getRange();
+      const dataList = chartStore.getDataList();
+      const kLineData = dataList[dataList.length - 1] ?? {};
+      const prevKLineData = dataList[dataList.length - 2] ?? {};
+      const indicators = chartStore.getIndicatorsByPaneId(pane.getId());
+      const formatter = chartStore.getInnerFormatter();
+      const decimalFold = chartStore.getDecimalFold();
+      const thousandsSeparator = chartStore.getThousandsSeparator();
       indicators.forEach(indicator => {
-        const result = indicator.result
-        const data = result[kLineData.timestamp] ?? result[prevKLineData.timestamp] ?? {}
+        const result = indicator.result;
+        const data = result[kLineData.timestamp] ?? result[prevKLineData.timestamp] ?? {};
         if (isValid(data) && indicator.visible) {
-          const precision = indicator.precision
+          const precision = indicator.precision;
           eachFigures(
             indicator,
             {
@@ -53,29 +50,28 @@ export default class IndicatorLastValueView extends View<YAxis> {
             },
             defaultStyles,
             (figure: IndicatorFigure, figureStyles: Required<IndicatorFigureStyle>) => {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- ignore
-              const value = data[figure.key]
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- ignore
+              const value = data[figure.key];
               if (isNumber(value)) {
-                const y = yAxis.convertToNicePixel(value)
+                const y = yAxis.convertToNicePixel(value);
                 let text = yAxis.displayValueToText(
-                  yAxis.realValueToDisplayValue(
-                    yAxis.valueToRealValue(value, { range: yAxisRange }),
-                    { range: yAxisRange }
-                  ),
+                  yAxis.realValueToDisplayValue(yAxis.valueToRealValue(value, { range: yAxisRange }), {
+                    range: yAxisRange
+                  }),
                   precision
-                )
+                );
                 if (indicator.shouldFormatBigNumber) {
-                  text = formatter.formatBigNumber(text)
+                  text = formatter.formatBigNumber(text);
                 }
-                text = decimalFold.format(thousandsSeparator.format(text))
-                let x = 0
-                let textAlign: CanvasTextAlign = 'left'
+                text = decimalFold.format(thousandsSeparator.format(text));
+                let x = 0;
+                let textAlign: CanvasTextAlign = 'left';
                 if (yAxis.isFromZero()) {
-                  x = 0
-                  textAlign = 'left'
+                  x = 0;
+                  textAlign = 'left';
                 } else {
-                  x = bounding.width
-                  textAlign = 'right'
+                  x = bounding.width;
+                  textAlign = 'right';
                 }
 
                 this.createFigure({
@@ -91,11 +87,12 @@ export default class IndicatorLastValueView extends View<YAxis> {
                     ...lastValueMarkTextStyles,
                     backgroundColor: figureStyles.color
                   }
-                })?.draw(ctx)
+                })?.draw(ctx);
               }
-            })
+            }
+          );
         }
-      })
+      });
     }
   }
 }

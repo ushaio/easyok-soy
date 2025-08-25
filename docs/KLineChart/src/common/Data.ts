@@ -12,27 +12,27 @@
  * limitations under the License.
  */
 
-import type Nullable from './Nullable'
+import type Nullable from './Nullable';
 
 export interface NeighborData<D> {
-  prev: D
-  current: D
-  next: D
+  prev: D;
+  current: D;
+  next: D;
 }
 
 export interface KLineData {
-  timestamp: number
-  open: number
-  high: number
-  low: number
-  close: number
-  volume?: number
-  turnover?: number
-  [key: string]: unknown
+  timestamp: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume?: number;
+  turnover?: number;
+  [key: string]: unknown;
 }
 
 export interface VisibleRangeData {
-  dataIndex: number
-  x: number
-  data: NeighborData<Nullable<KLineData>>
+  dataIndex: number;
+  x: number;
+  data: NeighborData<Nullable<KLineData>>;
 }

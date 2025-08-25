@@ -1,4 +1,4 @@
-import { init, registerLocale } from 'klinecharts'
+import { init, registerLocale } from 'klinecharts';
 
 registerLocale('zh-TW', {
   time: '時間：',
@@ -14,23 +14,18 @@ registerLocale('zh-TW', {
   week: '週',
   month: '月',
   year: '年'
-})
+});
 
-const chart = init(
-  'init-locale-extension-chart',
-  { locale: 'zh-TW' }
-)
+const chart = init('init-locale-extension-chart', { locale: 'zh-TW' });
 
-chart.setSymbol({ ticker: 'TestSymbol' })
-chart.setPeriod({ span: 1, type: 'day' })
+chart.setSymbol({ ticker: 'TestSymbol' });
+chart.setPeriod({ span: 1, type: 'day' });
 chart.setDataLoader({
-  getBars: ({
-    callback
-  }) => {
+  getBars: ({ callback }) => {
     fetch('https://klinecharts.com/datas/kline.json')
       .then(res => res.json())
       .then(dataList => {
-        callback(dataList)
-      })
+        callback(dataList);
+      });
   }
-})
+});

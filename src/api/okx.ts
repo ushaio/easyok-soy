@@ -8,7 +8,7 @@ const okxApi = axios.create({
   baseURL: OKX_BASE_URL,
   timeout: 10000,
   headers: {
-    'Content-Type': 'application/json',
+    'Content-Type': 'application/json'
   }
 });
 
@@ -24,11 +24,11 @@ export interface OKXApiResponse<T> {
 
 // K线数据请求参数
 export interface KlineParams {
-  instId: string;   // 现货指数，如 BTC-USD
-  bar?: string;     // 时间粒度，默认1m
-  limit?: string;   // 分页返回的结果集数量，最大100，默认100
-  after?: string;   // 请求此时间戳之前（更旧的数据）的分页内容
-  before?: string;  // 请求此时间戳之后（更新的数据）的分页内容
+  instId: string; // 现货指数，如 BTC-USD
+  bar?: string; // 时间粒度，默认1m
+  limit?: string; // 分页返回的结果集数量，最大100，默认100
+  after?: string; // 请求此时间戳之前（更旧的数据）的分页内容
+  before?: string; // 请求此时间戳之后（更新的数据）的分页内容
 }
 
 // 获取指数K线数据
@@ -48,9 +48,8 @@ export async function getIndexCandles(params: KlineParams): Promise<OKXKlineData
 
     if (response.data.code === '0') {
       return response.data.data || [];
-    } else {
-      throw new Error(`OKX API错误: ${response.data.msg}`);
     }
+    throw new Error(`OKX API错误: ${response.data.msg}`);
   } catch (error: any) {
     console.error('获取OKX K线数据失败:', error);
     // 如果是网络错误或CORS错误，提供更友好的错误信息
@@ -67,7 +66,7 @@ export async function getHistoryIndexCandles(params: KlineParams): Promise<OKXKl
     const response = await okxApi.get<OKXApiResponse<OKXKlineData[]>>('/api/v5/market/history-index-candles', {
       params: {
         instId: params.instId,
-        bar: params.bar || '1m', 
+        bar: params.bar || '1m',
         limit: params.limit || '100',
         after: params.after,
         before: params.before
@@ -76,9 +75,8 @@ export async function getHistoryIndexCandles(params: KlineParams): Promise<OKXKl
 
     if (response.data.code === '0') {
       return response.data.data || [];
-    } else {
-      throw new Error(`OKX API错误: ${response.data.msg}`);
     }
+    throw new Error(`OKX API错误: ${response.data.msg}`);
   } catch (error: any) {
     console.error('获取OKX历史K线数据失败:', error);
     throw error;
@@ -88,7 +86,7 @@ export async function getHistoryIndexCandles(params: KlineParams): Promise<OKXKl
 // 将交易对ID转换为OKX指数格式
 export function convertToOKXInstId(instId: string): string {
   if (!instId) return 'BTC-USD';
-  
+
   // 移除可能的交易对后缀，转换为指数格式
   // 例如: BTC-USDT -> BTC-USD, ETH-USDT -> ETH-USD
   const baseCurrency = instId.split('-')[0];
@@ -98,9 +96,9 @@ export function convertToOKXInstId(instId: string): string {
 // 将周期参数转换为OKX API格式
 export function convertPeriodToOKXBar(period: string): string {
   const periodMap: Record<string, string> = {
-    '1s': '1m',    // OKX最小周期是1分钟
+    '1s': '1m', // OKX最小周期是1分钟
     '1m': '1m',
-    '3m': '3m', 
+    '3m': '3m',
     '5m': '5m',
     '15m': '15m',
     '30m': '30m',
@@ -108,13 +106,13 @@ export function convertPeriodToOKXBar(period: string): string {
     '2h': '2H',
     '4h': '4H',
     '6h': '6H',
-    '8h': '12H',   // OKX没有8小时，使用12小时
+    '8h': '12H', // OKX没有8小时，使用12小时
     '12h': '12H',
     '1d': '1D',
-    '3d': '1D',    // OKX没有3天，使用1天
+    '3d': '1D', // OKX没有3天，使用1天
     '1w': '1W',
     '1M': '1M'
   };
-  
+
   return periodMap[period] || '1m';
-} 
+}

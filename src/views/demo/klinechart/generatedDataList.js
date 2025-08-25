@@ -20,14 +20,11 @@ export default function (baseTimestamp = Date.now(), basePrice = 5000, dataSize 
       low: prices[0],
       high: prices[3],
       close: prices[closeIdx],
-      volume: volume,
-      timestamp,
+      volume,
+      timestamp
     };
     timestamp -= 60 * 1000;
-    kLineData.turnover =
-      ((kLineData.open + kLineData.close + kLineData.high + kLineData.low) /
-        4) *
-      volume;
+    kLineData.turnover = ((kLineData.open + kLineData.close + kLineData.high + kLineData.low) / 4) * volume;
     dataList.unshift(kLineData);
   }
   return dataList;

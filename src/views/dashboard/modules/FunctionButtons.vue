@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { defineProps, defineEmits } from 'vue';
-import { 
-  CiOutlined, 
-  FileTextOutlined, 
-  SwapOutlined, 
-  RetweetOutlined 
-} from "@vicons/antd";
+import { defineEmits, defineProps } from 'vue';
+import { CiOutlined, FileTextOutlined, RetweetOutlined, SwapOutlined } from '@vicons/antd';
+defineOptions({
+  name: 'FunctionButtons'
+});
 
 // 定义组件属性
 const props = defineProps({
@@ -19,12 +17,6 @@ const emit = defineEmits(['navigate']);
 const handleNavigate = (path: string) => {
   emit('navigate', path);
 };
-</script>
-
-<script lang="ts">
-export default {
-  name: 'FunctionButtons'
-}
 </script>
 
 <template>
@@ -113,4 +105,4 @@ export default {
     font-size: 12px;
   }
 }
-</style> 
+</style>

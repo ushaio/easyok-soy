@@ -1,5 +1,5 @@
-import { defineConfig } from 'vitepress'
-import { getChartApiMenus, getInstanceApiMenus, version } from './share'
+import { defineConfig } from 'vitepress';
+import { getChartApiMenus, getInstanceApiMenus, version } from './share';
 
 export default defineConfig({
   label: '🇬🇧 English',
@@ -78,7 +78,7 @@ export default defineConfig({
       text: 'Edit this page on GitHub'
     }
   }
-})
+});
 
 export const search = {
   'en-US': {
@@ -99,4 +99,4 @@ export const search = {
       }
     }
   }
-}
+};

@@ -12,12 +12,12 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Ema {
-  ema1?: number
-  ema2?: number
-  ema3?: number
+  ema1?: number;
+  ema2?: number;
+  ema3?: number;
 }
 
 /**
@@ -35,29 +35,29 @@ const exponentialMovingAverage: IndicatorTemplate<Ema, number> = {
     { key: 'ema2', title: 'EMA12: ', type: 'line' },
     { key: 'ema3', title: 'EMA20: ', type: 'line' }
   ],
-  regenerateFigures: (params) => params.map((p, i) => ({ key: `ema${i + 1}`, title: `EMA${p}: `, type: 'line' })),
+  regenerateFigures: params => params.map((p, i) => ({ key: `ema${i + 1}`, title: `EMA${p}: `, type: 'line' })),
   calc: (dataList, indicator) => {
-    const { calcParams: params, figures } = indicator
-    let closeSum = 0
-    const emaValues: number[] = []
+    const { calcParams: params, figures } = indicator;
+    let closeSum = 0;
+    const emaValues: number[] = [];
     return dataList.reduce((prev, kLineData, i) => {
-      const ema = {}
-      const close = kLineData.close
-      closeSum += close
+      const ema = {};
+      const close = kLineData.close;
+      closeSum += close;
       params.forEach((p, index) => {
         if (i >= p - 1) {
           if (i > p - 1) {
-            emaValues[index] = (2 * close + (p - 1) * emaValues[index]) / (p + 1)
+            emaValues[index] = (2 * close + (p - 1) * emaValues[index]) / (p + 1);
           } else {
-            emaValues[index] = closeSum / p
+            emaValues[index] = closeSum / p;
           }
-          ema[figures[index].key] = emaValues[index]
+          ema[figures[index].key] = emaValues[index];
         }
-      })
-      prev[kLineData.timestamp] = ema
-      return prev
-    }, {})
+      });
+      prev[kLineData.timestamp] = ema;
+      return prev;
+    }, {});
   }
-}
+};
 
-export default exponentialMovingAverage
+export default exponentialMovingAverage;

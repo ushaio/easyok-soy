@@ -131,7 +131,6 @@ export function useRouterPush(inSetup = true) {
     }
   }
 
-
   return {
     routerPush,
     routerBack,

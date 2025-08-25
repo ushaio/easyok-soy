@@ -48,7 +48,7 @@ declare namespace Api {
         | 'lastTriggerTime'
         | 'status'
       > &
-      Api.Common.CommonSearchParams
+        Api.Common.CommonSearchParams
     >;
 
     /** alert operate params */

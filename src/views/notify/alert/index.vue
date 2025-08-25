@@ -1,13 +1,29 @@
 <script setup lang="ts">
 import { h, onMounted, reactive, ref } from 'vue';
-import { NButton, NPopconfirm, NSpace, NSwitch, NTag, NModal, NCard, NForm, NFormItem, NRadioGroup, NRadio, NInput, useMessage, NDataTable, NIcon } from 'naive-ui';
 import {
-  fetchDeleteUserAlerts,
+  NButton,
+  NCard,
+  NDataTable,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NSwitch,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   fetchCreateUserAlert,
-  fetchUserAlertList,
-  fetchUpdateUserAlert,
+  fetchDeleteUserAlerts,
+  fetchTestSendAlert,
   fetchTriggerAlert,
-  fetchTestSendAlert
+  fetchUpdateUserAlert,
+  fetchUserAlertList
 } from '@/service/api/alert/alertConfig';
 import { useAppStore } from '@/store/modules/app';
 import { useTable, useTableOperate } from '@/hooks/common/table';
@@ -138,16 +154,25 @@ const {
           feishu: '飞书'
         };
 
-        return h(NSpace, { size: 4 }, {
-          default: () => types.map((type: string) =>
-            h(NTag, {
-              key: type,
-              type: 'success',
-              size: 'small',
-              bordered: false
-            }, { default: () => typeMap[type as keyof typeof typeMap] || type })
-          )
-        });
+        return h(
+          NSpace,
+          { size: 4 },
+          {
+            default: () =>
+              types.map((type: string) =>
+                h(
+                  NTag,
+                  {
+                    key: type,
+                    type: 'success',
+                    size: 'small',
+                    bordered: false
+                  },
+                  { default: () => typeMap[type as keyof typeof typeMap] || type }
+                )
+              )
+          }
+        );
       }
     },
     {
@@ -350,18 +375,18 @@ async function handleTestSendAlert() {
       channel: testAlertForm.channel,
       message: testAlertForm.message
     });
-    
+
     if (error) {
       throw new Error(error.message || '测试通知发送失败');
     }
-    
+
     message.success('测试通知发送成功');
     testAlertVisible.value = false;
 
     // 发送成功后刷新预警历史数据
     await refreshAlertHistory();
   } catch (error) {
-    message.error('测试通知发送失败: ' + (error instanceof Error ? error.message : '未知错误'));
+    message.error(`测试通知发送失败: ${error instanceof Error ? error.message : '未知错误'}`);
     console.error('测试通知发送失败:', error);
   } finally {
     testAlertLoading.value = false;
@@ -427,7 +452,6 @@ async function handleSimulateTrigger(row: Api.Alert.AlertConfig) {
 
     // 通知历史组件有新的触发记录
     alertHistoryRef.value?.handleAlertTriggered(row.id.toString());
-
   } catch (error) {
     message.error('模拟预警触发失败');
     console.error('模拟预警触发失败:', error);
@@ -480,17 +504,13 @@ async function handleBatchSimulateTrigger() {
     message.success(`成功触发 ${selectedRows.length} 个预警`);
 
     // 刷新相关数据
-    await Promise.all([
-      getData(),
-      refreshAlertHistory()
-    ]);
+    await Promise.all([getData(), refreshAlertHistory()]);
 
     // 重新计算统计信息
     loadStatistics();
 
     // 清空选择
     checkedRowKeys.value = [];
-
   } catch (error) {
     message.error('批量模拟预警触发失败');
     console.error('批量模拟预警触发失败:', error);
@@ -517,7 +537,7 @@ async function loadStatistics() {
       totalAlerts: total,
       activeAlerts: active,
       todayTriggers: triggered,
-      configReuseRate: total > 0 ? (active / total) : 0
+      configReuseRate: total > 0 ? active / total : 0
     };
   } catch (error) {
     console.error('加载统计信息失败:', error);
@@ -620,9 +640,17 @@ onMounted(() => {
       <!-- 预警列表 -->
       <NCard title="预警通知管理" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
         <template #header-extra>
-          <TableHeaderOperation v-model:columns="columnChecks" :disabled-delete="checkedRowKeys.length === 0"
-            :loading="loading" :show-add="hasAuth('alert:add')" :show-delete="hasAuth('alert:remove')"
-            :show-export="hasAuth('alert:export')" @add="handleAdd" @delete="handleBatchDelete" @refresh="getData">
+          <TableHeaderOperation
+            v-model:columns="columnChecks"
+            :disabled-delete="checkedRowKeys.length === 0"
+            :loading="loading"
+            :show-add="hasAuth('alert:add')"
+            :show-delete="hasAuth('alert:remove')"
+            :show-export="hasAuth('alert:export')"
+            @add="handleAdd"
+            @delete="handleBatchDelete"
+            @refresh="getData"
+          >
             <template #prefix>
               <NSpace>
                 <NButton size="small" ghost type="info" @click="openTestAlertModal">
@@ -648,13 +676,28 @@ onMounted(() => {
           </TableHeaderOperation>
         </template>
 
-        <NDataTable v-model:checked-row-keys="checkedRowKeys" :columns="columns" :data="data" size="small"
-          :flex-height="!appStore.isMobile" :scroll-x="1200" :loading="loading" remote :row-key="row => row.id"
-          :pagination="mobilePagination" class="sm:h-full" />
+        <NDataTable
+          v-model:checked-row-keys="checkedRowKeys"
+          :columns="columns"
+          :data="data"
+          size="small"
+          :flex-height="!appStore.isMobile"
+          :scroll-x="1200"
+          :loading="loading"
+          remote
+          :row-key="row => row.id"
+          :pagination="mobilePagination"
+          class="sm:h-full"
+        />
 
         <!-- 预警新增/编辑组件 -->
-        <AlertAddEdit ref="alertAddEditRef" v-model:visible="drawerVisible" :operate-type="operateType"
-          :row-data="editingData" @submitted="getData" />
+        <AlertAddEdit
+          ref="alertAddEditRef"
+          v-model:visible="drawerVisible"
+          :operate-type="operateType"
+          :row-data="editingData"
+          @submitted="getData"
+        />
 
         <!-- 测试预警通知弹窗 -->
         <NModal v-model:show="testAlertVisible" preset="card" title="测试预警通知" class="w-600px">
@@ -662,25 +705,32 @@ onMounted(() => {
             <NFormItem label="通知渠道" required>
               <NRadioGroup v-model:value="testAlertForm.channel">
                 <NSpace>
-                  <NRadio v-for="option in channelOptions" :key="option.value" :value="option.value"
-                    :disabled="option.disabled">
+                  <NRadio
+                    v-for="option in channelOptions"
+                    :key="option.value"
+                    :value="option.value"
+                    :disabled="option.disabled"
+                  >
                     {{ option.label }}
-                    <span v-if="option.disabled" class="text-gray-400 ml-1">(暂未开放)</span>
+                    <span v-if="option.disabled" class="ml-1 text-gray-400">(暂未开放)</span>
                   </NRadio>
                 </NSpace>
               </NRadioGroup>
             </NFormItem>
             <NFormItem label="测试消息">
-              <NInput v-model:value="testAlertForm.message" type="textarea" placeholder="请输入测试消息内容" :rows="3" />
+              <NInput
+                v-model:value="testAlertForm.message"
+                type="textarea"
+                placeholder="请输入测试消息内容"
+                :rows="3"
+              />
             </NFormItem>
           </NForm>
 
           <template #footer>
             <NSpace justify="end">
               <NButton @click="testAlertVisible = false">取消</NButton>
-              <NButton type="primary" :loading="testAlertLoading" @click="handleTestSendAlert">
-                发送测试
-              </NButton>
+              <NButton type="primary" :loading="testAlertLoading" @click="handleTestSendAlert">发送测试</NButton>
             </NSpace>
           </template>
         </NModal>

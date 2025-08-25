@@ -1,7 +1,7 @@
 // OKX WebSocket 统一管理器
 // 优化版本：简化管理，提升性能，增强稳定性
 
-import { OkxWebSocket, createOkxWebSocket, type OkxSubscribeArg } from './okxWebSocket';
+import type { type OkxSubscribeArg, OkxWebSocket, createOkxWebSocket } from './okxWebSocket';
 
 // WebSocket连接类型
 export type WebSocketType = 'public' | 'business';
@@ -18,7 +18,7 @@ function getWebSocketTypeForChannel(channel: string): WebSocketType {
   if (channel.includes('candle') || channel.includes('mark-price-candle') || channel.includes('index-candle')) {
     return 'business';
   }
-  
+
   // 行情数据使用public连接
   return 'public';
 }
@@ -56,20 +56,20 @@ interface WebSocketInstance {
  */
 export class OkxWebSocketManager {
   private static instance: OkxWebSocketManager | null = null;
-  
+
   // 多个WebSocket实例管理
   private wsInstances: Map<WebSocketType, WebSocketInstance> = new Map();
-  
+
   // 频道订阅管理：key为频道唯一标识，value为订阅信息
   private channelSubscriptions = new Map<string, ChannelSubscription>();
-  
+
   // 连接状态回调（按类型分组）
   private connectionCallbacks: {
     [K in WebSocketType]: {
       onConnected: Array<() => void>;
       onDisconnected: Array<() => void>;
       onError: Array<(error: any) => void>;
-    }
+    };
   } = {
     public: {
       onConnected: [],
@@ -85,7 +85,7 @@ export class OkxWebSocketManager {
 
   private constructor() {
     console.log('[WebSocketManager] 创建多类型WebSocket管理器实例');
-    
+
     // 初始化WebSocket实例状态
     this.wsInstances.set('public', {
       ws: null,
@@ -93,7 +93,7 @@ export class OkxWebSocketManager {
       isConnecting: false,
       reconnectAttempts: 0
     });
-    
+
     this.wsInstances.set('business', {
       ws: null,
       isConnected: false,
@@ -117,7 +117,7 @@ export class OkxWebSocketManager {
    */
   public async connect(wsType: WebSocketType = 'public'): Promise<boolean> {
     const instance = this.wsInstances.get(wsType)!;
-    
+
     if (instance.isConnected) {
       console.log(`[WebSocketManager] ${wsType} 连接已存在，跳过重连`);
       return true;
@@ -129,10 +129,10 @@ export class OkxWebSocketManager {
     }
 
     instance.isConnecting = true;
-    
+
     try {
       console.log(`[WebSocketManager] 开始建立 ${wsType} WebSocket连接`);
-      
+
       // 如果已有实例，先清理
       if (instance.ws) {
         instance.ws.disconnect();
@@ -141,17 +141,17 @@ export class OkxWebSocketManager {
 
       instance.ws = createOkxWebSocket({
         url: WS_URLS[wsType],
-        
+
         onConnected: () => {
           console.log(`[WebSocketManager] ${wsType} WebSocket连接成功`);
           instance.isConnected = true;
           instance.isConnecting = false;
           instance.reconnectAttempts = 0;
           instance.lastError = undefined;
-          
+
           // 重新订阅该类型的所有频道
           this.resubscribeChannelsByType(wsType);
-          
+
           // 通知该类型的连接回调
           this.connectionCallbacks[wsType].onConnected.forEach(callback => {
             try {
@@ -161,12 +161,12 @@ export class OkxWebSocketManager {
             }
           });
         },
-        
+
         onDisconnected: () => {
           console.log(`[WebSocketManager] ${wsType} WebSocket连接断开`);
           instance.isConnected = false;
           instance.isConnecting = false;
-          
+
           // 通知该类型的断开连接回调
           this.connectionCallbacks[wsType].onDisconnected.forEach(callback => {
             try {
@@ -176,14 +176,14 @@ export class OkxWebSocketManager {
             }
           });
         },
-        
-        onError: (error) => {
+
+        onError: error => {
           console.error(`[WebSocketManager] ${wsType} WebSocket连接错误:`, error);
           instance.isConnected = false;
           instance.isConnecting = false;
           instance.lastError = '连接错误';
           instance.reconnectAttempts++;
-          
+
           // 通知该类型的错误回调
           this.connectionCallbacks[wsType].onError.forEach(callback => {
             try {
@@ -193,17 +193,16 @@ export class OkxWebSocketManager {
             }
           });
         },
-        
-        onMessage: (data) => {
+
+        onMessage: data => {
           this.handleMessage(data, wsType);
         }
       });
 
       instance.ws.connect();
-      
+
       // 等待连接建立
       return this.waitForConnection(wsType);
-      
     } catch (error) {
       console.error(`[WebSocketManager] 创建 ${wsType} WebSocket连接失败:`, error);
       instance.isConnecting = false;
@@ -216,9 +215,9 @@ export class OkxWebSocketManager {
    * 等待指定类型的连接建立
    */
   private waitForConnection(wsType: WebSocketType): Promise<boolean> {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       const instance = this.wsInstances.get(wsType)!;
-      
+
       const checkConnection = () => {
         if (instance.isConnected) {
           resolve(true);
@@ -230,7 +229,7 @@ export class OkxWebSocketManager {
           setTimeout(checkConnection, 100);
         }
       };
-      
+
       checkConnection();
     });
   }
@@ -243,29 +242,29 @@ export class OkxWebSocketManager {
       // 断开指定类型的连接
       const instance = this.wsInstances.get(wsType)!;
       console.log(`[WebSocketManager] 断开 ${wsType} WebSocket连接`);
-      
+
       if (instance.ws) {
         instance.ws.disconnect();
         instance.ws = null;
       }
-      
+
       instance.isConnected = false;
       instance.isConnecting = false;
     } else {
       // 断开所有连接
       console.log('[WebSocketManager] 断开所有WebSocket连接');
-      
+
       for (const [type, instance] of this.wsInstances) {
         if (instance.ws) {
           instance.ws.disconnect();
           instance.ws = null;
         }
-        
+
         instance.isConnected = false;
         instance.isConnecting = false;
       }
     }
-    
+
     // 清空订阅
     this.channelSubscriptions.clear();
   }
@@ -273,17 +272,13 @@ export class OkxWebSocketManager {
   /**
    * 订阅频道 - 优化版本
    */
-  public subscribe(
-    arg: OkxSubscribeArg, 
-    callback: SubscriptionCallback, 
-    componentName: string = 'unknown'
-  ): string {
+  public subscribe(arg: OkxSubscribeArg, callback: SubscriptionCallback, componentName: string = 'unknown'): string {
     const wsType = getWebSocketTypeForChannel(arg.channel);
     const channelKey = this.getChannelKey(arg);
     const subscriptionId = this.generateSubscriptionId();
-    
+
     console.log(`[WebSocketManager] 订阅频道: ${channelKey} (${wsType})`);
-    
+
     // 获取或创建频道订阅
     let channelSub = this.channelSubscriptions.get(channelKey);
     if (!channelSub) {
@@ -294,7 +289,7 @@ export class OkxWebSocketManager {
       };
       this.channelSubscriptions.set(channelKey, channelSub);
     }
-    
+
     // 添加订阅者
     channelSub.subscribers.set(subscriptionId, {
       id: subscriptionId,
@@ -302,12 +297,12 @@ export class OkxWebSocketManager {
       component: componentName,
       wsType
     });
-    
+
     // 如果这是第一个订阅者，发送订阅请求
     if (channelSub.subscribers.size === 1) {
       this.sendSubscribeRequest(channelSub);
     }
-    
+
     return subscriptionId;
   }
 
@@ -315,15 +310,15 @@ export class OkxWebSocketManager {
    * 批量订阅频道 - 新增方法
    */
   public batchSubscribe(
-    args: OkxSubscribeArg[], 
-    callback: SubscriptionCallback, 
+    args: OkxSubscribeArg[],
+    callback: SubscriptionCallback,
     componentName: string = 'unknown'
   ): string[] {
     const subscriptionIds: string[] = [];
-    
+
     // 按WebSocket类型分组
     const groupedArgs = new Map<WebSocketType, OkxSubscribeArg[]>();
-    
+
     args.forEach(arg => {
       const wsType = getWebSocketTypeForChannel(arg.channel);
       if (!groupedArgs.has(wsType)) {
@@ -331,7 +326,7 @@ export class OkxWebSocketManager {
       }
       groupedArgs.get(wsType)!.push(arg);
     });
-    
+
     // 分组订阅
     groupedArgs.forEach((groupArgs, wsType) => {
       groupArgs.forEach(arg => {
@@ -339,7 +334,7 @@ export class OkxWebSocketManager {
         subscriptionIds.push(subscriptionId);
       });
     });
-    
+
     return subscriptionIds;
   }
 
@@ -348,7 +343,7 @@ export class OkxWebSocketManager {
    */
   private sendSubscribeRequest(channelSub: ChannelSubscription): void {
     const instance = this.wsInstances.get(channelSub.wsType)!;
-    
+
     if (!instance.isConnected || !instance.ws) {
       console.warn(`[WebSocketManager] ${channelSub.wsType} WebSocket未连接，延迟发送订阅请求`);
       // 尝试连接
@@ -359,7 +354,7 @@ export class OkxWebSocketManager {
       });
       return;
     }
-    
+
     console.log(`[WebSocketManager] 发送订阅请求到 ${channelSub.wsType}:`, channelSub.arg);
     instance.ws.subscribe([channelSub.arg]);
   }
@@ -369,22 +364,22 @@ export class OkxWebSocketManager {
    */
   public unsubscribe(subscriptionId: string): void {
     console.log(`[WebSocketManager] 取消订阅: ${subscriptionId}`);
-    
+
     for (const [channelKey, channelSub] of this.channelSubscriptions) {
       if (channelSub.subscribers.has(subscriptionId)) {
         // 移除订阅者
         channelSub.subscribers.delete(subscriptionId);
-        
+
         // 如果没有订阅者了，取消服务器端订阅
         if (channelSub.subscribers.size === 0) {
           this.sendUnsubscribeRequest(channelSub);
           this.channelSubscriptions.delete(channelKey);
         }
-        
+
         return;
       }
     }
-    
+
     console.warn(`[WebSocketManager] 未找到订阅ID: ${subscriptionId}`);
   }
 
@@ -393,9 +388,9 @@ export class OkxWebSocketManager {
    */
   public unsubscribeByComponent(componentName: string): void {
     console.log(`[WebSocketManager] 取消组件订阅: ${componentName}`);
-    
+
     const subscriptionIds: string[] = [];
-    
+
     for (const channelSub of this.channelSubscriptions.values()) {
       for (const [subId, subscriber] of channelSub.subscribers) {
         if (subscriber.component === componentName) {
@@ -403,7 +398,7 @@ export class OkxWebSocketManager {
         }
       }
     }
-    
+
     subscriptionIds.forEach(id => this.unsubscribe(id));
   }
 
@@ -412,12 +407,12 @@ export class OkxWebSocketManager {
    */
   private sendUnsubscribeRequest(channelSub: ChannelSubscription): void {
     const instance = this.wsInstances.get(channelSub.wsType)!;
-    
+
     if (!instance.isConnected || !instance.ws) {
       console.warn(`[WebSocketManager] ${channelSub.wsType} WebSocket未连接，无法发送取消订阅请求`);
       return;
     }
-    
+
     console.log(`[WebSocketManager] 发送取消订阅请求到 ${channelSub.wsType}:`, channelSub.arg);
     instance.ws.unsubscribe([channelSub.arg]);
   }
@@ -431,22 +426,22 @@ export class OkxWebSocketManager {
       console.log(`[WebSocketManager] ${wsType} 订阅成功:`, data.arg);
       return;
     }
-    
+
     if (data.event === 'unsubscribe') {
       console.log(`[WebSocketManager] ${wsType} 取消订阅成功:`, data.arg);
       return;
     }
-    
+
     if (data.event === 'error') {
       console.error(`[WebSocketManager] ${wsType} 订阅错误:`, data);
       return;
     }
-    
+
     // 处理数据推送
     if (data.arg && data.data) {
       const channelKey = this.getChannelKey(data.arg);
       const channelSub = this.channelSubscriptions.get(channelKey);
-      
+
       if (channelSub) {
         // 分发数据给所有订阅者
         channelSub.subscribers.forEach(subscriber => {
@@ -467,7 +462,7 @@ export class OkxWebSocketManager {
    */
   private resubscribeChannelsByType(wsType: WebSocketType): void {
     console.log(`[WebSocketManager] 重新订阅 ${wsType} 类型的频道`);
-    
+
     for (const channelSub of this.channelSubscriptions.values()) {
       if (channelSub.wsType === wsType && channelSub.subscribers.size > 0) {
         this.sendSubscribeRequest(channelSub);
@@ -483,9 +478,8 @@ export class OkxWebSocketManager {
       return `${arg.channel}-${arg.instId}`;
     } else if (arg.instType) {
       return `${arg.channel}-${arg.instType}`;
-    } else {
-      return arg.channel;
     }
+    return arg.channel;
   }
 
   /**
@@ -498,33 +492,39 @@ export class OkxWebSocketManager {
   /**
    * 添加连接状态回调
    */
-     public addConnectionCallback(
-     wsType: WebSocketType,
-     type: 'connected' | 'disconnected' | 'error', 
-     callback: (...args: any[]) => void
-   ): void {
-     const callbackList = type === 'connected' ? this.connectionCallbacks[wsType].onConnected :
-                         type === 'disconnected' ? this.connectionCallbacks[wsType].onDisconnected :
-                         this.connectionCallbacks[wsType].onError;
-     callbackList.push(callback);
-   }
+  public addConnectionCallback(
+    wsType: WebSocketType,
+    type: 'connected' | 'disconnected' | 'error',
+    callback: (...args: any[]) => void
+  ): void {
+    const callbackList =
+      type === 'connected'
+        ? this.connectionCallbacks[wsType].onConnected
+        : type === 'disconnected'
+          ? this.connectionCallbacks[wsType].onDisconnected
+          : this.connectionCallbacks[wsType].onError;
+    callbackList.push(callback);
+  }
 
-   /**
-    * 移除连接状态回调
-    */
-   public removeConnectionCallback(
-     wsType: WebSocketType,
-     type: 'connected' | 'disconnected' | 'error', 
-     callback: (...args: any[]) => void
-   ): void {
-     const callbackList = type === 'connected' ? this.connectionCallbacks[wsType].onConnected :
-                         type === 'disconnected' ? this.connectionCallbacks[wsType].onDisconnected :
-                         this.connectionCallbacks[wsType].onError;
-     const index = callbackList.indexOf(callback);
-     if (index > -1) {
-       callbackList.splice(index, 1);
-     }
-   }
+  /**
+   * 移除连接状态回调
+   */
+  public removeConnectionCallback(
+    wsType: WebSocketType,
+    type: 'connected' | 'disconnected' | 'error',
+    callback: (...args: any[]) => void
+  ): void {
+    const callbackList =
+      type === 'connected'
+        ? this.connectionCallbacks[wsType].onConnected
+        : type === 'disconnected'
+          ? this.connectionCallbacks[wsType].onDisconnected
+          : this.connectionCallbacks[wsType].onError;
+    const index = callbackList.indexOf(callback);
+    if (index > -1) {
+      callbackList.splice(index, 1);
+    }
+  }
 
   /**
    * 获取连接状态
@@ -539,19 +539,18 @@ export class OkxWebSocketManager {
         lastError: instance.lastError,
         reconnectAttempts: instance.reconnectAttempts
       };
-    } else {
-      // 返回所有类型的状态
-      const states: any = {};
-      for (const [type, instance] of this.wsInstances) {
-        states[type] = {
-          isConnected: instance.isConnected,
-          isConnecting: instance.isConnecting,
-          lastError: instance.lastError,
-          reconnectAttempts: instance.reconnectAttempts
-        };
-      }
-      return states;
     }
+    // 返回所有类型的状态
+    const states: any = {};
+    for (const [type, instance] of this.wsInstances) {
+      states[type] = {
+        isConnected: instance.isConnected,
+        isConnecting: instance.isConnecting,
+        lastError: instance.lastError,
+        reconnectAttempts: instance.reconnectAttempts
+      };
+    }
+    return states;
   }
 
   /**
@@ -560,23 +559,22 @@ export class OkxWebSocketManager {
   public isConnected(wsType?: WebSocketType): boolean {
     if (wsType) {
       return this.wsInstances.get(wsType)?.isConnected || false;
-    } else {
-      // 检查是否有任何连接
-      for (const instance of this.wsInstances.values()) {
-        if (instance.isConnected) {
-          return true;
-        }
-      }
-      return false;
     }
+    // 检查是否有任何连接
+    for (const instance of this.wsInstances.values()) {
+      if (instance.isConnected) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
    * 获取已订阅频道列表
    */
-  public getSubscribedChannels(): Array<{channelKey: string, subscriberCount: number, wsType: WebSocketType}> {
-    const channels: Array<{channelKey: string, subscriberCount: number, wsType: WebSocketType}> = [];
-    
+  public getSubscribedChannels(): Array<{ channelKey: string; subscriberCount: number; wsType: WebSocketType }> {
+    const channels: Array<{ channelKey: string; subscriberCount: number; wsType: WebSocketType }> = [];
+
     for (const [channelKey, channelSub] of this.channelSubscriptions) {
       channels.push({
         channelKey,
@@ -584,7 +582,7 @@ export class OkxWebSocketManager {
         wsType: channelSub.wsType
       });
     }
-    
+
     return channels;
   }
 
@@ -599,12 +597,12 @@ export class OkxWebSocketManager {
         channels: number;
         subscribers: number;
         connected: boolean;
-      }
+      };
     };
     channelDetails: Array<{
       channel: string;
       wsType: WebSocketType;
-      subscribers: Array<{id: string, component: string}>;
+      subscribers: Array<{ id: string; component: string }>;
     }>;
   } {
     let totalChannels = 0;
@@ -614,22 +612,22 @@ export class OkxWebSocketManager {
       business: { channels: 0, subscribers: 0, connected: false }
     };
     const channelDetails: any[] = [];
-    
+
     // 统计连接状态
     for (const [type, instance] of this.wsInstances) {
       byType[type].connected = instance.isConnected;
     }
-    
+
     // 统计订阅信息
     for (const [channelKey, channelSub] of this.channelSubscriptions) {
       const subscriberCount = channelSub.subscribers.size;
       const wsType = channelSub.wsType;
-      
+
       totalChannels++;
       totalSubscribers += subscriberCount;
       byType[wsType].channels++;
       byType[wsType].subscribers += subscriberCount;
-      
+
       channelDetails.push({
         channel: channelKey,
         wsType,
@@ -639,7 +637,7 @@ export class OkxWebSocketManager {
         }))
       });
     }
-    
+
     return {
       totalChannels,
       totalSubscribers,
@@ -654,8 +652,8 @@ export const okxWebSocketManager = OkxWebSocketManager.getInstance();
 
 // 便捷方法：订阅频道（自动选择WebSocket类型）
 export const subscribeOkxChannel = (
-  arg: OkxSubscribeArg, 
-  callback: SubscriptionCallback, 
+  arg: OkxSubscribeArg,
+  callback: SubscriptionCallback,
   componentName?: string
 ): string => {
   return okxWebSocketManager.subscribe(arg, callback, componentName || 'unknown');
@@ -675,13 +673,12 @@ export const unsubscribeOkxByComponent = (componentName: string): void => {
 export const connectOkxWebSocket = async (wsType?: WebSocketType): Promise<boolean> => {
   if (wsType) {
     return okxWebSocketManager.connect(wsType);
-  } else {
-    // 如果没有指定类型，默认连接public
-    return okxWebSocketManager.connect('public');
   }
+  // 如果没有指定类型，默认连接public
+  return okxWebSocketManager.connect('public');
 };
 
 // 便捷方法：断开WebSocket连接
 export const disconnectOkxWebSocket = (wsType?: WebSocketType): void => {
   okxWebSocketManager.disconnect(wsType);
-}; 
+};

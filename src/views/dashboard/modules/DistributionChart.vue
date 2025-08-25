@@ -1,7 +1,7 @@
 <script lang="ts">
-import { defineComponent, ref, onMounted, onUnmounted, watch } from "vue";
-import { NCard } from "naive-ui";
-import * as echarts from "echarts";
+import { defineComponent, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NCard } from 'naive-ui';
+import * as echarts from 'echarts';
 
 export default defineComponent({
   name: 'DistributionChart',
@@ -20,18 +20,18 @@ export default defineComponent({
     const getPieChartData = (type: string) => {
       const data: any = {
         all: [
-          { value: 40, name: "BTC" },
-          { value: 30, name: "ETH" },
-          { value: 20, name: "USDT" },
-          { value: 10, name: "USDC" },
-        ],
+          { value: 40, name: 'BTC' },
+          { value: 30, name: 'ETH' },
+          { value: 20, name: 'USDT' },
+          { value: 10, name: 'USDC' }
+        ]
       };
       return data[type as keyof typeof data];
     };
 
     // 初始化饼图
     const initPieChart = () => {
-      const chartDom = document.getElementById("pie-chart");
+      const chartDom = document.getElementById('pie-chart');
       if (!chartDom) return;
 
       if (pieChart) pieChart.dispose();
@@ -42,39 +42,39 @@ export default defineComponent({
       // 设置图表选项
       pieChart.setOption({
         tooltip: {
-          trigger: "item",
-          formatter: "{a} <br/>{b}: {c} ({d}%)",
+          trigger: 'item',
+          formatter: '{a} <br/>{b}: {c} ({d}%)'
         },
         legend: {
-          orient: "vertical",
+          orient: 'vertical',
           right: 10,
-          top: "center",
-          data: data.map((item: any) => item.name),
+          top: 'center',
+          data: data.map((item: any) => item.name)
         },
-        color: ["#3388ff", "#36c", "#47c", "#59f", "#8af"],
+        color: ['#3388ff', '#36c', '#47c', '#59f', '#8af'],
         series: [
           {
-            name: "资产分布",
-            type: "pie",
-            radius: ["50%", "70%"],
+            name: '资产分布',
+            type: 'pie',
+            radius: ['50%', '70%'],
             avoidLabelOverlap: false,
             label: {
               show: false,
-              position: "center",
+              position: 'center'
             },
             emphasis: {
               label: {
                 show: true,
-                fontSize: "16",
-                fontWeight: "bold",
-              },
+                fontSize: '16',
+                fontWeight: 'bold'
+              }
             },
             labelLine: {
-              show: false,
+              show: false
             },
-            data,
-          },
-        ],
+            data
+          }
+        ]
       });
     };
 
@@ -89,24 +89,27 @@ export default defineComponent({
     };
 
     // 监听portfolioType变化
-    watch(() => props.portfolioType, () => {
-      if (pieChart) {
-        initPieChart(); // 重新初始化饼图
+    watch(
+      () => props.portfolioType,
+      () => {
+        if (pieChart) {
+          initPieChart(); // 重新初始化饼图
+        }
       }
-    });
+    );
 
     // 组件挂载
     onMounted(() => {
       // 延迟初始化图表
       setTimeout(() => {
         initPieChart();
-        window.addEventListener("resize", handleResize);
+        window.addEventListener('resize', handleResize);
       }, 300);
     });
 
     // 组件卸载
     onUnmounted(() => {
-      window.removeEventListener("resize", handleResize);
+      window.removeEventListener('resize', handleResize);
       if (pieChart) {
         pieChart.dispose();
         pieChart = null;
@@ -121,11 +124,7 @@ export default defineComponent({
 </script>
 
 <template>
-  <NCard
-    class="chart-card asset-distribution-card"
-    hoverable
-    :bordered="false"
-  >
+  <NCard class="chart-card asset-distribution-card" hoverable :bordered="false">
     <template #header>
       <div class="card-header">
         <span>资产分布</span>
@@ -150,4 +149,4 @@ export default defineComponent({
 .chart {
   height: 220px;
 }
-</style> 
+</style>

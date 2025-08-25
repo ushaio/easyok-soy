@@ -1,131 +1,11 @@
-<template>
-  <div class="note-edit-container">
-    <n-card>
-      <template #header>
-        <div class="header-wrapper">
-          <n-breadcrumb>
-            <n-breadcrumb-item @click="goBack">
-              <span class="link-text">笔记列表</span>
-            </n-breadcrumb-item>
-            <n-breadcrumb-item>{{ isEdit ? '编辑笔记' : '新增笔记' }}</n-breadcrumb-item>
-          </n-breadcrumb>
-          <n-space>
-            <n-button @click="goBack">取消</n-button>
-            <n-button type="primary" :loading="saving" @click="handleSave">
-              {{ isEdit ? '更新' : '保存' }}
-            </n-button>
-          </n-space>
-        </div>
-      </template>
-
-      <n-spin :show="loading">
-        <n-form
-          ref="formRef"
-          :model="formData"
-          :rules="formRules"
-          label-placement="top"
-          class="note-form"
-        >
-          <n-grid :cols="24" :x-gap="16">
-            <n-form-item-gi :span="24" label="笔记标题" path="title">
-              <n-input
-                v-model:value="formData.title"
-                placeholder="请输入笔记标题"
-                maxlength="200"
-                show-count
-              />
-            </n-form-item-gi>
-
-            <n-form-item-gi :span="8" label="笔记类型" path="noteType">
-              <n-select
-                v-model:value="formData.noteType"
-                :options="noteTypeOptions"
-                placeholder="选择笔记类型"
-              />
-            </n-form-item-gi>
-
-            <n-form-item-gi :span="8" label="笔记分类" path="categoryId">
-              <n-select
-                v-model:value="formData.categoryId"
-                :options="categoryOptions"
-                placeholder="选择分类"
-                clearable
-              />
-            </n-form-item-gi>
-
-            <n-form-item-gi :span="8" label="是否收藏" path="isFavorite">
-              <n-switch
-                v-model:value="isFavoriteSwitch"
-                @update:value="handleFavoriteChange"
-              >
-                <template #checked>收藏</template>
-                <template #unchecked>普通</template>
-              </n-switch>
-            </n-form-item-gi>
-
-            <n-form-item-gi :span="24" label="标签">
-              <div class="tag-input-section">
-                <n-dynamic-tags
-                  v-model:value="formData.tagNames"
-                  :max="10"
-                  @create="handleCreateTag"
-                />
-                <div v-if="existingTags.length > 0" class="existing-tags">
-                  <div class="existing-tags-label">常用标签：</div>
-                  <n-space>
-                    <n-tag
-                      v-for="tag in existingTags"
-                      :key="tag.id"
-                      :color="{ color: tag.tagColor, textColor: '#fff' }"
-                      checkable
-                      :checked="formData.tagNames?.includes(tag.tagName)"
-                      @update:checked="(checked) => handleTagSelect(tag.tagName, checked)"
-                      class="existing-tag"
-                    >
-                      {{ tag.tagName }}
-                    </n-tag>
-                  </n-space>
-                </div>
-              </div>
-            </n-form-item-gi>
-
-            <n-form-item-gi :span="24" label="笔记内容" path="content">
-              <div class="editor-container">
-                <div ref="vditorRef" class="vditor-editor"></div>
-              </div>
-            </n-form-item-gi>
-
-            <n-form-item-gi :span="24" label="备注">
-              <n-input
-                v-model:value="formData.remark"
-                type="textarea"
-                placeholder="请输入备注信息"
-                :rows="3"
-                maxlength="500"
-                show-count
-              />
-            </n-form-item-gi>
-          </n-grid>
-        </n-form>
-      </n-spin>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useMessage, type FormInst, type FormRules } from 'naive-ui';
+import { type FormInst, type FormRules, useMessage } from 'naive-ui';
 import Vditor from 'vditor';
 import 'vditor/dist/index.css';
+import { createNote, getCategoryList, getNoteDetail, getTagList, updateNote } from '@/service/api/feature/note';
 import { useThemeStore } from '@/store/modules/theme';
-import {
-  getNoteDetail,
-  createNote,
-  updateNote,
-  getCategoryList,
-  getTagList
-} from '@/service/api/feature/note';
 
 const route = useRoute();
 const router = useRouter();
@@ -139,7 +19,7 @@ const formRef = ref<FormInst>();
 const vditorRef = ref<HTMLElement>();
 const vditor = ref<Vditor>();
 const noteId = ref<number>();
-const isEdit = computed(() => !!noteId.value);
+const isEdit = computed(() => Boolean(noteId.value));
 
 // 分类和标签数据
 const categories = ref<Api.Note.Category[]>([]);
@@ -164,12 +44,8 @@ const formRules: FormRules = {
     { required: true, message: '请输入笔记标题', trigger: 'blur' },
     { min: 1, max: 200, message: '标题长度在1到200个字符', trigger: 'blur' }
   ],
-  noteType: [
-    { required: true, message: '请选择笔记类型', trigger: 'change' }
-  ],
-  content: [
-    { required: true, message: '请输入笔记内容', trigger: 'blur' }
-  ]
+  noteType: [{ required: true, message: '请选择笔记类型', trigger: 'change' }],
+  content: [{ required: true, message: '请输入笔记内容', trigger: 'blur' }]
 };
 
 // 选项数据
@@ -246,7 +122,7 @@ const initVditor = async () => {
 // 主题切换监听
 const stopThemeWatch = watch(
   () => theme.darkMode,
-  (newValue) => {
+  newValue => {
     const themeMode = newValue ? 'dark' : 'classic';
     vditor.value?.setTheme(themeMode);
   }
@@ -273,7 +149,7 @@ const loadTags = async () => {
 
 const loadNoteDetail = async () => {
   if (!noteId.value) return;
-  
+
   loading.value = true;
   try {
     const res = await getNoteDetail(noteId.value);
@@ -289,7 +165,7 @@ const loadNoteDetail = async () => {
         remark: res.remark
       };
       isFavoriteSwitch.value = res.isFavorite === '1';
-      
+
       // 设置编辑器内容
       if (vditor.value) {
         vditor.value.setValue(res.content);
@@ -319,7 +195,7 @@ const handleTagSelect = (tagName: string, checked: boolean) => {
   if (!formData.value.tagNames) {
     formData.value.tagNames = [];
   }
-  
+
   if (checked) {
     if (!formData.value.tagNames.includes(tagName)) {
       formData.value.tagNames.push(tagName);
@@ -334,22 +210,22 @@ const handleTagSelect = (tagName: string, checked: boolean) => {
 
 const handleSave = async () => {
   if (!formRef.value) return;
-  
+
   try {
     await formRef.value.validate();
-    
+
     // 获取编辑器内容
     if (vditor.value) {
       formData.value.content = vditor.value.getValue();
     }
-    
+
     if (!formData.value.content.trim()) {
       message.error('请输入笔记内容');
       return;
     }
-    
+
     saving.value = true;
-    
+
     if (isEdit.value) {
       await updateNote(formData.value);
       message.success('更新成功');
@@ -357,7 +233,7 @@ const handleSave = async () => {
       await createNote(formData.value);
       message.success('创建成功');
     }
-    
+
     goBack();
   } catch (error) {
     console.error('保存失败', error);
@@ -377,14 +253,11 @@ onMounted(async () => {
   if (id) {
     noteId.value = Number(id);
   }
-  
-  await Promise.all([
-    loadCategories(),
-    loadTags()
-  ]);
-  
+
+  await Promise.all([loadCategories(), loadTags()]);
+
   await initVditor();
-  
+
   if (noteId.value) {
     await loadNoteDetail();
   }
@@ -395,6 +268,98 @@ onUnmounted(() => {
   vditor.value?.destroy();
 });
 </script>
+
+<template>
+  <div class="note-edit-container">
+    <NCard>
+      <template #header>
+        <div class="header-wrapper">
+          <NBreadcrumb>
+            <NBreadcrumbItem @click="goBack">
+              <span class="link-text">笔记列表</span>
+            </NBreadcrumbItem>
+            <NBreadcrumbItem>{{ isEdit ? '编辑笔记' : '新增笔记' }}</NBreadcrumbItem>
+          </NBreadcrumb>
+          <NSpace>
+            <NButton @click="goBack">取消</NButton>
+            <NButton type="primary" :loading="saving" @click="handleSave">
+              {{ isEdit ? '更新' : '保存' }}
+            </NButton>
+          </NSpace>
+        </div>
+      </template>
+
+      <NSpin :show="loading">
+        <NForm ref="formRef" :model="formData" :rules="formRules" label-placement="top" class="note-form">
+          <NGrid :cols="24" :x-gap="16">
+            <NFormItemGi :span="24" label="笔记标题" path="title">
+              <NInput v-model:value="formData.title" placeholder="请输入笔记标题" maxlength="200" show-count />
+            </NFormItemGi>
+
+            <NFormItemGi :span="8" label="笔记类型" path="noteType">
+              <NSelect v-model:value="formData.noteType" :options="noteTypeOptions" placeholder="选择笔记类型" />
+            </NFormItemGi>
+
+            <NFormItemGi :span="8" label="笔记分类" path="categoryId">
+              <NSelect
+                v-model:value="formData.categoryId"
+                :options="categoryOptions"
+                placeholder="选择分类"
+                clearable
+              />
+            </NFormItemGi>
+
+            <NFormItemGi :span="8" label="是否收藏" path="isFavorite">
+              <NSwitch v-model:value="isFavoriteSwitch" @update:value="handleFavoriteChange">
+                <template #checked>收藏</template>
+                <template #unchecked>普通</template>
+              </NSwitch>
+            </NFormItemGi>
+
+            <NFormItemGi :span="24" label="标签">
+              <div class="tag-input-section">
+                <NDynamicTags v-model:value="formData.tagNames" :max="10" @create="handleCreateTag" />
+                <div v-if="existingTags.length > 0" class="existing-tags">
+                  <div class="existing-tags-label">常用标签：</div>
+                  <NSpace>
+                    <NTag
+                      v-for="tag in existingTags"
+                      :key="tag.id"
+                      :color="{ color: tag.tagColor, textColor: '#fff' }"
+                      checkable
+                      :checked="formData.tagNames?.includes(tag.tagName)"
+                      class="existing-tag"
+                      @update:checked="checked => handleTagSelect(tag.tagName, checked)"
+                    >
+                      {{ tag.tagName }}
+                    </NTag>
+                  </NSpace>
+                </div>
+              </div>
+            </NFormItemGi>
+
+            <NFormItemGi :span="24" label="笔记内容" path="content">
+              <div class="editor-container">
+                <div ref="vditorRef" class="vditor-editor"></div>
+              </div>
+            </NFormItemGi>
+
+            <NFormItemGi :span="24" label="备注">
+              <NInput
+                v-model:value="formData.remark"
+                type="textarea"
+                placeholder="请输入备注信息"
+                :rows="3"
+                maxlength="500"
+                show-count
+              />
+            </NFormItemGi>
+          </NGrid>
+        </NForm>
+      </NSpin>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .note-edit-container {
@@ -467,7 +432,7 @@ onUnmounted(() => {
     gap: 12px;
     align-items: stretch;
   }
-  
+
   .note-form :deep(.n-form-item-gi) {
     grid-column: span 24;
   }

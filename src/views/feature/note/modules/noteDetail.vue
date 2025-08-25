@@ -1,131 +1,12 @@
-<template>
-  <div class="note-detail-container">
-    <n-card>
-      <template #header>
-        <div class="header-wrapper">
-          <n-breadcrumb>
-            <n-breadcrumb-item @click="goBack">
-              <span class="link-text">笔记列表</span>
-            </n-breadcrumb-item>
-            <n-breadcrumb-item>笔记详情</n-breadcrumb-item>
-          </n-breadcrumb>
-          <div class="header-actions">
-            <n-space>
-              <n-button
-                :type="noteDetail?.isFavorite === '1' ? 'warning' : 'default'"
-                @click="handleToggleFavorite"
-              >
-                <template #icon>
-                  <icon-carbon-favorite v-if="noteDetail?.isFavorite === '1'" />
-                  <icon-carbon-favorite-half v-else />
-                </template>
-                {{ noteDetail?.isFavorite === '1' ? '已收藏' : '收藏' }}
-              </n-button>
-              <n-button type="primary" @click="handleEdit">
-                <template #icon>
-                  <icon-carbon-edit />
-                </template>
-                编辑
-              </n-button>
-              <n-popconfirm @positive-click="handleDelete">
-                <template #trigger>
-                  <n-button type="error">
-                    <template #icon>
-                      <icon-carbon-trash-can />
-                    </template>
-                    删除
-                  </n-button>
-                </template>
-                确定要删除这条笔记吗？
-              </n-popconfirm>
-            </n-space>
-          </div>
-        </div>
-      </template>
-
-      <n-spin :show="loading">
-        <template v-if="!loading && noteDetail">
-          <div class="note-header">
-            <h1 class="note-title">{{ noteDetail.title }}</h1>
-            <div class="note-meta">
-              <n-space>
-                <n-tag
-                  :type="getNoteTypeColor(noteDetail.noteType)"
-                  size="medium"
-                >
-                  {{ getNoteTypeLabel(noteDetail.noteType) }}
-                </n-tag>
-                <n-tag v-if="noteDetail.categoryName" size="medium" type="info">
-                  <template #icon>
-                    <icon-carbon-folder />
-                  </template>
-                  {{ noteDetail.categoryName }}
-                </n-tag>
-                <n-tag v-if="noteDetail.isFavorite === '1'" size="medium" type="warning">
-                  <template #icon>
-                    <icon-carbon-favorite />
-                  </template>
-                  已收藏
-                </n-tag>
-              </n-space>
-            </div>
-            <div class="note-info">
-              <n-space>
-                <span>创建时间: {{ formatDateTime(noteDetail.createTime) }}</span>
-                <span>更新时间: {{ formatDateTime(noteDetail.updateTime) }}</span>
-                <span>查看次数: {{ noteDetail.viewCount }}</span>
-              </n-space>
-            </div>
-          </div>
-
-          <div class="note-tags" v-if="noteDetail.tags && noteDetail.tags.length">
-            <div class="tags-label">标签：</div>
-            <n-space>
-              <n-tag
-                v-for="tag in noteDetail.tags"
-                :key="tag.id"
-                size="medium"
-                :color="{ color: tag.tagColor, textColor: '#fff' }"
-                class="note-tag"
-              >
-                {{ tag.tagName }}
-              </n-tag>
-            </n-space>
-          </div>
-
-          <div class="note-content">
-            <div ref="vditorRef" class="vditor-preview"></div>
-          </div>
-
-          <div v-if="noteDetail.remark" class="note-remark">
-            <n-alert type="info" title="备注">
-              {{ noteDetail.remark }}
-            </n-alert>
-          </div>
-        </template>
-        <n-empty v-else-if="!loading && !noteDetail" description="笔记不存在或已被删除">
-          <template #extra>
-            <n-button type="primary" @click="goBack">返回列表</n-button>
-          </template>
-        </n-empty>
-      </n-spin>
-    </n-card>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import Vditor from 'vditor';
 import 'vditor/dist/index.css';
+import { deleteNote, getNoteDetail, toggleNoteFavorite } from '@/service/api/feature/note';
 import { useThemeStore } from '@/store/modules/theme';
 import { formatDateTime } from '@/utils/date';
-import {
-  getNoteDetail,
-  deleteNote,
-  toggleNoteFavorite
-} from '@/service/api/feature/note';
 
 const route = useRoute();
 const router = useRouter();
@@ -175,12 +56,12 @@ const initVditorPreview = async () => {
 // 获取笔记详情
 const fetchNoteDetail = async () => {
   if (!noteId.value) return;
-  
+
   loading.value = true;
   try {
     const res = await getNoteDetail(noteId.value);
     noteDetail.value = res;
-    
+
     if (res) {
       await initVditorPreview();
     }
@@ -195,7 +76,7 @@ const fetchNoteDetail = async () => {
 // 事件处理
 const handleToggleFavorite = async () => {
   if (!noteDetail.value) return;
-  
+
   try {
     const newFavorite = noteDetail.value.isFavorite === '1' ? '0' : '1';
     await toggleNoteFavorite(noteDetail.value.id, newFavorite);
@@ -217,7 +98,7 @@ const handleEdit = () => {
 
 const handleDelete = async () => {
   if (!noteDetail.value) return;
-  
+
   try {
     await deleteNote([noteDetail.value.id]);
     message.success('删除成功');
@@ -248,6 +129,115 @@ onUnmounted(() => {
   vditor.value?.destroy();
 });
 </script>
+
+<template>
+  <div class="note-detail-container">
+    <NCard>
+      <template #header>
+        <div class="header-wrapper">
+          <NBreadcrumb>
+            <NBreadcrumbItem @click="goBack">
+              <span class="link-text">笔记列表</span>
+            </NBreadcrumbItem>
+            <NBreadcrumbItem>笔记详情</NBreadcrumbItem>
+          </NBreadcrumb>
+          <div class="header-actions">
+            <NSpace>
+              <NButton :type="noteDetail?.isFavorite === '1' ? 'warning' : 'default'" @click="handleToggleFavorite">
+                <template #icon>
+                  <icon-carbon-favorite v-if="noteDetail?.isFavorite === '1'" />
+                  <icon-carbon-favorite-half v-else />
+                </template>
+                {{ noteDetail?.isFavorite === '1' ? '已收藏' : '收藏' }}
+              </NButton>
+              <NButton type="primary" @click="handleEdit">
+                <template #icon>
+                  <icon-carbon-edit />
+                </template>
+                编辑
+              </NButton>
+              <NPopconfirm @positive-click="handleDelete">
+                <template #trigger>
+                  <NButton type="error">
+                    <template #icon>
+                      <icon-carbon-trash-can />
+                    </template>
+                    删除
+                  </NButton>
+                </template>
+                确定要删除这条笔记吗？
+              </NPopconfirm>
+            </NSpace>
+          </div>
+        </div>
+      </template>
+
+      <NSpin :show="loading">
+        <template v-if="!loading && noteDetail">
+          <div class="note-header">
+            <h1 class="note-title">{{ noteDetail.title }}</h1>
+            <div class="note-meta">
+              <NSpace>
+                <NTag :type="getNoteTypeColor(noteDetail.noteType)" size="medium">
+                  {{ getNoteTypeLabel(noteDetail.noteType) }}
+                </NTag>
+                <NTag v-if="noteDetail.categoryName" size="medium" type="info">
+                  <template #icon>
+                    <icon-carbon-folder />
+                  </template>
+                  {{ noteDetail.categoryName }}
+                </NTag>
+                <NTag v-if="noteDetail.isFavorite === '1'" size="medium" type="warning">
+                  <template #icon>
+                    <icon-carbon-favorite />
+                  </template>
+                  已收藏
+                </NTag>
+              </NSpace>
+            </div>
+            <div class="note-info">
+              <NSpace>
+                <span>创建时间: {{ formatDateTime(noteDetail.createTime) }}</span>
+                <span>更新时间: {{ formatDateTime(noteDetail.updateTime) }}</span>
+                <span>查看次数: {{ noteDetail.viewCount }}</span>
+              </NSpace>
+            </div>
+          </div>
+
+          <div v-if="noteDetail.tags && noteDetail.tags.length" class="note-tags">
+            <div class="tags-label">标签：</div>
+            <NSpace>
+              <NTag
+                v-for="tag in noteDetail.tags"
+                :key="tag.id"
+                size="medium"
+                :color="{ color: tag.tagColor, textColor: '#fff' }"
+                class="note-tag"
+              >
+                {{ tag.tagName }}
+              </NTag>
+            </NSpace>
+          </div>
+
+          <div class="note-content">
+            <div ref="vditorRef" class="vditor-preview"></div>
+          </div>
+
+          <div v-if="noteDetail.remark" class="note-remark">
+            <NAlert type="info" title="备注">
+              {{ noteDetail.remark }}
+            </NAlert>
+          </div>
+        </template>
+        <NEmpty v-else-if="!loading && !noteDetail" description="笔记不存在或已被删除">
+          <template #extra>
+            <NButton type="primary" @click="goBack">返回列表</NButton>
+          </template>
+        </NEmpty>
+      </NSpin>
+    </NCard>
+  </div>
+</template>
 
 <style scoped>
 .note-detail-container {
@@ -336,11 +326,11 @@ onUnmounted(() => {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
   .note-title {
     font-size: 24px;
   }
-  
+
   .note-tags {
     flex-direction: column;
     align-items: stretch;

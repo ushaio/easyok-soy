@@ -19,22 +19,22 @@ import {
 } from 'naive-ui';
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchGetWsChannelList, fetchGetWsList } from '@/service/api/conn/ws/connWsChannel';
-import { useTable } from '@/hooks/common/table';
-import { $t } from '@/locales';
 import { request } from '@/service/request';
 import {
-  fetchWsConnectionStatus,
-  createWsConnection,
+  manualResubscribe as apiManualResubscribe,
+  resubscribeForUser as apiResubscribeForUser,
   closeWsConnection,
+  createWsConnection,
+  disconnectUserWebSocket,
   fetchOnlineUsers,
   fetchUserSubscriptions,
-  subscribeChannel,
-  unsubscribeChannel,
+  fetchWsConnectionStatus,
   reconnectUserWebSocket,
-  disconnectUserWebSocket,
-  resubscribeForUser as apiResubscribeForUser,
-  manualResubscribe as apiManualResubscribe
+  subscribeChannel,
+  unsubscribeChannel
 } from '@/service/api/conn/ws/connWsManage';
+import { useTable } from '@/hooks/common/table';
+import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import WsChannelSearch from './modules/wsChannelSearch.vue';
@@ -473,7 +473,7 @@ async function getConnectionStatus() {
   wsConnectionLoading.value = true;
   try {
     const { data } = await fetchWsConnectionStatus(selectedExchange.value);
-    
+
     if (data) {
       wsConnectionStatus.value = data;
     } else {
@@ -491,7 +491,7 @@ async function getConnectionStatus() {
 async function getOnlineUsers() {
   try {
     const { data } = await fetchOnlineUsers();
-    
+
     if (data) {
       onlineUsers.value = data.size;
     } else {
@@ -507,7 +507,7 @@ async function getOnlineUsers() {
 async function getUserSubscriptions() {
   try {
     const { data } = await fetchUserSubscriptions(selectedExchange.value);
-    
+
     if (data && Array.isArray(data)) {
       // 处理订阅数据
       const formattedSubscriptions = data.map((sub, index) => {
@@ -518,7 +518,7 @@ async function getUserSubscriptions() {
         } else if (channelType === 'business') {
           channelTypeText = '业务频道';
         }
-        
+
         return {
           id: index,
           type: sub.channel || `频道${index + 1}`,
@@ -535,11 +535,11 @@ async function getUserSubscriptions() {
           }
         };
       });
-      
+
       // 合并到现有订阅数据中
       const existingIds = new Set(subscriptionData.value.map(item => item.type));
       const newSubscriptions = formattedSubscriptions.filter(item => !existingIds.has(item.type));
-      
+
       if (newSubscriptions.length > 0) {
         subscriptionData.value = [...subscriptionData.value, ...newSubscriptions];
       }
@@ -560,7 +560,7 @@ async function createWebSocketConnection() {
   wsConnectionLoading.value = true;
   try {
     const { data } = await createWsConnection(selectedExchange.value);
-    
+
     if (data) {
       window.$message?.success(`已成功创建 ${selectedExchange.value.toUpperCase()} WebSocket连接`);
       await getConnectionStatus();
@@ -581,7 +581,7 @@ async function closeWebSocketConnection() {
   wsConnectionLoading.value = true;
   try {
     const { data } = await closeWsConnection(selectedExchange.value);
-    
+
     if (data) {
       window.$message?.success(`已成功关闭 ${selectedExchange.value.toUpperCase()} WebSocket连接`);
       await getConnectionStatus();
@@ -608,11 +608,11 @@ async function handleToggleConnection(channel: any) {
     if (channel.statusFlag === '1') {
       // 断开连接
       const { data } = await disconnectUserWebSocket(
-        selectedExchange.value, 
-        channel.userId || '0', 
+        selectedExchange.value,
+        channel.userId || '0',
         channel.apiId || '0'
       );
-      
+
       if (data) {
         channel.statusFlag = '0';
         window.$message?.success(`已断开 ${getChannelTypeText(channel.wsType)} 连接`);
@@ -622,11 +622,11 @@ async function handleToggleConnection(channel: any) {
     } else {
       // 重新连接
       const { data } = await reconnectUserWebSocket(
-        selectedExchange.value, 
-        channel.userId || '0', 
+        selectedExchange.value,
+        channel.userId || '0',
         channel.apiId || '0'
       );
-      
+
       if (data) {
         channel.statusFlag = '1';
         channel.updateTime = getCurrentTime();
@@ -651,7 +651,7 @@ async function handleToggleSubscription(subscription: any) {
     const channelName = subscription.details.channelName;
     const instId = subscription.details.instId || '';
     const interval = subscription.details.interval || '';
-    
+
     if (subscription.status === 'subscribed') {
       // 取消订阅
       const { data } = await unsubscribeChannel(selectedExchange.value, {
@@ -659,7 +659,7 @@ async function handleToggleSubscription(subscription: any) {
         instId,
         interval
       });
-      
+
       if (data) {
         subscription.status = 'failed';
         subscription.updateTime = getCurrentTime();
@@ -674,7 +674,7 @@ async function handleToggleSubscription(subscription: any) {
         instId,
         interval
       });
-      
+
       if (data) {
         subscription.status = 'subscribed';
         subscription.updateTime = getCurrentTime();
@@ -696,14 +696,13 @@ async function handleToggleSubscription(subscription: any) {
 async function sendMessage(message: string) {
   try {
     const { data } = await sendWebSocketMessage(message);
-    
+
     if (data !== undefined) {
       window.$message?.success('消息发送成功');
       return true;
-    } else {
-      window.$message?.error(`消息发送失败`);
-      return false;
     }
+    window.$message?.error(`消息发送失败`);
+    return false;
   } catch (err: any) {
     window.$message?.error(`消息发送失败: ${err.message || '未知错误'}`);
     console.error('发送WebSocket消息失败:', err);
@@ -715,7 +714,7 @@ async function sendMessage(message: string) {
 async function manualResubscribe() {
   try {
     const { data } = await apiManualResubscribe();
-    
+
     if (data !== undefined) {
       window.$message?.success('已触发手动重新订阅任务');
       await getChannelSubscriptions();
@@ -733,7 +732,7 @@ async function manualResubscribe() {
 async function resubscribeForUser() {
   try {
     const { data } = await apiResubscribeForUser(selectedExchange.value);
-    
+
     if (data !== undefined) {
       window.$message?.success(`已触发${selectedExchange.value.toUpperCase()}交易所重新订阅任务`);
       await getChannelSubscriptions();
@@ -808,7 +807,7 @@ onMounted(async () => {
   await getConnectionStatus();
   await getOnlineUsers();
   await getUserSubscriptions();
-  
+
   // 定时刷新状态
   // setInterval(async () => {
   //   await getConnectionStatus();
@@ -851,7 +850,7 @@ onMounted(async () => {
     <!-- 交易所选择和连接控制 -->
     <NCard title="WebSocket连接管理" :bordered="false" size="small" class="card-wrapper">
       <div class="ws-connection-manager">
-        <div class="ws-channels exchanges-wrapper">
+        <div class="exchanges-wrapper ws-channels">
           <NButton
             v-for="exchange in exchangeOptions"
             :key="exchange.value"
@@ -862,9 +861,9 @@ onMounted(async () => {
             {{ exchange.label }}
           </NButton>
         </div>
-        
+
         <NDivider vertical />
-        
+
         <div class="ws-connection-status">
           <span class="status-label">连接状态:</span>
           <NSpin :show="wsConnectionLoading" size="small">
@@ -873,11 +872,11 @@ onMounted(async () => {
             </NTag>
           </NSpin>
         </div>
-        
+
         <div class="ws-connection-actions">
-          <NButton 
-            type="primary" 
-            :loading="wsConnectionLoading" 
+          <NButton
+            type="primary"
+            :loading="wsConnectionLoading"
             :disabled="wsConnectionStatus.includes('已连接')"
             @click="createWebSocketConnection"
           >
@@ -886,10 +885,10 @@ onMounted(async () => {
             </template>
             创建连接
           </NButton>
-          
-          <NButton 
-            type="error" 
-            :loading="wsConnectionLoading" 
+
+          <NButton
+            type="error"
+            :loading="wsConnectionLoading"
             :disabled="!wsConnectionStatus.includes('已连接')"
             @click="closeWebSocketConnection"
           >
@@ -898,11 +897,8 @@ onMounted(async () => {
             </template>
             断开连接
           </NButton>
-          
-          <NButton 
-            type="info" 
-            @click="resubscribeForUser"
-          >
+
+          <NButton type="info" @click="resubscribeForUser">
             <template #icon>
               <SvgIcon icon="ic:round-refresh" />
             </template>
@@ -1105,10 +1101,7 @@ onMounted(async () => {
                 </template>
                 {{ currentChannel.statusFlag === '1' ? '断开连接' : '重新连接' }}
               </NButton>
-              <NButton
-                type="primary"
-                @click="resubscribeForUser"
-              >
+              <NButton type="primary" @click="resubscribeForUser">
                 <template #icon>
                   <SvgIcon icon="ic:round-refresh" />
                 </template>

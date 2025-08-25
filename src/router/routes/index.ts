@@ -58,7 +58,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     path: '/okx',
     component: 'layout.base',
     meta: {
-      title: 'okx',
+      title: 'okx'
     },
     children: [
       {
@@ -68,7 +68,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
         meta: {
           title: '交易',
           multiTab: true,
-          hideInMenu: true,
+          hideInMenu: true
         }
       }
     ]
@@ -78,7 +78,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     path: '/feature',
     component: 'layout.base',
     meta: {
-      title: '特色功能',
+      title: '特色功能'
     },
     children: [
       {

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { ref, computed } from 'vue';
-import { NCard, NImage, NText, NTag, NSpace, NButton, NIcon, NModal } from 'naive-ui';
-import { CrownOutlined, CalendarOutlined, InfoCircleOutlined } from '@vicons/antd';
+import { computed, ref } from 'vue';
+import { NButton, NCard, NIcon, NImage, NModal, NSpace, NTag, NText } from 'naive-ui';
+import { CalendarOutlined, CrownOutlined, InfoCircleOutlined } from '@vicons/antd';
 
 interface TimelineItem {
   id: string;
@@ -48,71 +48,64 @@ const containerStyle = computed(() => ({
 
 <template>
   <div class="horizontal-timeline-wrapper">
-    <div class="bg-white rounded-lg shadow-sm p-6 overflow-x-auto">
+    <div class="overflow-x-auto rounded-lg bg-white p-6 shadow-sm">
       <div class="horizontal-timeline" :style="containerStyle">
         <!-- 时间线容器 -->
         <div class="timeline-container">
           <!-- 时间线主轴 -->
           <div class="timeline-line"></div>
-          
-            <!-- S形时间节点 -->
-            <div 
-              v-for="(item, index) in data" 
-              :key="item.id"
-              class="timeline-item-s"
-              :class="{ 'timeline-item-top': index % 2 === 0, 'timeline-item-bottom': index % 2 === 1 }"
-              :style="{ left: `${(index * 20)}%` }"
-            >
-              <!-- 时间标签（根据S形位置调整） -->
-              <div 
-                class="timeline-label"
-                :class="index % 2 === 0 ? 'timeline-label-top' : 'timeline-label-bottom'"
-              >
-                <div class="text-xs text-gray-600 mb-1">{{ item.period }}</div>
-                <div class="text-sm font-medium text-gray-800">{{ item.dynasty }}</div>
-                <div class="text-xs text-gray-500">{{ item.name.substring(0, 4) }}</div>
-              </div>
-              
-              <!-- 时间节点圆点 -->
-              <div 
-                class="timeline-dot"
-                :style="{ backgroundColor: item.color }"
-                @click="showDetail(item)"
-              >
-                <NIcon size="20" color="white">
-                  <CrownOutlined />
-                </NIcon>
-              </div>
-              
-              <!-- S形连接线 -->
-              <svg 
-                v-if="index < data.length - 1"
-                class="timeline-s-path"
-                :class="{ 'path-down': index % 2 === 0, 'path-up': index % 2 === 1 }"
-                width="200"
-                height="120"
-                viewBox="0 0 200 120"
-              >
-                <path 
-                  v-if="index % 2 === 0"
-                  :d="`M 25 25 Q 100 25 100 60 Q 100 95 175 95`"
-                  :stroke="item.color"
-                  stroke-width="2"
-                  stroke-dasharray="5,5"
-                  fill="none"
-                  opacity="0.6"
-                />
-                <path 
-                  v-else
-                  :d="`M 25 95 Q 100 95 100 60 Q 100 25 175 25`"
-                  :stroke="item.color"
-                  stroke-width="2"
-                  stroke-dasharray="5,5"
-                  fill="none"
-                  opacity="0.6"
-                />
-              </svg>
+
+          <!-- S形时间节点 -->
+          <div
+            v-for="(item, index) in data"
+            :key="item.id"
+            class="timeline-item-s"
+            :class="{ 'timeline-item-top': index % 2 === 0, 'timeline-item-bottom': index % 2 === 1 }"
+            :style="{ left: `${index * 20}%` }"
+          >
+            <!-- 时间标签（根据S形位置调整） -->
+            <div class="timeline-label" :class="index % 2 === 0 ? 'timeline-label-top' : 'timeline-label-bottom'">
+              <div class="mb-1 text-xs text-gray-600">{{ item.period }}</div>
+              <div class="text-sm text-gray-800 font-medium">{{ item.dynasty }}</div>
+              <div class="text-xs text-gray-500">{{ item.name.substring(0, 4) }}</div>
             </div>
+
+            <!-- 时间节点圆点 -->
+            <div class="timeline-dot" :style="{ backgroundColor: item.color }" @click="showDetail(item)">
+              <NIcon size="20" color="white">
+                <CrownOutlined />
+              </NIcon>
+            </div>
+
+            <!-- S形连接线 -->
+            <svg
+              v-if="index < data.length - 1"
+              class="timeline-s-path"
+              :class="{ 'path-down': index % 2 === 0, 'path-up': index % 2 === 1 }"
+              width="200"
+              height="120"
+              viewBox="0 0 200 120"
+            >
+              <path
+                v-if="index % 2 === 0"
+                d="M 25 25 Q 100 25 100 60 Q 100 95 175 95"
+                :stroke="item.color"
+                stroke-width="2"
+                stroke-dasharray="5,5"
+                fill="none"
+                opacity="0.6"
+              />
+              <path
+                v-else
+                d="M 25 95 Q 100 95 100 60 Q 100 25 175 25"
+                :stroke="item.color"
+                stroke-width="2"
+                stroke-dasharray="5,5"
+                fill="none"
+                opacity="0.6"
+              />
+            </svg>
+          </div>
         </div>
       </div>
     </div>
@@ -122,7 +115,7 @@ const containerStyle = computed(() => ({
       v-model:show="showModal"
       preset="card"
       :title="selectedItem?.name || ''"
-      class="w-full max-w-2xl"
+      class="max-w-2xl w-full"
       :mask-closable="true"
       :closable="true"
       :auto-focus="false"
@@ -135,7 +128,7 @@ const containerStyle = computed(() => ({
 
       <div v-if="selectedItem" class="space-y-6">
         <!-- 基本信息和图片 -->
-        <div class="grid md:grid-cols-2 gap-6">
+        <div class="grid gap-6 md:grid-cols-2">
           <div>
             <NImage
               :src="selectedItem.image"
@@ -156,12 +149,12 @@ const containerStyle = computed(() => ({
               <span class="text-sm text-gray-600">时间：</span>
               <span class="text-sm">{{ selectedItem.period }}</span>
             </div>
-            
+
             <div class="flex items-center gap-2">
               <span class="text-sm text-gray-600">在位：</span>
               <span class="text-sm">{{ selectedItem.years }}</span>
             </div>
-            
+
             <div class="flex items-center gap-2">
               <span class="text-sm text-gray-600">生卒：</span>
               <span class="text-sm">{{ selectedItem.reign }}</span>
@@ -171,14 +164,14 @@ const containerStyle = computed(() => ({
 
         <!-- 详细介绍 -->
         <div>
-          <h3 class="text-lg font-semibold mb-3 text-gray-800">详细介绍</h3>
+          <h3 class="mb-3 text-lg text-gray-800 font-semibold">详细介绍</h3>
           <p class="text-gray-700 leading-relaxed">{{ selectedItem.description }}</p>
         </div>
 
         <!-- 主要成就 -->
         <div>
-          <h3 class="text-lg font-semibold mb-3 text-gray-800">主要成就</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+          <h3 class="mb-3 text-lg text-gray-800 font-semibold">主要成就</h3>
+          <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
             <NTag
               v-for="achievement in selectedItem.achievements"
               :key="achievement"
@@ -302,38 +295,38 @@ const containerStyle = computed(() => ({
   .timeline-container {
     height: 180px;
   }
-  
+
   .timeline-item-s {
     left: calc(var(--index) * 18%) !important;
   }
-  
+
   .timeline-item-top {
     top: 15px;
   }
-  
+
   .timeline-item-bottom {
     top: 105px;
   }
-  
+
   .timeline-dot {
     width: 40px;
     height: 40px;
   }
-  
+
   .timeline-label {
     font-size: 0.75rem;
     padding: 6px 8px;
     min-width: 70px;
   }
-  
+
   .timeline-label-top {
     bottom: 55px;
   }
-  
+
   .timeline-label-bottom {
     top: 55px;
   }
-  
+
   .timeline-s-path {
     width: 180px;
     height: 100px;
@@ -344,38 +337,38 @@ const containerStyle = computed(() => ({
   .timeline-container {
     height: 160px;
   }
-  
+
   .timeline-item-s {
     left: calc(var(--index) * 16%) !important;
   }
-  
+
   .timeline-item-top {
     top: 10px;
   }
-  
+
   .timeline-item-bottom {
     top: 90px;
   }
-  
+
   .timeline-dot {
     width: 35px;
     height: 35px;
   }
-  
+
   .timeline-label {
     font-size: 0.7rem;
     padding: 5px 6px;
     min-width: 60px;
   }
-  
+
   .timeline-label-top {
     bottom: 50px;
   }
-  
+
   .timeline-label-bottom {
     top: 50px;
   }
-  
+
   .timeline-s-path {
     width: 160px;
     height: 90px;
@@ -387,42 +380,42 @@ const containerStyle = computed(() => ({
   .horizontal-timeline {
     min-width: 800px;
   }
-  
+
   .timeline-container {
     height: 140px;
   }
-  
+
   .timeline-item-s {
     left: calc(var(--index) * 15%) !important;
   }
-  
+
   .timeline-item-top {
     top: 5px;
   }
-  
+
   .timeline-item-bottom {
     top: 75px;
   }
-  
+
   .timeline-dot {
     width: 30px;
     height: 30px;
   }
-  
+
   .timeline-label {
     font-size: 0.65rem;
     padding: 4px 5px;
     min-width: 50px;
   }
-  
+
   .timeline-label-top {
     bottom: 40px;
   }
-  
+
   .timeline-label-bottom {
     top: 40px;
   }
-  
+
   .timeline-s-path {
     width: 140px;
     height: 80px;

@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Trix {
-  trix?: number
-  maTrix?: number
+  trix?: number;
+  maTrix?: number;
 }
 
 /**
@@ -41,58 +41,58 @@ const tripleExponentiallySmoothedAverage: IndicatorTemplate<Trix, number> = {
     { key: 'maTrix', title: 'MATRIX: ', type: 'line' }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    let closeSum = 0
-    let ema1 = 0
-    let ema2 = 0
-    let oldTr = 0
-    let ema1Sum = 0
-    let ema2Sum = 0
-    let trixSum = 0
-    const trixList: Trix[] = []
-    const result: Record<number, Trix> = {}
+    const params = indicator.calcParams;
+    let closeSum = 0;
+    let ema1 = 0;
+    let ema2 = 0;
+    let oldTr = 0;
+    let ema1Sum = 0;
+    let ema2Sum = 0;
+    let trixSum = 0;
+    const trixList: Trix[] = [];
+    const result: Record<number, Trix> = {};
     dataList.forEach((kLineData, i) => {
-      const trix: Trix = {}
-      const close = kLineData.close
-      closeSum += close
+      const trix: Trix = {};
+      const close = kLineData.close;
+      closeSum += close;
       if (i >= params[0] - 1) {
         if (i > params[0] - 1) {
-          ema1 = (2 * close + (params[0] - 1) * ema1) / (params[0] + 1)
+          ema1 = (2 * close + (params[0] - 1) * ema1) / (params[0] + 1);
         } else {
-          ema1 = closeSum / params[0]
+          ema1 = closeSum / params[0];
         }
-        ema1Sum += ema1
+        ema1Sum += ema1;
         if (i >= params[0] * 2 - 2) {
           if (i > params[0] * 2 - 2) {
-            ema2 = (2 * ema1 + (params[0] - 1) * ema2) / (params[0] + 1)
+            ema2 = (2 * ema1 + (params[0] - 1) * ema2) / (params[0] + 1);
           } else {
-            ema2 = ema1Sum / params[0]
+            ema2 = ema1Sum / params[0];
           }
-          ema2Sum += ema2
+          ema2Sum += ema2;
           if (i >= params[0] * 3 - 3) {
-            let tr = 0
-            let trixValue = 0
+            let tr = 0;
+            let trixValue = 0;
             if (i > params[0] * 3 - 3) {
-              tr = (2 * ema2 + (params[0] - 1) * oldTr) / (params[0] + 1)
-              trixValue = (tr - oldTr) / oldTr * 100
+              tr = (2 * ema2 + (params[0] - 1) * oldTr) / (params[0] + 1);
+              trixValue = ((tr - oldTr) / oldTr) * 100;
             } else {
-              tr = ema2Sum / params[0]
+              tr = ema2Sum / params[0];
             }
-            oldTr = tr
-            trix.trix = trixValue
-            trixSum += trixValue
+            oldTr = tr;
+            trix.trix = trixValue;
+            trixSum += trixValue;
             if (i >= params[0] * 3 + params[1] - 4) {
-              trix.maTrix = trixSum / params[1]
-              trixSum -= (trixList[i - (params[1] - 1)].trix ?? 0)
+              trix.maTrix = trixSum / params[1];
+              trixSum -= trixList[i - (params[1] - 1)].trix ?? 0;
             }
           }
         }
       }
-      trixList.push(trix)
-      result[kLineData.timestamp] = trix
-    })
-    return result
+      trixList.push(trix);
+      result[kLineData.timestamp] = trix;
+    });
+    return result;
   }
-}
+};
 
-export default tripleExponentiallySmoothedAverage
+export default tripleExponentiallySmoothedAverage;

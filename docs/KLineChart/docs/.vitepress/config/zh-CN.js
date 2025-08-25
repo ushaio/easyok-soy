@@ -1,6 +1,5 @@
-import { defineConfig } from 'vitepress'
-
-import { getChartApiMenus, getInstanceApiMenus, version } from './share'
+import { defineConfig } from 'vitepress';
+import { getChartApiMenus, getInstanceApiMenus, version } from './share';
 
 export default defineConfig({
   label: '🇨🇳 简体中文',
@@ -102,7 +101,7 @@ export default defineConfig({
     lightModeSwitchTitle: '切换到浅色模式',
     darkModeSwitchTitle: '切换到深色模式'
   }
-})
+});
 
 export const search = {
   root: {
@@ -123,4 +122,4 @@ export const search = {
       }
     }
   }
-}
+};

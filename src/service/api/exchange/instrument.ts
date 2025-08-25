@@ -1,7 +1,10 @@
 import { request } from '@/service/request';
 
 /** 获取交易品种信息列表 */
-export function fetchGetExchangeInstrumentList(exchangeCode: string = 'OKX', params?: Api.Exchange.InstrumentSearchParams) {
+export function fetchGetExchangeInstrumentList(
+  exchangeCode: string = 'OKX',
+  params?: Api.Exchange.InstrumentSearchParams
+) {
   return request<Api.Exchange.InstrumentList>({
     url: `/${exchangeCode}/instrument/list`,
     method: 'get',
@@ -10,7 +13,10 @@ export function fetchGetExchangeInstrumentList(exchangeCode: string = 'OKX', par
 }
 
 /** 获取交易对收藏列表 */
-export function fetchGetExchangeInstrumentCollectList(exchangeCode: string = 'OKX', params?: Api.Exchange.InstrumentSearchParams) {
+export function fetchGetExchangeInstrumentCollectList(
+  exchangeCode: string = 'OKX',
+  params?: Api.Exchange.InstrumentSearchParams
+) {
   return request<Api.Exchange.InstrumentList>({
     url: `/${exchangeCode}/instrument/collectList`,
     method: 'get',

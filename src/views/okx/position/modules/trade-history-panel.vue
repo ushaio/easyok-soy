@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NEmpty, NSpin, NTag, useMessage } from 'naive-ui';
-import { formatNumber, getPnlColor, POSITION_SIDE_MAP } from '@/utils/exchangeUtils';
+import { POSITION_SIDE_MAP, formatNumber, getPnlColor } from '@/utils/exchangeUtils';
 
 interface TradeRecord {
   id: number;
@@ -29,7 +29,7 @@ async function loadTradeHistory(position: any) {
   try {
     // TODO: 调用API获取历史交易明细
     // const { data } = await fetchTradeHistory(position.instId, position.exchangeCode);
-    
+
     // 模拟数据
     await new Promise(resolve => setTimeout(resolve, 1000));
     tradeHistoryData.value = [
@@ -70,13 +70,17 @@ async function loadTradeHistory(position: any) {
 }
 
 // 监听选中持仓变化
-watch(() => props.selectedPosition, (newPosition) => {
-  if (newPosition) {
-    loadTradeHistory(newPosition);
-  } else {
-    tradeHistoryData.value = [];
-  }
-}, { immediate: true });
+watch(
+  () => props.selectedPosition,
+  newPosition => {
+    if (newPosition) {
+      loadTradeHistory(newPosition);
+    } else {
+      tradeHistoryData.value = [];
+    }
+  },
+  { immediate: true }
+);
 
 defineExpose({
   loadTradeHistory
@@ -109,7 +113,7 @@ defineExpose({
               <span class="side-text">{{ trade.side === 'buy' ? '买入' : '卖出' }}</span>
               <span class="trade-time">{{ trade.time }}</span>
             </div>
-            <div class="trade-pnl" v-if="trade.pnl !== 0" :style="{ color: getPnlColor(trade.pnl) }">
+            <div v-if="trade.pnl !== 0" class="trade-pnl" :style="{ color: getPnlColor(trade.pnl) }">
               {{ trade.pnl >= 0 ? '+' : '' }}{{ formatNumber(trade.pnl, 2) }}
             </div>
           </div>

@@ -1,6 +1,6 @@
-import { FlatCompat } from '@eslint/eslintrc'
-import love from 'eslint-config-love'
-import progress from 'eslint-plugin-file-progress'
+import { FlatCompat } from '@eslint/eslintrc';
+import love from 'eslint-config-love';
+import progress from 'eslint-plugin-file-progress';
 
 export default [
   ...new FlatCompat().extends('eslint-config-standard'),
@@ -12,13 +12,7 @@ export default [
     plugins: {
       'file-progress': progress
     },
-    ignores: [
-      'eslint.config.js',
-      'scripts/**/*',
-      'dist/**/*',
-      'docs/**/*',
-      'index.js'
-    ],
+    ignores: ['eslint.config.js', 'scripts/**/*', 'dist/**/*', 'docs/**/*', 'index.js'],
     rules: {
       'file-progress/activate': 1,
       complexity: 'off',
@@ -31,4 +25,4 @@ export default [
       '@typescript-eslint/prefer-destructuring': 'off'
     }
   }
-]
+];

@@ -32,10 +32,7 @@ const exchangeSelectOptions = computed(() => [
 ]);
 
 // 状态选项
-const statusSelectOptions = computed(() => [
-  { label: '全部状态', value: '' },
-  ...statusOptions.value
-]);
+const statusSelectOptions = computed(() => [{ label: '全部状态', value: '' }, ...statusOptions.value]);
 
 function reset() {
   emit('reset');
@@ -55,7 +52,7 @@ function search() {
             <NInput v-model:value="model.userId" placeholder="请输入用户ID" clearable />
           </NFormItem>
         </NGridItem>
-        
+
         <NGridItem span="24 s:12 m:6">
           <NFormItem label="交易所" path="exchangeCode">
             <NSelect
@@ -66,30 +63,25 @@ function search() {
             />
           </NFormItem>
         </NGridItem>
-        
+
         <NGridItem span="24 s:12 m:6">
           <NFormItem label="API Key" path="apiKey">
             <NInput v-model:value="model.apiKey" placeholder="请输入API Key" clearable />
           </NFormItem>
         </NGridItem>
-        
+
         <NGridItem span="24 s:12 m:6">
           <NFormItem label="项目名称" path="projectName">
             <NInput v-model:value="model.projectName" placeholder="请输入项目名称" clearable />
           </NFormItem>
         </NGridItem>
-        
+
         <NGridItem span="24 s:12 m:6">
           <NFormItem label="状态" path="status">
-            <NSelect
-              v-model:value="model.status"
-              :options="statusSelectOptions"
-              placeholder="请选择状态"
-              clearable
-            />
+            <NSelect v-model:value="model.status" :options="statusSelectOptions" placeholder="请选择状态" clearable />
           </NFormItem>
         </NGridItem>
-        
+
         <NGridItem span="24 s:12 m:6">
           <div class="flex-y-center justify-end gap-12px">
             <NButton @click="reset">

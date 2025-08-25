@@ -1,6 +1,5 @@
 <script setup>
-const props = defineProps(['title', 'description', 'outClass'])
-
+const props = defineProps(['title', 'description', 'outClass']);
 </script>
 
 <template>

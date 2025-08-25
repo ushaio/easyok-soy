@@ -12,16 +12,16 @@
  * limitations under the License.
  */
 
-let baseId = 1
-let prevIdTimestamp = new Date().getTime()
+let baseId = 1;
+let prevIdTimestamp = new Date().getTime();
 
-export function createId (prefix?: string): string {
-  const timestamp = new Date().getTime()
+export function createId(prefix?: string): string {
+  const timestamp = new Date().getTime();
   if (timestamp === prevIdTimestamp) {
-    ++baseId
+    ++baseId;
   } else {
-    baseId = 1
+    baseId = 1;
   }
-  prevIdTimestamp = timestamp
-  return `${prefix ?? ''}${timestamp}_${baseId}`
+  prevIdTimestamp = timestamp;
+  return `${prefix ?? ''}${timestamp}_${baseId}`;
 }

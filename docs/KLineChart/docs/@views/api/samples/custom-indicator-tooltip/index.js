@@ -1,44 +1,44 @@
-import { init, registerIndicator } from 'klinecharts'
+import { init, registerIndicator } from 'klinecharts';
 
 registerIndicator({
   name: 'customIndicatorTooltip',
   shortName: 'Tooltip',
   series: 'price',
-  figures: [{
-    key: 'close',
-    title: 'close: ',
-    type: 'line'
-  }],
+  figures: [
+    {
+      key: 'close',
+      title: 'close: ',
+      type: 'line'
+    }
+  ],
   calc: dataList => dataList.map(data => ({ close: data.close })),
   createTooltipDataSource: ({ indicator, crosshair }) => {
-    const result = indicator.result
-    const data = result[crosshair.dataIndex]
+    const result = indicator.result;
+    const data = result[crosshair.dataIndex];
     if (data) {
       return {
         legends: [
           { title: 'CLOSE: ', value: data.close },
           { title: 'random: ', value: Math.round(Math.random() * 10) }
         ]
-      }
+      };
     }
-    return {}
+    return {};
   }
-})
+});
 
-const chart = init('custom-indicator-tooltip-chart')
+const chart = init('custom-indicator-tooltip-chart');
 
-chart.createIndicator('customIndicatorTooltip')
+chart.createIndicator('customIndicatorTooltip');
 
-chart.setSymbol({ ticker: 'TestSymbol' })
-chart.setPeriod({ span: 1, type: 'day' })
+chart.setSymbol({ ticker: 'TestSymbol' });
+chart.setPeriod({ span: 1, type: 'day' });
 chart.setDataLoader({
-  getBars: ({
-    callback
-  }) => {
+  getBars: ({ callback }) => {
     fetch('https://klinecharts.com/datas/kline.json')
       .then(res => res.json())
       .then(dataList => {
-        callback(dataList)
-      })
+        callback(dataList);
+      });
   }
-})
+});

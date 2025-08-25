@@ -12,9 +12,8 @@
  * limitations under the License.
  */
 
-import { getLinearYFromCoordinates } from '../figure/line'
-
-import type { OverlayTemplate } from '../../component/Overlay'
+import { getLinearYFromCoordinates } from '../figure/line';
+import type { OverlayTemplate } from '../../component/Overlay';
 
 const straightLine: OverlayTemplate = {
   name: 'straightLine',
@@ -33,14 +32,15 @@ const straightLine: OverlayTemplate = {
                 {
                   x: coordinates[0].x,
                   y: 0
-                }, {
+                },
+                {
                   x: coordinates[0].x,
                   y: bounding.height
                 }
               ]
             }
           }
-        ]
+        ];
       }
       return [
         {
@@ -50,17 +50,18 @@ const straightLine: OverlayTemplate = {
               {
                 x: 0,
                 y: getLinearYFromCoordinates(coordinates[0], coordinates[1], { x: 0, y: coordinates[0].y })
-              }, {
+              },
+              {
                 x: bounding.width,
                 y: getLinearYFromCoordinates(coordinates[0], coordinates[1], { x: bounding.width, y: coordinates[0].y })
               }
             ]
           }
         }
-      ]
+      ];
     }
-    return []
+    return [];
   }
-}
+};
 
-export default straightLine
+export default straightLine;

@@ -1,27 +1,24 @@
 <script setup>
 import { useData } from 'vitepress';
-const { lang } = useData()
-
 import i18n from '../../../@i18n';
-
 import Section from '../Section.vue';
-
 import ChartPreview from '../../../@components/ChartPreview.vue';
-
-import { data } from './index.data.js'
-
+import { data } from './index.data.js';
+const { lang } = useData();
 </script>
 
 <template>
   <Section
     out-class="quick-create-chart"
     :title="i18n('view_home_quick_create_chart_title', lang)"
-    :description="i18n('view_home_quick_create_chart_desc', lang)">
+    :description="i18n('view_home_quick_create_chart_desc', lang)"
+  >
     <ChartPreview
       :title="i18n('view_home_quick_create', lang)"
-      chartId="k-line-chart"
+      chart-id="k-line-chart"
       :code="data.js"
-      chartHeight="450"/>
+      chart-height="450"
+    />
   </Section>
 </template>
 

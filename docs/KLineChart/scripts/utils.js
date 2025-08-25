@@ -1,12 +1,12 @@
-import path from 'path'
-import fs from 'fs'
+import path from 'node:path';
+import fs from 'node:fs';
 
-const root = fs.realpathSync(process.cwd())
-const resolvePath = (relativePath, rootDirectory = root) => path.resolve(rootDirectory, relativePath)
+const root = fs.realpathSync(process.cwd());
+const resolvePath = (relativePath, rootDirectory = root) => path.resolve(rootDirectory, relativePath);
 
-function getVersion () {
-  const result = fs.readFileSync(resolvePath('package.json'), 'utf-8')
-  return JSON.parse(result).version
+function getVersion() {
+  const result = fs.readFileSync(resolvePath('package.json'), 'utf-8');
+  return JSON.parse(result).version;
 }
 
-export { resolvePath, getVersion }
+export { resolvePath, getVersion };

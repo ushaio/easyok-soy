@@ -1,16 +1,16 @@
 <script setup lang="tsx">
 import { h, ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
+import {
+  fetchCollectExchangeInstrument,
+  fetchGetExchangeInstrumentCollectList,
+  fetchGetExchangeInstrumentList
+} from '@/service/api/exchange/instrument';
 import { useAppStore } from '@/store/modules/app';
+import { useTabStore } from '@/store/modules/tab';
 import { useTable, useTableOperate } from '@/hooks/common/table';
 import { useDownload } from '@/hooks/business/download';
 import { useRouterPush } from '@/hooks/common/router';
-import { useTabStore } from '@/store/modules/tab';
-import {
-  fetchGetExchangeInstrumentList,
-  fetchGetExchangeInstrumentCollectList,
-  fetchCollectExchangeInstrument
-} from '@/service/api/exchange/instrument';
 import InstrumentSearch from './modules/instrument-search.vue';
 
 defineOptions({

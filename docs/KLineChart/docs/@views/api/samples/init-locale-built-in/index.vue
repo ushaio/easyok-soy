@@ -1,11 +1,8 @@
 <script setup>
 import ChartPreview from '../../../../@components/ChartPreview.vue';
-import { data } from './index.data'
+import { data } from './index.data';
 </script>
 
 <template>
-  <ChartPreview
-    title="init-locale-built-in"
-    chartId="init-locale-built-in-chart"
-    :code="data.js"/>
+  <ChartPreview title="init-locale-built-in" chart-id="init-locale-built-in-chart" :code="data.js" />
 </template>

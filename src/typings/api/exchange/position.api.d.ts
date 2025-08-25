@@ -190,7 +190,7 @@ declare namespace Api {
         | 'positionCreateTime'
         | 'positionUpdateTime'
       > &
-      Api.Common.CommonSearchParams
+        Api.Common.CommonSearchParams
     >;
 
     /** exchange position operate params */

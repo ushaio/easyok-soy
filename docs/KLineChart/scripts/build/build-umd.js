@@ -1,9 +1,9 @@
-import build from './build.js'
-import { isDev, env } from './config.js'
-import { resolvePath } from '../utils.js'
+import { resolvePath } from '../utils.js';
+import build from './build.js';
+import { env, isDev } from './config.js';
 
-const fileName = isDev ? 'klinecharts.js' : 'klinecharts.min.js'
-const index = resolvePath('index.ts', resolvePath('src'))
+const fileName = isDev ? 'klinecharts.js' : 'klinecharts.min.js';
+const index = resolvePath('index.ts', resolvePath('src'));
 
 build({
   index,
@@ -12,4 +12,4 @@ build({
   format: 'umd',
   parentDir: 'umd',
   name: 'klinecharts'
-})
+});

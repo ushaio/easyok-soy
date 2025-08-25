@@ -1,11 +1,8 @@
 <script setup>
 import ChartPreview from '../../../../@components/ChartPreview.vue';
-import { data } from './index.data'
+import { data } from './index.data';
 </script>
 
 <template>
-  <ChartPreview
-    title="setThousandsSeparator-sign"
-    chartId="setThousandsSeparator-sign-chart"
-    :code="data.js"/>
+  <ChartPreview title="setThousandsSeparator-sign" chart-id="setThousandsSeparator-sign-chart" :code="data.js" />
 </template>

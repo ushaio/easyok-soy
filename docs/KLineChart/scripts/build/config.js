@@ -1,15 +1,14 @@
 // import child_process from 'child_process'
 
-import { nodeResolve } from '@rollup/plugin-node-resolve'
-import replace from '@rollup/plugin-replace'
-import typescript from '@rollup/plugin-typescript'
-import terser from '@rollup/plugin-terser'
-import fileSize from 'rollup-plugin-filesize'
-import eslint from '@rollup/plugin-eslint'
+import { nodeResolve } from '@rollup/plugin-node-resolve';
+import replace from '@rollup/plugin-replace';
+import typescript from '@rollup/plugin-typescript';
+import terser from '@rollup/plugin-terser';
+import fileSize from 'rollup-plugin-filesize';
+import eslint from '@rollup/plugin-eslint';
+import { getVersion, resolvePath } from '../utils.js';
 
-import { resolvePath, getVersion } from '../utils.js'
-
-const version = getVersion()
+const version = getVersion();
 
 // let commitId = ''
 // try {
@@ -17,15 +16,15 @@ const version = getVersion()
 // } catch {
 // }
 
-const env = process.env.NODE_ENV
+const env = process.env.NODE_ENV;
 
-const isDev = env === 'development'
+const isDev = env === 'development';
 
-const isProd = env === 'production'
+const isProd = env === 'production';
 
-const buildDir = resolvePath('dist')
+const buildDir = resolvePath('dist');
 
-function createInputConfig ({ input, replaceValues }) {
+function createInputConfig({ input, replaceValues }) {
   return {
     input,
     plugins: [
@@ -44,18 +43,16 @@ function createInputConfig ({ input, replaceValues }) {
       }),
       fileSize(),
       isProd && terser()
-    ].filter(p => !!p)
-  }
+    ].filter(p => Boolean(p))
+  };
 }
 
-function createOutputConfig ({
-  fileName, format, name, parentDir
-}) {
-  let file
+function createOutputConfig({ fileName, format, name, parentDir }) {
+  let file;
   if (parentDir) {
-    file = resolvePath(fileName, resolvePath(parentDir, buildDir))
+    file = resolvePath(fileName, resolvePath(parentDir, buildDir));
   } else {
-    file = resolvePath(fileName, buildDir)
+    file = resolvePath(fileName, buildDir);
   }
   const config = {
     file,
@@ -69,19 +66,12 @@ function createOutputConfig ({
      * Copyright (c) 2019 lihu.
      * Licensed under Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
      */`.trim()
-  }
+  };
 
   if (name) {
-    config.name = name
+    config.name = name;
   }
-  return config
+  return config;
 }
 
-export {
-  createInputConfig,
-  createOutputConfig,
-  version,
-  env,
-  isDev,
-  isProd
-}
+export { createInputConfig, createOutputConfig, version, env, isDev, isProd };

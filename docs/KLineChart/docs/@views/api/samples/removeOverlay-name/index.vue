@@ -1,11 +1,8 @@
 <script setup>
 import ChartPreview from '../../../../@components/ChartPreview.vue';
-import { data } from './index.data'
+import { data } from './index.data';
 </script>
 
 <template>
-  <ChartPreview
-    title="removeOverlay-name"
-    chartId="removeOverlay-name-chart"
-    :code="data.js"/>
+  <ChartPreview title="removeOverlay-name" chart-id="removeOverlay-name-chart" :code="data.js" />
 </template>

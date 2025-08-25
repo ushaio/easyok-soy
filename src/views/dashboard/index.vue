@@ -1,30 +1,24 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { useRouter, useRoute } from "vue-router";
-import { useMessage } from "naive-ui";
-import { debounce } from "lodash-es";
-import CountUp from "vue-countup-v3";
-import type { CountUpOptions } from "vue-countup-v3";
-import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  EyeInvisibleOutlined,
-  EyeOutlined,
-  RetweetOutlined,
-} from "@vicons/antd";
-import { getExchangeAssetValuation } from "@/service/api/exchange/okxAsset";
-import { useAppStore } from "@/store/modules/app";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
+import { debounce } from 'lodash-es';
+import CountUp from 'vue-countup-v3';
+import type { CountUpOptions } from 'vue-countup-v3';
+import { ArrowDownOutlined, ArrowUpOutlined, EyeInvisibleOutlined, EyeOutlined, RetweetOutlined } from '@vicons/antd';
+import { getExchangeAssetValuation } from '@/service/api/exchange/okxAsset';
+import { useAppStore } from '@/store/modules/app';
 // 导入划转对话框
-import TransferDialog from "../exchange/modules/transfer-dialog.vue";
+import TransferDialog from '../exchange/modules/transfer-dialog.vue';
 // 导入公告卡片组件
-import NoticeCard from "./modules/NoticeCard.vue";
+import NoticeCard from './modules/NoticeCard.vue';
 // 导入图表组件
-import TrendChart from "./modules/TrendChart.vue";
-import DistributionChart from "./modules/DistributionChart.vue";
+import TrendChart from './modules/TrendChart.vue';
+import DistributionChart from './modules/DistributionChart.vue';
 // 导入交易所卡片组件
-import ExchangeCards from "./modules/ExchangeCards.vue";
+import ExchangeCards from './modules/ExchangeCards.vue';
 // 导入功能按钮组件
-import FunctionButtons from "./modules/FunctionButtons.vue";
+import FunctionButtons from './modules/FunctionButtons.vue';
 
 // 使用Naive UI的消息组件
 const message = useMessage();
@@ -39,8 +33,8 @@ const isAssetVisible = ref(true); // 控制资产显示/隐藏
 const showCurrencySelector = ref(false); // 控制货币选择下拉菜单显示
 // 控制划转浮窗显示
 const isTransferModalVisible = ref(false);
-const currency = ref("USDT");
-const displayCurrency = ref("USDT"); // 用于显示的货币符号
+const currency = ref('USDT');
+const displayCurrency = ref('USDT'); // 用于显示的货币符号
 // 页面激活状态
 const isPageActive = ref(false);
 // 最近一次请求的时间戳
@@ -50,46 +44,44 @@ const MIN_REQUEST_INTERVAL = 3000; // 至少3秒间隔
 
 // 定义支持的货币计价单位
 const supportedCurrencies = [
-  { value: "USDT", label: "USDT", symbol: "$" },
-  { value: "USD", label: "USD", symbol: "$" },
-  { value: "BTC", label: "BTC", symbol: "₿" },
-  { value: "CNY", label: "CNY", symbol: "¥" },
-  { value: "JPY", label: "JPY", symbol: "¥" },
-  { value: "SGD", label: "SGD", symbol: "S$" },
+  { value: 'USDT', label: 'USDT', symbol: '$' },
+  { value: 'USD', label: 'USD', symbol: '$' },
+  { value: 'BTC', label: 'BTC', symbol: '₿' },
+  { value: 'CNY', label: 'CNY', symbol: '¥' },
+  { value: 'JPY', label: 'JPY', symbol: '¥' },
+  { value: 'SGD', label: 'SGD', symbol: 'S$' }
 ];
 
 // 货币选择下拉菜单选项
 const currencyOptions = computed(() => {
-  return supportedCurrencies.map((item) => ({
+  return supportedCurrencies.map(item => ({
     key: item.value,
-    label: `${item.label} (${item.symbol})`,
+    label: `${item.label} (${item.symbol})`
   }));
 });
 
 // 货币符号
 const currencySymbol = computed(() => {
-  const curr = supportedCurrencies.find(
-    (c) => c.value === displayCurrency.value
-  );
-  return curr?.symbol || "$";
+  const curr = supportedCurrencies.find(c => c.value === displayCurrency.value);
+  return curr?.symbol || '$';
 });
 
-const timeframe = ref("7d");
-const portfolioType = ref("all");
-const language = ref("zh");
-const exchangeCode = ref("okx");
+const timeframe = ref('7d');
+const portfolioType = ref('all');
+const language = ref('zh');
+const exchangeCode = ref('okx');
 
 // 定义countup配置项
 const countupOptions: CountUpOptions = {
   useEasing: false,
   useGrouping: true,
-  separator: ",",
-  decimal: ".",
-  prefix: "",
-  suffix: "",
+  separator: ',',
+  decimal: '.',
+  prefix: '',
+  suffix: '',
   enableScrollSpy: false,
   scrollSpyDelay: 0,
-  scrollSpyOnce: true,
+  scrollSpyOnce: true
 };
 
 // 用于数字动画的数值
@@ -112,7 +104,7 @@ let isRequestPending = false;
 
 // 资产数据
 const assetChange = ref(0);
-const lastUpdateTime = ref("-");
+const lastUpdateTime = ref('-');
 const previousAsset = ref(0);
 
 // 欧易资产数据
@@ -132,10 +124,10 @@ const handleManualRefresh = debounce(async () => {
   refreshing.value = true;
   try {
     await fetchAssetValuation(true); // 传入true表明是手动刷新
-    message.success("数据刷新成功");
+    message.success('数据刷新成功');
   } catch (error) {
-    console.error("手动刷新失败:", error);
-    message.error("数据获取失败，请稍后重试");
+    console.error('手动刷新失败:', error);
+    message.error('数据获取失败，请稍后重试');
   } finally {
     refreshing.value = false;
   }
@@ -148,23 +140,19 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
 
   // 检查页面是否激活，若未激活则不请求
   if (!isPageActive.value) {
-    console.log("[资产API] 页面未激活，跳过资产请求");
+    console.log('[资产API] 页面未激活，跳过资产请求');
     return false; // 返回false表示请求未执行
   }
 
   // 如果已经有请求在进行中，则跳过
   if (isRequestPending) {
-    console.log("[资产API] 跳过重复的资产请求，已有请求正在进行中");
+    console.log('[资产API] 跳过重复的资产请求，已有请求正在进行中');
     return false; // 返回false表示请求未执行
   }
 
   // 如果非手动刷新，检查是否满足最小请求间隔
   if (!isManualRefresh && now - lastRequestTime.value < MIN_REQUEST_INTERVAL) {
-    console.log(
-      `[资产API] 请求过于频繁，跳过本次请求，距上次请求仅${
-        now - lastRequestTime.value
-      }ms`
-    );
+    console.log(`[资产API] 请求过于频繁，跳过本次请求，距上次请求仅${now - lastRequestTime.value}ms`);
     return false;
   }
 
@@ -182,76 +170,66 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
     }
 
     // 调用真实API获取欧易资产
-    const res = await getExchangeAssetValuation(
-      currency.value,
-      exchangeCode.value
-    );
+    const res = await getExchangeAssetValuation(currency.value, exchangeCode.value);
 
     // 在此处统一处理响应，兼容不同的API响应格式
     let assetData;
     let success = true;
 
-    if (typeof res === "object" && res !== null) {
+    if (typeof res === 'object' && res !== null) {
       // 检查是否有data对象，适配实际API返回的嵌套结构
-      if (res.data && typeof res.data === "object") {
+      if (res.data && typeof res.data === 'object') {
         const apiData = res.data;
 
         // 检查是否是新的欧易API结构
-        if ("code" in apiData && typeof apiData.code === "string") {
+        if ('code' in apiData && typeof apiData.code === 'string') {
           // API返回code为"0"表示成功
-          success = apiData.code === "0";
+          success = apiData.code === '0';
 
-          if (
-            success &&
-            Array.isArray(apiData.data) &&
-            apiData.data.length > 0
-          ) {
+          if (success && Array.isArray(apiData.data) && apiData.data.length > 0) {
             // 从data[0].totalBal中获取总资产
             const totalBalStr = apiData.data[0].totalBal;
             if (totalBalStr) {
               assetData = Number.parseFloat(totalBalStr);
-              console.log(
-                "从apiData.data[0].totalBal中提取资产总额:",
-                assetData
-              );
+              console.log('从apiData.data[0].totalBal中提取资产总额:', assetData);
             }
 
             // 提取钱包详情数据
             const details = apiData.data[0].details;
             if (details) {
-              fundingWallet.value = Number.parseFloat(details.funding || "0");
-              tradingWallet.value = Number.parseFloat(details.trading || "0");
-              classicWallet.value = Number.parseFloat(details.classic || "0");
-              earnWallet.value = Number.parseFloat(details.earn || "0");
+              fundingWallet.value = Number.parseFloat(details.funding || '0');
+              tradingWallet.value = Number.parseFloat(details.trading || '0');
+              classicWallet.value = Number.parseFloat(details.classic || '0');
+              earnWallet.value = Number.parseFloat(details.earn || '0');
 
-              console.log("提取钱包详情数据:", {
+              console.log('提取钱包详情数据:', {
                 资金钱包: fundingWallet.value,
                 交易钱包: tradingWallet.value,
                 经典钱包: classicWallet.value,
-                赚币钱包: earnWallet.value,
+                赚币钱包: earnWallet.value
               });
             }
           }
-        } else if ("code" in res && typeof res.code === "number") {
+        } else if ('code' in res && typeof res.code === 'number') {
           // 兼容旧格式
           success = res.code === 200;
           assetData = (res.data as any)?.totalAsset || 0;
-          console.log("从res.data中提取totalAsset:", assetData);
+          console.log('从res.data中提取totalAsset:', assetData);
         } else {
           // 直接作为数据处理
           assetData = (res as any)?.totalAsset || 0;
-          console.log("直接从res中提取totalAsset:", assetData);
+          console.log('直接从res中提取totalAsset:', assetData);
         }
       }
     }
 
-    console.log("最终解析的资产数据:", assetData);
+    console.log('最终解析的资产数据:', assetData);
 
     if (success && assetData !== undefined) {
       const currentOkxAsset = assetData;
 
-      console.log("处理前 previousOkxAsset.value:", previousOkxAsset.value);
-      console.log("当前资产 currentOkxAsset:", currentOkxAsset);
+      console.log('处理前 previousOkxAsset.value:', previousOkxAsset.value);
+      console.log('当前资产 currentOkxAsset:', currentOkxAsset);
 
       // 保存当前值以计算变化
       if (previousOkxAsset.value === 0) {
@@ -259,15 +237,14 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
       }
 
       // 计算变化值
-      okxAssetChange.value =
-        (currentOkxAsset / previousOkxAsset.value - 1) * 100;
+      okxAssetChange.value = (currentOkxAsset / previousOkxAsset.value - 1) * 100;
       previousOkxAsset.value = currentOkxAsset;
 
       // 更新数值用于动画 - 先保存上一次的值
       previousOkxAssetValue.value = okxAssetValue.value || currentOkxAsset;
       okxAssetValue.value = currentOkxAsset;
 
-      console.log("更新后 okxAssetValue.value:", okxAssetValue.value);
+      console.log('更新后 okxAssetValue.value:', okxAssetValue.value);
 
       // 总资产就是欧易资产（目前只有欧易）
       const currentAsset = currentOkxAsset;
@@ -285,7 +262,7 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
       previousTotalAssetValue.value = totalAssetValue.value || currentAsset;
       totalAssetValue.value = currentAsset;
 
-      console.log("更新后 totalAssetValue.value:", totalAssetValue.value);
+      console.log('更新后 totalAssetValue.value:', totalAssetValue.value);
 
       lastUpdateTime.value = new Date().toLocaleTimeString();
 
@@ -297,22 +274,18 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
       }, 100);
 
       return true; // 请求成功
-    } else {
-      const errorMsg =
-        typeof res === "object" && res !== null && "msg" in res
-          ? (res as any).msg
-          : "资产数据获取失败";
-      message.error(errorMsg);
-      loading.value = false;
-
-      // 即使请求失败也要重置状态
-      isRequestPending = false;
-      console.log(`[资产API] 请求失败 - 时间戳:${Date.now()}`);
-      return false; // 请求失败
     }
+    const errorMsg = typeof res === 'object' && res !== null && 'msg' in res ? (res as any).msg : '资产数据获取失败';
+    message.error(errorMsg);
+    loading.value = false;
+
+    // 即使请求失败也要重置状态
+    isRequestPending = false;
+    console.log(`[资产API] 请求失败 - 时间戳:${Date.now()}`);
+    return false; // 请求失败
   } catch (error) {
-    console.error("[资产API] 获取资产估值失败:", error);
-    message.error("数据获取失败，请稍后重试");
+    console.error('[资产API] 获取资产估值失败:', error);
+    message.error('数据获取失败，请稍后重试');
     loading.value = false;
 
     // 发生异常时也要重置状态
@@ -342,7 +315,7 @@ const handleVisibilityChange = () => {
 const fetchAndScheduleNext = async () => {
   if (!isPageActive.value || !isPolling.value) {
     // 如果页面不处于活跃状态或轮询已停止，则不再继续
-    console.log("[资产轮询] 轮询停止: 页面未激活或轮询已手动停止");
+    console.log('[资产轮询] 轮询停止: 页面未激活或轮询已手动停止');
     return;
   }
 
@@ -357,15 +330,8 @@ const fetchAndScheduleNext = async () => {
 
   // 无论请求成功与否，都安排下一次请求，除非轮询已停止
   if (isPolling.value && isPageActive.value) {
-    console.log(
-      `[资产轮询] 安排下一次资产查询，间隔:${
-        currentPollingInterval.value
-      }ms - 时间戳:${Date.now()}`
-    );
-    assetPollingTimer = window.setTimeout(
-      fetchAndScheduleNext,
-      currentPollingInterval.value
-    );
+    console.log(`[资产轮询] 安排下一次资产查询，间隔:${currentPollingInterval.value}ms - 时间戳:${Date.now()}`);
+    assetPollingTimer = window.setTimeout(fetchAndScheduleNext, currentPollingInterval.value);
   }
 };
 
@@ -373,13 +339,13 @@ const fetchAndScheduleNext = async () => {
 const startAssetPolling = () => {
   // 如果页面不处于激活状态，则不启动轮询
   if (!isPageActive.value) {
-    console.log("[资产轮询] 页面未激活，不启动轮询");
+    console.log('[资产轮询] 页面未激活，不启动轮询');
     return;
   }
 
   // 如果已在轮询中，则不重复启动
   if (isPolling.value) {
-    console.log("[资产轮询] 轮询已在进行中，不重复启动");
+    console.log('[资产轮询] 轮询已在进行中，不重复启动');
     return;
   }
 
@@ -422,13 +388,13 @@ const handleCurrencyChange = (key: string) => {
 // 处理划转成功
 const handleTransferSuccess = (data: any) => {
   message.success(
-    `成功从${data.from === "trade" ? "交易账户" : "资金账户"}划转 ${
+    `成功从${data.from === 'trade' ? '交易账户' : '资金账户'}划转 ${
       data.amount
-    } ${currency.value} 到${data.to === "trade" ? "交易账户" : "资金账户"}`
+    } ${currency.value} 到${data.to === 'trade' ? '交易账户' : '资金账户'}`
   );
 
   // 更新钱包余额
-  if (data.from === "funding") {
+  if (data.from === 'funding') {
     fundingWallet.value = Math.max(0, fundingWallet.value - data.amount);
     tradingWallet.value += data.amount;
   } else {
@@ -443,12 +409,12 @@ const handleTransferSuccess = (data: any) => {
 // 监听路由变化
 watch(
   () => route.path,
-  (newPath) => {
-    const isDashboardPath = newPath === "/dashboard";
+  newPath => {
+    const isDashboardPath = newPath === '/dashboard';
 
     if (isDashboardPath && !isPageActive.value) {
       // 从其他页面切换到仪表盘页面
-      console.log("进入仪表盘页面，立即刷新资产并启动轮询");
+      console.log('进入仪表盘页面，立即刷新资产并启动轮询');
       isPageActive.value = true;
       // 获取一次最新数据
       fetchAssetValuation();
@@ -456,7 +422,7 @@ watch(
       startAssetPolling();
     } else if (!isDashboardPath && isPageActive.value) {
       // 从仪表盘页面切换到其他页面
-      console.log("离开仪表盘页面，停止资产轮询");
+      console.log('离开仪表盘页面，停止资产轮询');
       isPageActive.value = false;
       // 停止轮询
       stopAssetPolling();
@@ -472,12 +438,12 @@ const handleDialogClick = (event: Event) => {
 
 // 跳转到欧易详情页面
 const navigateToOkxDetail = () => {
-  router.push("/okx/position");
+  router.push('/okx/position');
 };
 
 // 划转相关参数
-const transferSource = ref("funding");
-const transferTarget = ref("trading");
+const transferSource = ref('funding');
+const transferTarget = ref('trading');
 const transferAmount = ref<number>(0);
 const transferLoading = ref(false);
 
@@ -495,7 +461,7 @@ const transferFunds = () => {
   // 模拟API调用延迟
   setTimeout(() => {
     transferLoading.value = false;
-    message.success("划转成功");
+    message.success('划转成功');
     isTransferModalVisible.value = false;
   }, 1000);
 };
@@ -503,7 +469,7 @@ const transferFunds = () => {
 // 删除交易所API接口
 const deleteExchangeAPI = (exchangeCode: string) => {
   // TODO: 实现删除交易所API的逻辑
-  console.log("删除交易所API", exchangeCode);
+  console.log('删除交易所API', exchangeCode);
   message.success(`删除${exchangeCode}接口成功（模拟）`);
 };
 
@@ -515,27 +481,27 @@ const handleResize = () => {
 // 组件挂载
 onMounted(() => {
   // 设置当前页面为激活状态
-  isPageActive.value = route.path === "/dashboard";
+  isPageActive.value = route.path === '/dashboard';
 
   if (isPageActive.value) {
     // 在页面挂载时检查是否在当前路由，如果是才启动轮询
-    console.log("页面初始化 - 当前处于仪表盘页面，启动资产轮询");
+    console.log('页面初始化 - 当前处于仪表盘页面，启动资产轮询');
     startAssetPolling();
   } else {
-    console.log("页面初始化 - 当前不在仪表盘页面，不启动资产轮询");
+    console.log('页面初始化 - 当前不在仪表盘页面，不启动资产轮询');
   }
 
   // 添加页面可见性变化监听
-  document.addEventListener("visibilitychange", handleVisibilityChange);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
   // 添加窗口大小调整事件监听
-  window.addEventListener("resize", handleResize);
+  window.addEventListener('resize', handleResize);
 });
 
 // 组件卸载
 onUnmounted(() => {
   stopAssetPolling();
-  document.removeEventListener("visibilitychange", handleVisibilityChange);
-  window.removeEventListener("resize", handleResize);
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
+  window.removeEventListener('resize', handleResize);
 });
 </script>
 
@@ -548,33 +514,21 @@ onUnmounted(() => {
           <div class="asset-title">总资产</div>
 
           <!-- 替换为NDropdown实现的货币选择器 -->
-          <NDropdown
-            trigger="hover"
-            :options="currencyOptions"
-            @select="handleCurrencyChange"
-          >
+          <NDropdown trigger="hover" :options="currencyOptions" @select="handleCurrencyChange">
             <NButton text size="small" class="currency-selector-button">
-              {{ displayCurrency }} <NIcon><ArrowDownOutlined /></NIcon>
+              {{ displayCurrency }}
+              <NIcon><ArrowDownOutlined /></NIcon>
             </NButton>
           </NDropdown>
 
           <div class="asset-controls">
-            <div
-              class="asset-eye-icon"
-              @click="isAssetVisible = !isAssetVisible"
-            >
+            <div class="asset-eye-icon" @click="isAssetVisible = !isAssetVisible">
               <NIcon size="18">
                 <EyeOutlined v-if="isAssetVisible" />
                 <EyeInvisibleOutlined v-else />
               </NIcon>
             </div>
-            <NButton
-              text
-              type="primary"
-              :loading="refreshing"
-              class="refresh-button"
-              @click="handleManualRefresh"
-            >
+            <NButton text type="primary" :loading="refreshing" class="refresh-button" @click="handleManualRefresh">
               <template #icon>
                 <NIcon><RetweetOutlined /></NIcon>
               </template>
@@ -602,10 +556,7 @@ onUnmounted(() => {
         </div>
 
         <div class="asset-trend-container">
-          <div
-            class="asset-trend"
-            :class="[assetChange >= 0 ? 'positive' : 'negative']"
-          >
+          <div class="asset-trend" :class="[assetChange >= 0 ? 'positive' : 'negative']">
             <NIcon size="16">
               <ArrowUpOutlined v-if="assetChange >= 0" />
               <ArrowDownOutlined v-else />
@@ -618,38 +569,38 @@ onUnmounted(() => {
         <div class="account-balances">
           <div class="account-balance-item">
             <div class="account-label">资金账户</div>
-            <div class="account-value" v-if="isAssetVisible">
+            <div v-if="isAssetVisible" class="account-value">
               <span class="currency-symbol">{{ currencySymbol }}</span>
               {{ fundingWallet.toFixed(2) }}
             </div>
-            <div class="account-value" v-else>******</div>
+            <div v-else class="account-value">******</div>
           </div>
 
           <div class="account-balance-item">
             <div class="account-label">交易账户</div>
-            <div class="account-value" v-if="isAssetVisible">
+            <div v-if="isAssetVisible" class="account-value">
               <span class="currency-symbol">{{ currencySymbol }}</span>
               {{ tradingWallet.toFixed(2) }}
             </div>
-            <div class="account-value" v-else>******</div>
+            <div v-else class="account-value">******</div>
           </div>
 
-          <div class="account-balance-item" v-if="classicWallet > 0">
+          <div v-if="classicWallet > 0" class="account-balance-item">
             <div class="account-label">经典账户</div>
-            <div class="account-value" v-if="isAssetVisible">
+            <div v-if="isAssetVisible" class="account-value">
               <span class="currency-symbol">{{ currencySymbol }}</span>
               {{ classicWallet.toFixed(2) }}
             </div>
-            <div class="account-value" v-else>******</div>
+            <div v-else class="account-value">******</div>
           </div>
 
-          <div class="account-balance-item" v-if="earnWallet > 0">
+          <div v-if="earnWallet > 0" class="account-balance-item">
             <div class="account-label">赚币账户</div>
-            <div class="account-value" v-if="isAssetVisible">
+            <div v-if="isAssetVisible" class="account-value">
               <span class="currency-symbol">{{ currencySymbol }}</span>
               {{ earnWallet.toFixed(2) }}
             </div>
-            <div class="account-value" v-else>******</div>
+            <div v-else class="account-value">******</div>
           </div>
         </div>
       </NCard>
@@ -665,7 +616,7 @@ onUnmounted(() => {
         </NGi>
         <NGi span="24 s:24 m:10">
           <!-- 资产分布 -->
-          <DistributionChart v-model:portfolioType="portfolioType" />
+          <DistributionChart v-model:portfolio-type="portfolioType" />
         </NGi>
       </NGrid>
 
@@ -694,7 +645,7 @@ onUnmounted(() => {
       :exchange-code="exchangeCode"
       :account-data="{
         trade: { balance: tradingWallet },
-        funding: { balance: fundingWallet },
+        funding: { balance: fundingWallet }
       }"
       :hide-asset="!isAssetVisible"
       :currency-symbol="currencySymbol"
@@ -776,7 +727,7 @@ onUnmounted(() => {
   white-space: nowrap;
   min-height: 36px;
   width: 200px;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .currency-symbol {
@@ -809,7 +760,7 @@ onUnmounted(() => {
   font-size: 15px;
   font-weight: 500;
   color: var(--text-color);
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .asset-trend-container {

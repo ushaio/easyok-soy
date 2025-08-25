@@ -89,7 +89,7 @@ async function search() {
               </template>
               {{ $t('common.reset') }}
             </NButton>
-            <NButton class="w-72px ml-12px" type="primary" ghost @click="search">
+            <NButton class="ml-12px w-72px" type="primary" ghost @click="search">
               <template #icon>
                 <icon-ic-round-search class="text-icon" />
               </template>

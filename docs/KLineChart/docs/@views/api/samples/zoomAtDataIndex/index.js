@@ -1,21 +1,19 @@
-import { init } from 'klinecharts'
+import { init } from 'klinecharts';
 
-const chart = init('zoomAtDataIndex-chart')
+const chart = init('zoomAtDataIndex-chart');
 
-chart.setSymbol({ ticker: 'TestSymbol' })
-chart.setPeriod({ span: 1, type: 'day' })
+chart.setSymbol({ ticker: 'TestSymbol' });
+chart.setPeriod({ span: 1, type: 'day' });
 chart.setDataLoader({
-  getBars: ({
-    callback
-  }) => {
+  getBars: ({ callback }) => {
     fetch('https://klinecharts.com/datas/kline.json')
       .then(res => res.json())
       .then(dataList => {
-        callback(dataList)
-      })
+        callback(dataList);
+      });
   }
-})
+});
 
 setTimeout(() => {
-  chart.zoomAtDataIndex(0.8, chart.getDataList().length - 50, 200)
-}, 5000)
+  chart.zoomAtDataIndex(0.8, chart.getDataList().length - 50, 200);
+}, 5000);

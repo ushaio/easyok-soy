@@ -85,7 +85,7 @@ export function sendSocketHeart() {
   heartTime = setInterval(() => {
     // 如果连接正常则发送心跳
     if (websocket.readyState === 1) {
-        console.log('websocket发送 ping')
+      console.log('websocket发送 ping');
       // if (socketHeart <= 30) {
       websocket.send(
         JSON.stringify({
@@ -95,7 +95,7 @@ export function sendSocketHeart() {
       socketHeart += 1;
     } else {
       // 重连
-      console.log('重连...')
+      console.log('重连...');
       reconnect();
     }
   }, HeartTimeOut);

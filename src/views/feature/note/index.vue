@@ -1,164 +1,17 @@
-<template>
-  <div class="note-container">
-    <!-- 顶部搜索和操作区 -->
-    <n-card class="header-card">
-      <div class="header-wrapper">
-        <div class="title-section">
-          <h2 class="page-title">笔记管理</h2>
-          <n-space>
-            <n-select v-model:value="queryParams.categoryId" :options="categoryOptions" placeholder="选择分类" clearable
-              style="width: 150px" @update:value="handleSearch" />
-            <n-select v-model:value="queryParams.noteType" :options="noteTypeOptions" placeholder="笔记类型" clearable
-              style="width: 120px" @update:value="handleSearch" />
-            <n-select v-model:value="queryParams.isFavorite" :options="favoriteOptions" placeholder="收藏状态" clearable
-              style="width: 120px" @update:value="handleSearch" />
-          </n-space>
-        </div>
-        <n-space>
-          <n-input v-model:value="searchKeyword" placeholder="搜索笔记标题或内容" style="width: 250px"
-            @keyup.enter="handleSearch">
-            <template #suffix>
-              <n-button text @click="handleSearch">
-                <template #icon>
-                  <icon-carbon-search />
-                </template>
-              </n-button>
-            </template>
-          </n-input>
-          <n-button @click="showCategoryModal = true">
-            <template #icon>
-              <icon-carbon-folder />
-            </template>
-            分类管理
-          </n-button>
-          <n-button @click="showTagModal = true">
-            <template #icon>
-              <icon-carbon-tag />
-            </template>
-            标签管理
-          </n-button>
-          <n-button type="primary" @click="handleAddNote">
-            <template #icon>
-              <icon-carbon-add />
-            </template>
-            新增笔记
-          </n-button>
-        </n-space>
-      </div>
-
-      <!-- 标签筛选 -->
-      <div v-if="allTags.length > 0" class="tag-filter-section">
-        <div class="filter-label">标签筛选：</div>
-        <n-space>
-          <n-tag v-for="tag in allTags" :key="tag.id" :type="selectedTags.includes(tag.tagName) ? 'primary' : 'default'"
-            :color="selectedTags.includes(tag.tagName) ? { color: tag.tagColor, textColor: '#fff' } : undefined"
-            checkable :checked="selectedTags.includes(tag.tagName)"
-            @update:checked="(checked) => handleTagFilter(tag.tagName, checked)" class="tag-filter">
-            {{ tag.tagName }} ({{ tag.useCount }})
-          </n-tag>
-        </n-space>
-      </div>
-    </n-card>
-
-    <!-- 主要内容区域 -->
-    <div class="main-content">
-      <n-spin :show="loading" class="content-spin">
-        <n-empty v-if="noteList.length === 0 && !loading" description="暂无笔记数据" class="empty-state">
-          <template #extra>
-            <n-button type="primary" @click="handleAddNote">创建第一篇笔记</n-button>
-          </template>
-        </n-empty>
-
-        <div v-else class="note-list">
-          <n-card v-for="note in noteList" :key="note?.id || Math.random()" class="note-card" hoverable>
-            <template v-if="note" #header>
-              <div class="note-header">
-                <div class="note-title-section">
-                  <h3 class="note-title">{{ note.title || '无标题' }}</h3>
-                  <n-space size="small">
-                    <n-tag :type="getNoteTypeColor(note.noteType || 'personal')" size="small">
-                      {{ getNoteTypeLabel(note.noteType || 'personal') }}
-                    </n-tag>
-                    <n-tag v-if="note.categoryName" size="small" type="info">
-                      {{ note.categoryName }}
-                    </n-tag>
-                  </n-space>
-                </div>
-                <n-space @click.stop>
-                  <n-button quaternary circle size="small" :type="note.isFavorite === '1' ? 'warning' : 'default'"
-                    @click="handleToggleFavorite(note)">
-                    <template #icon>
-                      <icon-carbon-favorite v-if="note.isFavorite === '1'" />
-                      <icon-carbon-favorite-half v-else />
-                    </template>
-                  </n-button>
-                  <n-popconfirm @positive-click="() => handleDeleteNote([note.id])">
-                    <template #trigger>
-                      <n-button quaternary circle size="small" type="error">
-                        <template #icon>
-                          <icon-carbon-trash-can />
-                        </template>
-                      </n-button>
-                    </template>
-                    确定要删除这条笔记吗？
-                  </n-popconfirm>
-                </n-space>
-              </div>
-            </template>
-
-            <div v-if="note && note.tags && note.tags.length" class="note-tags">
-              <n-tag v-for="tag in note.tags" :key="tag.id" size="small"
-                :color="{ color: tag.tagColor, textColor: '#fff' }" class="note-tag">
-                {{ tag.tagName }}
-              </n-tag>
-            </div>
-
-            <div v-if="note" class="note-preview">
-              {{ getContentPreview(note.content || '') }}
-            </div>
-
-            <template v-if="note" #footer>
-              <div class="note-footer">
-                <div class="note-meta">
-                  <span class="note-time">{{ formatDateTime(note.createTime) }}</span>
-                  <span class="note-views">查看 {{ note.viewCount || 0 }} 次</span>
-                </div>
-              </div>
-            </template>
-          </n-card>
-        </div>
-      </n-spin>
-    </div>
-
-    <!-- 底部分页器 -->
-    <div v-if="noteList.length > 0 || loading" class="pagination-footer">
-      <n-pagination v-model:page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total"
-        :page-sizes="[12, 24, 48]" show-size-picker show-quick-jumper @update:page="handlePageChange"
-        @update:page-size="handlePageSizeChange" />
-    </div>
-
-    <!-- 分类管理弹窗 -->
-    <CategoryManager v-model:show="showCategoryModal" @refresh="loadCategories" />
-
-    <!-- 标签管理弹窗 -->
-    <TagManager v-model:show="showTagModal" @refresh="loadTags" />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
+import {
+  deleteNote,
+  getCategoryList,
+  getNoteList,
+  getTagList,
+  searchNotes,
+  toggleNoteFavorite
+} from '@/service/api/feature/note';
 import { useRouterPush } from '@/hooks/common/router';
 import { formatDateTime } from '@/utils/date';
-import {
-  getNoteList,
-  deleteNote,
-  toggleNoteFavorite,
-  getCategoryList,
-  getTagList,
-  searchNotes
-} from '@/service/api/feature/note';
 import CategoryManager from './modules/CategoryManager.vue';
 import TagManager from './modules/TagManager.vue';
 
@@ -234,7 +87,7 @@ const getNoteTypeColor = (type: string): 'default' | 'success' | 'error' | 'warn
 const getContentPreview = (content: string) => {
   if (!content) return '';
   const plainText = content.replace(/[#*`\[\]]/g, '').trim();
-  return plainText.length > 150 ? plainText.substring(0, 150) + '...' : plainText;
+  return plainText.length > 150 ? `${plainText.substring(0, 150)}...` : plainText;
 };
 
 // 数据加载
@@ -359,7 +212,6 @@ const handleAddNote = async () => {
   });
 };
 
-
 const handleToggleFavorite = async (note: Api.Note.Note) => {
   try {
     const newFavorite = note.isFavorite === '1' ? '0' : '1';
@@ -401,6 +253,198 @@ onMounted(() => {
   loadTags();
 });
 </script>
+
+<template>
+  <div class="note-container">
+    <!-- 顶部搜索和操作区 -->
+    <NCard class="header-card">
+      <div class="header-wrapper">
+        <div class="title-section">
+          <h2 class="page-title">笔记管理</h2>
+          <NSpace>
+            <NSelect
+              v-model:value="queryParams.categoryId"
+              :options="categoryOptions"
+              placeholder="选择分类"
+              clearable
+              style="width: 150px"
+              @update:value="handleSearch"
+            />
+            <NSelect
+              v-model:value="queryParams.noteType"
+              :options="noteTypeOptions"
+              placeholder="笔记类型"
+              clearable
+              style="width: 120px"
+              @update:value="handleSearch"
+            />
+            <NSelect
+              v-model:value="queryParams.isFavorite"
+              :options="favoriteOptions"
+              placeholder="收藏状态"
+              clearable
+              style="width: 120px"
+              @update:value="handleSearch"
+            />
+          </NSpace>
+        </div>
+        <NSpace>
+          <NInput
+            v-model:value="searchKeyword"
+            placeholder="搜索笔记标题或内容"
+            style="width: 250px"
+            @keyup.enter="handleSearch"
+          >
+            <template #suffix>
+              <NButton text @click="handleSearch">
+                <template #icon>
+                  <icon-carbon-search />
+                </template>
+              </NButton>
+            </template>
+          </NInput>
+          <NButton @click="showCategoryModal = true">
+            <template #icon>
+              <icon-carbon-folder />
+            </template>
+            分类管理
+          </NButton>
+          <NButton @click="showTagModal = true">
+            <template #icon>
+              <icon-carbon-tag />
+            </template>
+            标签管理
+          </NButton>
+          <NButton type="primary" @click="handleAddNote">
+            <template #icon>
+              <icon-carbon-add />
+            </template>
+            新增笔记
+          </NButton>
+        </NSpace>
+      </div>
+
+      <!-- 标签筛选 -->
+      <div v-if="allTags.length > 0" class="tag-filter-section">
+        <div class="filter-label">标签筛选：</div>
+        <NSpace>
+          <NTag
+            v-for="tag in allTags"
+            :key="tag.id"
+            :type="selectedTags.includes(tag.tagName) ? 'primary' : 'default'"
+            :color="selectedTags.includes(tag.tagName) ? { color: tag.tagColor, textColor: '#fff' } : undefined"
+            checkable
+            :checked="selectedTags.includes(tag.tagName)"
+            class="tag-filter"
+            @update:checked="checked => handleTagFilter(tag.tagName, checked)"
+          >
+            {{ tag.tagName }} ({{ tag.useCount }})
+          </NTag>
+        </NSpace>
+      </div>
+    </NCard>
+
+    <!-- 主要内容区域 -->
+    <div class="main-content">
+      <NSpin :show="loading" class="content-spin">
+        <NEmpty v-if="noteList.length === 0 && !loading" description="暂无笔记数据" class="empty-state">
+          <template #extra>
+            <NButton type="primary" @click="handleAddNote">创建第一篇笔记</NButton>
+          </template>
+        </NEmpty>
+
+        <div v-else class="note-list">
+          <NCard v-for="note in noteList" :key="note?.id || Math.random()" class="note-card" hoverable>
+            <template v-if="note" #header>
+              <div class="note-header">
+                <div class="note-title-section">
+                  <h3 class="note-title">{{ note.title || '无标题' }}</h3>
+                  <NSpace size="small">
+                    <NTag :type="getNoteTypeColor(note.noteType || 'personal')" size="small">
+                      {{ getNoteTypeLabel(note.noteType || 'personal') }}
+                    </NTag>
+                    <NTag v-if="note.categoryName" size="small" type="info">
+                      {{ note.categoryName }}
+                    </NTag>
+                  </NSpace>
+                </div>
+                <NSpace @click.stop>
+                  <NButton
+                    quaternary
+                    circle
+                    size="small"
+                    :type="note.isFavorite === '1' ? 'warning' : 'default'"
+                    @click="handleToggleFavorite(note)"
+                  >
+                    <template #icon>
+                      <icon-carbon-favorite v-if="note.isFavorite === '1'" />
+                      <icon-carbon-favorite-half v-else />
+                    </template>
+                  </NButton>
+                  <NPopconfirm @positive-click="() => handleDeleteNote([note.id])">
+                    <template #trigger>
+                      <NButton quaternary circle size="small" type="error">
+                        <template #icon>
+                          <icon-carbon-trash-can />
+                        </template>
+                      </NButton>
+                    </template>
+                    确定要删除这条笔记吗？
+                  </NPopconfirm>
+                </NSpace>
+              </div>
+            </template>
+
+            <div v-if="note && note.tags && note.tags.length" class="note-tags">
+              <NTag
+                v-for="tag in note.tags"
+                :key="tag.id"
+                size="small"
+                :color="{ color: tag.tagColor, textColor: '#fff' }"
+                class="note-tag"
+              >
+                {{ tag.tagName }}
+              </NTag>
+            </div>
+
+            <div v-if="note" class="note-preview">
+              {{ getContentPreview(note.content || '') }}
+            </div>
+
+            <template v-if="note" #footer>
+              <div class="note-footer">
+                <div class="note-meta">
+                  <span class="note-time">{{ formatDateTime(note.createTime) }}</span>
+                  <span class="note-views">查看 {{ note.viewCount || 0 }} 次</span>
+                </div>
+              </div>
+            </template>
+          </NCard>
+        </div>
+      </NSpin>
+    </div>
+
+    <!-- 底部分页器 -->
+    <div v-if="noteList.length > 0 || loading" class="pagination-footer">
+      <NPagination
+        v-model:page="pagination.page"
+        v-model:page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[12, 24, 48]"
+        show-size-picker
+        show-quick-jumper
+        @update:page="handlePageChange"
+        @update:page-size="handlePageSizeChange"
+      />
+    </div>
+
+    <!-- 分类管理弹窗 -->
+    <CategoryManager v-model:show="showCategoryModal" @refresh="loadCategories" />
+
+    <!-- 标签管理弹窗 -->
+    <TagManager v-model:show="showTagModal" @refresh="loadTags" />
+  </div>
+</template>
 
 <style scoped>
 .note-container {

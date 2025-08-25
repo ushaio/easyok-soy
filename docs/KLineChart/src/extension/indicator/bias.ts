@@ -12,12 +12,12 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Bias {
-  bias1?: number
-  bias2?: number
-  bias3?: number
+  bias1?: number;
+  bias2?: number;
+  bias3?: number;
 }
 
 /**
@@ -33,26 +33,26 @@ const bias: IndicatorTemplate<Bias, number> = {
     { key: 'bias2', title: 'BIAS12: ', type: 'line' },
     { key: 'bias3', title: 'BIAS24: ', type: 'line' }
   ],
-  regenerateFigures: (params) => params.map((p, i) => ({ key: `bias${i + 1}`, title: `BIAS${p}: `, type: 'line' })),
+  regenerateFigures: params => params.map((p, i) => ({ key: `bias${i + 1}`, title: `BIAS${p}: `, type: 'line' })),
   calc: (dataList, indicator) => {
-    const { calcParams: params, figures } = indicator
-    const closeSums: number[] = []
+    const { calcParams: params, figures } = indicator;
+    const closeSums: number[] = [];
     return dataList.reduce((prev, kLineData, i) => {
-      const bias: Bias = {}
-      const close = kLineData.close
+      const bias: Bias = {};
+      const close = kLineData.close;
       params.forEach((p, index) => {
-        closeSums[index] = (closeSums[index] ?? 0) + close
+        closeSums[index] = (closeSums[index] ?? 0) + close;
         if (i >= p - 1) {
-          const mean = closeSums[index] / params[index]
-          bias[figures[index].key] = (close - mean) / mean * 100
+          const mean = closeSums[index] / params[index];
+          bias[figures[index].key] = ((close - mean) / mean) * 100;
 
-          closeSums[index] -= dataList[i - (p - 1)].close
+          closeSums[index] -= dataList[i - (p - 1)].close;
         }
-      })
-      prev[kLineData.timestamp] = bias
-      return prev
-    }, {})
+      });
+      prev[kLineData.timestamp] = bias;
+      return prev;
+    }, {});
   }
-}
+};
 
-export default bias
+export default bias;

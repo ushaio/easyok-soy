@@ -1,5 +1,28 @@
+<script setup>
+import { useData } from 'vitepress';
+import { onMounted, ref } from 'vue';
+import { useWindowScroll } from '@vueuse/core';
+import i18n from '../@i18n';
+
+const { y } = useWindowScroll();
+
+const visible = ref(false);
+
+const { lang } = useData();
+
+const closeBanner = () => {
+  visible.value = false;
+  document.documentElement.classList.remove('banner-fixed');
+};
+
+onMounted(() => {
+  visible.value = true;
+  document.documentElement.classList.add('banner-fixed');
+});
+</script>
+
 <template>
-  <div class="banner" :class="{ 'top': y === 0 }" role="banner" v-if="visible">
+  <div v-if="visible" class="banner" :class="{ top: y === 0 }" role="banner">
     <span>{{ i18n('view_banner_tip', lang) }}</span>
     <button class="banner-close" @click.prevent="closeBanner">
       <span class="close">&times;</span>
@@ -7,29 +30,6 @@
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
-import { useWindowScroll } from '@vueuse/core'
-import { useData } from 'vitepress'
-
-import i18n from '../@i18n'
-
-const { y } = useWindowScroll()
-
-const visible = ref(false)
-
-const { lang } = useData()
-
-const closeBanner = () => {
-  visible.value = false
-  document.documentElement.classList.remove('banner-fixed')
-}
-
-onMounted(() => {
-  visible.value = true
-  document.documentElement.classList.add('banner-fixed')
-})
-</script>
 <style scoped>
 .banner {
   --padding: 26px;
@@ -60,7 +60,7 @@ onMounted(() => {
 }
 
 .banner.top {
-   background-color: transparent;
+  background-color: transparent;
 }
 
 .banner-close {
@@ -88,6 +88,6 @@ onMounted(() => {
 
 <style>
 html.banner-fixed {
-  --vp-layout-top-height: 50px
+  --vp-layout-top-height: 50px;
 }
 </style>

@@ -1,14 +1,14 @@
 <script setup lang="tsx">
 import { computed, ref } from 'vue';
-import { NButton, NDivider, NTag, NTooltip, NIcon, NPopconfirm } from 'naive-ui';
+import { NButton, NDivider, NIcon, NPopconfirm, NTag, NTooltip } from 'naive-ui';
 import { useBoolean } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
 import {
   fetchBatchDeleteUserExchangeApi,
-  fetchGetUserExchangeApiList,
-  fetchRefreshUserApiCache,
   fetchCheckUserApiValidity,
-  fetchGetUserApiStats
+  fetchGetUserApiStats,
+  fetchGetUserExchangeApiList,
+  fetchRefreshUserApiCache
 } from '@/service/api/conn/userapi/userExchangeApi';
 import { useAppStore } from '@/store/modules/app';
 import { useTable, useTableOperate } from '@/hooks/common/table';
@@ -46,7 +46,7 @@ const exchangeOptionsConfig = computed(() => {
     bybit: { icon: '🟣', color: '#722ed1' },
     gate: { icon: '🟢', color: '#52c41a' }
   };
-  
+
   // 基于字典数据构建交易所选项配置
   return exchangeCodeOptions.value.map(option => ({
     label: option.label,
@@ -101,9 +101,7 @@ const {
         return (
           <div class="flex-center gap-8px">
             <span style={{ fontSize: '16px' }}>{config?.icon || '⚪'}</span>
-            <span style={{ color: config?.color, fontWeight: 'bold' }}>
-              {config?.label || row.exchangeCode}
-            </span>
+            <span style={{ color: config?.color, fontWeight: 'bold' }}>{config?.label || row.exchangeCode}</span>
           </div>
         );
       }
@@ -119,11 +117,7 @@ const {
         return (
           <NTooltip trigger="hover">
             {{
-              trigger: () => (
-                <span class="font-mono text-sm cursor-help">
-                  {maskedKey}
-                </span>
-              ),
+              trigger: () => <span class="cursor-help text-sm font-mono">{maskedKey}</span>,
               default: () => '点击查看完整API Key（需要编辑权限）'
             }}
           </NTooltip>
@@ -158,12 +152,7 @@ const {
       width: 100,
       render: row => {
         return (
-          <NButton
-            size="small"
-            type="info"
-            ghost
-            onClick={() => handleCheckValidity(row)}
-          >
+          <NButton size="small" type="info" ghost onClick={() => handleCheckValidity(row)}>
             检测
           </NButton>
         );
@@ -270,16 +259,15 @@ async function edit(id: CommonType.IdType) {
   handleEdit('id', id);
 }
 
-
 // 检查API有效性
 async function handleCheckValidity(row: Api.Conn.UserExchangeApi) {
   const { error } = await fetchCheckUserApiValidity(row.id!);
-  
+
   if (error) {
     window.$message?.error('检测失败，请重试');
     return;
   }
-  
+
   // 如果没有错误，说明API检测通过
   window.$message?.success(`${row.exchangeCode} API配置有效`);
 }
@@ -287,12 +275,12 @@ async function handleCheckValidity(row: Api.Conn.UserExchangeApi) {
 // 刷新缓存
 async function handleRefreshCache(id: CommonType.IdType) {
   const { error } = await fetchRefreshUserApiCache(id);
-  
+
   if (error) {
     window.$message?.error('刷新缓存失败');
     return;
   }
-  
+
   window.$message?.success('缓存刷新成功');
 }
 
@@ -304,7 +292,7 @@ function handleExport() {
 // 加载统计数据
 async function loadApiStats() {
   if (!searchParams.userId) return;
-  
+
   startStatsLoading();
   const { data, error } = await fetchGetUserApiStats(searchParams.userId);
   if (!error && data) {
@@ -321,17 +309,17 @@ function handleResetSearch() {
 
 // 统计卡片数据
 const statsCards = computed(() => {
-  const total = Object.values(apiStats.value).reduce((sum, count) => sum + parseInt(count || '0'), 0);
-  const enabled = parseInt(apiStats.value.enabled || '0');
+  const total = Object.values(apiStats.value).reduce((sum, count) => sum + Number.parseInt(count || '0'), 0);
+  const enabled = Number.parseInt(apiStats.value.enabled || '0');
   const disabled = total - enabled;
-  
+
   return [
     { label: '总配置', value: total, color: '#1890ff', icon: '📊' },
     { label: '已启用', value: enabled, color: '#52c41a', icon: '✅' },
     { label: '已禁用', value: disabled, color: '#ff4d4f', icon: '❌' },
     ...exchangeOptionsConfig.value.map(exchange => ({
       label: exchange.label,
-      value: parseInt(apiStats.value[exchange.value] || '0'),
+      value: Number.parseInt(apiStats.value[exchange.value] || '0'),
       color: exchange.color,
       icon: exchange.icon
     }))
@@ -342,22 +330,22 @@ const statsCards = computed(() => {
 <template>
   <div class="h-full flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
     <!-- 搜索区域 -->
-    <UserExchangeApiSearch 
-      v-model:model="searchParams" 
+    <UserExchangeApiSearch
+      v-model:model="searchParams"
       :exchange-options="exchangeOptionsConfig"
-      @reset="handleResetSearch" 
-      @search="() => { getDataByPage(); loadApiStats(); }" 
+      @reset="handleResetSearch"
+      @search="
+        () => {
+          getDataByPage();
+          loadApiStats();
+        }
+      "
     />
-    
+
     <!-- 统计卡片 -->
     <div v-if="Object.keys(apiStats).length > 0" class="stats-section">
       <div class="stats-grid">
-        <div 
-          v-for="stat in statsCards" 
-          :key="stat.label" 
-          class="stat-card"
-          :style="{ borderColor: stat.color }"
-        >
+        <div v-for="stat in statsCards" :key="stat.label" class="stat-card" :style="{ borderColor: stat.color }">
           <div class="stat-icon" :style="{ backgroundColor: stat.color + '15' }">
             <span style="font-size: 20px">{{ stat.icon }}</span>
           </div>
@@ -368,10 +356,10 @@ const statsCards = computed(() => {
         </div>
       </div>
     </div>
-    
+
     <!-- 选中行提示 -->
     <TableRowCheckAlert v-model:checked-row-keys="checkedRowKeys" />
-    
+
     <!-- 主表格 -->
     <NCard title="用户API配置管理" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
@@ -385,10 +373,15 @@ const statsCards = computed(() => {
           @add="handleAdd"
           @delete="handleBatchDelete"
           @export="handleExport"
-          @refresh="() => { getData(); loadApiStats(); }"
+          @refresh="
+            () => {
+              getData();
+              loadApiStats();
+            }
+          "
         />
       </template>
-      
+
       <DataTable
         v-model:checked-row-keys="checkedRowKeys"
         :columns="columns"
@@ -402,14 +395,19 @@ const statsCards = computed(() => {
         :pagination="mobilePagination"
         class="h-full"
       />
-      
+
       <!-- 操作抽屉 -->
       <UserExchangeApiOperateDrawer
         v-model:visible="drawerVisible"
         :operate-type="operateType"
         :row-data="editingData"
         :exchange-options="exchangeOptionsConfig"
-        @submitted="() => { getDataByPage(); loadApiStats(); }"
+        @submitted="
+          () => {
+            getDataByPage();
+            loadApiStats();
+          }
+        "
       />
     </NCard>
   </div>
@@ -427,7 +425,7 @@ const statsCards = computed(() => {
 
 .stat-card {
   @apply flex items-center gap-3 p-3 bg-white rounded-lg border-2 border-solid transition-all duration-200;
-  
+
   &:hover {
     @apply shadow-md transform scale-105;
   }

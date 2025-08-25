@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Roc {
-  roc?: number
-  maRoc?: number
+  roc?: number;
+  maRoc?: number;
 }
 
 /**
@@ -32,31 +32,31 @@ const rateOfChange: IndicatorTemplate<Roc, number> = {
     { key: 'maRoc', title: 'MAROC: ', type: 'line' }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    const rocList: Roc[] = []
-    const result: Record<number, Roc> = {}
-    let rocSum = 0
+    const params = indicator.calcParams;
+    const rocList: Roc[] = [];
+    const result: Record<number, Roc> = {};
+    let rocSum = 0;
     dataList.forEach((kLineData, i) => {
-      const roc: Roc = {}
+      const roc: Roc = {};
       if (i >= params[0] - 1) {
-        const close = kLineData.close
-        const agoClose = (dataList[i - params[0]] ?? dataList[i - (params[0] - 1)]).close
+        const close = kLineData.close;
+        const agoClose = (dataList[i - params[0]] ?? dataList[i - (params[0] - 1)]).close;
         if (agoClose !== 0) {
-          roc.roc = (close - agoClose) / agoClose * 100
+          roc.roc = ((close - agoClose) / agoClose) * 100;
         } else {
-          roc.roc = 0
+          roc.roc = 0;
         }
-        rocSum += roc.roc
+        rocSum += roc.roc;
         if (i >= params[0] - 1 + params[1] - 1) {
-          roc.maRoc = rocSum / params[1]
-          rocSum -= (rocList[i - (params[1] - 1)].roc ?? 0)
+          roc.maRoc = rocSum / params[1];
+          rocSum -= rocList[i - (params[1] - 1)].roc ?? 0;
         }
       }
-      rocList.push(roc)
-      result[kLineData.timestamp] = roc
-    })
-    return result
+      rocList.push(roc);
+      result[kLineData.timestamp] = roc;
+    });
+    return result;
   }
-}
+};
 
-export default rateOfChange
+export default rateOfChange;

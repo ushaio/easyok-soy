@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import {
-  ref,
-  defineProps,
-  defineEmits,
-  computed,
-  watch,
-  onUnmounted,
-} from "vue";
-import { useRouter } from "vue-router";
-import { useMessage } from "naive-ui";
-import CountUp from "vue-countup-v3";
-import type { CountUpOptions } from "vue-countup-v3";
+import { computed, defineEmits, defineProps, onUnmounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
+import CountUp from 'vue-countup-v3';
+import type { CountUpOptions } from 'vue-countup-v3';
 import {
   ArrowDownOutlined,
   ArrowUpOutlined,
@@ -19,8 +12,11 @@ import {
   PlusOutlined,
   RetweetOutlined,
   SafetyOutlined,
-  SwapOutlined,
-} from "@vicons/antd";
+  SwapOutlined
+} from '@vicons/antd';
+defineOptions({
+  name: 'ExchangeCards'
+});
 
 const router = useRouter();
 const message = useMessage();
@@ -30,55 +26,51 @@ const props = defineProps({
   // 货币符号
   currencySymbol: {
     type: String,
-    default: "$",
+    default: '$'
   },
   // 是否显示资产
   isAssetVisible: {
     type: Boolean,
-    default: true,
+    default: true
   },
   // 交易所代码
   exchangeCode: {
     type: String,
-    default: "okx",
+    default: 'okx'
   },
   // 欧易资产数据
   okxAssetValue: {
     type: Number,
-    default: 0,
+    default: 0
   },
   // 欧易资产变化率
   okxAssetChange: {
     type: Number,
-    default: 0,
+    default: 0
   },
   // 上一次欧易资产值
   previousOkxAssetValue: {
     type: Number,
-    default: 0,
+    default: 0
   },
   // 钱包数据
   fundingWallet: {
     type: Number,
-    default: 0,
+    default: 0
   },
   tradingWallet: {
     type: Number,
-    default: 0,
+    default: 0
   },
   // 显示添加交易所弹窗
   showAddExchangeDialog: {
     type: Boolean,
-    default: false,
-  },
+    default: false
+  }
 });
 
 // 定义事件
-const emit = defineEmits([
-  "delete-exchange",
-  "show-transfer",
-  "navigate-to-detail",
-]);
+const emit = defineEmits(['delete-exchange', 'show-transfer', 'navigate-to-detail']);
 
 // 自动翻转回去的定时器
 let flipBackTimer: number | null = null;
@@ -90,13 +82,13 @@ const isOkxCardFlipped = ref(false);
 const countupOptions: CountUpOptions = {
   useEasing: false,
   useGrouping: true,
-  separator: ",",
-  decimal: ".",
-  prefix: "",
-  suffix: "",
+  separator: ',',
+  decimal: '.',
+  prefix: '',
+  suffix: '',
   enableScrollSpy: false,
   scrollSpyDelay: 0,
-  scrollSpyOnce: true,
+  scrollSpyOnce: true
 };
 
 // 清除自动翻转定时器
@@ -129,17 +121,17 @@ const showTransferModal = (event: Event) => {
     isOkxCardFlipped.value = true;
   }
   // 发送事件给父组件
-  emit("show-transfer");
+  emit('show-transfer');
 };
 
 // 删除交易所API接口
 const deleteExchangeAPI = (exchangeCode: string) => {
-  emit("delete-exchange", exchangeCode);
+  emit('delete-exchange', exchangeCode);
 };
 
 // 跳转到欧易详情页面
 const navigateToOkxDetail = () => {
-  emit("navigate-to-detail");
+  emit('navigate-to-detail');
 };
 
 // ===== 添加交易所弹窗相关逻辑 =====
@@ -148,39 +140,39 @@ const addExchangeVisible = ref(false);
 const formRef = ref(null);
 const exchangeForm = ref({
   exchangeType: null,
-  label: "",
-  apiKey: "",
-  secretKey: "",
-  passphrase: "",
-  isTestnet: false,
+  label: '',
+  apiKey: '',
+  secretKey: '',
+  passphrase: '',
+  isTestnet: false
 });
 
 // 交易所类型选项
 const exchangeOptions = [
-  { label: "欧易 OKX", value: "okx" },
-  { label: "币安 Binance", value: "binance" },
-  { label: "Coinbase", value: "coinbase" },
-  { label: "火币 Huobi", value: "huobi" },
-  { label: "Gate.io", value: "gate" },
+  { label: '欧易 OKX', value: 'okx' },
+  { label: '币安 Binance', value: 'binance' },
+  { label: 'Coinbase', value: 'coinbase' },
+  { label: '火币 Huobi', value: 'huobi' },
+  { label: 'Gate.io', value: 'gate' }
 ];
 
 // 表单验证规则
 const formRules = {
   exchangeType: {
     required: true,
-    message: "请选择交易所",
-    trigger: "blur",
+    message: '请选择交易所',
+    trigger: 'blur'
   },
   apiKey: {
     required: true,
-    message: "API Key不能为空",
-    trigger: "blur",
+    message: 'API Key不能为空',
+    trigger: 'blur'
   },
   secretKey: {
     required: true,
-    message: "Secret Key不能为空",
-    trigger: "blur",
-  },
+    message: 'Secret Key不能为空',
+    trigger: 'blur'
+  }
 };
 
 // 打开添加交易所弹窗
@@ -188,11 +180,11 @@ const navigateToAddExchange = () => {
   // 重置表单
   exchangeForm.value = {
     exchangeType: null,
-    label: "",
-    apiKey: "",
-    secretKey: "",
-    passphrase: "",
-    isTestnet: false,
+    label: '',
+    apiKey: '',
+    secretKey: '',
+    passphrase: '',
+    isTestnet: false
   };
   // 显示弹窗
   addExchangeVisible.value = true;
@@ -203,9 +195,9 @@ const submitExchangeForm = () => {
   if (!formRef.value) return;
 
   // 模拟表单提交
-  console.log("表单提交成功:", exchangeForm.value);
+  console.log('表单提交成功:', exchangeForm.value);
   // TODO: 调用API添加交易所
-  message.success("添加交易所成功（模拟）");
+  message.success('添加交易所成功（模拟）');
   addExchangeVisible.value = false;
 };
 
@@ -215,30 +207,13 @@ onUnmounted(() => {
 });
 </script>
 
-<script lang="ts">
-export default {
-  name: "ExchangeCards",
-};
-</script>
-
 <template>
   <NCard :bordered="false" class="exchanges-container">
     <div class="exchange-assets">
-      <div
-        class="card-flip-container"
-        :class="{ 'is-flipped': isOkxCardFlipped }"
-      >
-        <div
-          class="card-flipper"
-          @mouseenter="clearFlipBackTimer"
-          @mouseleave="startFlipBackTimer"
-        >
+      <div class="card-flip-container" :class="{ 'is-flipped': isOkxCardFlipped }">
+        <div class="card-flipper" @mouseenter="clearFlipBackTimer" @mouseleave="startFlipBackTimer">
           <!-- 卡片正面 -->
-          <NCard
-            class="exchange-card card-front"
-            hoverable
-            @click="navigateToOkxDetail"
-          >
+          <NCard class="exchange-card card-front" hoverable @click="navigateToOkxDetail">
             <div class="exchange-icon">
               <NIcon size="24">
                 <CiOutlined />
@@ -265,10 +240,7 @@ export default {
                 </div>
               </div>
               <div class="exchange-trend-container">
-                <div
-                  class="exchange-trend"
-                  :class="[okxAssetChange >= 0 ? 'positive' : 'negative']"
-                >
+                <div class="exchange-trend" :class="[okxAssetChange >= 0 ? 'positive' : 'negative']">
                   <NIcon size="14">
                     <ArrowUpOutlined v-if="okxAssetChange >= 0" />
                     <ArrowDownOutlined v-else />
@@ -307,13 +279,7 @@ export default {
                   @positive-click="deleteExchangeAPI(exchangeCode)"
                 >
                   <template #trigger>
-                    <NButton
-                      class="delete-button"
-                      text
-                      type="error"
-                      size="small"
-                      @click.stop
-                    >
+                    <NButton class="delete-button" text type="error" size="small" @click.stop>
                       <template #icon>
                         <NIcon><DeleteOutlined /></NIcon>
                       </template>
@@ -347,9 +313,7 @@ export default {
               <!-- 资金账户 -->
               <div class="wallet-row">
                 <div class="wallet-label">资金账户：</div>
-                <div v-if="isAssetVisible" class="wallet-value">
-                  {{ currencySymbol }}{{ fundingWallet.toFixed(2) }}
-                </div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ fundingWallet.toFixed(2) }}</div>
                 <div v-else class="wallet-value">******</div>
               </div>
 
@@ -357,10 +321,7 @@ export default {
               <div class="transfer-row">
                 <NTooltip trigger="hover" placement="right">
                   <template #trigger>
-                    <div
-                      class="transfer-icon-wrapper"
-                      @click.stop="showTransferModal"
-                    >
+                    <div class="transfer-icon-wrapper" @click.stop="showTransferModal">
                       <NIcon size="16" class="transfer-icon-small">
                         <SwapOutlined />
                       </NIcon>
@@ -373,9 +334,7 @@ export default {
               <!-- 交易账户 -->
               <div class="wallet-row">
                 <div class="wallet-label">交易账户：</div>
-                <div v-if="isAssetVisible" class="wallet-value">
-                  {{ currencySymbol }}{{ tradingWallet.toFixed(2) }}
-                </div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ tradingWallet.toFixed(2) }}</div>
                 <div v-else class="wallet-value">******</div>
               </div>
             </div>
@@ -385,7 +344,7 @@ export default {
 
       <div class="card-flip-container">
         <div class="card-flipper">
-          <NCard class="exchange-card coming-soon-card card-front" hoverable>
+          <NCard class="exchange-card card-front coming-soon-card" hoverable>
             <div class="exchange-icon binance-icon">
               <NIcon size="24">
                 <CiOutlined />
@@ -422,11 +381,7 @@ export default {
       <!-- 添加交易所卡片 -->
       <div class="card-flip-container">
         <div class="card-flipper">
-          <NCard
-            class="exchange-card add-exchange-card card-front"
-            hoverable
-            @click="navigateToAddExchange"
-          >
+          <NCard class="exchange-card add-exchange-card card-front" hoverable @click="navigateToAddExchange">
             <div class="add-exchange-content">
               <div class="add-exchange-icon">
                 <NIcon size="28">
@@ -458,18 +413,11 @@ export default {
       require-mark-placement="right-hanging"
     >
       <NFormItem label="交易所" path="exchangeType">
-        <NSelect
-          v-model:value="exchangeForm.exchangeType"
-          placeholder="请选择交易所"
-          :options="exchangeOptions"
-        />
+        <NSelect v-model:value="exchangeForm.exchangeType" placeholder="请选择交易所" :options="exchangeOptions" />
       </NFormItem>
 
       <NFormItem label="备注名称" path="label">
-        <NInput
-          v-model:value="exchangeForm.label"
-          placeholder="输入备注名称，方便您区分多个账户"
-        />
+        <NInput v-model:value="exchangeForm.label" placeholder="输入备注名称，方便您区分多个账户" />
       </NFormItem>
 
       <NFormItem label="API Key" path="apiKey">
@@ -503,21 +451,15 @@ export default {
       </NFormItem>
 
       <NFormItem path="isTestnet">
-        <NCheckbox v-model:checked="exchangeForm.isTestnet">
-          使用测试网络
-        </NCheckbox>
+        <NCheckbox v-model:checked="exchangeForm.isTestnet">使用测试网络</NCheckbox>
         <template #help>
-          <span class="form-help-text"
-            >勾选此项将使用测试网络，适用于API调试</span
-          >
+          <span class="form-help-text">勾选此项将使用测试网络，适用于API调试</span>
         </template>
       </NFormItem>
 
       <NSpace justify="end" class="form-buttons">
         <NButton @click="addExchangeVisible = false">取消</NButton>
-        <NButton type="primary" :loading="false" @click="submitExchangeForm">
-          添加
-        </NButton>
+        <NButton type="primary" :loading="false" @click="submitExchangeForm">添加</NButton>
       </NSpace>
     </NForm>
 
@@ -616,7 +558,7 @@ export default {
   white-space: nowrap;
   min-height: 26px;
   width: 140px;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .exchange-trend-container {
@@ -667,7 +609,7 @@ export default {
   font-size: 16px;
   font-weight: 500;
   color: var(--text-color);
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 /* 卡片翻转效果 */
@@ -785,12 +727,12 @@ export default {
   font-size: 24px;
   font-weight: bold;
   color: var(--text-color);
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
 }
 
 .wallet-details-compact {
   padding: 8px 12px;
-  font-family: "Roboto Mono", monospace;
+  font-family: 'Roboto Mono', monospace;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -945,4 +887,4 @@ export default {
   margin-right: 8px;
   font-size: 16px;
 }
-</style> 
+</style>

@@ -224,16 +224,7 @@ async function handleSubmit() {
 
   submitLoading.value = true;
   try {
-    const {
-      alertName,
-      alertType,
-      condition,
-      threshold,
-      currency,
-      notifyTypes,
-      status,
-      remark
-    } = model;
+    const { alertName, alertType, condition, threshold, currency, notifyTypes, status, remark } = model;
 
     const payload = {
       alertName,
@@ -253,11 +244,11 @@ async function handleSubmit() {
     // if (error) return;
 
     // 模拟API调用
-     await new Promise(resolve => setTimeout(resolve, 500));
-     
-     message.success(isEdit.value ? '更新成功' : '创建成功');
-     closeDrawer();
-     emit('submitted');
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    message.success(isEdit.value ? '更新成功' : '创建成功');
+    closeDrawer();
+    emit('submitted');
   } catch (error) {
     message.error(isEdit.value ? '更新失败' : '创建失败');
   } finally {
@@ -273,9 +264,12 @@ watch(visible, () => {
   }
 });
 
-watch(() => model.alertType, () => {
-  handleAlertTypeChange();
-});
+watch(
+  () => model.alertType,
+  () => {
+    handleAlertTypeChange();
+  }
+);
 
 defineExpose({
   open: () => {
@@ -317,8 +311,12 @@ defineExpose({
           </NFormItemGi>
 
           <NFormItemGi :span="24" label="预警类型" path="alertType">
-            <NSelect v-model:value="model.alertType" placeholder="请选择资产预警类型" :options="alertTypeOptions"
-              @update:value="handleAlertTypeChange" />
+            <NSelect
+              v-model:value="model.alertType"
+              placeholder="请选择资产预警类型"
+              :options="alertTypeOptions"
+              @update:value="handleAlertTypeChange"
+            />
           </NFormItemGi>
 
           <NFormItemGi v-if="model.alertType === 'TOTAL_ASSET'" :span="24" label="资产条件" path="condition">
@@ -326,7 +324,13 @@ defineExpose({
           </NFormItemGi>
 
           <NFormItemGi v-if="model.alertType === 'TOTAL_ASSET'" :span="24" label="资产阈值(USDT)" path="threshold">
-            <NInputNumber v-model:value="model.threshold" placeholder="请输入资产阈值" :precision="2" :min="0" clearable />
+            <NInputNumber
+              v-model:value="model.threshold"
+              placeholder="请输入资产阈值"
+              :precision="2"
+              :min="0"
+              clearable
+            />
           </NFormItemGi>
 
           <NFormItemGi v-if="model.alertType === 'ASSET_CHANGE'" :span="24" label="变化条件" path="condition">
@@ -334,7 +338,13 @@ defineExpose({
           </NFormItemGi>
 
           <NFormItemGi v-if="model.alertType === 'ASSET_CHANGE'" :span="24" label="变化幅度(%)" path="threshold">
-            <NInputNumber v-model:value="model.threshold" placeholder="请输入变化幅度" :precision="2" :min="0" clearable />
+            <NInputNumber
+              v-model:value="model.threshold"
+              placeholder="请输入变化幅度"
+              :precision="2"
+              :min="0"
+              clearable
+            />
           </NFormItemGi>
 
           <NFormItemGi v-if="model.alertType === 'POSITION_RATIO'" :span="24" label="币种" path="currency">
@@ -346,8 +356,14 @@ defineExpose({
           </NFormItemGi>
 
           <NFormItemGi v-if="model.alertType === 'POSITION_RATIO'" :span="24" label="持仓比例(%)" path="threshold">
-            <NInputNumber v-model:value="model.threshold" placeholder="请输入持仓比例" :precision="2" :min="0" :max="100"
-              clearable />
+            <NInputNumber
+              v-model:value="model.threshold"
+              placeholder="请输入持仓比例"
+              :precision="2"
+              :min="0"
+              :max="100"
+              clearable
+            />
           </NFormItemGi>
 
           <NFormItemGi v-if="model.alertType === 'PROFIT_LOSS'" :span="24" label="盈亏条件" path="condition">
@@ -376,16 +392,22 @@ defineExpose({
           </NFormItemGi>
 
           <NFormItemGi :span="24" label="备注" path="remark">
-            <NInput v-model:value="model.remark" type="textarea" placeholder="请输入备注信息"
-              :autosize="{ minRows: 2, maxRows: 5 }" />
+            <NInput
+              v-model:value="model.remark"
+              type="textarea"
+              placeholder="请输入备注信息"
+              :autosize="{ minRows: 2, maxRows: 5 }"
+            />
           </NFormItemGi>
         </NGrid>
       </NForm>
 
       <!-- 资产分布图表区域 -->
       <NCard title="资产分布" size="small">
-        <div class="asset-chart"
-          style="height: 250px; background-color: #f5f7fa; display: flex; justify-content: center; align-items: center">
+        <div
+          class="asset-chart"
+          style="height: 250px; background-color: #f5f7fa; display: flex; justify-content: center; align-items: center"
+        >
           <NText depth="3">资产分布饼图 - 集成实际图表组件</NText>
         </div>
       </NCard>

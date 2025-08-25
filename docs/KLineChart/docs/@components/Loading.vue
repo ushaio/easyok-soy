@@ -1,11 +1,10 @@
 <template>
   <div class="loading">
-    <div class="loader"/>
+    <div class="loader" />
   </div>
 </template>
 
 <style scoped>
-
 .loading {
   display: flex;
   position: absolute;
@@ -29,10 +28,29 @@
 }
 @keyframes l2 {
   0%,
-  100%{transform:translate(-35px);box-shadow:  0     0 var(--vp-c-indigo-1), 0     0 var(--custom-green)}
-  40% {transform:translate( 35px);box-shadow: -15px  0 var(--vp-c-indigo-1), -30px  0 var(--custom-green)}
-  50% {transform:translate( 35px);box-shadow:  0     0 var(--vp-c-indigo-1), 0     0 var(--custom-green)}
-  90% {transform:translate(-35px);box-shadow:  15px  0 var(--vp-c-indigo-1), 30px  0 var(--custom-green)}
+  100% {
+    transform: translate(-35px);
+    box-shadow:
+      0 0 var(--vp-c-indigo-1),
+      0 0 var(--custom-green);
+  }
+  40% {
+    transform: translate(35px);
+    box-shadow:
+      -15px 0 var(--vp-c-indigo-1),
+      -30px 0 var(--custom-green);
+  }
+  50% {
+    transform: translate(35px);
+    box-shadow:
+      0 0 var(--vp-c-indigo-1),
+      0 0 var(--custom-green);
+  }
+  90% {
+    transform: translate(-35px);
+    box-shadow:
+      15px 0 var(--vp-c-indigo-1),
+      30px 0 var(--custom-green);
+  }
 }
 </style>
-

@@ -38,16 +38,8 @@ declare namespace Api {
 
     /** 用户交易所API配置搜索参数 */
     type UserExchangeApiSearchParams = CommonType.RecordNullable<
-      Pick<
-        Api.Conn.UserExchangeApi,
-        | 'userId'
-        | 'exchangeCode'
-        | 'apiKey'
-        | 'projectId'
-        | 'projectName'
-        | 'status'
-      > &
-      Api.Common.CommonSearchParams
+      Pick<Api.Conn.UserExchangeApi, 'userId' | 'exchangeCode' | 'apiKey' | 'projectId' | 'projectName' | 'status'> &
+        Api.Common.CommonSearchParams
     >;
 
     /** 用户交易所API配置操作参数 */

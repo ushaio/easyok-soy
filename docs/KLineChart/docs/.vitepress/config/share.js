@@ -1,9 +1,9 @@
-import pkg from '../../../package.json'
+import pkg from '../../../package.json';
 
-export const version = pkg.version
+export const version = pkg.version;
 
-export function getChartApiMenus (lang = '') {
-  const prefix = `${lang}/api/chart`
+export function getChartApiMenus(lang = '') {
+  const prefix = `${lang}/api/chart`;
   return [
     { text: 'init', link: `${prefix}/init` },
     { text: 'dispose', link: `${prefix}/dispose` },
@@ -21,11 +21,11 @@ export function getChartApiMenus (lang = '') {
     { text: 'registerXAxis', link: `${prefix}/registerXAxis` },
     { text: 'registerYAxis', link: `${prefix}/registerYAxis` },
     { text: 'utils', link: `${prefix}/utils` }
-  ]
+  ];
 }
 
-export function getInstanceApiMenus (lang = '') {
-  const prefix = `${lang}/api/instance`
+export function getInstanceApiMenus(lang = '') {
+  const prefix = `${lang}/api/instance`;
   return [
     { text: 'getDom', link: `${prefix}/getDom` },
     { text: 'getSize', link: `${prefix}/getSize` },
@@ -85,5 +85,5 @@ export function getInstanceApiMenus (lang = '') {
     { text: 'unsubscribeAction', link: `${prefix}/unsubscribeAction` },
     { text: 'getConvertPictureUrl', link: `${prefix}/getConvertPictureUrl` },
     { text: 'resize', link: `${prefix}/resize` }
-  ]
+  ];
 }

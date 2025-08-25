@@ -1,27 +1,13 @@
 {
   "name": "klinecharts",
-  "version": "10.0.0-alpha8",
-  "description": "Lightweight k-line chart built with html5 canvas",
   "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.esm.js",
-  "unpkg": "./dist/umd/klinecharts.min.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    "./package.json": "./package.json",
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.esm.js",
-      "default": "./dist/index.cjs"
-    }
-  },
-  "files": [
-    "LICENSE",
-    "README.md",
-    "dist/",
-    "licenses/",
-    "NOTICE"
-  ],
+  "version": "10.0.0-alpha8",
+  "private": false,
+  "packageManager": "pnpm@10.4.1",
+  "description": "Lightweight k-line chart built with html5 canvas",
+  "author": "liihuu",
+  "license": "Apache-2.0",
+  "homepage": "https://klinecharts.com/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/klinecharts/KLineChart.git"
@@ -29,7 +15,6 @@
   "bugs": {
     "url": "https://github.com/klinecharts/KLineChart/issues"
   },
-  "homepage": "https://klinecharts.com/",
   "keywords": [
     "k-line",
     "time-line",
@@ -42,33 +27,42 @@
     "chart",
     "canvas"
   ],
-  "author": "liihuu",
-  "license": "Apache-2.0",
-  "private": false,
-  "scripts": {
-    "prepare": "node scripts/check-env.js && husky install",
-    "prepublishOnly": "node scripts/pre-publish.js",
-    "branch-lint": "node scripts/branch-lint.js",
-    "commit-lint": "commitlint --edit",
-    "code-lint": "eslint src/**/*.ts",
-    "clean": "node scripts/build/clean.js",
-    "build-esm": "node scripts/build/build-esm.js",
-    "build-cjs": "cross-env NODE_ENV=production node scripts/build/build-cjs.js",
-    "build-umd:dev": "cross-env NODE_ENV=development node scripts/build/build-umd.js",
-    "build-umd:prod": "cross-env NODE_ENV=production node scripts/build/build-umd.js",
-    "build-umd": "pnpm build-umd:dev && pnpm build-umd:prod",
-    "build-core": "pnpm build-esm && pnpm build-cjs && pnpm build-umd",
-    "build-dts": "dts-bundle-generator --no-banner true --fail-on-class true --umd-module-name klinecharts -o dist/index.d.ts src/index.ts",
-    "build": "pnpm clean && pnpm build-core && pnpm build-dts",
-    "docs:dev": "pnpm -F=docs dev",
-    "docs:build": "pnpm -F=docs build",
-    "docs:preview": "pnpm -F=docs preview",
-    "docs:deploy": "pnpm build-umd:prod && pnpm docs:build && gh-pages -d website"
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.esm.js",
+      "default": "./dist/index.cjs"
+    }
   },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.esm.js",
+  "unpkg": "./dist/umd/klinecharts.min.js",
+  "types": "./dist/index.d.ts",
+  "files": ["NOTICE", "dist/", "licenses/", "README.md", "LICENSE"],
   "engines": {
     "node": ">=0.10.0"
   },
-  "packageManager": "pnpm@10.4.1",
+  "scripts": {
+    "branch-lint": "node scripts/branch-lint.js",
+    "build": "pnpm clean && pnpm build-core && pnpm build-dts",
+    "build-cjs": "cross-env NODE_ENV=production node scripts/build/build-cjs.js",
+    "build-core": "pnpm build-esm && pnpm build-cjs && pnpm build-umd",
+    "build-dts": "dts-bundle-generator --no-banner true --fail-on-class true --umd-module-name klinecharts -o dist/index.d.ts src/index.ts",
+    "build-esm": "node scripts/build/build-esm.js",
+    "build-umd": "pnpm build-umd:dev && pnpm build-umd:prod",
+    "build-umd:dev": "cross-env NODE_ENV=development node scripts/build/build-umd.js",
+    "build-umd:prod": "cross-env NODE_ENV=production node scripts/build/build-umd.js",
+    "clean": "node scripts/build/clean.js",
+    "code-lint": "eslint src/**/*.ts",
+    "commit-lint": "commitlint --edit",
+    "docs:build": "pnpm -F=docs build",
+    "docs:deploy": "pnpm build-umd:prod && pnpm docs:build && gh-pages -d website",
+    "docs:dev": "pnpm -F=docs dev",
+    "docs:preview": "pnpm -F=docs preview",
+    "prepare": "node scripts/check-env.js && husky install",
+    "prepublishOnly": "node scripts/pre-publish.js"
+  },
   "devDependencies": {
     "@babel/generator": "^7.26.9",
     "@babel/parser": "^7.26.9",

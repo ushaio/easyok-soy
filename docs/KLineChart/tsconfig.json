@@ -1,20 +1,15 @@
 {
   "compilerOptions": {
-    "strictNullChecks": true,
     "target": "ES5",
-    "esModuleInterop": true,
-    "downlevelIteration": true,
+    "lib": ["dom", "es2018"],
+    "experimentalDecorators": true,
+    "strictNullChecks": true,
     "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "experimentalDecorators": true,
-    "lib": [
-      "dom",
-      "es2018"
-    ]
+    "downlevelIteration": true,
+    "esModuleInterop": true
   },
-  "include": [
-    "src/**/*.ts"
-  ]
+  "include": ["src/**/*.ts"]
 }

@@ -1,26 +1,25 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import { withBase, useData } from 'vitepress'
+import { useData, withBase } from 'vitepress';
+import { onMounted, ref } from 'vue';
+import i18n from '../@i18n';
 
-import i18n from '../@i18n'
-
-const { lang } = useData()
-const root = ref('/')
+const { lang } = useData();
+const root = ref('/');
 onMounted(() => {
-  root.value = lang.value === 'zh-CN' ? '/' : `/${lang.value}/`
-})
+  root.value = lang.value === 'zh-CN' ? '/' : `/${lang.value}/`;
+});
 </script>
 
 <template>
   <div class="NotFound">
     <div class="logo">
       <span>4</span>
-      <img src="/images/logo.svg"/>
+      <img src="/images/logo.svg" />
       <span>4</span>
     </div>
-    
+
     <p class="title">{{ i18n('view_404_title', lang) }}</p>
-    <p class="tip" style="margin-top: 30px;">
+    <p class="tip" style="margin-top: 30px">
       {{ i18n('view_404_desc_1', lang) }}
     </p>
     <p class="tip">
@@ -54,7 +53,7 @@ onMounted(() => {
 
 .NotFound .logo img {
   width: 92px;
-  margin: 0 22px
+  margin: 0 22px;
 }
 
 @media (min-width: 768px) {
@@ -72,7 +71,7 @@ onMounted(() => {
 
 .tip {
   font-size: 14px;
-  color: var(--vp-c-text-2)
+  color: var(--vp-c-text-2);
 }
 
 .action {
@@ -87,7 +86,9 @@ onMounted(() => {
   font-size: 14px;
   font-weight: 500;
   color: var(--vp-c-brand);
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .link:hover {

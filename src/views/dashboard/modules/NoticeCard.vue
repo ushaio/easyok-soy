@@ -1,7 +1,7 @@
 <script lang="ts">
-import { defineComponent, ref } from "vue";
-import { NCard, NModal, NIcon, NTag } from "naive-ui";
-import { InfoOutlined } from "@vicons/antd";
+import { defineComponent, ref } from 'vue';
+import { NCard, NIcon, NModal, NTag } from 'naive-ui';
+import { InfoOutlined } from '@vicons/antd';
 
 // 定义公告类型接口
 interface Notice {
@@ -18,47 +18,44 @@ export default defineComponent({
     // 公告数据
     const notices = ref([
       {
-        title: "多币种计价功能上线",
+        title: '多币种计价功能上线',
         content:
-          "新增多币种计价功能，现在可以支持BTC、USDT、USD、CNY、JPY和SGD六种货币计价查看资产，方便您进行资产管理。",
-        time: "2023-07-15 14:30",
-        tag: "新增",
-        type: "success",
+          '新增多币种计价功能，现在可以支持BTC、USDT、USD、CNY、JPY和SGD六种货币计价查看资产，方便您进行资产管理。',
+        time: '2023-07-15 14:30',
+        tag: '新增',
+        type: 'success'
       },
       {
-        title: "系统升级通知",
-        content:
-          "为提供更好的服务体验，系统将于2023年6月15日凌晨2:00-4:00进行维护升级，期间部分功能可能暂时无法使用。",
-        time: "2023-06-10 10:30",
-        tag: "维护",
-        type: "warning",
+        title: '系统升级通知',
+        content: '为提供更好的服务体验，系统将于2023年6月15日凌晨2:00-4:00进行维护升级，期间部分功能可能暂时无法使用。',
+        time: '2023-06-10 10:30',
+        tag: '维护',
+        type: 'warning'
       },
       {
-        title: "欧易WebSocket功能上线",
-        content:
-          "欧易WebSocket连接功能已上线，现在您可以实时监控您的API连接状态和接收市场数据了。",
-        time: "2023-06-08 14:20",
-        tag: "新增",
-        type: "success",
+        title: '欧易WebSocket功能上线',
+        content: '欧易WebSocket连接功能已上线，现在您可以实时监控您的API连接状态和接收市场数据了。',
+        time: '2023-06-08 14:20',
+        tag: '新增',
+        type: 'success'
       },
       {
-        title: "安全提醒",
-        content:
-          "近期有不法分子冒充平台客服进行诈骗，请广大用户提高警惕，保护好个人账户信息和资产安全。",
-        time: "2023-06-05 09:15",
-        tag: "安全",
-        type: "danger",
-      },
+        title: '安全提醒',
+        content: '近期有不法分子冒充平台客服进行诈骗，请广大用户提高警惕，保护好个人账户信息和资产安全。',
+        time: '2023-06-05 09:15',
+        tag: '安全',
+        type: 'danger'
+      }
     ]);
 
     // 公告弹窗相关状态
     const noticeDialogVisible = ref(false);
     const currentNotice = ref<Notice>({
-      title: "",
-      content: "",
-      time: "",
-      tag: "",
-      type: "info",
+      title: '',
+      content: '',
+      time: '',
+      tag: '',
+      type: 'info'
     });
 
     // 显示公告详情
@@ -86,12 +83,7 @@ export default defineComponent({
       </div>
     </template>
     <div class="notice-list">
-      <div
-        v-for="(notice, index) in notices"
-        :key="index"
-        class="notice-item"
-        @click="showNoticeDetail(notice)"
-      >
+      <div v-for="(notice, index) in notices" :key="index" class="notice-item" @click="showNoticeDetail(notice)">
         <div class="notice-content">{{ notice.title }}</div>
         <div class="notice-date">{{ notice.time }}</div>
       </div>
@@ -213,4 +205,4 @@ export default defineComponent({
   font-size: 14px;
   line-height: 1.6;
 }
-</style> 
+</style>

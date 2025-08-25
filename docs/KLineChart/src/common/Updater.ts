@@ -21,5 +21,5 @@ export const enum UpdateLevel {
 }
 
 export default interface Updater {
-  update: (level?: UpdateLevel) => void
+  update: (level?: UpdateLevel) => void;
 }

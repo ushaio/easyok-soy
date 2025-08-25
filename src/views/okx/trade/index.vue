@@ -2,39 +2,39 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  NCard,
-  NGrid,
-  NGridItem,
-  NTabPane,
-  NTabs,
   NButton,
+  NCard,
   NCollapse,
   NCollapseItem,
+  NDivider,
+  NGrid,
+  NGridItem,
+  NIcon,
   NInput,
   NInputNumber,
+  NProgress,
   NSelect,
   NSpace,
   NStatistic,
+  NTabPane,
+  NTabs,
   NTag,
   NTooltip,
-  NProgress,
-  NIcon,
-  NDivider,
   useMessage
 } from 'naive-ui';
 import {
-  RiseOutlined,
+  ArrowLeftOutlined,
+  CloseOutlined,
   FallOutlined,
   InfoCircleOutlined,
   ReloadOutlined,
-  CloseOutlined,
-  ArrowLeftOutlined
+  RiseOutlined
 } from '@vicons/antd';
-import KLineChart from '@/components/KLineChart';
-import { okxWebSocketManager, type SubscriptionCallback } from '@/utils/okxWebSocketManager';
-import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
 import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
+import { type SubscriptionCallback, okxWebSocketManager } from '@/utils/okxWebSocketManager';
+import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
+import KLineChart from '@/components/KLineChart';
 
 defineOptions({
   name: 'OkxTrade'
@@ -56,9 +56,9 @@ const isComponentActive = ref(true);
 const routeQuery = computed(() => JSON.stringify(route.query));
 
 // 从路由参数获取交易对配置
-const instId = computed(() => route.query.instId as string || 'BTC-USDT-SWAP');
-const exchangeCode = computed(() => route.query.exchangeCode as string || 'okx');
-const instType = computed(() => route.query.instType as string || 'FUTURES');
+const instId = computed(() => (route.query.instId as string) || 'BTC-USDT-SWAP');
+const exchangeCode = computed(() => (route.query.exchangeCode as string) || 'okx');
+const instType = computed(() => (route.query.instType as string) || 'FUTURES');
 
 // 页面标题和操作
 const pageTitle = computed(() => {
@@ -105,36 +105,40 @@ const activeTab = ref('limit');
 const chartHeight = ref('500px');
 
 // 优化后的路由参数变化监听
-watch(routeQuery, () => {
-  console.log('路由参数变化，重新加载数据和订阅');
-  
-  // 先清理之前的订阅
-  if (subscriptionIds.value.length > 0) {
-    try {
-      const wsManager = okxWebSocketManager.getInstance();
-      subscriptionIds.value.forEach(id => {
-        wsManager.unsubscribe(id, componentName);
-      });
-      subscriptionIds.value = [];
-      console.log('已清理之前的订阅');
-    } catch (error) {
-      console.error('清理之前的订阅失败:', error);
+watch(
+  routeQuery,
+  () => {
+    console.log('路由参数变化，重新加载数据和订阅');
+
+    // 先清理之前的订阅
+    if (subscriptionIds.value.length > 0) {
+      try {
+        const wsManager = okxWebSocketManager.getInstance();
+        subscriptionIds.value.forEach(id => {
+          wsManager.unsubscribe(id, componentName);
+        });
+        subscriptionIds.value = [];
+        console.log('已清理之前的订阅');
+      } catch (error) {
+        console.error('清理之前的订阅失败:', error);
+      }
     }
-  }
-  
-  // 更新Tab标题
-  setTabTitle();
-  
-  // 重新加载数据
-  loadMarketData();
-  
-  // 延迟订阅，确保数据加载完成
-  setTimeout(() => {
-    subscribeMarketData();
-  }, 500);
-  
-  loadPositions();
-}, { immediate: true });
+
+    // 更新Tab标题
+    setTabTitle();
+
+    // 重新加载数据
+    loadMarketData();
+
+    // 延迟订阅，确保数据加载完成
+    setTimeout(() => {
+      subscribeMarketData();
+    }, 500);
+
+    loadPositions();
+  },
+  { immediate: true }
+);
 
 // 市场数据
 const marketData = ref({
@@ -238,9 +242,9 @@ onMounted(() => {
 // 组件卸载时清理WebSocket订阅
 onUnmounted(() => {
   console.log('交易页面组件卸载，清理WebSocket订阅');
-  
+
   isComponentActive.value = false;
-  
+
   // 清理所有订阅
   if (subscriptionIds.value.length > 0) {
     try {
@@ -294,7 +298,7 @@ async function loadMarketData() {
 // 优化后的订阅实时行情数据函数
 function subscribeMarketData() {
   console.log('订阅实时行情数据:', instId.value);
-  
+
   if (!isComponentActive.value) {
     console.log('组件未激活，跳过订阅');
     return;
@@ -302,7 +306,7 @@ function subscribeMarketData() {
 
   try {
     const wsManager = okxWebSocketManager.getInstance();
-    
+
     // 清理之前的订阅
     if (subscriptionIds.value.length > 0) {
       subscriptionIds.value.forEach(id => {
@@ -350,7 +354,6 @@ function subscribeMarketData() {
     }
 
     console.log(`已订阅 ${subscriptionIds.value.length} 个频道`);
-    
   } catch (error) {
     console.error('订阅实时行情数据失败:', error);
   }
@@ -361,16 +364,16 @@ function updateMarketData(data: any) {
   try {
     marketData.value = {
       ...marketData.value,
-      lastPrice: parseFloat(data.last || data.lastPx || '0'),
-      priceChange: parseFloat(data.change || '0'),
-      priceChangePercent: parseFloat(data.changePercent || '0'),
-      high24h: parseFloat(data.high24h || '0'),
-      low24h: parseFloat(data.low24h || '0'),
-      volume24h: parseFloat(data.vol24h || '0'),
-      turnover24h: parseFloat(data.volCcy24h || '0'),
-      openInterest: parseFloat(data.oi || '0'),
-      markPrice: parseFloat(data.markPx || '0'),
-      indexPrice: parseFloat(data.idxPx || '0')
+      lastPrice: Number.parseFloat(data.last || data.lastPx || '0'),
+      priceChange: Number.parseFloat(data.change || '0'),
+      priceChangePercent: Number.parseFloat(data.changePercent || '0'),
+      high24h: Number.parseFloat(data.high24h || '0'),
+      low24h: Number.parseFloat(data.low24h || '0'),
+      volume24h: Number.parseFloat(data.vol24h || '0'),
+      turnover24h: Number.parseFloat(data.volCcy24h || '0'),
+      openInterest: Number.parseFloat(data.oi || '0'),
+      markPrice: Number.parseFloat(data.markPx || '0'),
+      indexPrice: Number.parseFloat(data.idxPx || '0')
     };
 
     // 更新交易表单的价格（如果用户没有手动设置）
@@ -389,7 +392,7 @@ function updateFundingRateData(data: any) {
   try {
     marketData.value = {
       ...marketData.value,
-      fundingRate: parseFloat(data.fundingRate || '0'),
+      fundingRate: Number.parseFloat(data.fundingRate || '0'),
       nextFundingTime: data.nextFundingTime || ''
     };
 
@@ -502,13 +505,13 @@ function forceConnectWebSocket() {
   try {
     const wsManager = okxWebSocketManager.getInstance();
     wsManager.initialize();
-    
+
     // 重新订阅市场数据
     setTimeout(() => {
       subscribeMarketData();
       updateDebugInfo();
     }, 1000);
-    
+
     console.log('WebSocket重新初始化完成');
   } catch (error) {
     console.error('强制连接WebSocket失败:', error);
@@ -582,19 +585,19 @@ function forceConnectWebSocket() {
 
       <!-- 操作按钮 -->
       <div class="header-actions">
-        <NButton size="small" @click="loadMarketData" :loading="loading">
+        <NButton size="small" :loading="loading" @click="loadMarketData">
           <template #icon>
             <NIcon :component="ReloadOutlined" />
           </template>
           刷新
         </NButton>
-        <NButton size="small" @click="toggleDebugPanel" quaternary>
+        <NButton size="small" quaternary @click="toggleDebugPanel">
           {{ showDebugPanel ? '隐藏调试' : 'WebSocket调试' }}
         </NButton>
         <NDivider vertical />
         <NTooltip trigger="hover">
           <template #trigger>
-            <NButton size="small" @click="handleGoBack" quaternary>
+            <NButton size="small" quaternary @click="handleGoBack">
               <template #icon>
                 <NIcon :component="ArrowLeftOutlined" />
               </template>
@@ -605,7 +608,7 @@ function forceConnectWebSocket() {
         </NTooltip>
         <NTooltip trigger="hover">
           <template #trigger>
-            <NButton size="small" @click="handleCloseTab" quaternary type="error">
+            <NButton size="small" quaternary type="error" @click="handleCloseTab">
               <template #icon>
                 <NIcon :component="CloseOutlined" />
               </template>
@@ -635,9 +638,17 @@ function forceConnectWebSocket() {
       <!-- 左侧：K线图 -->
       <div class="chart-section">
         <NCard title="K线图表" class="chart-card">
-          <KLineChart ref="klineChartRef" :instrument-id="instId" :instrument-type="instType" :height="chartHeight"
-            theme="light" :exchange-code="exchangeCode" :enable-realtime="true" :realtime-data-type="'index'"
-            :default-period="'1m'" />
+          <KLineChart
+            ref="klineChartRef"
+            :instrument-id="instId"
+            :instrument-type="instType"
+            :height="chartHeight"
+            theme="light"
+            :exchange-code="exchangeCode"
+            :enable-realtime="true"
+            realtime-data-type="index"
+            default-period="1m"
+          />
         </NCard>
       </div>
 
@@ -648,12 +659,20 @@ function forceConnectWebSocket() {
           <div class="trade-form">
             <!-- 买卖方向 -->
             <div class="trade-direction">
-              <NButton :type="tradeForm.side === 'buy' ? 'success' : 'default'" :ghost="tradeForm.side !== 'buy'" block
-                @click="tradeForm.side = 'buy'">
+              <NButton
+                :type="tradeForm.side === 'buy' ? 'success' : 'default'"
+                :ghost="tradeForm.side !== 'buy'"
+                block
+                @click="tradeForm.side = 'buy'"
+              >
                 买入 / 做多
               </NButton>
-              <NButton :type="tradeForm.side === 'sell' ? 'error' : 'default'" :ghost="tradeForm.side !== 'sell'" block
-                @click="tradeForm.side = 'sell'">
+              <NButton
+                :type="tradeForm.side === 'sell' ? 'error' : 'default'"
+                :ghost="tradeForm.side !== 'sell'"
+                block
+                @click="tradeForm.side = 'sell'"
+              >
                 卖出 / 做空
               </NButton>
             </div>
@@ -661,10 +680,13 @@ function forceConnectWebSocket() {
             <!-- 订单类型 -->
             <div class="form-item">
               <label class="form-label">订单类型</label>
-              <NSelect v-model:value="tradeForm.orderType" :options="[
-                { label: '限价单', value: 'limit' },
-                { label: '市价单', value: 'market' }
-              ]" />
+              <NSelect
+                v-model:value="tradeForm.orderType"
+                :options="[
+                  { label: '限价单', value: 'limit' },
+                  { label: '市价单', value: 'market' }
+                ]"
+              />
             </div>
 
             <!-- 杠杆倍数 -->
@@ -679,8 +701,13 @@ function forceConnectWebSocket() {
                 价格
                 <span class="form-unit">USDT</span>
               </label>
-              <NInputNumber v-model:value="tradeForm.price" :precision="2" :min="0" placeholder="请输入价格"
-                style="width: 100%" />
+              <NInputNumber
+                v-model:value="tradeForm.price"
+                :precision="2"
+                :min="0"
+                placeholder="请输入价格"
+                style="width: 100%"
+              />
               <div class="quick-price-buttons">
                 <NButton size="tiny" @click="setQuickPrice('best_bid')">买一</NButton>
                 <NButton size="tiny" @click="setQuickPrice('market')">市价</NButton>
@@ -694,8 +721,13 @@ function forceConnectWebSocket() {
                 数量
                 <span class="form-unit">{{ instId.split('-')[0] }}</span>
               </label>
-              <NInputNumber v-model:value="tradeForm.size" :precision="6" :min="0" placeholder="请输入数量"
-                style="width: 100%" />
+              <NInputNumber
+                v-model:value="tradeForm.size"
+                :precision="6"
+                :min="0"
+                placeholder="请输入数量"
+                style="width: 100%"
+              />
               <div class="quick-size-buttons">
                 <NButton size="tiny" @click="setQuickSize(25)">25%</NButton>
                 <NButton size="tiny" @click="setQuickSize(50)">50%</NButton>
@@ -715,8 +747,13 @@ function forceConnectWebSocket() {
             </div>
 
             <!-- 提交按钮 -->
-            <NButton :type="tradeForm.side === 'buy' ? 'success' : 'error'" size="large" block :loading="loading"
-              @click="submitOrder">
+            <NButton
+              :type="tradeForm.side === 'buy' ? 'success' : 'error'"
+              size="large"
+              block
+              :loading="loading"
+              @click="submitOrder"
+            >
               {{ tradeForm.side === 'buy' ? '买入' : '卖出' }} {{ instId.split('-')[0] }}
             </NButton>
           </div>

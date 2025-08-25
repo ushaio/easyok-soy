@@ -1,92 +1,87 @@
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { useData } from 'vitepress'
+import { useData } from 'vitepress';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { codeToHtml } from 'shiki';
+import { transform } from '@babel/standalone';
+import { parse } from '@babel/parser';
+import generator from '@babel/generator';
+import traverse from '@babel/traverse';
+import * as t from '@babel/types';
+import ResizeObserver from 'resize-observer-polyfill';
+import stackBlitz from '@stackblitz/sdk';
+import { getParameters } from 'codesandbox/lib/api/define';
+import i18n from '../@i18n';
+import Tooltip from './Tooltip.vue';
+import Loading from './Loading.vue';
 
-import { codeToHtml } from 'shiki'
+const { isDark, lang } = useData();
 
-import { transform } from '@babel/standalone'
-import { parse } from '@babel/parser'
-import generator from '@babel/generator'
-import traverse from '@babel/traverse'
-import * as t from '@babel/types'
+const href = ref();
 
-import ResizeObserver from 'resize-observer-polyfill'
+const props = defineProps(['title', 'chartId', 'chartHeight', 'code']);
 
-import stackBlitz from '@stackblitz/sdk'
-import { getParameters } from 'codesandbox/lib/api/define'
+const loading = ref(true);
 
-import i18n from '../@i18n'
+const showCode = ref(!props.chartId);
 
-import Tooltip from './Tooltip.vue'
-import Loading from './Loading.vue'
+const chartContainer = ref(null);
 
-const { isDark, lang } = useData()
+const observer = ref(null);
+const codeHtml = ref(null);
 
+const copied = ref(false);
 
-const href = ref()
+const version = ref(window.klinecharts.version());
 
-const props = defineProps(['title', 'chartId', 'chartHeight', 'code'])
-
-const loading = ref(true)
-
-const showCode = ref(!props.chartId)
-
-const chartContainer = ref(null)
-
-const observer = ref(null)
-const codeHtml = ref(null)
-
-const copied = ref(false)
-
-const version = ref(window.klinecharts.version())
-
-const handlerMessage = (e) => {
+const handlerMessage = e => {
   if (e.data === props.chartId) {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
-function openStackBlitz () {
+function openStackBlitz() {
   const files = {
     'index.js': props.code,
-    'index.html': `<div id="${props.chartId}" style="height: 400px"/>`,
-  }
+    'index.html': `<div id="${props.chartId}" style="height: 400px"/>`
+  };
   if (props.css) {
-    files['index.css'] = props.css
+    files['index.css'] = props.css;
   }
   stackBlitz.openProject({
     title: `${props.title} - klinecharts@${version.value}`,
     description: props.description,
     template: 'javascript',
     dependencies: {
-      'klinecharts': version.value
+      klinecharts: version.value
     },
     files
-  })
+  });
 }
 
-function getCodePenParameters () {
-  const js = props.code
+function getCodePenParameters() {
+  const js = props.code;
   const parameters = {
     title: `${props.title} - klinecharts@${version.value}`,
     description: props.description,
     html: `<div id="${props.chartId}" style="height: 400px"/>`,
-    js: js.replace(/import\s+{(\s+[^}]*\s+)}\s+from\s+'klinecharts'/, 'const {$1} = klinecharts').replace(/import.*\'\.\/index\.css\'/, ''),
+    js: js
+      .replace(/import\s+{(\s+[^}]*\s+)}\s+from\s+'klinecharts'/, 'const {$1} = klinecharts')
+      .replace(/import.*\'\.\/index\.css\'/, ''),
     js_external: `https://unpkg.com/klinecharts@${version.value}/dist/klinecharts.min.js`
-  }
+  };
   if (props.css) {
-    parameters.css = props.css
+    parameters.css = props.css;
   }
-  return JSON.stringify(parameters)
+  return JSON.stringify(parameters);
 }
 
-function getCodeSandboxParameters () {
+function getCodeSandboxParameters() {
   const files = {
     'index.js': {
-      content: props.code,
+      content: props.code
     },
     'index.html': {
-      content: `<div id="${props.chartId}" style="height: 400px"/>`,
+      content: `<div id="${props.chartId}" style="height: 400px"/>`
     },
     'index.css': {
       content: props.css
@@ -97,219 +92,212 @@ function getCodeSandboxParameters () {
         dependencies: {
           klinecharts: version.value
         }
-      },
-    },
-  }
+      }
+    }
+  };
   if (props.css) {
-    files['index.css'] = { content: props.css }
+    files['index.css'] = { content: props.css };
   }
-  return getParameters({ files })
+  return getParameters({ files });
 }
 
-async function copyHandler () {
-  copied.value = true
-  const text = props.code
+async function copyHandler() {
+  copied.value = true;
+  const text = props.code;
   try {
-    await navigator.clipboard.writeText(text)
+    await navigator.clipboard.writeText(text);
   } catch {
-    const element = document.createElement('textarea')
-    const previouslyFocusedElement = document.activeElement
+    const element = document.createElement('textarea');
+    const previouslyFocusedElement = document.activeElement;
 
-    element.value = text
+    element.value = text;
 
-    element.setAttribute('readonly', '')
+    element.setAttribute('readonly', '');
 
-    element.style.contain = 'strict'
-    element.style.position = 'absolute'
-    element.style.left = '-9999px'
-    element.style.fontSize = '12pt' // Prevent zooming on iOS
+    element.style.contain = 'strict';
+    element.style.position = 'absolute';
+    element.style.left = '-9999px';
+    element.style.fontSize = '12pt'; // Prevent zooming on iOS
 
-    const selection = document.getSelection()
-    const originalRange = selection
-      ? selection.rangeCount > 0 && selection.getRangeAt(0)
-      : null
+    const selection = document.getSelection();
+    const originalRange = selection ? selection.rangeCount > 0 && selection.getRangeAt(0) : null;
 
-    document.body.appendChild(element)
-    element.select()
+    document.body.appendChild(element);
+    element.select();
 
-    element.selectionStart = 0
-    element.selectionEnd = text.length
+    element.selectionStart = 0;
+    element.selectionEnd = text.length;
 
-    document.execCommand('copy')
-    document.body.removeChild(element)
+    document.execCommand('copy');
+    document.body.removeChild(element);
 
     if (originalRange) {
-      selection.removeAllRanges()
-      selection.addRange(originalRange)
+      selection.removeAllRanges();
+      selection.addRange(originalRange);
     }
 
     if (previouslyFocusedElement) {
-      previouslyFocusedElement.focus()
+      previouslyFocusedElement.focus();
     }
   }
   setTimeout(() => {
-    copied.value = false
-  }, 3000)
+    copied.value = false;
+  }, 3000);
 }
 
 onMounted(() => {
-  href.value = location.href
-  loading.value = true
+  href.value = location.href;
+  loading.value = true;
   const highlightCode = async () => {
     codeHtml.value = await codeToHtml(props.code, {
       lang: 'javascript',
-      themes: { 
+      themes: {
         light: 'github-light',
-        dark: 'github-dark',
+        dark: 'github-dark'
       },
       defaultColor: 'light'
-    })
-  }
+    });
+  };
   if (props.code) {
-    highlightCode()
-    if (!!props.chartId) {
-      const transformJs = props.code + '\n' + `window['chart_${props.chartId}'] = chart`
-      const ast = parse(transformJs, { sourceType: 'module' })
+    highlightCode();
+    if (props.chartId) {
+      const transformJs = `${props.code}\n` + `window['chart_${props.chartId}'] = chart`;
+      const ast = parse(transformJs, { sourceType: 'module' });
 
       traverse(ast, {
         CallExpression(path) {
-          if (
-            t.isCallExpression(path.node) &&
-            t.isIdentifier(path.node.callee, { name: 'callback' })
-          ) {
+          if (t.isCallExpression(path.node) && t.isIdentifier(path.node.callee, { name: 'callback' })) {
             const postMessageFun = t.expressionStatement(
-              t.callExpression(
-                t.memberExpression(t.identifier('window'), t.identifier('postMessage')),
-                [t.stringLiteral(props.chartId)]
-              )
-            )
-            path.insertBefore(postMessageFun)
+              t.callExpression(t.memberExpression(t.identifier('window'), t.identifier('postMessage')), [
+                t.stringLiteral(props.chartId)
+              ])
+            );
+            path.insertBefore(postMessageFun);
           }
         }
-      })
+      });
 
       window.addEventListener('message', handlerMessage, false);
-      
+
       const { code } = transform(generator(ast, {}, transformJs).code, {
-        presets: [
-          'es2015',
-          ['stage-3', { decoratorsBeforeExport: true }],
-        ],
-        plugins: ['transform-modules-umd'],
-      })
-      const chartDom = document.createElement('div')
-      const height = `${props.chartHeight || 350}px`
-      chartDom.style.height = height
-      chartDom.id = props.chartId
-      chartContainer.value.appendChild(chartDom)
-      const script = document.createElement('script')
-      script.innerHTML = code
-      chartContainer.value.appendChild(script)
-      window[`chart_${props.chartId}`].setStyles(isDark.value ? 'dark' : 'light')
+        presets: ['es2015', ['stage-3', { decoratorsBeforeExport: true }]],
+        plugins: ['transform-modules-umd']
+      });
+      const chartDom = document.createElement('div');
+      const height = `${props.chartHeight || 350}px`;
+      chartDom.style.height = height;
+      chartDom.id = props.chartId;
+      chartContainer.value.appendChild(chartDom);
+      const script = document.createElement('script');
+      script.innerHTML = code;
+      chartContainer.value.appendChild(script);
+      window[`chart_${props.chartId}`].setStyles(isDark.value ? 'dark' : 'light');
 
       observer.value = new ResizeObserver(_ => {
-        window[`chart_${props.chartId}`].resize()
-      })
-      observer.value.observe(chartContainer.value)
+        window[`chart_${props.chartId}`].resize();
+      });
+      observer.value.observe(chartContainer.value);
     }
   }
-})
+});
 
-watch(isDark, (newValue) => {
-  if (!!props.chartId) {
+watch(isDark, newValue => {
+  if (props.chartId) {
     if (newValue) {
-      window[`chart_${props.chartId}`].setStyles('dark')
+      window[`chart_${props.chartId}`].setStyles('dark');
     } else {
-      window[`chart_${props.chartId}`].setStyles('light')
+      window[`chart_${props.chartId}`].setStyles('light');
     }
   }
-})
+});
 
 onUnmounted(() => {
-  if (!!props.chartId) {
+  if (props.chartId) {
     if (observer.value && chartContainer.value) {
-    observer.value.unobserve(chartContainer.value)
+      observer.value.unobserve(chartContainer.value);
     }
     if (window.klinecharts) {
-      window.klinecharts.dispose(props.chartId)
+      window.klinecharts.dispose(props.chartId);
     }
   }
-  window.removeEventListener('message', handlerMessage)
-})
+  window.removeEventListener('message', handlerMessage);
+});
 </script>
 
 <template>
-<div class="chart-preview">
-  <template v-if="!!props.chartId">
-    <div
-      ref="chartContainer"
-      class="content-item chart">
-      <Loading v-if="loading"/>
-    </div>
-    <div
-      class="code-action-container"
-      :class="{ 'hiddenCode': !showCode }">
-      <form
-        action="https://codesandbox.io/api/v1/sandboxes/define"
-        method="POST"
-        target="_blank">
-        <input
-          type="hidden"
-          name="parameters"
-          :value="getCodeSandboxParameters()"/>
-        <button type="submit">
-          <Tooltip :tip="i18n('component_chart_preview_open_in_codesandbox', lang)">
+  <div class="chart-preview">
+    <template v-if="!!props.chartId">
+      <div ref="chartContainer" class="chart content-item">
+        <Loading v-if="loading" />
+      </div>
+      <div class="code-action-container" :class="{ hiddenCode: !showCode }">
+        <form action="https://codesandbox.io/api/v1/sandboxes/define" method="POST" target="_blank">
+          <input type="hidden" name="parameters" :value="getCodeSandboxParameters()" />
+          <button type="submit">
+            <Tooltip :tip="i18n('component_chart_preview_open_in_codesandbox', lang)">
+              <svg width="18px" height="18px" viewBox="0 0 24 24">
+                <path
+                  stroke="none"
+                  d="M2.34 6.423L12 .845l9.66 5.578v11.154L12 23.155l-9.66-5.578zM12 3.155L9.67 4.5L12 5.845L14.33 4.5zm4.33 2.5L12 8.155l-4.33-2.5L5.34 7L12 10.845L18.66 7zm3.33 3.077L13 12.577v7.69l2.34-1.35v-4.994l4.32-2.495zm0 5.006l-2.32 1.34v2.684l2.32-1.34zm-15.32-2.31l4.32 2.495v4.994l2.34 1.35v-7.69L4.34 8.732zm0 2.31v2.685l2.32 1.34v-2.686z"
+                />
+              </svg>
+            </Tooltip>
+          </button>
+        </form>
+        <form action="https://codepen.io/pen/define" method="POST" target="_blank">
+          <input type="hidden" name="data" :value="getCodePenParameters()" />
+          <button type="submit">
+            <Tooltip :tip="i18n('component_chart_preview_open_in_codepen', lang)">
+              <svg width="20px" height="20px" viewBox="0 0 24 24">
+                <path
+                  stroke="none"
+                  d="m21.66 8.264l-9.18-6.12a.88.88 0 0 0-.966 0l-9.146 6.12c-.225.129-.354.451-.354.676v6.087c0 .258.129.548.354.741l9.147 6.087a.88.88 0 0 0 .966 0l9.146-6.087c.226-.129.355-.45.355-.74V8.94c.032-.257-.097-.547-.323-.676m-8.793-3.8l6.731 4.509l-3.06 1.996l-3.703-2.512c.032 0 .032-3.993.032-3.993m-1.707 0v3.993L7.424 10.97L4.43 8.973zM3.753 10.55L5.878 12l-2.125 1.45zm7.407 8.985l-6.73-4.509l2.994-1.996l3.736 2.512zm.87-5.475L8.97 12l3.06-2.061L15.09 12zm.837 5.475v-3.993l3.736-2.512l2.995 1.996zm7.407-6.087L18.15 12l2.125-1.45z"
+                />
+              </svg>
+            </Tooltip>
+          </button>
+        </form>
+        <button @click="openStackBlitz()">
+          <Tooltip :tip="i18n('component_chart_preview_open_in_stackblitz', lang)">
             <svg width="18px" height="18px" viewBox="0 0 24 24">
-              <path stroke="none" d="M2.34 6.423L12 .845l9.66 5.578v11.154L12 23.155l-9.66-5.578zM12 3.155L9.67 4.5L12 5.845L14.33 4.5zm4.33 2.5L12 8.155l-4.33-2.5L5.34 7L12 10.845L18.66 7zm3.33 3.077L13 12.577v7.69l2.34-1.35v-4.994l4.32-2.495zm0 5.006l-2.32 1.34v2.684l2.32-1.34zm-15.32-2.31l4.32 2.495v4.994l2.34 1.35v-7.69L4.34 8.732zm0 2.31v2.685l2.32 1.34v-2.686z"/>
+              <path stroke="none" d="M10.797 14.182H3.635L16.728 0l-3.525 9.818h7.162L7.272 24l3.524-9.818Z" />
             </svg>
           </Tooltip>
         </button>
-      </form>
-      <form
-        action="https://codepen.io/pen/define"
-        method="POST"
-        target="_blank">
-        <input
-          type="hidden"
-          name="data"
-          :value="getCodePenParameters()"/>
-        <button type="submit">
-          <Tooltip :tip="i18n('component_chart_preview_open_in_codepen', lang)">
-            <svg width="20px" height="20px" viewBox="0 0 24 24"><path stroke="none" d="m21.66 8.264l-9.18-6.12a.88.88 0 0 0-.966 0l-9.146 6.12c-.225.129-.354.451-.354.676v6.087c0 .258.129.548.354.741l9.147 6.087a.88.88 0 0 0 .966 0l9.146-6.087c.226-.129.355-.45.355-.74V8.94c.032-.257-.097-.547-.323-.676m-8.793-3.8l6.731 4.509l-3.06 1.996l-3.703-2.512c.032 0 .032-3.993.032-3.993m-1.707 0v3.993L7.424 10.97L4.43 8.973zM3.753 10.55L5.878 12l-2.125 1.45zm7.407 8.985l-6.73-4.509l2.994-1.996l3.736 2.512zm.87-5.475L8.97 12l3.06-2.061L15.09 12zm.837 5.475v-3.993l3.736-2.512l2.995 1.996zm7.407-6.087L18.15 12l2.125-1.45z"/></svg>
+        <button @click="showCode = !showCode">
+          <Tooltip
+            :tip="
+              showCode
+                ? i18n('component_chart_preview_hide_code', lang)
+                : i18n('component_chart_preview_show_code', lang)
+            "
+          >
+            <svg v-if="!showCode" width="20px" height="20px" viewBox="0 0 16 16">
+              <path
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M5.25 11.25L1.75 8l3.5-3.25m5.5 6.5L14.25 8l-3.5-3.25"
+              />
+            </svg>
+            <svg v-if="showCode" width="20px" height="20px" viewBox="0 0 16 16">
+              <path
+                stroke="none"
+                fill-rule="evenodd"
+                d="M10.218 3.216a.75.75 0 0 0-1.436-.431l-3 10a.75.75 0 0 0 1.436.43zM4.53 4.97a.75.75 0 0 1 0 1.06L2.56 8l1.97 1.97a.75.75 0 0 1-1.06 1.06l-2.5-2.5a.75.75 0 0 1 0-1.06l2.5-2.5a.75.75 0 0 1 1.06 0m6.94 6.06a.75.75 0 0 1 0-1.06L13.44 8l-1.97-1.97a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 0 1-1.06 0"
+                clip-rule="evenodd"
+              />
+            </svg>
           </Tooltip>
         </button>
-      </form>
-      <button
-        @click="openStackBlitz()">
-        <Tooltip :tip="i18n('component_chart_preview_open_in_stackblitz', lang)">
-          <svg width="18px" height="18px" viewBox="0 0 24 24">
-            <path stroke="none" d="M10.797 14.182H3.635L16.728 0l-3.525 9.818h7.162L7.272 24l3.524-9.818Z"/>
-          </svg>
-        </Tooltip>
-      </button>
-      <button
-        @click="showCode = !showCode">
-        <Tooltip :tip="showCode ? i18n('component_chart_preview_hide_code', lang) : i18n('component_chart_preview_show_code', lang)">
-          <svg v-if="!showCode" width="20px" height="20px" viewBox="0 0 16 16">
-            <path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.25 11.25L1.75 8l3.5-3.25m5.5 6.5L14.25 8l-3.5-3.25"/>
-          </svg>
-          <svg v-if="showCode" width="20px" height="20px" viewBox="0 0 16 16">
-            <path stroke="none" fill-rule="evenodd" d="M10.218 3.216a.75.75 0 0 0-1.436-.431l-3 10a.75.75 0 0 0 1.436.43zM4.53 4.97a.75.75 0 0 1 0 1.06L2.56 8l1.97 1.97a.75.75 0 0 1-1.06 1.06l-2.5-2.5a.75.75 0 0 1 0-1.06l2.5-2.5a.75.75 0 0 1 1.06 0m6.94 6.06a.75.75 0 0 1 0-1.06L13.44 8l-1.97-1.97a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 0 1-1.06 0" clip-rule="evenodd"/>
-          </svg>
-        </Tooltip>
-      </button>
+      </div>
+    </template>
+    <div v-if="showCode" class="content-item chart-preview-code">
+      <button class="copy" :class="{ copied: copied }" @click="copyHandler()" />
+      <div v-html="codeHtml" />
     </div>
-  </template>
-  <div
-    v-if="showCode"
-    class="content-item chart-preview-code">
-    <button
-      class="copy"
-      :class="{ 'copied': copied }"
-      @click="copyHandler()"/>
-    <div v-html="codeHtml"/>
   </div>
-</div>
 </template>
 
 <style scoped>
@@ -356,22 +344,27 @@ h3 + .chart-preview {
   justify-content: center;
 }
 
-.code-action-container a, .code-action-container button {
+.code-action-container a,
+.code-action-container button {
   padding: 0 6px;
 }
 
 .code-action-container a:last-child {
   margin-right: 0;
 }
-.code-action-container a svg, .code-action-container button svg {
+.code-action-container a svg,
+.code-action-container button svg {
   fill: var(--vp-c-text-1);
   stroke: var(--vp-c-text-1);
   opacity: 0.68;
   transform: scale(1);
-  transition: opacity linear .2s, transform linear .2s;
+  transition:
+    opacity linear 0.2s,
+    transform linear 0.2s;
 }
 
-.code-action-container a svg:hover, .code-action-container button svg:hover {
+.code-action-container a svg:hover,
+.code-action-container button svg:hover {
   opacity: 1;
   transform: scale(1.2);
 }
@@ -400,7 +393,10 @@ h3 + .chart-preview {
   background-position: 50%;
   background-size: 20px;
   background-repeat: no-repeat;
-  transition: border-color 0.25s, background-color 0.25s, opacity 0.25s;
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    opacity 0.25s;
 }
 
 .chart-preview-code:hover button.copy {
@@ -436,14 +432,15 @@ h3 + .chart-preview {
   content: var(--vp-code-copy-copied-text-content);
 }
 
-.chart-preview-code button.copy:hover, .chart-preview-code button.copy.copied {
+.chart-preview-code button.copy:hover,
+.chart-preview-code button.copy.copied {
   border-color: var(--vp-code-copy-code-hover-border-color);
   background-color: var(--vp-code-copy-code-hover-bg);
 }
 
 .chart-preview-code .shiki {
   margin: 0;
-  background-color: transparent!important;
+  background-color: transparent !important;
 }
 
 .chart-preview-code .shiki code {
