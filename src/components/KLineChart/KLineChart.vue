@@ -2,11 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { NButton, NButtonGroup, NDropdown, NIcon, NSpin } from "naive-ui";
 import { dispose, init } from "klinecharts";
-import {
-  convertKlineDataToChartFormat,
-  getKlineData,
-} from "@/api/kline";
-import generatedDataList from "@/views/demo/klinechart/generatedDataList.js";
+import { convertKlineDataToChartFormat } from "@/api/kline";
 import { useKLineStore } from "@/store/modules/kline";
 import {
   type KLineDataLoader,
@@ -20,8 +16,8 @@ interface Props {
   height?: string;
   theme?: "light" | "dark";
   defaultPeriod?: string;
-  // 数据获取函数，由父组件提供
-  fetchData?: (instId: string, period: string) => Promise<any[]>;
+  // 数据获取函数，由父组件提供（必需）
+  fetchData: (instId: string, period: string) => Promise<any[]>;
   // 实时数据更新回调，由父组件提供
   onRealtimeData?: (data: any) => void;
 }
@@ -42,6 +38,18 @@ const klineStore = useKLineStore();
 const loading = ref(false);
 const error = ref<string>("");
 const resyncLoading = ref(false);
+
+// 最新价格数据
+const latestPrice = ref<{
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  change: number;
+  changePercent: number;
+  timestamp: number;
+} | null>(null);
 
 // 定义所有周期选项
 const allPeriodOptions = [
@@ -85,7 +93,9 @@ const visiblePeriods = computed(() => {
   }
 
   const periods = periodsToShow
-    .map((value: string) => allPeriodOptions.find((option) => option.value === value))
+    .map((value: string) =>
+      allPeriodOptions.find((option) => option.value === value)
+    )
     .filter(Boolean)
     .slice(0, maxVisibleButtons.value);
 
@@ -111,6 +121,38 @@ const dropdownOptions = computed(() => {
 // K线图表实例
 let klineChart: any = null;
 
+// 更新最新价格信息
+function updateLatestPrice(klineData: any[]) {
+  if (!klineData || klineData.length === 0) {
+    latestPrice.value = null;
+    return;
+  }
+
+  // 获取最新的K线数据
+  const latest = klineData[klineData.length - 1];
+  const previous =
+    klineData.length > 1 ? klineData[klineData.length - 2] : null;
+
+  if (latest) {
+    const change = previous ? latest.close - previous.close : 0;
+    const changePercent =
+      previous && previous.close !== 0 ? (change / previous.close) * 100 : 0;
+
+    latestPrice.value = {
+      open: latest.open,
+      high: latest.high,
+      low: latest.low,
+      close: latest.close,
+      volume: latest.volume || 0,
+      change: change,
+      changePercent: changePercent,
+      timestamp: latest.timestamp,
+    };
+
+    console.log("更新最新价格:", latestPrice.value);
+  }
+}
+
 // 实时数据更新方法
 function updateKlineChart(klineData: any) {
   try {
@@ -121,35 +163,41 @@ function updateKlineChart(klineData: any) {
 
     klineChart.updateData(klineData);
     console.log("K线图表数据已更新:", klineData.timestamp, klineData.close);
+
+    // 更新价格显示
+    if (klineChart.getDataList) {
+      const allData = klineChart.getDataList();
+      updateLatestPrice(allData);
+    }
   } catch (error) {
     console.error("更新K线图表失败:", error);
   }
 }
 
 // 获取K线数据 - 完全依赖父组件提供的fetchData函数
-async function fetchKlineData(
-  instId: string,
-  period: string
-): Promise<any[]> {
+async function fetchKlineData(instId: string, period: string): Promise<any[]> {
   try {
     loading.value = true;
     error.value = "";
 
     // 必须由父组件提供fetchData函数
     if (!props.fetchData) {
-      throw new Error('父组件必须提供fetchData函数来获取K线数据');
+      throw new Error("父组件必须提供fetchData函数来获取K线数据");
     }
 
-    console.log('调用父组件fetchData函数:', instId, period);
+    console.log("调用父组件fetchData函数:", instId, period);
     const klineData = await props.fetchData(instId, period);
-    
+
     if (!Array.isArray(klineData)) {
-      throw new Error('父组件fetchData函数必须返回数组格式的K线数据');
+      throw new Error("父组件fetchData函数必须返回数组格式的K线数据");
     }
 
     console.log(`从父组件获取K线数据: ${klineData.length} 条`);
+
+    // 更新最新价格信息
+    updateLatestPrice(klineData);
+
     return klineData;
-    
   } catch (err: any) {
     console.error("获取K线数据失败:", err);
     error.value = err.message || "获取K线数据失败";
@@ -420,6 +468,82 @@ defineExpose({
 
 <template>
   <div class="kline-chart-wrapper">
+    <!-- 价格信息显示区域 -->
+    <div v-if="latestPrice" class="price-info-bar">
+      <div class="price-main">
+        <span class="symbol-name">{{ props.instId || "BTC-USDT" }}</span>
+        <span
+          class="current-price"
+          :class="{
+            'price-up': latestPrice.change > 0,
+            'price-down': latestPrice.change < 0,
+          }"
+        >
+          {{
+            latestPrice.close.toLocaleString("zh-CN", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 8,
+            })
+          }}
+        </span>
+        <span
+          class="price-change"
+          :class="{
+            'change-up': latestPrice.change > 0,
+            'change-down': latestPrice.change < 0,
+          }"
+        >
+          {{ latestPrice.change >= 0 ? "+" : ""
+          }}{{ latestPrice.change.toFixed(4) }} ({{
+            latestPrice.changePercent >= 0 ? "+" : ""
+          }}{{ latestPrice.changePercent.toFixed(2) }}%)
+        </span>
+      </div>
+      <div class="price-details">
+        <span class="price-item">
+          <label>开:</label>
+          <span>{{
+            latestPrice.open.toLocaleString("zh-CN", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 8,
+            })
+          }}</span>
+        </span>
+        <span class="price-item">
+          <label>高:</label>
+          <span class="price-high">{{
+            latestPrice.high.toLocaleString("zh-CN", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 8,
+            })
+          }}</span>
+        </span>
+        <span class="price-item">
+          <label>低:</label>
+          <span class="price-low">{{
+            latestPrice.low.toLocaleString("zh-CN", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 8,
+            })
+          }}</span>
+        </span>
+        <span class="price-item">
+          <label>量:</label>
+          <span>{{
+            latestPrice.volume.toLocaleString("zh-CN", {
+              maximumFractionDigits: 2,
+            })
+          }}</span>
+        </span>
+        <span class="price-item">
+          <label>时间:</label>
+          <span class="timestamp">{{
+            new Date(latestPrice.timestamp).toLocaleTimeString()
+          }}</span>
+        </span>
+      </div>
+    </div>
+
     <!-- 周期切换器 -->
     <div ref="periodSelectorRef" class="period-selector">
       <div class="period-header">
@@ -518,6 +642,123 @@ defineExpose({
   overflow: hidden;
 }
 
+/* 价格信息显示区域样式 */
+.price-info-bar {
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  border-bottom: 1px solid #e0e0e0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.price-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.symbol-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.current-price {
+  font-size: 20px;
+  font-weight: 700;
+  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+  transition: all 0.3s ease;
+}
+
+.price-up {
+  color: #059669;
+  text-shadow: 0 0 8px rgba(5, 150, 105, 0.3);
+}
+
+.price-down {
+  color: #dc2626;
+  text-shadow: 0 0 8px rgba(220, 38, 38, 0.3);
+}
+
+.price-change {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+  transition: all 0.3s ease;
+}
+
+.change-up {
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  color: #059669;
+  border: 1px solid rgba(5, 150, 105, 0.2);
+}
+
+.change-down {
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  color: #dc2626;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.price-details {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.price-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+}
+
+.price-item:hover {
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.price-item label {
+  color: #6b7280;
+  font-weight: 500;
+  min-width: 20px;
+}
+
+.price-item span:not(label) {
+  color: #374151;
+  font-weight: 600;
+  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+}
+
+.price-high {
+  color: #059669 !important;
+}
+
+.price-low {
+  color: #dc2626 !important;
+}
+
+.timestamp {
+  color: #6b7280 !important;
+  font-size: 12px !important;
+}
+
 .period-selector {
   padding: 12px 16px;
   background-color: #fafafa;
@@ -598,6 +839,82 @@ defineExpose({
     background-color: #1a1a1a;
   }
 
+  .price-info-bar {
+    background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+    border-bottom-color: #3a3a3a;
+  }
+
+  .symbol-name {
+    color: #f3f4f6;
+    background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .current-price {
+    color: #f3f4f6;
+  }
+
+  .price-up {
+    color: #10b981;
+    text-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+  }
+
+  .price-down {
+    color: #ef4444;
+    text-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+  }
+
+  .change-up {
+    background: linear-gradient(
+      135deg,
+      rgba(16, 185, 129, 0.2) 0%,
+      rgba(16, 185, 129, 0.1) 100%
+    );
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  .change-down {
+    background: linear-gradient(
+      135deg,
+      rgba(239, 68, 68, 0.2) 0%,
+      rgba(239, 68, 68, 0.1) 100%
+    );
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
+  .price-item {
+    background: rgba(55, 65, 81, 0.7);
+    border-color: rgba(75, 85, 99, 0.3);
+  }
+
+  .price-item:hover {
+    background: rgba(55, 65, 81, 0.9);
+  }
+
+  .price-item label {
+    color: #9ca3af;
+  }
+
+  .price-item span:not(label) {
+    color: #d1d5db;
+  }
+
+  .price-high {
+    color: #10b981 !important;
+  }
+
+  .price-low {
+    color: #ef4444 !important;
+  }
+
+  .timestamp {
+    color: #9ca3af !important;
+  }
+
   .period-selector {
     background-color: #2a2a2a;
     border-bottom-color: #3a3a3a;
@@ -613,7 +930,50 @@ defineExpose({
 }
 
 /* 响应式设计 */
+@media (max-width: 1024px) {
+  .price-info-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .price-details {
+    gap: 12px;
+  }
+}
+
 @media (max-width: 768px) {
+  .price-info-bar {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .price-main {
+    gap: 8px;
+  }
+
+  .symbol-name {
+    font-size: 14px;
+  }
+
+  .current-price {
+    font-size: 18px;
+  }
+
+  .price-change {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+
+  .price-details {
+    gap: 8px;
+  }
+
+  .price-item {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+
   .period-selector {
     padding: 8px 12px;
   }
@@ -633,4 +993,29 @@ defineExpose({
     font-size: 11px;
   }
 }
-</style>
+
+@media (max-width: 480px) {
+  .price-info-bar {
+    padding: 8px 10px;
+  }
+
+  .price-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .current-price {
+    font-size: 16px;
+  }
+
+  .price-details {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .price-item {
+    font-size: 11px;
+    padding: 2px 4px;
+  }
+}

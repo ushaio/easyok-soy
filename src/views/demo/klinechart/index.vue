@@ -1,90 +1,101 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
-import { NAlert, NButton, NCard, NDivider, NPageHeader, NSelect, NSpace, NSwitch, NTabPane, NTabs } from 'naive-ui';
-import { useThemeStore } from '@/store/modules/theme';
-import KLineChart from '@/components/KLineChart';
-import generatedDataList from './generatedDataList.js';
+import { onMounted, reactive, ref } from "vue";
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NDivider,
+  NPageHeader,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+} from "naive-ui";
+import { useThemeStore } from "@/store/modules/theme";
+import KLineChart from "@/components/KLineChart";
+import generatedDataList from "./generatedDataList.js";
 
 // 主题store
 const themeStore = useThemeStore();
 
 // 交易对配置
 const tradingPairs = [
-  { label: 'BTC/USDT', value: 'BTC-USDT' },
-  { label: 'ETH/USDT', value: 'ETH-USDT' },
-  { label: 'BNB/USDT', value: 'BNB-USDT' },
-  { label: 'ADA/USDT', value: 'ADA-USDT' },
-  { label: 'SOL/USDT', value: 'SOL-USDT' },
-  { label: 'DOT/USDT', value: 'DOT-USDT' },
-  { label: 'LINK/USDT', value: 'LINK-USDT' },
-  { label: 'MATIC/USDT', value: 'MATIC-USDT' }
+  { label: "BTC/USDT", value: "BTC-USDT" },
+  { label: "ETH/USDT", value: "ETH-USDT" },
+  { label: "BNB/USDT", value: "BNB-USDT" },
+  { label: "ADA/USDT", value: "ADA-USDT" },
+  { label: "SOL/USDT", value: "SOL-USDT" },
+  { label: "DOT/USDT", value: "DOT-USDT" },
+  { label: "LINK/USDT", value: "LINK-USDT" },
+  { label: "MATIC/USDT", value: "MATIC-USDT" },
 ];
 
 // 图表配置
 const chartConfig = reactive({
-  instId: 'BTC-USDT',
-  instType: 'SPOT',
-  exchangeCode: 'okx',
+  instId: "BTC-USDT",
+  instType: "SPOT",
+  exchangeCode: "okx",
   enableRealtime: true,
-  realtimeDataType: 'index' as 'index' | 'mark-price',
+  realtimeDataType: "index" as "index" | "mark-price",
   autoRefresh: false,
   refreshInterval: 5000,
-  defaultPeriod: '1h',
-  chartType: 'candle_solid' as string
+  defaultPeriod: "1h",
+  chartType: "candle_solid" as string,
 });
 
 // 交易所选项
 const exchangeOptions = [
-  { label: 'OKX', value: 'okx' },
-  { label: '币安 (Binance)', value: 'binance' },
-  { label: '火币 (Huobi)', value: 'huobi' }
+  { label: "OKX", value: "okx" },
+  { label: "币安 (Binance)", value: "binance" },
+  { label: "火币 (Huobi)", value: "huobi" },
 ];
 
 // 默认周期选项
 const defaultPeriods = [
-  { label: '1分钟', value: '1m' },
-  { label: '5分钟', value: '5m' },
-  { label: '15分钟', value: '15m' },
-  { label: '30分钟', value: '30m' },
-  { label: '1小时', value: '1h' },
-  { label: '4小时', value: '4h' },
-  { label: '1天', value: '1d' }
+  { label: "1分钟", value: "1m" },
+  { label: "5分钟", value: "5m" },
+  { label: "15分钟", value: "15m" },
+  { label: "30分钟", value: "30m" },
+  { label: "1小时", value: "1h" },
+  { label: "4小时", value: "4h" },
+  { label: "1天", value: "1d" },
 ];
 
 // 自动刷新间隔选项
 const refreshIntervals = [
-  { label: '不刷新', value: 0 },
-  { label: '3秒', value: 3000 },
-  { label: '5秒', value: 5000 },
-  { label: '10秒', value: 10000 },
-  { label: '30秒', value: 30000 },
-  { label: '1分钟', value: 60000 }
+  { label: "不刷新", value: 0 },
+  { label: "3秒", value: 3000 },
+  { label: "5秒", value: 5000 },
+  { label: "10秒", value: 10000 },
+  { label: "30秒", value: 30000 },
+  { label: "1分钟", value: 60000 },
 ];
 
 // 图表高度选项
 const chartHeights = [
-  { label: '400px', value: '400px' },
-  { label: '500px', value: '500px' },
-  { label: '600px', value: '600px' },
-  { label: '700px', value: '700px' },
-  { label: '800px', value: '800px' }
+  { label: "400px", value: "400px" },
+  { label: "500px", value: "500px" },
+  { label: "600px", value: "600px" },
+  { label: "700px", value: "700px" },
+  { label: "800px", value: "800px" },
 ];
-const selectedHeight = ref('600px');
+const selectedHeight = ref("600px");
 
 // 实时数据类型选项
 const realtimeDataTypes = [
-  { label: '指数K线', value: 'index' },
-  { label: '标记价格K线', value: 'mark-price' }
+  { label: "指数K线", value: "index" },
+  { label: "标记价格K线", value: "mark-price" },
 ];
 
 // 图表类型选项
 const chartTypes = [
-  { label: '🕯️ 蜡烛实心', value: 'candle_solid' },
-  { label: '🕯️ 蜡烛空心', value: 'candle_stroke' },
-  { label: '📈 蜡烛涨空心', value: 'candle_up_stroke' },
-  { label: '📉 蜡烛跌空心', value: 'candle_down_stroke' },
-  { label: '📊 OHLC', value: 'ohlc' },
-  { label: '📈 面积图', value: 'area' }
+  { label: "🕯️ 蜡烛实心", value: "candle_solid" },
+  { label: "🕯️ 蜡烛空心", value: "candle_stroke" },
+  { label: "📈 蜡烛涨空心", value: "candle_up_stroke" },
+  { label: "📉 蜡烛跌空心", value: "candle_down_stroke" },
+  { label: "📊 OHLC", value: "ohlc" },
+  { label: "📈 面积图", value: "area" },
 ];
 
 // K线图表组件引用
@@ -94,65 +105,69 @@ const klineChartRef = ref<any>();
 const componentState = reactive({
   isLoading: false,
   lastUpdateTime: null as Date | null,
-  errorMessage: '',
-  connectionStatus: 'disconnected' as 'connected' | 'disconnected' | 'connecting' | 'error',
+  errorMessage: "",
+  connectionStatus: "disconnected" as
+    | "connected"
+    | "disconnected"
+    | "connecting"
+    | "error",
   dataStats: {
     totalBars: 0,
     loadedBars: 0,
-    hasMoreData: false
-  }
+    hasMoreData: false,
+  },
 });
 
 // 页面功能
 const handlePairChange = (value: string) => {
   chartConfig.instId = value;
   componentState.lastUpdateTime = new Date();
-  console.log('切换交易对:', value);
+  console.log("切换交易对:", value);
 };
 
 const handleExchangeChange = (value: string) => {
   chartConfig.exchangeCode = value;
   componentState.lastUpdateTime = new Date();
-  console.log('切换交易所:', value);
+  console.log("切换交易所:", value);
 };
 
 const handleRealtimeToggle = (value: boolean) => {
   chartConfig.enableRealtime = value;
   componentState.lastUpdateTime = new Date();
-  console.log('实时更新:', value ? '启用' : '禁用');
+  console.log("实时更新:", value ? "启用" : "禁用");
 };
 
-const handleDataTypeChange = (value: 'index' | 'mark-price') => {
+const handleDataTypeChange = (value: "index" | "mark-price") => {
   chartConfig.realtimeDataType = value;
   componentState.lastUpdateTime = new Date();
-  console.log('数据类型:', value);
+  console.log("数据类型:", value);
 };
 
 const handleAutoRefreshToggle = (value: boolean) => {
   chartConfig.autoRefresh = value;
   componentState.lastUpdateTime = new Date();
-  console.log('自动刷新:', value ? '启用' : '禁用');
+  console.log("自动刷新:", value ? "启用" : "禁用");
 };
 
 const handleRefreshIntervalChange = (value: number) => {
   chartConfig.refreshInterval = value;
   chartConfig.autoRefresh = value > 0;
   componentState.lastUpdateTime = new Date();
-  console.log('刷新间隔:', `${value}ms`);
+  console.log("刷新间隔:", `${value}ms`);
 };
 
 const handlePeriodChange = (value: string) => {
   chartConfig.defaultPeriod = value;
   componentState.lastUpdateTime = new Date();
-  console.log('默认周期:', value);
+  console.log("默认周期:", value);
 };
 
 // 图表类型切换处理
 const handleChartTypeChange = (value: string) => {
   chartConfig.chartType = value;
   componentState.lastUpdateTime = new Date();
-  console.log('图表类型:', value);
-  
+  console.log("图表类型:", value);
+
   // 调用K线图组件的样式设置方法
   if (klineChartRef.value && klineChartRef.value.setChartType) {
     klineChartRef.value.setChartType(value);
@@ -161,46 +176,69 @@ const handleChartTypeChange = (value: string) => {
 
 // Demo页面的K线数据获取函数 - 生成虚拟数据
 const fetchKlineData = async (instId: string, period: string) => {
-  console.log('Demo页面获取K线数据:', instId, period);
-  
+  console.log("Demo页面获取K线数据:", instId, period);
+
   try {
     // 根据不同交易对设置不同的基础价格
-    const basePrice = instId === 'BTC-USDT' ? 50000 : 
-                     instId === 'ETH-USDT' ? 3000 :
-                     instId === 'BNB-USDT' ? 300 : 
-                     instId === 'ADA-USDT' ? 0.5 :
-                     instId === 'SOL-USDT' ? 100 :
-                     instId === 'DOT-USDT' ? 8 :
-                     instId === 'LINK-USDT' ? 15 :
-                     instId === 'MATIC-USDT' ? 1 : 2000;
-    
+    const basePrice =
+      instId === "BTC-USDT"
+        ? 50000
+        : instId === "ETH-USDT"
+        ? 3000
+        : instId === "BNB-USDT"
+        ? 300
+        : instId === "ADA-USDT"
+        ? 0.5
+        : instId === "SOL-USDT"
+        ? 100
+        : instId === "DOT-USDT"
+        ? 8
+        : instId === "LINK-USDT"
+        ? 15
+        : instId === "MATIC-USDT"
+        ? 1
+        : 2000;
+
     // 根据周期调整数据量
-    const dataSize = period === '1m' ? 500 :
-                    period === '5m' ? 400 :
-                    period === '15m' ? 350 :
-                    period === '30m' ? 300 :
-                    period === '1h' ? 250 :
-                    period === '4h' ? 200 :
-                    period === '1d' ? 150 : 300;
-    
+    const dataSize =
+      period === "1m"
+        ? 500
+        : period === "5m"
+        ? 400
+        : period === "15m"
+        ? 350
+        : period === "30m"
+        ? 300
+        : period === "1h"
+        ? 250
+        : period === "4h"
+        ? 200
+        : period === "1d"
+        ? 150
+        : 300;
+
     // 生成虚拟K线数据
     const mockData = generatedDataList(Date.now(), basePrice, dataSize);
-    console.log(`生成虚拟K线数据: ${mockData.length} 条，基础价格: ${basePrice}，周期: ${period}`);
-    
+    console.log(
+      `生成虚拟K线数据: ${mockData.length} 条，基础价格: ${basePrice}，周期: ${period}`
+    );
+
     // 模拟网络延迟
-    await new Promise(resolve => setTimeout(resolve, Math.random() * 500 + 200));
-    
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.random() * 500 + 200)
+    );
+
     return mockData;
   } catch (error) {
-    console.error('生成虚拟数据失败:', error);
+    console.error("生成虚拟数据失败:", error);
     return [];
   }
 };
 
 // 实时数据处理函数
 const handleRealtimeData = (data: any) => {
-  console.log('处理实时数据:', data);
-  
+  console.log("处理实时数据:", data);
+
   // 调用K线图组件的更新方法
   if (klineChartRef.value && klineChartRef.value.updateKlineChart) {
     klineChartRef.value.updateKlineChart(data);
@@ -212,7 +250,7 @@ const handleRefresh = () => {
     componentState.isLoading = true;
     klineChartRef.value.refreshData();
     componentState.lastUpdateTime = new Date();
-    console.log('手动刷新数据');
+    console.log("手动刷新数据");
     setTimeout(() => {
       componentState.isLoading = false;
     }, 1000);
@@ -224,7 +262,7 @@ const handleResync = () => {
     componentState.isLoading = true;
     klineChartRef.value.handleResyncData();
     componentState.lastUpdateTime = new Date();
-    console.log('重新同步数据');
+    console.log("重新同步数据");
     setTimeout(() => {
       componentState.isLoading = false;
     }, 1500);
@@ -238,66 +276,85 @@ const getChartInfo = () => {
     const realtimeState = klineChartRef.value.getRealtimeState();
 
     componentState.connectionStatus = realtimeState.wsConnected
-      ? 'connected'
+      ? "connected"
       : realtimeState.wsError
-        ? 'error'
-        : 'disconnected';
+      ? "error"
+      : "disconnected";
 
     componentState.dataStats = {
-      totalBars: loadingState.hasMoreData ? '未知' : '已加载完成',
-      loadedBars: '实时更新',
-      hasMoreData: loadingState.hasMoreData
+      totalBars: loadingState.hasMoreData ? "未知" : "已加载完成",
+      loadedBars: "实时更新",
+      hasMoreData: loadingState.hasMoreData,
     };
 
-    console.log('图表状态信息:', { loadingState, realtimeState });
+    console.log("图表状态信息:", { loadingState, realtimeState });
   }
 };
 
 // 重置配置到默认值
 const resetConfig = () => {
   Object.assign(chartConfig, {
-    instId: 'BTC-USDT',
-    instType: 'SPOT',
-    exchangeCode: 'okx',
+    instId: "BTC-USDT",
+    instType: "SPOT",
+    exchangeCode: "okx",
     enableRealtime: true,
-    realtimeDataType: 'index',
+    realtimeDataType: "index",
     autoRefresh: false,
     refreshInterval: 5000,
-    defaultPeriod: '1h',
-    chartType: 'candle_solid'
+    defaultPeriod: "1h",
+    chartType: "candle_solid",
   });
-  selectedHeight.value = '600px';
+  selectedHeight.value = "600px";
   componentState.lastUpdateTime = new Date();
-  console.log('配置已重置为默认值');
+  console.log("配置已重置为默认值");
 };
 
 // 获取当前主题
-const currentTheme = ref<'light' | 'dark'>('light');
+const currentTheme = ref<"light" | "dark">("light");
 
 onMounted(() => {
   // 根据系统主题设置
-  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  currentTheme.value = isDark ? 'dark' : 'light';
+  const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  currentTheme.value = isDark ? "dark" : "light";
 
   // 监听主题变化
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-    currentTheme.value = e.matches ? 'dark' : 'light';
-  });
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", (e) => {
+      currentTheme.value = e.matches ? "dark" : "light";
+    });
 });
 </script>
 
 <template>
   <div class="kline-demo-container">
     <!-- 页面标题 -->
-    <NPageHeader title="K线图表示例" subtitle="基于KLineChart组件的完整K线图表演示">
+    <NPageHeader
+      title="K线图表示例"
+      subtitle="基于KLineChart组件的完整K线图表演示"
+    >
       <template #extra>
         <NSpace>
-          <NButton size="small" quaternary @click="getChartInfo">📊 获取状态</NButton>
-          <NButton size="small" secondary @click="resetConfig">🔄 重置配置</NButton>
-          <NButton size="small" secondary :loading="componentState.isLoading" @click="handleRefresh">
+          <NButton size="small" quaternary @click="getChartInfo"
+            >📊 获取状态</NButton
+          >
+          <NButton size="small" secondary @click="resetConfig"
+            >🔄 重置配置</NButton
+          >
+          <NButton
+            size="small"
+            secondary
+            :loading="componentState.isLoading"
+            @click="handleRefresh"
+          >
             🔁 刷新数据
           </NButton>
-          <NButton size="small" type="warning" :loading="componentState.isLoading" @click="handleResync">
+          <NButton
+            size="small"
+            type="warning"
+            :loading="componentState.isLoading"
+            @click="handleResync"
+          >
             ⚡ 重新同步
           </NButton>
         </NSpace>
@@ -307,7 +364,12 @@ onMounted(() => {
     <NDivider />
 
     <!-- 配置面板 -->
-    <NCard title="📋 图表配置" size="small" :bordered="false" class="config-panel">
+    <NCard
+      title="📋 图表配置"
+      size="small"
+      :bordered="false"
+      class="config-panel"
+    >
       <NSpace vertical size="medium">
         <!-- 基础配置行1 -->
         <NSpace align="center" size="large" wrap>
@@ -335,7 +397,12 @@ onMounted(() => {
 
           <div class="config-item">
             <label>📏 图表高度：</label>
-            <NSelect v-model:value="selectedHeight" :options="chartHeights" style="width: 100px" size="small" />
+            <NSelect
+              v-model:value="selectedHeight"
+              :options="chartHeights"
+              style="width: 100px"
+              size="small"
+            />
           </div>
         </NSpace>
 
@@ -365,7 +432,11 @@ onMounted(() => {
 
           <div class="config-item">
             <label>📡 实时更新：</label>
-            <NSwitch v-model:value="chartConfig.enableRealtime" size="small" @update:value="handleRealtimeToggle" />
+            <NSwitch
+              v-model:value="chartConfig.enableRealtime"
+              size="small"
+              @update:value="handleRealtimeToggle"
+            />
           </div>
 
           <div v-if="chartConfig.enableRealtime" class="config-item">
@@ -400,24 +471,32 @@ onMounted(() => {
             <template #header>
               <NSpace align="center" size="small">
                 <span>📊 运行状态</span>
-                <div class="status-indicator" :class="componentState.connectionStatus"></div>
+                <div
+                  class="status-indicator"
+                  :class="componentState.connectionStatus"
+                ></div>
                 <span class="status-text">
                   {{
-                    componentState.connectionStatus === 'connected'
-                      ? '实时连接'
-                      : componentState.connectionStatus === 'error'
-                        ? '连接错误'
-                        : componentState.connectionStatus === 'connecting'
-                          ? '连接中'
-                          : '离线状态'
+                    componentState.connectionStatus === "connected"
+                      ? "实时连接"
+                      : componentState.connectionStatus === "error"
+                      ? "连接错误"
+                      : componentState.connectionStatus === "connecting"
+                      ? "连接中"
+                      : "离线状态"
                   }}
                 </span>
               </NSpace>
             </template>
 
             <NSpace align="center" size="medium">
-              <span>⏰ 最后更新: {{ componentState.lastUpdateTime?.toLocaleTimeString() }}</span>
-              <span v-if="componentState.isLoading" class="loading-text">⏳ 加载中...</span>
+              <span
+                >⏰ 最后更新:
+                {{ componentState.lastUpdateTime?.toLocaleTimeString() }}</span
+              >
+              <span v-if="componentState.isLoading" class="loading-text"
+                >⏳ 加载中...</span
+              >
             </NSpace>
           </NAlert>
         </div>
@@ -433,18 +512,23 @@ onMounted(() => {
     </NCard>
 
     <!-- K线图表 -->
-    <NCard title="K线图表" size="small" :bordered="false" class="chart-container">
-        <KLineChart
-          ref="klineChartRef"
-          :inst-id="chartConfig.instId"
-          :inst-type="chartConfig.instType"
-          :exchange-code="chartConfig.exchangeCode"
-          :height="selectedHeight"
-          :theme="isDark ? 'dark' : 'light'"
-          :default-period="chartConfig.defaultPeriod"
-          :fetch-data="fetchKlineData"
-          :on-realtime-data="handleRealtimeData"
-        />
+    <NCard
+      title="K线图表"
+      size="small"
+      :bordered="false"
+      class="chart-container"
+    >
+      <KLineChart
+        ref="klineChartRef"
+        :inst-id="chartConfig.instId"
+        :inst-type="chartConfig.instType"
+        :exchange-code="chartConfig.exchangeCode"
+        :height="selectedHeight"
+        :theme="currentTheme"
+        :default-period="chartConfig.defaultPeriod"
+        :fetch-data="fetchKlineData"
+        :on-realtime-data="handleRealtimeData"
+      />
     </NCard>
 
     <!-- 示例标签页 -->
@@ -542,8 +626,7 @@ onMounted(() => {
 
 .config-panel {
   margin-bottom: 20px;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
   border-radius: 12px;
   overflow: hidden;
@@ -582,8 +665,7 @@ onMounted(() => {
 
 .chart-container {
   margin-bottom: 24px;
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
     0 4px 6px -2px rgba(0, 0, 0, 0.05);
   border-radius: 12px;
   overflow: hidden;
@@ -685,7 +767,7 @@ onMounted(() => {
   background: linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%);
   padding: 4px 8px;
   border-radius: 6px;
-  font-family: 'Fira Code', monospace;
+  font-family: "Fira Code", monospace;
   font-size: 13px;
   color: #7c3aed;
   font-weight: 500;
@@ -706,7 +788,7 @@ onMounted(() => {
 }
 
 .status-indicator::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 50%;
   left: 50%;
