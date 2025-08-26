@@ -1,17 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref, nextTick, computed } from 'vue';
-import {
-  NAlert,
-  NButton,
-  NCard,
-  NDivider,
-  NPageHeader,
-  NSelect,
-  NSpace,
-  NTabPane,
-  NTabs,
-} from 'naive-ui';
-import { init, dispose } from 'klinecharts';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { NAlert, NButton, NCard, NDivider, NPageHeader, NSelect, NSpace, NTabPane, NTabs } from 'naive-ui';
+import { dispose, init } from 'klinecharts';
 import generatedDataList from './generatedDataList.js';
 
 // K线数据接口
@@ -42,7 +32,7 @@ const chartConfig = reactive({
   symbol: 'BTC-USDT',
   period: { span: 1, type: 'hour' as const },
   chartType: 'candle_solid' as string,
-  theme: 'light' as 'light' | 'dark',
+  theme: 'light' as 'light' | 'dark'
 });
 
 // 图表相关变量
@@ -59,7 +49,7 @@ const error = ref('');
 const autoUpdateEnabled = ref(false);
 const updateInterval = ref(3000); // 更新间隔(毫秒)
 let autoUpdateTimer: NodeJS.Timeout | null = null;
-let lastPrice = ref(0); // 记录最后一个价格，用于平滑更新
+const lastPrice = ref(0); // 记录最后一个价格，用于平滑更新
 let realtimeDataCallback: ((data: KLineData) => void) | null = null; // 实时数据回调函数
 
 // 周期选项
@@ -70,7 +60,7 @@ const periodOptions = [
   { label: '30分钟', value: { span: 30, type: 'minute' as const } },
   { label: '1小时', value: { span: 1, type: 'hour' as const } },
   { label: '4小时', value: { span: 4, type: 'hour' as const } },
-  { label: '1天', value: { span: 1, type: 'day' as const } },
+  { label: '1天', value: { span: 1, type: 'day' as const } }
 ];
 
 // 图表高度选项
@@ -93,7 +83,6 @@ const chartTypes = [
   { label: '📈 面积图', value: 'area' }
 ];
 
-
 // 组件状态管理
 const componentState = reactive({
   isLoading: false,
@@ -101,8 +90,8 @@ const componentState = reactive({
   errorMessage: '',
   dataStats: {
     totalBars: 0,
-    loadedBars: 0,
-  },
+    loadedBars: 0
+  }
 });
 
 // 格式化价格显示
@@ -117,23 +106,21 @@ function formatPrice(price: number): string {
       minimumFractionDigits: 2,
       maximumFractionDigits: 4
     });
-  } else {
-    return price.toLocaleString('zh-CN', {
-      minimumFractionDigits: 4,
-      maximumFractionDigits: 8
-    });
   }
+  return price.toLocaleString('zh-CN', {
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 8
+  });
 }
 
 // 格式化成交量显示
 function formatVolume(volume: number): string {
   if (volume >= 1000000) {
-    return (volume / 1000000).toFixed(2) + 'M';
+    return `${(volume / 1000000).toFixed(2)}M`;
   } else if (volume >= 1000) {
-    return (volume / 1000).toFixed(2) + 'K';
-  } else {
-    return volume.toFixed(2);
+    return `${(volume / 1000).toFixed(2)}K`;
   }
+  return volume.toFixed(2);
 }
 
 // 计算最新价格信息
@@ -159,7 +146,7 @@ const latestPriceInfo = computed(() => {
     changePercent,
     timestamp: latest.timestamp,
     isUp: change > 0,
-    isDown: change < 0,
+    isDown: change < 0
   };
 });
 
@@ -191,7 +178,7 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
 
     // 根据周期调整数据量和时间间隔
     const dataSize = period.type === 'minute' ? 500 : period.type === 'hour' ? 300 : 150;
-    
+
     // 计算时间间隔（毫秒）
     let timeInterval = 60 * 1000; // 默认1分钟
     if (period.type === 'minute') {
@@ -208,10 +195,16 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
 
     // 生成符合周期的K线数据
     const mockData = generateKLineDataWithPeriod(Date.now(), basePrice, dataSize, timeInterval);
-    console.log(`生成虚拟K线数据: ${mockData.length} 条，基础价格: ${basePrice}，周期:`, period, '时间间隔:', timeInterval / 1000, '秒');
+    console.log(
+      `生成虚拟K线数据: ${mockData.length} 条，基础价格: ${basePrice}，周期:`,
+      period,
+      '时间间隔:',
+      timeInterval / 1000,
+      '秒'
+    );
 
     // 模拟网络延迟
-    await new Promise((resolve) => setTimeout(resolve, Math.random() * 500 + 200));
+    await new Promise(resolve => setTimeout(resolve, Math.random() * 500 + 200));
 
     return mockData;
   } catch (err: any) {
@@ -224,15 +217,20 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
 }
 
 // 根据周期生成K线数据
-function generateKLineDataWithPeriod(baseTimestamp: number, basePrice: number, dataSize: number, timeInterval: number): KLineData[] {
+function generateKLineDataWithPeriod(
+  baseTimestamp: number,
+  basePrice: number,
+  dataSize: number,
+  timeInterval: number
+): KLineData[] {
   const dataList = [];
   let timestamp = Math.floor(baseTimestamp / timeInterval) * timeInterval; // 对齐到周期边界
   let baseValue = basePrice;
-  
+
   for (let i = 0; i < dataSize; i++) {
     // 价格随机变动
-    baseValue = baseValue + (Math.random() - 0.5) * (basePrice * 0.02); // 控制在±1%的波动范围内
-    
+    baseValue += (Math.random() - 0.5) * (basePrice * 0.02); // 控制在±1%的波动范围内
+
     // 生成4个价格点用于OHLC
     const prices = [];
     const volatility = baseValue * 0.01; // 单根K线内的波动率
@@ -240,18 +238,18 @@ function generateKLineDataWithPeriod(baseTimestamp: number, basePrice: number, d
       prices[j] = baseValue + (Math.random() - 0.5) * 2 * volatility;
     }
     prices.sort();
-    
+
     // 随机选择开盘和收盘价位置
     const openIdx = Math.floor(Math.random() * 4);
     let closeIdx = Math.floor(Math.random() * 4);
     if (closeIdx === openIdx) {
       closeIdx = (closeIdx + 1) % 4;
     }
-    
+
     // 生成成交量（根据周期调整）
     const baseVolume = timeInterval < 3600000 ? 50 : timeInterval < 86400000 ? 500 : 5000; // 分钟级/小时级/日级
     const volume = Math.random() * baseVolume + baseVolume * 0.2;
-    
+
     const kLineData = {
       open: prices[openIdx],
       low: prices[0],
@@ -260,16 +258,16 @@ function generateKLineDataWithPeriod(baseTimestamp: number, basePrice: number, d
       volume,
       timestamp
     };
-    
+
     // 向前推进时间
     timestamp -= timeInterval;
-    
+
     // 计算成交额
     kLineData.turnover = ((kLineData.open + kLineData.close + kLineData.high + kLineData.low) / 4) * volume;
-    
+
     dataList.unshift(kLineData);
   }
-  
+
   return dataList;
 }
 
@@ -291,7 +289,7 @@ function generateOrUpdateKLineData(basePrice: number): { data: KLineData; isNewC
   }
 
   const now = Date.now();
-  
+
   // 检查是否有现有数据
   if (klineData.value.length === 0) {
     // 如果没有数据，创建第一个K线
@@ -304,7 +302,7 @@ function generateOrUpdateKLineData(basePrice: number): { data: KLineData; isNewC
 
   const lastCandle = klineData.value[klineData.value.length - 1];
   const lastCandleEndTime = lastCandle.timestamp + timeInterval;
-  
+
   // 判断当前时间是否还在最后一根K线的周期内
   if (now < lastCandleEndTime) {
     // 在当前周期内，更新最后一根K线
@@ -312,27 +310,30 @@ function generateOrUpdateKLineData(basePrice: number): { data: KLineData; isNewC
       data: updateExistingKLineData(lastCandle, basePrice),
       isNewCandle: false
     };
-  } else {
-    // 跨越到新周期，创建新K线
-    const newCandleTimestamp = Math.floor(now / timeInterval) * timeInterval;
-    return {
-      data: createKLineData(newCandleTimestamp, basePrice, timeInterval, lastCandle.close),
-      isNewCandle: true
-    };
   }
+  // 跨越到新周期，创建新K线
+  const newCandleTimestamp = Math.floor(now / timeInterval) * timeInterval;
+  return {
+    data: createKLineData(newCandleTimestamp, basePrice, timeInterval, lastCandle.close),
+    isNewCandle: true
+  };
 }
 
 // 创建新的K线数据
-function createKLineData(timestamp: number, basePrice: number, timeInterval: number, previousClose?: number): KLineData {
+function createKLineData(
+  timestamp: number,
+  basePrice: number,
+  timeInterval: number,
+  previousClose?: number
+): KLineData {
   // 价格变动幅度控制
   const maxChange = basePrice * 0.02;
   const priceChange = (Math.random() - 0.5) * 2 * maxChange;
-  
+
   // 使用移动平均来平滑价格变动
   const openPrice = previousClose || basePrice;
-  const targetPrice = lastPrice.value === 0 ? basePrice : 
-    lastPrice.value * 0.7 + (basePrice + priceChange) * 0.3;
-  
+  const targetPrice = lastPrice.value === 0 ? basePrice : lastPrice.value * 0.7 + (basePrice + priceChange) * 0.3;
+
   // 生成OHLC数据
   const volatility = targetPrice * 0.005;
   const prices = [];
@@ -340,28 +341,28 @@ function createKLineData(timestamp: number, basePrice: number, timeInterval: num
     prices.push(targetPrice + (Math.random() - 0.5) * 2 * volatility);
   }
   prices.sort((a, b) => a - b);
-  
+
   const open = openPrice;
   const close = targetPrice;
   const high = Math.max(open, close, prices[3]);
   const low = Math.min(open, close, prices[0]);
-  
+
   // 根据周期调整成交量
   const baseVolume = timeInterval < 3600000 ? 50 : timeInterval < 86400000 ? 500 : 5000;
-  const volumeMultiplier = Math.abs(priceChange) / maxChange * 2 + 0.5;
+  const volumeMultiplier = (Math.abs(priceChange) / maxChange) * 2 + 0.5;
   const volume = (baseVolume + Math.random() * baseVolume) * volumeMultiplier;
-  
+
   // 更新最后价格
   lastPrice.value = close;
-  
+
   return {
     timestamp,
-    open: parseFloat(open.toFixed(8)),
-    close: parseFloat(close.toFixed(8)),
-    high: parseFloat(high.toFixed(8)),
-    low: parseFloat(low.toFixed(8)),
-    volume: parseFloat(volume.toFixed(2)),
-    turnover: parseFloat(((open + close + high + low) / 4 * volume).toFixed(2))
+    open: Number.parseFloat(open.toFixed(8)),
+    close: Number.parseFloat(close.toFixed(8)),
+    high: Number.parseFloat(high.toFixed(8)),
+    low: Number.parseFloat(low.toFixed(8)),
+    volume: Number.parseFloat(volume.toFixed(2)),
+    turnover: Number.parseFloat((((open + close + high + low) / 4) * volume).toFixed(2))
   };
 }
 
@@ -371,30 +372,30 @@ function updateExistingKLineData(existingCandle: KLineData, basePrice: number): 
   const priceRange = existingCandle.high - existingCandle.low;
   const maxChange = Math.max(priceRange * 0.1, basePrice * 0.001); // 小幅波动
   const priceChange = (Math.random() - 0.5) * 2 * maxChange;
-  
+
   // 计算新的收盘价（基于当前价格小幅调整）
-  const newClose = lastPrice.value === 0 ? existingCandle.close : 
-    lastPrice.value * 0.9 + (existingCandle.close + priceChange) * 0.1;
-  
+  const newClose =
+    lastPrice.value === 0 ? existingCandle.close : lastPrice.value * 0.9 + (existingCandle.close + priceChange) * 0.1;
+
   // 更新高低价
   const newHigh = Math.max(existingCandle.high, newClose);
   const newLow = Math.min(existingCandle.low, newClose);
-  
+
   // 增加成交量（模拟持续交易）
   const additionalVolume = Math.random() * 20 + 5;
   const newVolume = existingCandle.volume + additionalVolume;
-  
+
   // 更新最后价格
   lastPrice.value = newClose;
-  
+
   return {
     timestamp: existingCandle.timestamp,
     open: existingCandle.open, // 开盘价不变
-    close: parseFloat(newClose.toFixed(8)),
-    high: parseFloat(newHigh.toFixed(8)),
-    low: parseFloat(newLow.toFixed(8)),
-    volume: parseFloat(newVolume.toFixed(2)),
-    turnover: parseFloat(((existingCandle.open + newClose + newHigh + newLow) / 4 * newVolume).toFixed(2))
+    close: Number.parseFloat(newClose.toFixed(8)),
+    high: Number.parseFloat(newHigh.toFixed(8)),
+    low: Number.parseFloat(newLow.toFixed(8)),
+    volume: Number.parseFloat(newVolume.toFixed(2)),
+    turnover: Number.parseFloat((((existingCandle.open + newClose + newHigh + newLow) / 4) * newVolume).toFixed(2))
   };
 }
 
@@ -425,7 +426,7 @@ function startAutoUpdate() {
       if (result.isNewCandle) {
         // 创建新的K线数据点
         klineData.value.push(result.data);
-        
+
         // 保持数据数量不超过1000条，避免内存占用过大
         if (klineData.value.length > 1000) {
           klineData.value.shift();
@@ -458,7 +459,6 @@ function startAutoUpdate() {
       componentState.dataStats.totalBars = klineData.value.length;
       componentState.dataStats.loadedBars = klineData.value.length;
       componentState.lastUpdateTime = new Date();
-
     } catch (error) {
       console.error('自动更新数据失败:', error);
     }
@@ -519,51 +519,67 @@ async function initChart() {
             upWickColor: '#26a69a',
             downColor: '#ef5350',
             downBorderColor: '#ef5350',
-            downWickColor: '#ef5350',
-          },
+            downWickColor: '#ef5350'
+          }
         },
         grid: {
           horizontal: {
-            color: chartConfig.theme === 'dark' ? '#2a2a2a' : '#f0f0f0',
+            color: chartConfig.theme === 'dark' ? '#2a2a2a' : '#f0f0f0'
           },
           vertical: {
-            color: chartConfig.theme === 'dark' ? '#2a2a2a' : '#f0f0f0',
-          },
-        },
+            color: chartConfig.theme === 'dark' ? '#2a2a2a' : '#f0f0f0'
+          }
+        }
       }
     });
 
     // 设置数据加载器
     chartInstance.value.setDataLoader({
-      getBars: async ({ symbol, period, callback }: { symbol: any, period: any, callback: (dataList: KLineData[]) => void }) => {
+      getBars: async ({
+        symbol,
+        period,
+        callback
+      }: {
+        symbol: any;
+        period: any;
+        callback: (dataList: KLineData[]) => void;
+      }) => {
         try {
           console.log('数据加载器被触发，接收参数:', { symbol: symbol?.ticker, period });
-          
+
           // 使用传入的symbol和period参数，如果没有则使用配置中的默认值
           const currentSymbol = symbol?.ticker || chartConfig.symbol;
           const currentPeriod = period || chartConfig.period;
-          
+
           // 根据实际的symbol和period参数重新生成数据
           const newData = await generateKLineData(currentSymbol, currentPeriod);
           klineData.value = newData;
-          
+
           // 更新组件状态
           componentState.dataStats.totalBars = newData.length;
           componentState.dataStats.loadedBars = newData.length;
           componentState.lastUpdateTime = new Date();
-          
+
           callback(newData);
         } catch (error) {
           console.error('数据加载器获取数据失败:', error);
           callback([]);
         }
       },
-      subscribeBar: ({ symbol, period, callback }: { symbol: any, period: any, callback: (data: KLineData) => void }) => {
+      subscribeBar: ({
+        symbol,
+        period,
+        callback
+      }: {
+        symbol: any;
+        period: any;
+        callback: (data: KLineData) => void;
+      }) => {
         console.log('订阅实时数据更新:', { symbol: symbol?.ticker, period });
         // 保存回调函数，用于实时数据推送
         realtimeDataCallback = callback;
       },
-      unsubscribeBar: ({ symbol, period }: { symbol: any, period: any }) => {
+      unsubscribeBar: ({ symbol, period }: { symbol: any; period: any }) => {
         console.log('取消订阅实时数据更新:', { symbol: symbol?.ticker, period });
         // 清除回调函数
         realtimeDataCallback = null;
@@ -581,7 +597,6 @@ async function initChart() {
       period: chartConfig.period,
       dataCount: klineData.value.length
     });
-
   } catch (err: any) {
     console.error('K线图表初始化失败:', err);
     error.value = err.message || '图表初始化失败';
@@ -664,8 +679,8 @@ const handleChartTypeChange = (value: string) => {
   if (chartInstance.value && chartInstance.value.setStyles) {
     chartInstance.value.setStyles({
       candle: {
-        type: value,
-      },
+        type: value
+      }
     });
   }
 };
@@ -701,7 +716,7 @@ const getChartInfo = () => {
     });
     componentState.dataStats = {
       totalBars: klineData.value.length,
-      loadedBars: klineData.value.length,
+      loadedBars: klineData.value.length
     };
   }
 };
@@ -712,7 +727,7 @@ const resetConfig = async () => {
     symbol: 'BTC-USDT',
     period: { span: 1, type: 'hour' as const },
     chartType: 'candle_solid',
-    theme: 'light' as 'light' | 'dark',
+    theme: 'light' as 'light' | 'dark'
   });
   selectedHeight.value = '600px';
   componentState.lastUpdateTime = new Date();
@@ -738,12 +753,10 @@ onMounted(async () => {
   chartConfig.theme = currentTheme.value;
 
   // 监听主题变化
-  window
-    .matchMedia('(prefers-color-scheme: dark)')
-    .addEventListener('change', (e) => {
-      currentTheme.value = e.matches ? 'dark' : 'light';
-      chartConfig.theme = currentTheme.value;
-    });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    currentTheme.value = e.matches ? 'dark' : 'light';
+    chartConfig.theme = currentTheme.value;
+  });
 
   // 初始加载数据
   await loadData();
@@ -770,24 +783,7 @@ onUnmounted(() => {
 <template>
   <div class="kline-demo-container">
     <!-- 页面标题 -->
-    <NPageHeader title="K线图表示例" subtitle="基于KLineChart组件的完整K线图表演示">
-      <template #extra>
-        <NSpace>
-          <NButton size="small" quaternary @click="getChartInfo">📊 获取状态</NButton>
-          <NButton size="small" secondary @click="resetConfig">🔄 重置配置</NButton>
-          <NButton size="small" secondary :loading="componentState.isLoading" @click="handleRefresh">
-            🔁 刷新数据
-          </NButton>
-          <NButton size="small" type="warning" :loading="componentState.isLoading" @click="handleResync">
-            ⚡ 重新同步
-          </NButton>
-          <NButton size="small" :type="autoUpdateEnabled ? 'error' : 'success'" @click="toggleAutoUpdate"
-            :disabled="!chartInstance">
-            {{ autoUpdateEnabled ? '⏸️ 停止实时更新' : '▶️ 启动实时更新' }}
-          </NButton>
-        </NSpace>
-      </template>
-    </NPageHeader>
+    <NPageHeader title="K线图表示例" subtitle="基于KLineChart组件的完整K线图表演示" />
 
     <NDivider />
 
@@ -798,38 +794,96 @@ onUnmounted(() => {
         <NSpace align="center" size="large" wrap>
           <div class="config-item">
             <label>💰 交易对：</label>
-            <NSelect v-model:value="chartConfig.symbol" :options="tradingPairs" style="width: 140px" size="small"
-              @update:value="handlePairChange" />
+            <NSelect
+              v-model:value="chartConfig.symbol"
+              :options="tradingPairs"
+              style="width: 140px"
+              size="small"
+              @update:value="handlePairChange"
+            />
           </div>
 
           <div class="config-item">
             <label>📏 图表高度：</label>
             <NSelect v-model:value="selectedHeight" :options="chartHeights" style="width: 100px" size="small" />
           </div>
-        </NSpace>
 
-        <!-- 基础配置行2 -->
-        <NSpace align="center" size="large" wrap>
           <div class="config-item">
             <label>🔄 更新间隔：</label>
-            <NSelect v-model:value="updateInterval" :options="[
-              { label: '1秒', value: 1000 },
-              { label: '2秒', value: 2000 },
-              { label: '3秒', value: 3000 },
-              { label: '5秒', value: 5000 },
-              { label: '10秒', value: 10000 }
-            ]" style="width: 80px" size="small" :disabled="autoUpdateEnabled" />
+            <NSelect
+              v-model:value="updateInterval"
+              :options="[
+                { label: '1秒', value: 1000 },
+                { label: '2秒', value: 2000 },
+                { label: '3秒', value: 3000 },
+                { label: '5秒', value: 5000 },
+                { label: '10秒', value: 10000 }
+              ]"
+              style="width: 80px"
+              size="small"
+              :disabled="autoUpdateEnabled"
+            />
           </div>
+        </NSpace>
 
+        <!-- 实时更新控制行 -->
+        <NSpace align="center" size="large" wrap>
           <div class="config-item">
             <label>📡 实时更新：</label>
             <NSpace size="small">
               <span :class="{ 'status-active': autoUpdateEnabled, 'status-inactive': !autoUpdateEnabled }">
                 {{ autoUpdateEnabled ? '● 运行中' : '○ 已停止' }}
               </span>
+              <!-- 实时更新控制按钮 -->
+              <NButton
+                v-if="!autoUpdateEnabled"
+                type="primary"
+                size="small"
+                @click="startAutoUpdate"
+                :disabled="!chartInstance"
+                title="启动实时数据更新"
+              >
+                ▶️ 启动
+              </NButton>
+              <NButton
+                v-else
+                type="error"
+                size="small"
+                @click="stopAutoUpdate"
+                title="停止实时数据更新"
+              >
+                ⏸️ 停止
+              </NButton>
             </NSpace>
           </div>
         </NSpace>
+
+        <!-- 操作按钮行 -->
+        <div class="operation-buttons">
+          <div class="button-group">
+            <span class="group-label">🔧 图表操作</span>
+            <NSpace size="small">
+              <NButton size="small" quaternary @click="getChartInfo" title="获取当前图表状态信息">
+                📊 获取状态
+              </NButton>
+              <NButton size="small" secondary @click="resetConfig" title="重置所有配置为默认值">
+                🔄 重置配置
+              </NButton>
+            </NSpace>
+          </div>
+
+          <div class="button-group">
+            <span class="group-label">🔄 数据操作</span>
+            <NSpace size="small">
+              <NButton size="small" secondary :loading="componentState.isLoading" @click="handleRefresh" title="手动刷新图表数据">
+                🔁 刷新数据
+              </NButton>
+              <NButton size="small" type="warning" :loading="componentState.isLoading" @click="handleResync" title="重新同步数据">
+                ⚡ 重新同步
+              </NButton>
+            </NSpace>
+          </div>
+        </div>
 
         <!-- 状态信息 -->
         <div v-if="componentState.lastUpdateTime" class="status-info">
@@ -845,7 +899,9 @@ onUnmounted(() => {
               <span>⏰ 最后更新: {{ componentState.lastUpdateTime?.toLocaleTimeString() }}</span>
               <span>📊 数据量: {{ componentState.dataStats.totalBars }} 条</span>
               <span v-if="componentState.isLoading" class="loading-text">⏳ 加载中...</span>
-              <span v-if="autoUpdateEnabled" class="real-time-text">🔴 实时更新中 ({{ updateInterval / 1000 }}s间隔)</span>
+              <span v-if="autoUpdateEnabled" class="real-time-text">
+                🔴 实时更新中 ({{ updateInterval / 1000 }}s间隔)
+              </span>
             </NSpace>
           </NAlert>
         </div>
@@ -868,53 +924,39 @@ onUnmounted(() => {
         <div class="period-selector">
           <span class="toolbar-label">时间周期</span>
           <div class="period-buttons">
-            <button 
-              v-for="period in periodOptions" 
+            <button
+              v-for="period in periodOptions"
               :key="`${period.value.type}-${period.value.span}`"
+              class="period-btn"
               :class="[
-                'period-btn',
                 {
-                  'active': chartConfig.period.type === period.value.type && chartConfig.period.span === period.value.span
+                  active: chartConfig.period.type === period.value.type && chartConfig.period.span === period.value.span
                 }
               ]"
               @click="handlePeriodChange(period.value)"
             >
-              {{ period.label.replace('分钟', 'm').replace('小时', 'h').replace('1天', '1D').replace('1周', '1W').replace('1月', '1M') }}
+              {{
+                period.label
+                  .replace('分钟', 'm')
+                  .replace('小时', 'h')
+                  .replace('1天', '1D')
+                  .replace('1周', '1W')
+                  .replace('1月', '1M')
+              }}
             </button>
           </div>
         </div>
-        
+
         <!-- 图表类型选择器 -->
         <div class="chart-type-selector">
           <span class="toolbar-label">图表类型</span>
-          <NSelect 
-            v-model:value="chartConfig.chartType" 
-            :options="chartTypes" 
-            style="width: 120px" 
+          <NSelect
+            v-model:value="chartConfig.chartType"
+            :options="chartTypes"
+            style="width: 120px"
             size="small"
-            @update:value="handleChartTypeChange" 
+            @update:value="handleChartTypeChange"
           />
-        </div>
-        
-        <!-- 实时更新控制 -->
-        <div class="realtime-controls">
-          <NButton
-            v-if="!autoUpdateEnabled"
-            type="primary"
-            size="small"
-            @click="startAutoUpdate"
-            :disabled="!chartInstance"
-          >
-            ▶️ 启动实时更新
-          </NButton>
-          <NButton
-            v-else
-            type="error"
-            size="small"
-            @click="stopAutoUpdate"
-          >
-            ⏸️ 停止实时更新 {{ autoUpdateEnabled ? '🔴 LIVE' : '' }}
-          </NButton>
         </div>
       </div>
 
@@ -925,20 +967,27 @@ onUnmounted(() => {
             <span class="symbol-name">{{ latestPriceInfo.symbol }}</span>
           </div>
           <div class="price-display">
-            <span class="current-price" :class="{
-              'price-up': latestPriceInfo.isUp,
-              'price-down': latestPriceInfo.isDown,
-              'price-neutral': !latestPriceInfo.isUp && !latestPriceInfo.isDown
-            }">
+            <span
+              class="current-price"
+              :class="{
+                'price-up': latestPriceInfo.isUp,
+                'price-down': latestPriceInfo.isDown,
+                'price-neutral': !latestPriceInfo.isUp && !latestPriceInfo.isDown
+              }"
+            >
               {{ formatPrice(latestPriceInfo.price) }}
             </span>
-            <span class="price-change" :class="{
-              'change-up': latestPriceInfo.isUp,
-              'change-down': latestPriceInfo.isDown,
-              'change-neutral': !latestPriceInfo.isUp && !latestPriceInfo.isDown
-            }">
-              {{ latestPriceInfo.change >= 0 ? '+' : '' }}{{ formatPrice(latestPriceInfo.change) }}
-              ({{ latestPriceInfo.changePercent >= 0 ? '+' : '' }}{{ latestPriceInfo.changePercent.toFixed(2) }}%)
+            <span
+              class="price-change"
+              :class="{
+                'change-up': latestPriceInfo.isUp,
+                'change-down': latestPriceInfo.isDown,
+                'change-neutral': !latestPriceInfo.isUp && !latestPriceInfo.isDown
+              }"
+            >
+              {{ latestPriceInfo.change >= 0 ? '+' : '' }}{{ formatPrice(latestPriceInfo.change) }} ({{
+                latestPriceInfo.changePercent >= 0 ? '+' : ''
+              }}{{ latestPriceInfo.changePercent.toFixed(2) }}%)
             </span>
           </div>
         </div>
@@ -976,9 +1025,7 @@ onUnmounted(() => {
       </div>
       <div v-else :id="chartContainerId" class="kline-chart-native" :style="{ height: selectedHeight, width: '100%' }">
         <div v-if="loading" class="loading-overlay">
-          <NButton loading quaternary>
-            正在加载图表数据...
-          </NButton>
+          <NButton loading quaternary>正在加载图表数据...</NButton>
         </div>
       </div>
     </NCard>
@@ -1061,7 +1108,7 @@ onUnmounted(() => {
             </tbody>
           </table>
 
-          <h4 style="margin-top: 2rem;">数据格式</h4>
+          <h4 style="margin-top: 2rem">数据格式</h4>
           <table class="api-table">
             <thead>
               <tr>
@@ -1188,19 +1235,6 @@ onUnmounted(() => {
   gap: 8px;
 }
 
-/* 实时更新控制 */
-.realtime-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.realtime-controls .n-button {
-  font-size: 12px;
-  height: 28px;
-  padding: 0 12px;
-}
-
 /* 响应式设计 */
 @media (max-width: 768px) {
   .chart-toolbar {
@@ -1208,18 +1242,17 @@ onUnmounted(() => {
     align-items: stretch;
     gap: 12px;
   }
-  
+
   .period-selector,
-  .chart-type-selector,
-  .realtime-controls {
+  .chart-type-selector {
     justify-content: center;
   }
-  
+
   .period-buttons {
     justify-content: center;
     flex-wrap: wrap;
   }
-  
+
   .period-btn {
     min-width: 36px;
     font-size: 11px;
@@ -1235,7 +1268,8 @@ onUnmounted(() => {
 
 .config-panel {
   margin-bottom: 20px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
   border-radius: 12px;
   overflow: hidden;
@@ -1272,9 +1306,76 @@ onUnmounted(() => {
   gap: 4px;
 }
 
+/* 操作按钮区域样式 */
+.operation-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(226, 232, 240, 0.5);
+  flex-wrap: wrap;
+}
+
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.group-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* 操作按钮样式增强 */
+.operation-buttons .n-button {
+  transition: all 0.2s ease !important;
+  font-weight: 500 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+.operation-buttons .n-button:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15) !important;
+}
+
+.operation-buttons .n-button:active {
+  transform: translateY(0) !important;
+}
+
+/* 响应式适配操作按钮 */
+@media (max-width: 768px) {
+  .operation-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  
+  .button-group {
+    justify-content: center;
+  }
+  
+  .group-label {
+    font-size: 12px;
+  }
+}
+
 .chart-container {
   margin-bottom: 24px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
     0 4px 6px -2px rgba(0, 0, 0, 0.05);
   border-radius: 12px;
   overflow: hidden;
@@ -1324,7 +1425,7 @@ onUnmounted(() => {
 .current-price {
   font-size: 28px;
   font-weight: 800;
-  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   transition: all 0.3s ease;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
@@ -1348,7 +1449,7 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 6px 12px;
   border-radius: 8px;
-  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   transition: all 0.3s ease;
   white-space: nowrap;
 }
@@ -1395,7 +1496,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   transition: all 0.2s ease;
-  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
 }
 
 .ohlc-item:hover {
@@ -1433,7 +1534,7 @@ onUnmounted(() => {
 .update-time {
   font-size: 13px;
   color: #6b7280;
-  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   background: rgba(255, 255, 255, 0.8);
   padding: 4px 8px;
   border-radius: 4px;
@@ -1469,7 +1570,6 @@ onUnmounted(() => {
 }
 
 @keyframes liveBlink {
-
   0%,
   100% {
     opacity: 1;
@@ -1604,7 +1704,7 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%);
   padding: 4px 8px;
   border-radius: 6px;
-  font-family: "Fira Code", monospace;
+  font-family: 'Fira Code', monospace;
   font-size: 13px;
   color: #7c3aed;
   font-weight: 500;
@@ -1648,7 +1748,6 @@ onUnmounted(() => {
 }
 
 @keyframes loading-pulse {
-
   0%,
   100% {
     opacity: 1;
@@ -1660,7 +1759,6 @@ onUnmounted(() => {
 }
 
 @keyframes real-time-pulse {
-
   0%,
   100% {
     opacity: 1;
@@ -1750,6 +1848,18 @@ onUnmounted(() => {
 
   .config-item label {
     color: #d1d5db;
+  }
+
+  /* 操作按钮区域深色模式 */
+  .operation-buttons {
+    background: linear-gradient(135deg, #374151 0%, #2d3748 100%);
+    border: 1px solid rgba(75, 85, 99, 0.5);
+  }
+
+  .group-label {
+    color: #d1d5db;
+    background: rgba(55, 65, 81, 0.8);
+    border: 1px solid rgba(107, 114, 128, 0.3);
   }
 
   .chart-container {
@@ -1856,27 +1966,27 @@ onUnmounted(() => {
 }
 
 /* 动画效果 */
-.kline-demo-container>* {
+.kline-demo-container > * {
   animation: slideInUp 0.6s ease-out;
 }
 
-.kline-demo-container>*:nth-child(1) {
+.kline-demo-container > *:nth-child(1) {
   animation-delay: 0.1s;
 }
 
-.kline-demo-container>*:nth-child(2) {
+.kline-demo-container > *:nth-child(2) {
   animation-delay: 0.2s;
 }
 
-.kline-demo-container>*:nth-child(3) {
+.kline-demo-container > *:nth-child(3) {
   animation-delay: 0.3s;
 }
 
-.kline-demo-container>*:nth-child(4) {
+.kline-demo-container > *:nth-child(4) {
   animation-delay: 0.4s;
 }
 
-.kline-demo-container>*:nth-child(5) {
+.kline-demo-container > *:nth-child(5) {
   animation-delay: 0.5s;
 }
 

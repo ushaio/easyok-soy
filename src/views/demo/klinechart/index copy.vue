@@ -1,16 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, computed, watch } from 'vue';
-import {
-  NAlert,
-  NButton,
-  NCard,
-  NDivider,
-  NPageHeader,
-  NSelect,
-  NSpace,
-  NTabPane,
-  NTabs,
-} from 'naive-ui';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { NAlert, NButton, NCard, NDivider, NPageHeader, NSelect, NSpace, NTabPane, NTabs } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
 import KLineChart from '@/components/KLineChart';
 import generatedDataList from './generatedDataList.js';
@@ -46,7 +36,7 @@ const chartConfig = reactive({
   symbol: 'BTC-USDT',
   period: { span: 1, type: 'hour' as const },
   chartType: 'candle_solid' as string,
-  theme: 'light' as 'light' | 'dark',
+  theme: 'light' as 'light' | 'dark'
 });
 
 // K线数据
@@ -62,7 +52,7 @@ const periodOptions = [
   { label: '30分钟', value: { span: 30, type: 'minute' as const } },
   { label: '1小时', value: { span: 1, type: 'hour' as const } },
   { label: '4小时', value: { span: 4, type: 'hour' as const } },
-  { label: '1天', value: { span: 1, type: 'day' as const } },
+  { label: '1天', value: { span: 1, type: 'day' as const } }
 ];
 
 // 图表高度选项
@@ -95,8 +85,8 @@ const componentState = reactive({
   errorMessage: '',
   dataStats: {
     totalBars: 0,
-    loadedBars: 0,
-  },
+    loadedBars: 0
+  }
 });
 
 // 生成K线数据
@@ -133,7 +123,7 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
     console.log(`生成虚拟K线数据: ${mockData.length} 条，基础价格: ${basePrice}，周期:`, period);
 
     // 模拟网络延迟
-    await new Promise((resolve) => setTimeout(resolve, Math.random() * 500 + 200));
+    await new Promise(resolve => setTimeout(resolve, Math.random() * 500 + 200));
 
     return mockData;
   } catch (err: any) {
@@ -185,8 +175,8 @@ const handleChartTypeChange = (value: string) => {
   if (klineChartRef.value && klineChartRef.value.setStyles) {
     klineChartRef.value.setStyles({
       candle: {
-        type: value,
-      },
+        type: value
+      }
     });
   }
 };
@@ -208,7 +198,7 @@ const getChartInfo = () => {
     console.log('图表状态信息:', loadingState);
     componentState.dataStats = {
       totalBars: klineData.value.length,
-      loadedBars: klineData.value.length,
+      loadedBars: klineData.value.length
     };
   }
 };
@@ -219,7 +209,7 @@ const resetConfig = async () => {
     symbol: 'BTC-USDT',
     period: { span: 1, type: 'hour' as const },
     chartType: 'candle_solid',
-    theme: 'light' as 'light' | 'dark',
+    theme: 'light' as 'light' | 'dark'
   });
   selectedHeight.value = '600px';
   componentState.lastUpdateTime = new Date();
@@ -235,14 +225,14 @@ const dataLoader = computed(() => {
   return {
     getBars: ({ callback }: { callback: (dataList: KLineData[]) => void }) => {
       callback(klineData.value);
-    },
+    }
   };
 });
 
 // 监听数据变化，自动更新图表
 watch(
   () => klineData.value,
-  (newData) => {
+  newData => {
     if (klineChartRef.value && newData.length > 0) {
       klineChartRef.value.applyNewData(newData);
     }
@@ -257,12 +247,10 @@ onMounted(async () => {
   chartConfig.theme = currentTheme.value;
 
   // 监听主题变化
-  window
-    .matchMedia('(prefers-color-scheme: dark)')
-    .addEventListener('change', (e) => {
-      currentTheme.value = e.matches ? 'dark' : 'light';
-      chartConfig.theme = currentTheme.value;
-    });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    currentTheme.value = e.matches ? 'dark' : 'light';
+    chartConfig.theme = currentTheme.value;
+  });
 
   // 初始加载数据
   await loadData();
@@ -296,8 +284,13 @@ onMounted(async () => {
         <NSpace align="center" size="large" wrap>
           <div class="config-item">
             <label>💰 交易对：</label>
-            <NSelect v-model:value="chartConfig.symbol" :options="tradingPairs" style="width: 140px" size="small"
-              @update:value="handlePairChange" />
+            <NSelect
+              v-model:value="chartConfig.symbol"
+              :options="tradingPairs"
+              style="width: 140px"
+              size="small"
+              @update:value="handlePairChange"
+            />
           </div>
 
           <div class="config-item">
@@ -307,8 +300,13 @@ onMounted(async () => {
 
           <div class="config-item">
             <label>⏱️ 周期：</label>
-            <NSelect v-model:value="chartConfig.period" :options="periodOptions" style="width: 100px" size="small"
-              @update:value="handlePeriodChange" />
+            <NSelect
+              v-model:value="chartConfig.period"
+              :options="periodOptions"
+              style="width: 100px"
+              size="small"
+              @update:value="handlePeriodChange"
+            />
           </div>
         </NSpace>
 
@@ -316,8 +314,13 @@ onMounted(async () => {
         <NSpace align="center" size="large" wrap>
           <div class="config-item">
             <label>📈 图表类型：</label>
-            <NSelect v-model:value="chartConfig.chartType" :options="chartTypes" style="width: 140px" size="small"
-              @update:value="handleChartTypeChange" />
+            <NSelect
+              v-model:value="chartConfig.chartType"
+              :options="chartTypes"
+              style="width: 140px"
+              size="small"
+              @update:value="handleChartTypeChange"
+            />
           </div>
         </NSpace>
 
@@ -351,12 +354,12 @@ onMounted(async () => {
 
     <!-- K线图表 -->
     <NCard title="K线图表" size="small" :bordered="false" class="chart-container">
-      <KLineChart 
-        ref="klineChartRef" 
-        :chart-id="'demo-kline-chart'"
-        :symbol="chartConfig.symbol" 
+      <KLineChart
+        ref="klineChartRef"
+        chart-id="demo-kline-chart"
+        :symbol="chartConfig.symbol"
         :period="chartConfig.period"
-        :height="selectedHeight" 
+        :height="selectedHeight"
         :theme="chartConfig.theme"
         :data-list="klineData"
         :data-loader="dataLoader"
@@ -469,7 +472,8 @@ onMounted(async () => {
 
 .config-panel {
   margin-bottom: 20px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
   border-radius: 12px;
   overflow: hidden;
@@ -508,7 +512,8 @@ onMounted(async () => {
 
 .chart-container {
   margin-bottom: 24px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
     0 4px 6px -2px rgba(0, 0, 0, 0.05);
   border-radius: 12px;
   overflow: hidden;
@@ -610,7 +615,7 @@ onMounted(async () => {
   background: linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%);
   padding: 4px 8px;
   border-radius: 6px;
-  font-family: "Fira Code", monospace;
+  font-family: 'Fira Code', monospace;
   font-size: 13px;
   color: #7c3aed;
   font-weight: 500;
@@ -636,7 +641,6 @@ onMounted(async () => {
 }
 
 @keyframes loading-pulse {
-
   0%,
   100% {
     opacity: 1;
@@ -798,27 +802,27 @@ onMounted(async () => {
 }
 
 /* 动画效果 */
-.kline-demo-container>* {
+.kline-demo-container > * {
   animation: slideInUp 0.6s ease-out;
 }
 
-.kline-demo-container>*:nth-child(1) {
+.kline-demo-container > *:nth-child(1) {
   animation-delay: 0.1s;
 }
 
-.kline-demo-container>*:nth-child(2) {
+.kline-demo-container > *:nth-child(2) {
   animation-delay: 0.2s;
 }
 
-.kline-demo-container>*:nth-child(3) {
+.kline-demo-container > *:nth-child(3) {
   animation-delay: 0.3s;
 }
 
-.kline-demo-container>*:nth-child(4) {
+.kline-demo-container > *:nth-child(4) {
   animation-delay: 0.4s;
 }
 
-.kline-demo-container>*:nth-child(5) {
+.kline-demo-container > *:nth-child(5) {
   animation-delay: 0.5s;
 }
 
