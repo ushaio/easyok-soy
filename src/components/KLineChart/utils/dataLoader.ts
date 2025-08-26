@@ -34,7 +34,7 @@ export function createKLineDataLoader(
     getBars: ({ callback }) => {
       console.log('数据加载器getBars触发');
       onLoadingChange?.(true);
-      
+
       fetchKlineData(instId, period)
         .then(data => {
           console.log('数据加载器获取到数据:', data.length);
@@ -48,11 +48,11 @@ export function createKLineDataLoader(
           onLoadingChange?.(false);
         });
     },
-    subscribe: (params) => {
+    subscribe: params => {
       console.log('数据加载器订阅实时数据:', params);
       // 实时数据订阅在组件中通过WebSocket单独处理
     },
-    unsubscribe: (params) => {
+    unsubscribe: params => {
       console.log('数据加载器取消订阅实时数据:', params);
       // 实时数据取消订阅在组件中通过WebSocket单独处理
     }

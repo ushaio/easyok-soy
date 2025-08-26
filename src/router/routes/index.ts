@@ -58,15 +58,43 @@ const dynamicConstantRoutes: ElegantRoute[] = [
     path: '/okx',
     component: 'layout.base',
     meta: {
-      title: 'okx'
+      title: 'okx',
+      icon: 'token-branded:okx',
     },
     children: [
+      {
+        name: 'okx_instrument',
+        path: '/okx/instrument',
+        component: 'view.okx_instrument',
+        meta: {
+          title: '行情',
+          icon: 'hugeicons:market-analysis'
+        }
+      },
+      {
+        name: 'okx_position',
+        path: '/okx/position',
+        component: 'view.okx_position',
+        meta: {
+          title: '持仓',
+          icon: 'stash:hand-holding-dollar-light'
+        }
+      },
+      {
+        name: 'okx_history',
+        path: '/okx/history',
+        component: 'view.okx_history',
+        meta: {
+          title: '历史交易',
+        }
+      },
       {
         name: 'okx_trade',
         path: '/okx/trade',
         component: 'view.okx_trade',
         meta: {
           title: '交易',
+          icon: 'hugeicons:bitcoin-transaction',
           multiTab: true,
           hideInMenu: true
         }

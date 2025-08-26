@@ -381,7 +381,7 @@ onUnmounted(() => {
       <!-- 添加交易所卡片 -->
       <div class="card-flip-container">
         <div class="card-flipper">
-          <NCard class="exchange-card add-exchange-card card-front" hoverable @click="navigateToAddExchange">
+          <NCard class="exchange-card card-front add-exchange-card" hoverable @click="navigateToAddExchange">
             <div class="add-exchange-content">
               <div class="add-exchange-icon">
                 <NIcon size="28">

@@ -2,33 +2,54 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { NButton, NButtonGroup, NDropdown, NIcon, NSpin } from "naive-ui";
 import { dispose, init } from "klinecharts";
-import { convertKlineDataToChartFormat } from "@/api/kline";
 import { useKLineStore } from "@/store/modules/kline";
-import {
-  type KLineDataLoader,
-  createKLineDataLoader,
-} from "./utils/dataLoader";
+
+// K线数据接口
+interface KLineData {
+  timestamp: number;
+  open: number;
+  close: number;
+  high: number;
+  low: number;
+  volume?: number;
+  turnover?: number;
+}
 
 interface Props {
-  instId?: string;
-  instType?: string;
-  exchangeCode?: string;
+  // 图表容器ID
+  chartId?: string;
+  // 图表高度
   height?: string;
+  // 主题
   theme?: "light" | "dark";
-  defaultPeriod?: string;
-  // 数据获取函数，由父组件提供（必需）
-  fetchData: (instId: string, period: string) => Promise<any[]>;
-  // 实时数据更新回调，由父组件提供
-  onRealtimeData?: (data: any) => void;
+  // K线数据数组（由父组件提供）
+  dataList: KLineData[];
+  // 交易对符号
+  symbol?: string;
+  // 周期信息
+  period?: { span: number; type: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year' };
+  // 样式配置
+  styles?: any;
+  // 语言设置
+  locale?: string;
+  // 时区
+  timezone?: string;
+  // 数据加载器（由父组件提供）
+  dataLoader?: {
+    getBars: (params: { callback: (dataList: KLineData[]) => void }) => void;
+    subscribeBar?: (params: any) => void;
+    unsubscribeBar?: (params: any) => void;
+  };
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  instId: "",
-  instType: "SPOT",
-  exchangeCode: "okx",
+  chartId: "",
   height: "500px",
   theme: "light",
-  defaultPeriod: "",
+  dataList: () => [],
+  symbol: "BTC-USDT",
+  period: () => ({ span: 1, type: 'hour' as const }),
+  locale: "zh-CN",
 });
 
 // 使用pinia store
@@ -37,178 +58,84 @@ const klineStore = useKLineStore();
 // 加载状态
 const loading = ref(false);
 const error = ref<string>("");
-const resyncLoading = ref(false);
-
-// 最新价格数据
-const latestPrice = ref<{
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-  change: number;
-  changePercent: number;
-  timestamp: number;
-} | null>(null);
-
-// 定义所有周期选项
-const allPeriodOptions = [
-  { label: "1秒", value: "1s", interval: 1 * 1000 },
-  { label: "1分", value: "1m", interval: 60 * 1000 },
-  { label: "3分", value: "3m", interval: 3 * 60 * 1000 },
-  { label: "5分", value: "5m", interval: 5 * 60 * 1000 },
-  { label: "15分", value: "15m", interval: 15 * 60 * 1000 },
-  { label: "30分", value: "30m", interval: 30 * 60 * 1000 },
-  { label: "1时", value: "1h", interval: 60 * 60 * 1000 },
-  { label: "2时", value: "2h", interval: 2 * 60 * 60 * 1000 },
-  { label: "4时", value: "4h", interval: 4 * 60 * 60 * 1000 },
-  { label: "6时", value: "6h", interval: 6 * 60 * 60 * 1000 },
-  { label: "8时", value: "8h", interval: 8 * 60 * 60 * 1000 },
-  { label: "12时", value: "12h", interval: 12 * 60 * 60 * 1000 },
-  { label: "1天", value: "1d", interval: 24 * 60 * 60 * 1000 },
-  { label: "3天", value: "3d", interval: 3 * 24 * 60 * 60 * 1000 },
-  { label: "1周", value: "1w", interval: 7 * 24 * 60 * 60 * 1000 },
-  { label: "1月", value: "1M", interval: 30 * 24 * 60 * 60 * 1000 },
-];
 
 // 容器和图表相关
 const chartContainerId = ref(
-  `kline-chart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  props.chartId || `kline-chart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 );
-const periodSelectorRef = ref<HTMLElement>();
-const maxVisibleButtons = ref(8);
 
-// 当前选中的周期
-const currentPeriod = computed({
-  get: () => klineStore.selectedPeriod,
-  set: (value: string) => klineStore.setSelectedPeriod(value),
-});
-
-// 根据容器宽度计算可见的周期按钮
-const visiblePeriods = computed(() => {
-  const fixedOrder = ["1m", "3m", "5m", "15m", "30m", "1h", "4h", "1d"];
-  const periodsToShow = [...fixedOrder];
-  if (!periodsToShow.includes(currentPeriod.value)) {
-    periodsToShow.unshift(currentPeriod.value);
+// 计算最新价格信息
+const latestPrice = computed(() => {
+  if (!props.dataList || props.dataList.length === 0) {
+    return null;
   }
 
-  const periods = periodsToShow
-    .map((value: string) =>
-      allPeriodOptions.find((option) => option.value === value)
-    )
-    .filter(Boolean)
-    .slice(0, maxVisibleButtons.value);
+  const latest = props.dataList[props.dataList.length - 1];
+  const previous = props.dataList.length > 1 ? props.dataList[props.dataList.length - 2] : null;
 
-  return periods as typeof allPeriodOptions;
-});
+  const change = previous ? latest.close - previous.close : 0;
+  const changePercent = previous && previous.close !== 0 ? (change / previous.close) * 100 : 0;
 
-// 隐藏的周期选项
-const hiddenPeriods = computed(() => {
-  const visibleValues = visiblePeriods.value.map((p: any) => p.value);
-  return allPeriodOptions.filter(
-    (period: any) => !visibleValues.includes(period.value)
-  );
-});
-
-// 下拉菜单选项
-const dropdownOptions = computed(() => {
-  return hiddenPeriods.value.map((period: any) => ({
-    label: period.label,
-    key: period.value,
-  }));
+  return {
+    open: latest.open,
+    high: latest.high,
+    low: latest.low,
+    close: latest.close,
+    volume: latest.volume || 0,
+    change,
+    changePercent,
+    timestamp: latest.timestamp,
+  };
 });
 
 // K线图表实例
 let klineChart: any = null;
 
-// 更新最新价格信息
-function updateLatestPrice(klineData: any[]) {
-  if (!klineData || klineData.length === 0) {
-    latestPrice.value = null;
-    return;
-  }
-
-  // 获取最新的K线数据
-  const latest = klineData[klineData.length - 1];
-  const previous =
-    klineData.length > 1 ? klineData[klineData.length - 2] : null;
-
-  if (latest) {
-    const change = previous ? latest.close - previous.close : 0;
-    const changePercent =
-      previous && previous.close !== 0 ? (change / previous.close) * 100 : 0;
-
-    latestPrice.value = {
-      open: latest.open,
-      high: latest.high,
-      low: latest.low,
-      close: latest.close,
-      volume: latest.volume || 0,
-      change: change,
-      changePercent: changePercent,
-      timestamp: latest.timestamp,
-    };
-
-    console.log("更新最新价格:", latestPrice.value);
-  }
-}
-
 // 实时数据更新方法
-function updateKlineChart(klineData: any) {
+function updateData(klineData: KLineData) {
   try {
     if (!klineChart) {
-      console.log("图表实例不存在，跳过更新");
+      console.warn("图表实例不存在，跳过数据更新");
       return;
     }
 
     klineChart.updateData(klineData);
     console.log("K线图表数据已更新:", klineData.timestamp, klineData.close);
-
-    // 更新价格显示
-    if (klineChart.getDataList) {
-      const allData = klineChart.getDataList();
-      updateLatestPrice(allData);
-    }
   } catch (error) {
     console.error("更新K线图表失败:", error);
+    error.value = "更新数据失败";
   }
 }
 
-// 获取K线数据 - 完全依赖父组件提供的fetchData函数
-async function fetchKlineData(instId: string, period: string): Promise<any[]> {
+// 批量设置数据
+function applyNewData(dataList: KLineData[]) {
   try {
-    loading.value = true;
-    error.value = "";
-
-    // 必须由父组件提供fetchData函数
-    if (!props.fetchData) {
-      throw new Error("父组件必须提供fetchData函数来获取K线数据");
+    if (!klineChart) {
+      console.warn("图表实例不存在，跳过数据设置");
+      return;
     }
 
-    console.log("调用父组件fetchData函数:", instId, period);
-    const klineData = await props.fetchData(instId, period);
-
-    if (!Array.isArray(klineData)) {
-      throw new Error("父组件fetchData函数必须返回数组格式的K线数据");
-    }
-
-    console.log(`从父组件获取K线数据: ${klineData.length} 条`);
-
-    // 更新最新价格信息
-    updateLatestPrice(klineData);
-
-    return klineData;
-  } catch (err: any) {
-    console.error("获取K线数据失败:", err);
-    error.value = err.message || "获取K线数据失败";
-    return [];
-  } finally {
-    loading.value = false;
+    klineChart.setDataLoader({
+      getBars: ({ callback }) => {
+        callback(dataList);
+      }
+    });
+    
+    console.log(`K线图表设置数据: ${dataList.length} 条`);
+  } catch (error) {
+    console.error("设置K线图表数据失败:", error);
+    error.value = "设置数据失败";
   }
 }
 
 // 获取图表样式配置
 function getChartStyles() {
+  // 如果父组件提供了样式配置，优先使用
+  if (props.styles) {
+    return props.styles;
+  }
+
+  // 默认样式配置
   const baseStyles: any = {
     candle: {
       bar: {
@@ -239,6 +166,7 @@ async function initChart() {
     const container = document.getElementById(chartContainerId.value);
     if (!container) {
       console.error("K线图表容器不存在");
+      error.value = "图表容器不存在";
       return;
     }
 
@@ -248,155 +176,130 @@ async function initChart() {
       klineChart = null;
     }
 
-    // 初始化K线图表
-    klineChart = init(chartContainerId.value, {
+    // 初始化配置
+    const initOptions: any = {
       styles: getChartStyles(),
-      locale: "zh-CN",
+      locale: props.locale,
+    };
+
+    if (props.timezone) {
+      initOptions.timezone = props.timezone;
+    }
+
+    // 初始化K线图表
+    klineChart = init(chartContainerId.value, initOptions);
+
+    // 设置交易对
+    if (props.symbol) {
+      klineChart.setSymbol({ ticker: props.symbol });
+    }
+
+    // 设置周期
+    if (props.period) {
+      klineChart.setPeriod(props.period);
+    }
+
+    // 设置数据加载器
+    if (props.dataLoader) {
+      klineChart.setDataLoader(props.dataLoader);
+    } else if (props.dataList && props.dataList.length > 0) {
+      // 如果没有提供数据加载器，但有数据，则直接设置数据
+      applyNewData(props.dataList);
+    }
+
+    console.log("K线图表初始化成功:", {
+      symbol: props.symbol,
+      period: props.period,
+      dataCount: props.dataList?.length || 0
     });
-
-    // 创建数据加载器
-    const dataLoader: KLineDataLoader = createKLineDataLoader(
-      fetchKlineData,
-      props.instId,
-      currentPeriod.value,
-      (isLoading: boolean) => {
-        loading.value = isLoading;
-      }
-    );
-
-    // 设置交易对和周期
-    klineChart.setSymbol({ ticker: props.instId || "BTC-USDT" });
-    klineChart.setPeriod({ span: 1, type: "day" });
-
-    // 使用新的setDataLoader方法
-    klineChart.setDataLoader(dataLoader);
-
-    console.log(
-      `K线图表初始化成功: ${props.instId}, 周期: ${currentPeriod.value}`
-    );
-  } catch (error) {
-    console.error("K线图表初始化失败:", error);
+  } catch (err: any) {
+    console.error("K线图表初始化失败:", err);
+    error.value = err.message || "图表初始化失败";
   }
 }
 
-// 更新图表数据
-async function updateChart() {
+// 更新图表配置
+function updateChart() {
   if (!klineChart) return;
 
   try {
-    // 重新创建数据加载器
-    const dataLoader: KLineDataLoader = createKLineDataLoader(
-      fetchKlineData,
-      props.instId,
-      currentPeriod.value,
-      (isLoading: boolean) => {
-        loading.value = isLoading;
-      }
-    );
-
-    // 更新交易对和周期
-    klineChart.setSymbol({ ticker: props.instId || "BTC-USDT" });
-    klineChart.setPeriod({ span: 1, type: "day" });
-
-    // 重新设置数据加载器
-    klineChart.setDataLoader(dataLoader);
-
-    console.log(`图表数据更新完成`);
-  } catch (error) {
-    console.error("更新图表数据失败:", error);
-  }
-}
-
-// 切换周期
-async function changePeriod(period: string) {
-  if (currentPeriod.value === period) return;
-
-  currentPeriod.value = period;
-  await updateChart();
-  console.log(`周期切换为: ${period}`);
-}
-
-// 手动刷新数据
-async function refreshData() {
-  if (!props.instId) return;
-
-  try {
-    loading.value = true;
-    console.log("手动刷新数据...");
-    updateChart();
-  } catch (err: any) {
-    console.error("刷新数据失败:", err);
-    error.value = "刷新数据失败";
-  } finally {
-    loading.value = false;
-  }
-}
-
-// 重新同步数据
-async function handleResyncData() {
-  if (!props.instId) {
-    window.$message?.warning("请先选择交易对");
-    return;
-  }
-
-  const confirmed = await new Promise<boolean>((resolve) => {
-    window.$dialog?.warning({
-      title: "确认操作",
-      content: `确定要重新加载 ${props.instId} ${currentPeriod.value} 周期的K线数据吗？`,
-      positiveText: "确定",
-      negativeText: "取消",
-      onPositiveClick: () => resolve(true),
-      onNegativeClick: () => resolve(false),
-      onClose: () => resolve(false),
-    });
-  });
-
-  if (!confirmed) return;
-
-  try {
-    resyncLoading.value = true;
-    console.log("开始重新加载数据...");
-
-    setTimeout(() => {
-      initChart();
-    }, 500);
-
-    window.$message?.success("数据重新加载完成");
-  } catch (err: any) {
-    console.error("重新加载数据失败:", err);
-    const errorMsg = err.message || "重新加载数据失败";
-    window.$message?.error(errorMsg);
-  } finally {
-    resyncLoading.value = false;
-  }
-}
-
-// 计算容器宽度以确定可显示的按钮数量
-function calculateVisibleButtons() {
-  nextTick(() => {
-    if (periodSelectorRef.value) {
-      const containerWidth = periodSelectorRef.value.offsetWidth;
-      const buttonWidth = 60;
-      const availableWidth = containerWidth - 120;
-      const maxButtons = Math.floor(availableWidth / buttonWidth);
-      maxVisibleButtons.value = Math.max(4, Math.min(maxButtons, 12));
+    // 更新交易对
+    if (props.symbol) {
+      klineChart.setSymbol({ ticker: props.symbol });
     }
-  });
+
+    // 更新周期
+    if (props.period) {
+      klineChart.setPeriod(props.period);
+    }
+
+    // 更新样式
+    klineChart.setStyles(getChartStyles());
+
+    // 更新数据加载器或数据
+    if (props.dataLoader) {
+      klineChart.setDataLoader(props.dataLoader);
+    } else if (props.dataList && props.dataList.length > 0) {
+      applyNewData(props.dataList);
+    }
+
+    console.log("图表配置更新完成");
+  } catch (err: any) {
+    console.error("更新图表配置失败:", err);
+    error.value = err.message || "更新图表失败";
+  }
 }
 
-// 监听instId变化，重新初始化图表
+// 重新渲染图表
+function resize() {
+  if (klineChart) {
+    klineChart.resize();
+  }
+}
+
+// 获取图表数据
+function getDataList() {
+  return klineChart?.getDataList() || [];
+}
+
+// 获取图表实例
+function getChartInstance() {
+  return klineChart;
+}
+
+// 监听数据变化
 watch(
-  () => props.instId,
-  async () => {
-    if (props.instId) {
-      setTimeout(() => {
-        initChart();
-      }, 100);
+  () => props.dataList,
+  (newData) => {
+    if (klineChart && newData && newData.length > 0) {
+      applyNewData(newData);
+    }
+  },
+  { deep: true }
+);
+
+// 监听符号变化
+watch(
+  () => props.symbol,
+  (newSymbol) => {
+    if (klineChart && newSymbol) {
+      klineChart.setSymbol({ ticker: newSymbol });
     }
   }
 );
 
-// 监听主题变化，更新样式
+// 监听周期变化
+watch(
+  () => props.period,
+  (newPeriod) => {
+    if (klineChart && newPeriod) {
+      klineChart.setPeriod(newPeriod);
+    }
+  },
+  { deep: true }
+);
+
+// 监听主题变化
 watch(
   () => props.theme,
   () => {
@@ -406,25 +309,24 @@ watch(
   }
 );
 
-// 监听周期变化
-watch(currentPeriod, () => {
-  updateChart();
-});
+// 监听数据加载器变化
+watch(
+  () => props.dataLoader,
+  (newDataLoader) => {
+    if (klineChart && newDataLoader) {
+      klineChart.setDataLoader(newDataLoader);
+    }
+  }
+);
 
 // 组件挂载时初始化
 onMounted(() => {
-  klineStore.loadFromLocalStorage();
-
-  if (props.defaultPeriod && !currentPeriod.value) {
-    currentPeriod.value = props.defaultPeriod;
-  }
-
-  setTimeout(() => {
+  nextTick(() => {
     initChart();
-    calculateVisibleButtons();
-  }, 100);
+  });
 
-  window.addEventListener("resize", calculateVisibleButtons);
+  // 监听窗口大小变化
+  window.addEventListener("resize", resize);
 });
 
 // 组件卸载时清理资源
@@ -434,35 +336,27 @@ onUnmounted(() => {
     klineChart = null;
   }
 
-  window.removeEventListener("resize", calculateVisibleButtons);
+  window.removeEventListener("resize", resize);
 });
-
-// 设置图表类型
-function setChartType(type: string) {
-  if (klineChart) {
-    klineChart.setStyles({
-      candle: {
-        type,
-      },
-    });
-    console.log("图表类型已切换为:", type);
-  }
-}
 
 // 暴露组件方法
 defineExpose({
+  // 图表操作
   updateChart,
-  changePeriod,
-  refreshData,
-  handleResyncData,
-  setChartType,
-  updateKlineChart, // 供父组件调用以更新实时数据
-  getCurrentPeriod: () => currentPeriod.value,
-  getChartInstance: () => klineChart,
-  getLoadingState: () => ({
-    loading: loading.value,
-    resyncLoading: resyncLoading.value,
-  }),
+  resize,
+  getDataList,
+  getChartInstance,
+  // 数据更新
+  updateData, // 更新单条数据
+  applyNewData, // 设置批量数据
+  // 状态获取
+  getLoadingState: () => ({ loading: loading.value, error: error.value }),
+  // 样式操作
+  setStyles: (styles: any) => {
+    if (klineChart) {
+      klineChart.setStyles(styles);
+    }
+  },
 });
 </script>
 
@@ -471,7 +365,7 @@ defineExpose({
     <!-- 价格信息显示区域 -->
     <div v-if="latestPrice" class="price-info-bar">
       <div class="price-main">
-        <span class="symbol-name">{{ props.instId || "BTC-USDT" }}</span>
+        <span class="symbol-name">{{ props.symbol || "BTC-USDT" }}</span>
         <span
           class="current-price"
           :class="{
@@ -544,79 +438,16 @@ defineExpose({
       </div>
     </div>
 
-    <!-- 周期切换器 -->
-    <div ref="periodSelectorRef" class="period-selector">
-      <div class="period-header">
-        <span class="period-label">周期</span>
-        <div class="period-actions">
-          <NButtonGroup size="small" class="period-button-group">
-            <NButton
-              v-for="period in visiblePeriods"
-              :key="period.value"
-              :type="currentPeriod === period.value ? 'primary' : 'default'"
-              :ghost="currentPeriod !== period.value"
-              size="small"
-              @click="changePeriod(period.value)"
-            >
-              {{ period.label }}
-            </NButton>
-          </NButtonGroup>
-
-          <!-- 更多周期选项的下拉菜单 -->
-          <NDropdown
-            v-if="hiddenPeriods.length > 0"
-            :options="dropdownOptions"
-            trigger="click"
-            @select="changePeriod"
-          >
-            <NButton size="small" quaternary>
-              <template #icon>
-                <NIcon>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-                    <path
-                      fill="currentColor"
-                      d="M12 16a2 2 0 0 1-2-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2m0-6a2 2 0 0 1-2-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2m0-6a2 2 0 0 1-2-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2a2 2 0 0 1-2 2Z"
-                    />
-                  </svg>
-                </NIcon>
-              </template>
-            </NButton>
-          </NDropdown>
-
-          <!-- 重新同步按钮 -->
-          <NButton
-            size="small"
-            secondary
-            type="warning"
-            :loading="resyncLoading"
-            title="删除当前周期数据并重新同步"
-            @click="handleResyncData"
-          >
-            <template #icon>
-              <NIcon>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-                  <path
-                    fill="currentColor"
-                    d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6c0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6c0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4l-4-4v3z"
-                  />
-                </svg>
-              </NIcon>
-            </template>
-          </NButton>
-        </div>
-      </div>
-    </div>
-
     <!-- K线图表容器 -->
     <div
       :id="chartContainerId"
       class="kline-chart-container"
-      :style="{ height: height, width: '100%' }"
+      :style="{ height: props.height, width: '100%' }"
     >
       <!-- 加载状态 -->
       <div v-if="loading" class="loading-overlay">
         <NSpin size="large">
-          <template #description>正在获取K线数据...</template>
+          <template #description>正在加载图表...</template>
         </NSpin>
       </div>
 
@@ -624,7 +455,7 @@ defineExpose({
       <div v-else-if="error" class="error-overlay">
         <div class="error-content">
           <p class="error-message">{{ error }}</p>
-          <NButton size="small" @click="updateChart">重试</NButton>
+          <NButton size="small" @click="initChart">重新初始化</NButton>
         </div>
       </div>
     </div>
@@ -759,53 +590,7 @@ defineExpose({
   font-size: 12px !important;
 }
 
-.period-selector {
-  padding: 12px 16px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.period-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.period-label {
-  font-size: 14px;
-  font-weight: 500;
-  color: #333;
-  white-space: nowrap;
-  min-width: 32px;
-}
-
-.period-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-}
-
-.period-button-group {
-  flex: 1;
-  min-width: 0;
-}
-
-.period-button-group :deep(.n-button-group) {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 4px;
-}
-
-.period-button-group :deep(.n-button) {
-  min-width: 48px;
-  height: 28px;
-  padding: 0 8px;
-  font-size: 12px;
-  flex-shrink: 0;
-}
+/* 移除周期选择器相关样式 */
 
 .kline-chart-container {
   flex: 1;
@@ -973,26 +758,9 @@ defineExpose({
     font-size: 12px;
     padding: 3px 6px;
   }
-
-  .period-selector {
-    padding: 8px 12px;
-  }
-
-  .period-header {
-    gap: 8px;
-  }
-
-  .period-actions {
-    gap: 4px;
-  }
-
-  .period-button-group :deep(.n-button) {
-    min-width: 40px;
-    height: 24px;
-    padding: 0 6px;
-    font-size: 11px;
-  }
 }
+
+  /* 移除周期选择器相关样式 */
 
 @media (max-width: 480px) {
   .price-info-bar {
@@ -1019,3 +787,4 @@ defineExpose({
     padding: 2px 4px;
   }
 }
+</style>
