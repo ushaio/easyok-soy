@@ -20,89 +20,100 @@ const handleNavigate = (path: string) => {
 </script>
 
 <template>
-  <NCard class="function-buttons" :bordered="false">
-    <div style="display: flex; width: 100%">
-      <div class="function-button" @click="handleNavigate('/okx/position')">
-        <NIcon>
-          <CiOutlined />
-        </NIcon>
-        <span>持仓</span>
-      </div>
-      <div class="function-button" @click="handleNavigate('/okx/orders')">
-        <NIcon>
-          <FileTextOutlined />
-        </NIcon>
-        <span>挂单</span>
-      </div>
-      <div class="function-button" @click="handleNavigate('/okx/transfer')">
-        <NIcon>
-          <SwapOutlined />
-        </NIcon>
-        <span>划转</span>
-      </div>
-      <div class="function-button" @click="handleNavigate('/okx/trade')">
-        <NIcon>
-          <RetweetOutlined />
-        </NIcon>
-        <span>交易</span>
-      </div>
-    </div>
-  </NCard>
+  <NGrid :x-gap="12" :y-gap="12" :cols="4" responsive="screen">
+    <NGi>
+      <NCard class="function-card" hoverable @click="handleNavigate('/okx/position')">
+        <div class="function-content">
+          <NIcon class="function-icon">
+            <CiOutlined />
+          </NIcon>
+          <span class="function-text">持仓</span>
+        </div>
+      </NCard>
+    </NGi>
+    <NGi>
+      <NCard class="function-card" hoverable @click="handleNavigate('/okx/orders')">
+        <div class="function-content">
+          <NIcon class="function-icon">
+            <FileTextOutlined />
+          </NIcon>
+          <span class="function-text">挂单</span>
+        </div>
+      </NCard>
+    </NGi>
+    <NGi>
+      <NCard class="function-card" hoverable @click="handleNavigate('/okx/transfer')">
+        <div class="function-content">
+          <NIcon class="function-icon">
+            <SwapOutlined />
+          </NIcon>
+          <span class="function-text">划转</span>
+        </div>
+      </NCard>
+    </NGi>
+    <NGi>
+      <NCard class="function-card" hoverable @click="handleNavigate('/okx/trade')">
+        <div class="function-content">
+          <NIcon class="function-icon">
+            <RetweetOutlined />
+          </NIcon>
+          <span class="function-text">交易</span>
+        </div>
+      </NCard>
+    </NGi>
+  </NGrid>
 </template>
 
 <style scoped>
-/* 功能按钮样式 - 完全重写为横向布局 */
-.function-buttons {
-  background-color: #fff;
+/* 功能卡片样式 - 兼容夜间模式 */
+.function-card {
+  cursor: pointer;
+  transition: all 0.3s ease;
   border-radius: 8px;
-  overflow: hidden;
+  min-height: 80px;
 }
 
-.function-buttons .n-card__content {
-  padding: 0 !important;
-  display: flex !important;
-  flex-direction: row !important;
+.function-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.function-button {
+.function-content {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex: 1;
-  padding: 16px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border-right: 1px solid var(--divider-color);
+  text-align: center;
+  padding: 8px;
+  height: 100%;
 }
 
-.function-button:last-child {
-  border-right: none;
-}
-
-.function-button:hover {
-  background-color: var(--card-color);
-}
-
-.function-button .n-icon {
-  margin-right: 8px;
-  font-size: 18px;
+.function-icon {
+  font-size: 24px;
   color: var(--primary-color);
+  margin-bottom: 8px;
 }
 
-.function-button span {
+.function-text {
   font-size: 14px;
+  font-weight: 500;
+  color: var(--text-color);
   white-space: nowrap;
 }
 
 /* 响应式调整 */
 @media screen and (max-width: 768px) {
-  .function-button .n-icon {
+  .function-icon {
     font-size: 20px;
+    margin-bottom: 6px;
   }
 
-  .function-button span {
+  .function-text {
     font-size: 12px;
+  }
+  
+  .function-card {
+    min-height: 70px;
   }
 }
 </style>

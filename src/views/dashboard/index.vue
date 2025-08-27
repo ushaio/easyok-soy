@@ -565,42 +565,55 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- 添加账户余额显示 -->
+        <!-- 更紧凑的账户余额显示 -->
         <div class="account-balances">
-          <div class="account-balance-item">
-            <div class="account-label">资金账户</div>
-            <div v-if="isAssetVisible" class="account-value">
-              <span class="currency-symbol">{{ currencySymbol }}</span>
-              {{ fundingWallet.toFixed(2) }}
+          <div class="accounts-container">
+            <div class="account-item">
+              <span class="account-label">资金账户</span>
+              <div class="account-value">
+                <template v-if="isAssetVisible">
+                  <span class="currency-symbol">{{ currencySymbol }}</span>{{ fundingWallet.toFixed(2) }}
+                </template>
+                <template v-else>******</template>
+              </div>
             </div>
-            <div v-else class="account-value">******</div>
-          </div>
+            
+            <div class="account-divider"></div>
+            
+            <div class="account-item">
+              <span class="account-label">交易账户</span>
+              <div class="account-value">
+                <template v-if="isAssetVisible">
+                  <span class="currency-symbol">{{ currencySymbol }}</span>{{ tradingWallet.toFixed(2) }}
+                </template>
+                <template v-else>******</template>
+              </div>
+            </div>
 
-          <div class="account-balance-item">
-            <div class="account-label">交易账户</div>
-            <div v-if="isAssetVisible" class="account-value">
-              <span class="currency-symbol">{{ currencySymbol }}</span>
-              {{ tradingWallet.toFixed(2) }}
-            </div>
-            <div v-else class="account-value">******</div>
-          </div>
+            <!-- 其他账户（如果有余额） -->
+            <template v-if="classicWallet > 0 || earnWallet > 0">
+              <div class="account-divider"></div>
+              
+              <div v-if="classicWallet > 0" class="account-item">
+                <span class="account-label">经典账户</span>
+                <div class="account-value">
+                  <template v-if="isAssetVisible">
+                    <span class="currency-symbol">{{ currencySymbol }}</span>{{ classicWallet.toFixed(2) }}
+                  </template>
+                  <template v-else>******</template>
+                </div>
+              </div>
 
-          <div v-if="classicWallet > 0" class="account-balance-item">
-            <div class="account-label">经典账户</div>
-            <div v-if="isAssetVisible" class="account-value">
-              <span class="currency-symbol">{{ currencySymbol }}</span>
-              {{ classicWallet.toFixed(2) }}
-            </div>
-            <div v-else class="account-value">******</div>
-          </div>
-
-          <div v-if="earnWallet > 0" class="account-balance-item">
-            <div class="account-label">赚币账户</div>
-            <div v-if="isAssetVisible" class="account-value">
-              <span class="currency-symbol">{{ currencySymbol }}</span>
-              {{ earnWallet.toFixed(2) }}
-            </div>
-            <div v-else class="account-value">******</div>
+              <div v-if="earnWallet > 0" class="account-item">
+                <span class="account-label">赚币账户</span>
+                <div class="account-value">
+                  <template v-if="isAssetVisible">
+                    <span class="currency-symbol">{{ currencySymbol }}</span>{{ earnWallet.toFixed(2) }}
+                  </template>
+                  <template v-else>******</template>
+                </div>
+              </div>
+            </template>
           </div>
         </div>
       </NCard>
@@ -735,32 +748,80 @@ onUnmounted(() => {
   margin-right: 2px;
 }
 
-/* 添加账户余额列表样式 */
+/* 紧凑的账户余额列表样式 */
 .account-balances {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--divider-color);
-  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--divider-color);
 }
 
-.account-balance-item {
-  flex: 1;
-  min-width: 120px;
+.accounts-container {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+}
+
+.account-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 16px 0 0;
+  min-width: 100px;
+}
+
+.account-item:first-child {
+  padding-left: 0;
+}
+
+.account-item:last-child {
+  padding-right: 0;
+}
+
+.account-divider {
+  width: 1px;
+  height: 40px;
+  background-color: var(--border-color);
+  margin: 0 16px;
+  flex-shrink: 0;
 }
 
 .account-label {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-color-3);
   margin-bottom: 4px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .account-value {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--text-color);
   font-family: 'Roboto Mono', monospace;
+  white-space: nowrap;
+}
+
+/* 响应式处理：小屏幕时换行显示 */
+@media (max-width: 768px) {
+  .accounts-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  
+  .account-divider {
+    width: 100%;
+    height: 1px;
+    margin: 0;
+  }
+  
+  .account-item {
+    padding: 8px 12px;
+    background-color: var(--base-color);
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+  }
 }
 
 .asset-trend-container {

@@ -42,7 +42,7 @@ export function fetchIndexCandles(exchangeCode: string, params: KLineParams) {
   return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/index-candles`,
     method: 'post',
-    data: params  // 直接传参数，不包装在对象中
+    data: params // 直接传参数，不包装在对象中
   });
 }
 
@@ -55,7 +55,7 @@ export function fetchHistoryIndexCandles(exchangeCode: string, params: KLinePara
   return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/history-index-candles`,
     method: 'post',
-    data: params  // 直接传参数
+    data: params // 直接传参数
   });
 }
 
@@ -68,7 +68,7 @@ export function fetchMarkPriceCandles(exchangeCode: string, params: KLineParams)
   return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/mark-price-candles`,
     method: 'post',
-    data: params  // 直接传参数
+    data: params // 直接传参数
   });
 }
 
@@ -81,7 +81,7 @@ export function fetchHistoryMarkPriceCandles(exchangeCode: string, params: KLine
   return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/history-mark-price-candles`,
     method: 'post',
-    data: params  // 直接传参数
+    data: params // 直接传参数
   });
 }
 
@@ -119,7 +119,8 @@ export function fetchKLineApiHelp(exchangeCode: string) {
 export const TIME_GRANULARITY_MAPPING = {
   okx: {
     '1m': '1m',
-    '5m': '5m', 
+    '3m': '3m',
+    '5m': '5m',
     '15m': '15m',
     '30m': '30m',
     '1h': '1H',
@@ -130,8 +131,9 @@ export const TIME_GRANULARITY_MAPPING = {
   },
   binance: {
     '1m': '1m',
+    '3m': '3m',
     '5m': '5m',
-    '15m': '15m', 
+    '15m': '15m',
     '30m': '30m',
     '1h': '1h',
     '4h': '4h',
@@ -141,9 +143,10 @@ export const TIME_GRANULARITY_MAPPING = {
   },
   huobi: {
     '1m': '1min',
+    '3m': '3min',
     '5m': '5min',
     '15m': '15min',
-    '30m': '30min', 
+    '30m': '30min',
     '1h': '60min',
     '4h': '4hour',
     '1d': '1day',
@@ -160,14 +163,20 @@ export const TIME_GRANULARITY_MAPPING = {
 export function convertTimeGranularity(exchangeCode: string, period: { span: number; type: string }) {
   const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
   if (!mapping) return '1m';
-  
-  const key = period.type === 'minute' ? `${period.span}m` 
-    : period.type === 'hour' ? `${period.span}h`
-    : period.type === 'day' ? `${period.span}d`
-    : period.type === 'week' ? `${period.span}w`
-    : period.type === 'month' ? `${period.span}M`
-    : '1m';
-    
+
+  const key =
+    period.type === 'minute'
+      ? `${period.span}m`
+      : period.type === 'hour'
+        ? `${period.span}h`
+        : period.type === 'day'
+          ? `${period.span}d`
+          : period.type === 'week'
+            ? `${period.span}w`
+            : period.type === 'month'
+              ? `${period.span}M`
+              : '1m';
+
   return mapping[key as keyof typeof mapping] || '1m';
 }
 
@@ -179,13 +188,13 @@ export function convertTimeGranularity(exchangeCode: string, period: { span: num
  * @param limit 数据条数限制
  */
 export function buildKLineParams(
-  exchangeCode: string, 
-  symbol: string, 
+  exchangeCode: string,
+  symbol: string,
   period: { span: number; type: string },
   limit: number = 300
 ): KLineParams {
   const bar = convertTimeGranularity(exchangeCode, period);
-  
+
   if (exchangeCode === 'okx') {
     return {
       instId: symbol,
@@ -205,7 +214,7 @@ export function buildKLineParams(
       size: limit
     };
   }
-  
+
   return {
     instId: symbol,
     bar,

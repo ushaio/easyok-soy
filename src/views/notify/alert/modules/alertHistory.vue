@@ -316,13 +316,12 @@ onMounted(() => {
               <div class="status-label">通知状态:</div>
               <div class="status-value">
                 <NTag
-                  :type="selectedRecord.status === 'success' ? 'success' : 
+                  :type="selectedRecord.status === 'success' ? 'success' 
                       : selectedRecord.status === 'failed'
                         ? 'error'
                         : selectedRecord.status === 'sending'
                           ? 'info'
-                          : 'warning'
-                  "
+                          : 'warning'"
                   size="small"
                   round
                 >

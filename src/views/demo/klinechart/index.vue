@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { NAlert, NButton, NCard, NDivider, NPageHeader, NSelect, NSpace, NTabPane, NTabs } from 'naive-ui';
+import { NAlert, NButton, NCard, NDivider, NPageHeader, NSelect, NSpace, NTabPane, NTabs, useMessage } from 'naive-ui';
 import { dispose, init } from 'klinecharts';
-import { 
-  fetchKLineData, 
-  buildKLineParams, 
+import {
+  type KLineApiResponse,
   type KLineData,
-  type KLineApiResponse
+  buildKLineParams,
+  fetchHistoryIndexCandles,
+  fetchHistoryMarkPriceCandles,
+  fetchKLineData
 } from '@/service/api/exchange';
-import { useMessage } from 'naive-ui';
 
 const message = useMessage();
 
@@ -93,8 +94,8 @@ const error = ref('');
 // 防重复提交标志
 const isUpdating = ref(false);
 
-// 标记是否是初始化加载
-const isInitializing = ref(true);
+// 标记图表是否已完成初始数据设置
+const isChartInitialized = ref(false);
 
 // 自动更新相关变量
 const autoUpdateEnabled = ref(false);
@@ -106,6 +107,7 @@ let realtimeDataCallback: ((data: KLineData) => void) | null = null; // 实时�
 // 周期选项
 const periodOptions = [
   { label: '1分钟', value: { span: 1, type: 'minute' as const } },
+  { label: '3分钟', value: { span: 3, type: 'minute' as const } },
   { label: '5分钟', value: { span: 5, type: 'minute' as const } },
   { label: '15分钟', value: { span: 15, type: 'minute' as const } },
   { label: '30分钟', value: { span: 30, type: 'minute' as const } },
@@ -139,6 +141,7 @@ const componentState = reactive({
   isLoading: false,
   lastUpdateTime: null as Date | null,
   errorMessage: '',
+  getBarsCallCount: 0,
   dataStats: {
     totalBars: 0,
     loadedBars: 0
@@ -202,7 +205,7 @@ const latestPriceInfo = computed(() => {
 });
 
 // 生成K线数据 - 使用真实API接口
-async function generateKLineData(symbol: string, period: any): Promise<KLineData[]> {
+async function generateKLineData(symbol: string, period: any, historyParams?: any): Promise<KLineData[]> {
   // 防重复提交检查
   if (isUpdating.value) {
     console.log('数据正在更新中，跳过重复请求');
@@ -214,18 +217,40 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
     loading.value = true;
     error.value = '';
 
-    console.log(`调用真实API获取K线数据: 交易所=${chartConfig.exchange}, 交易对=${symbol}, 周期=`, period, 'K线类型=', chartConfig.klineType);
-    
-    // 构建请求参数
-    const params = buildKLineParams(chartConfig.exchange, symbol, period, 300);
-    
-    // 调用真实API接口
-    const response = await fetchKLineData(chartConfig.exchange, chartConfig.klineType, params);
-    
+    console.log(
+      `调用真实API获取K线数据: 交易所=${chartConfig.exchange}, 交易对=${symbol}, 周期=`,
+      period,
+      'K线类型=',
+      chartConfig.klineType
+    );
+    console.log('历史数据参数:', historyParams);
+
+    // 使用传入的历史数据参数或构建默认参数
+    const params = historyParams || buildKLineParams(chartConfig.exchange, symbol, period, 300);
+
+    // 调用真实API接口（如果是历史数据请求且有after/before参数，使用历史数据接口）
+    const isHistoricalRequest = historyParams && (historyParams.after || historyParams.before);
+    let response;
+
+    if (isHistoricalRequest) {
+      console.log('使用历史数据接口');
+      if (chartConfig.klineType === 'index') {
+        response = await fetchHistoryIndexCandles(chartConfig.exchange, params);
+      } else if (chartConfig.klineType === 'mark') {
+        response = await fetchHistoryMarkPriceCandles(chartConfig.exchange, params);
+      } else {
+        // 现货使用指数历史数据接口
+        response = await fetchHistoryIndexCandles(chartConfig.exchange, params);
+      }
+    } else {
+      console.log('使用实时数据接口');
+      response = await fetchKLineData(chartConfig.exchange, chartConfig.klineType, params);
+    }
+
     if (response.data && response.data.code === '0' && response.data.data) {
       const klineData = response.data.data;
       console.log(`成功获取K线数据: ${klineData.length} 条`);
-      
+
       // 转换数据格式（确保字段类型正确）并验证数据完整性
       const formattedData = klineData
         .map((item: KLineData) => {
@@ -234,19 +259,19 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
             console.warn('K线数据不完整，跳过:', item);
             return null;
           }
-          
+
           // 数据有效性检查
           const timestamp = Number(item.timestamp);
           const open = Number(item.open);
           const close = Number(item.close);
           const high = Number(item.high);
           const low = Number(item.low);
-          
+
           if (isNaN(timestamp) || isNaN(open) || isNaN(close) || isNaN(high) || isNaN(low)) {
             console.warn('K线数据包含无效数值，跳过:', item);
             return null;
           }
-          
+
           // 逻辑性检查：最高价 >= max(开盘价, 收盘价), 最低价 <= min(开盘价, 收盘价)
           if (high < Math.max(open, close) || low > Math.min(open, close)) {
             console.warn('K线数据逻辑错误（高低价不合理），自动修正:', item);
@@ -263,7 +288,7 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
               turnover: item.turnover ? Number(item.turnover) : 0
             };
           }
-          
+
           return {
             timestamp,
             open,
@@ -276,9 +301,9 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
         })
         .filter(item => item !== null) // 过滤掉无效数据
         .sort((a, b) => a!.timestamp - b!.timestamp); // 按时间排序
-      
+
       console.log(`数据处理完成，有效数据: ${formattedData.length} 条`);
-      
+
       // 如果没有有效数据
       if (formattedData.length === 0) {
         const errorMsg = 'API返回的数据格式无效或为空';
@@ -287,15 +312,14 @@ async function generateKLineData(symbol: string, period: any): Promise<KLineData
         message.error(errorMsg);
         return [];
       }
-      
+
       return formattedData as KLineData[];
-    } else {
-      const errorMsg = response.data?.msg || '获取K线数据失败';
-      console.error('API返回错误:', errorMsg);
-      error.value = errorMsg;
-      message.error(errorMsg);
-      return [];
     }
+    const errorMsg = response.data?.msg || '获取K线数据失败';
+    console.error('API返回错误:', errorMsg);
+    error.value = errorMsg;
+    message.error(errorMsg);
+    return [];
   } catch (err: any) {
     console.error('获取K线数据异常:', err);
     const errorMsg = err.message || '网络请求失败';
@@ -353,7 +377,6 @@ function startAutoUpdate() {
   message.warning('实时更新功能暂时不可用，真实接口需要根据交易所WebSocket实现');
   // 真实接口的实时更新需要通过WebSocket实现
   // 这里暂时禁用模拟的自动更新功能
-  return;
 }
 
 // 停止自动更新（真实接口暂时不支持实时更新）
@@ -431,94 +454,91 @@ async function initChart() {
       }
     });
 
-    // 设置数据加载器
+    // 设置数据加载器 - 按照官方 API 规范
     chartInstance.value.setDataLoader({
-      getBars: async ({
-        symbol,
-        period,
-        callback
-      }: {
-        symbol: any;
-        period: any;
-        callback: (dataList: KLineData[]) => void;
-      }) => {
-        try {
-          console.log('数据加载器被触发，接收参数:', { symbol: symbol?.ticker, period });
+      getBars: ({ callback }: { callback: (dataList: KLineData[]) => void }) => {
+        console.log('数据加载器getBars被触发');
+        console.log('当前状态:', {
+          hasPreloadedData: klineData.value.length > 0,
+          isChartInitialized: isChartInitialized.value,
+          currentSymbol: chartConfig.symbol,
+          currentPeriod: chartConfig.period
+        });
 
-          // 使用传入的symbol和period参数，如果没有则使用配置中的默认值
-          const currentSymbol = symbol?.ticker || chartConfig.symbol;
-          const currentPeriod = period || chartConfig.period;
+        // 检查是否可以使用预加载数据（首次初始化时）
+        if (!isChartInitialized.value && klineData.value.length > 0) {
+          console.log('使用预加载数据，数据条数:', klineData.value.length);
+          console.log(
+            '预加载数据时间范围:',
+            klineData.value.length > 0 ? new Date(klineData.value[0].timestamp).toISOString() : 'N/A',
+            'to',
+            klineData.value.length > 0
+              ? new Date(klineData.value[klineData.value.length - 1].timestamp).toISOString()
+              : 'N/A'
+          );
 
-          console.log('数据加载器实际使用参数:', { 
-            symbol: currentSymbol, 
-            period: currentPeriod,
-            exchange: chartConfig.exchange,
-            klineType: chartConfig.klineType,
-            isInitializing: isInitializing.value
-          });
+          // 验证预加载数据格式
+          const validData = klineData.value.filter(
+            item =>
+              item &&
+              typeof item.timestamp === 'number' &&
+              typeof item.open === 'number' &&
+              typeof item.close === 'number' &&
+              typeof item.high === 'number' &&
+              typeof item.low === 'number'
+          );
 
-          let newData: KLineData[];
+          if (validData.length > 0) {
+            console.log('预加载数据有效，使用预加载数据');
+            isChartInitialized.value = true;
+            callback(validData);
 
-          // 只有在初始化时且有预加载数据时才使用缓存
-          if (isInitializing.value && klineData.value.length > 0) {
-            console.log('初始化状态，使用预加载的数据');
-            newData = klineData.value;
-            // 标记初始化完成
-            isInitializing.value = false;
-          } else {
-            console.log('非初始化状态或无预加载数据，重新获取数据');
-            // 确保不是初始化状态
-            isInitializing.value = false;
-            // 重新生成数据
-            newData = await generateKLineData(currentSymbol, currentPeriod);
+            // 更新组件状态
+            componentState.dataStats.totalBars = validData.length;
+            componentState.dataStats.loadedBars = validData.length;
+            componentState.lastUpdateTime = new Date();
+            return;
           }
-          
-          // 重要：同步更新组件状态，确保UI显示正确
-          if (symbol?.ticker) {
-            chartConfig.symbol = currentSymbol;
-          }
-          if (period) {
-            chartConfig.period = currentPeriod;
-          }
-          
-          klineData.value = newData;
-
-          // 更新组件状态
-          componentState.dataStats.totalBars = newData.length;
-          componentState.dataStats.loadedBars = newData.length;
-          componentState.lastUpdateTime = new Date();
-
-          console.log(`数据加载器完成，返回数据: ${newData.length} 条`);
-          callback(newData);
-        } catch (error) {
-          console.error('数据加载器获取数据失败:', error);
-          callback([]);
         }
+
+        // 当拖动到边界时或需要获取数据时，klinechart会再次调用getBars
+        console.log('获取数据 - 调用次数:', ++componentState.getBarsCallCount);
+
+        generateKLineData(chartConfig.symbol, chartConfig.period)
+          .then(newData => {
+            console.log(`数据获取完成: ${newData.length} 条`);
+
+            // 更新数据和状态
+            klineData.value = newData;
+            isChartInitialized.value = true;
+
+            componentState.dataStats.totalBars = newData.length;
+            componentState.dataStats.loadedBars = newData.length;
+            componentState.lastUpdateTime = new Date();
+
+            callback(newData);
+          })
+          .catch(error => {
+            console.error('数据获取失败:', error);
+            callback([]);
+          });
       },
-      subscribeBar: ({
-        symbol,
-        period,
-        callback
-      }: {
-        symbol: any;
-        period: any;
-        callback: (data: KLineData) => void;
-      }) => {
-        console.log('订阅实时数据更新:', { symbol: symbol?.ticker, period });
+      subscribe: (params: any) => {
+        console.log('订阅实时数据 (暂未实现):', params);
         // 保存回调函数，用于实时数据推送
-        realtimeDataCallback = callback;
+        // realtimeDataCallback = params.callback;
       },
-      unsubscribeBar: ({ symbol, period }: { symbol: any; period: any }) => {
-        console.log('取消订阅实时数据更新:', { symbol: symbol?.ticker, period });
+      unsubscribe: (params: any) => {
+        console.log('取消订阅实时数据:', params);
         // 清除回调函数
-        realtimeDataCallback = null;
+        // realtimeDataCallback = null;
       }
     });
 
-    // 设置交易对
+    // 设置交易对 - 这会触发数据加载器的getBars
     chartInstance.value.setSymbol({ ticker: chartConfig.symbol });
 
-    // 设置周期
+    // 设置周期 - 这也会触发数据加载器的getBars
     chartInstance.value.setPeriod(chartConfig.period);
 
     // 立即调用resize确保图表尺寸正确
@@ -528,14 +548,6 @@ async function initChart() {
         chartInstance.value.resize();
       }
     }, 100);
-
-    // 确保数据立即加载显示 - 再次设置symbol触发数据加载器
-    setTimeout(() => {
-      if (chartInstance.value) {
-        console.log('强制触发初始数据加载...');
-        chartInstance.value.setSymbol({ ticker: chartConfig.symbol });
-      }
-    }, 200);
 
     console.log('K线图表初始化成功:', {
       symbol: chartConfig.symbol,
@@ -550,22 +562,12 @@ async function initChart() {
 
 // 更新图表数据（现在由数据加载器自动处理，这个函数保留用于手动刷新）
 function updateChartData() {
-  if (chartInstance.value && klineData.value.length > 0) {
-    // 重新设置数据加载器以触发数据更新
-    // 由于数据加载器会自动获取最新数据，这里只需要触发重新加载
-    chartInstance.value.setDataLoader({
-      getBars: async ({ callback }: { callback: (dataList: KLineData[]) => void }) => {
-        try {
-          const newData = await generateKLineData(chartConfig.symbol, chartConfig.period);
-          klineData.value = newData;
-          componentState.dataStats.totalBars = newData.length;
-          componentState.dataStats.loadedBars = newData.length;
-          callback(newData);
-        } catch (error) {
-          console.error('更新数据失败:', error);
-          callback([]);
-        }
-      }
+  if (chartInstance.value) {
+    console.log('通过setSymbol触发图表数据更新');
+    // 通过setSymbol来触发数据加载器重新获取数据
+    chartInstance.value.setSymbol({
+      ticker: chartConfig.symbol,
+      klineType: chartConfig.klineType
     });
   }
 }
@@ -579,13 +581,13 @@ const handleExchangeChange = async (value: string) => {
 
   const oldExchange = chartConfig.exchange;
   chartConfig.exchange = value;
-  
+
   // 切换交易所时，重置交易对为该交易所的第一个
   const newTradingPairs = getCurrentTradingPairs();
   if (newTradingPairs.length > 0) {
     chartConfig.symbol = newTradingPairs[0].value;
   }
-  
+
   componentState.lastUpdateTime = new Date();
   console.log('切换交易所:', value, '-> 交易对:', chartConfig.symbol);
 
@@ -604,10 +606,10 @@ const handlePairChange = async (value: string) => {
   }
 
   console.log('切换交易对:', chartConfig.symbol, '->', value);
-  
+
   // 先保存旧值
   const oldSymbol = chartConfig.symbol;
-  
+
   // 更新配置
   chartConfig.symbol = value;
   componentState.lastUpdateTime = new Date();
@@ -631,10 +633,10 @@ const handleKlineTypeChange = async (value: string) => {
   }
 
   console.log('切换K线类型:', chartConfig.klineType, '->', value);
-  
+
   // 先保存旧值
   const oldKlineType = chartConfig.klineType;
-  
+
   // 更新配置
   chartConfig.klineType = value;
   componentState.lastUpdateTime = new Date();
@@ -643,7 +645,7 @@ const handleKlineTypeChange = async (value: string) => {
   if (chartInstance.value) {
     // 设置不同的数据源标识，通过symbol变化来触发数据重新加载
     console.log('通过setSymbol触发K线类型数据重新加载...');
-    chartInstance.value.setSymbol({ 
+    chartInstance.value.setSymbol({
       ticker: chartConfig.symbol,
       klineType: value // 传递K线类型给数据源
     });
@@ -659,10 +661,10 @@ const handlePeriodChange = async (value: any) => {
   }
 
   console.log('切换周期:', chartConfig.period, '->', value);
-  
+
   // 先保存旧值
   const oldPeriod = chartConfig.period;
-  
+
   // 更新配置
   chartConfig.period = value;
   componentState.lastUpdateTime = new Date();
@@ -686,9 +688,7 @@ async function loadData() {
 
   try {
     componentState.isLoading = true;
-    // 确保不是初始化状态，因为这是手动调用的加载
-    isInitializing.value = false;
-    
+
     const newData = await generateKLineData(chartConfig.symbol, chartConfig.period);
     klineData.value = newData;
     componentState.dataStats.totalBars = newData.length;
@@ -697,9 +697,11 @@ async function loadData() {
     // 如果图表已经初始化，触发图表更新
     if (chartInstance.value) {
       console.log('图表已初始化，触发数据更新...');
+      // 标记为需要重新获取数据
+      isChartInitialized.value = true;
       // 通过设置Symbol来触发数据加载器重新获取数据
       chartInstance.value.setSymbol({ ticker: chartConfig.symbol });
-      
+
       // 延迟调用resize确保图表正确显示
       setTimeout(() => {
         if (chartInstance.value && chartInstance.value.resize) {
@@ -842,11 +844,11 @@ onMounted(async () => {
   // 监听开发者工具打开/关闭（通过窗口内外尺寸变化检测）
   let lastInnerWidth = window.innerWidth;
   let lastInnerHeight = window.innerHeight;
-  
+
   const handleDevToolsResize = () => {
     const currentInnerWidth = window.innerWidth;
     const currentInnerHeight = window.innerHeight;
-    
+
     if (currentInnerWidth !== lastInnerWidth || currentInnerHeight !== lastInnerHeight) {
       lastInnerWidth = currentInnerWidth;
       lastInnerHeight = currentInnerHeight;
@@ -856,7 +858,7 @@ onMounted(async () => {
 
   // 使用MutationObserver监听DOM变化
   const observer = new ResizeObserver(entries => {
-    for (let entry of entries) {
+    for (const entry of entries) {
       if (entry.target.id === chartContainerId) {
         console.log('图表容器尺寸变化，调整图表');
         if (chartInstance.value && chartInstance.value.resize) {
@@ -901,19 +903,27 @@ onMounted(async () => {
 
   // 4. 确保图表正确显示
   setTimeout(() => {
+    console.log('最终检查图表状态:', {
+      hasChartInstance: Boolean(chartInstance.value),
+      hasPreloadedData: klineData.value.length > 0,
+      isChartInitialized: isChartInitialized.value,
+      currentSymbol: chartConfig.symbol,
+      currentPeriod: chartConfig.period
+    });
+
     if (chartInstance.value) {
-      console.log('最终确保数据正确显示...');
       if (chartInstance.value.resize) {
         chartInstance.value.resize();
       }
-      
-      // 确保初始化标志被正确重置
-      if (isInitializing.value) {
-        console.log('强制重置初始化标志');
-        isInitializing.value = false;
+
+      // 如果图表还没有初始化完成，强制触发一次数据加载
+      if (!isChartInitialized.value) {
+        console.log('图表未初始化完成，强制触发数据加载');
+        // 再次设置symbol来强制触发数据加载器
+        chartInstance.value.setSymbol({ ticker: chartConfig.symbol });
       }
     }
-  }, 500);
+  }, 300);
 });
 
 // 组件卸载时清理资源
@@ -1019,15 +1029,10 @@ onUnmounted(() => {
             <NSpace size="small">
               <span class="status-inactive">○ 暂不可用</span>
               <!-- 实时更新控制按钮 -->
-              <NButton
-                type="default"
-                size="small"
-                disabled
-                title="实时更新功能需要WebSocket支持，暂时不可用"
-              >
+              <NButton type="default" size="small" disabled title="实时更新功能需要WebSocket支持，暂时不可用">
                 ⏸️ 暂不可用
               </NButton>
-              <span style="color: #6b7280; font-size: 12px;">（需要WebSocket支持）</span>
+              <span style="color: #6b7280; font-size: 12px">（需要WebSocket支持）</span>
             </NSpace>
           </div>
         </NSpace>
@@ -1037,39 +1042,27 @@ onUnmounted(() => {
           <div class="button-group">
             <span class="group-label">🔧 图表操作</span>
             <NSpace size="small">
-              <NButton 
-                size="small" 
-                quaternary 
-                @click="getChartInfo" 
+              <NButton
+                size="small"
+                quaternary
                 title="获取当前图表状态信息"
                 :loading="componentState.isLoading"
+                @click="getChartInfo"
               >
                 📊 获取状态
               </NButton>
-              <NButton 
-                size="small" 
-                secondary 
-                @click="resetConfig" 
-                title="重置所有配置为默认值"
-                :disabled="isUpdating"
-              >
+              <NButton size="small" secondary title="重置所有配置为默认值" :disabled="isUpdating" @click="resetConfig">
                 🔄 重置配置
               </NButton>
-              <NButton 
-                size="small" 
-                primary 
-                @click="loadData" 
-                title="手动刷新K线数据"
-                :loading="isUpdating || loading"
-              >
+              <NButton size="small" primary title="手动刷新K线数据" :loading="isUpdating || loading" @click="loadData">
                 {{ isUpdating || loading ? '刷新中...' : '🔄 刷新数据' }}
               </NButton>
-              <NButton 
-                size="small" 
-                secondary 
-                @click="resizeChart" 
+              <NButton
+                size="small"
+                secondary
                 title="调整图表尺寸适应窗口"
                 :disabled="!chartInstance"
+                @click="resizeChart"
               >
                 📐 调整尺寸
               </NButton>
@@ -1079,10 +1072,22 @@ onUnmounted(() => {
           <div class="button-group">
             <span class="group-label">🔄 数据操作</span>
             <NSpace size="small">
-              <NButton size="small" secondary :loading="componentState.isLoading" @click="handleRefresh" title="手动刷新图表数据">
+              <NButton
+                size="small"
+                secondary
+                :loading="componentState.isLoading"
+                title="手动刷新图表数据"
+                @click="handleRefresh"
+              >
                 🔁 刷新数据
               </NButton>
-              <NButton size="small" type="warning" :loading="componentState.isLoading" @click="handleResync" title="重新同步数据">
+              <NButton
+                size="small"
+                type="warning"
+                :loading="componentState.isLoading"
+                title="重新同步数据"
+                @click="handleResync"
+              >
                 ⚡ 重新同步
               </NButton>
             </NSpace>
@@ -1103,11 +1108,18 @@ onUnmounted(() => {
               <span>⏰ 最后更新: {{ componentState.lastUpdateTime?.toLocaleTimeString() }}</span>
               <span>📊 数据量: {{ componentState.dataStats.totalBars }} 条</span>
               <span>🏢 交易所: {{ chartConfig.exchange.toUpperCase() }}</span>
-              <span>📈 K线类型: {{ 
-                chartConfig.klineType === 'spot' ? '现货' : 
-                chartConfig.klineType === 'index' ? '指数' : 
-                chartConfig.klineType === 'mark' ? '标记价格' : chartConfig.klineType 
-              }}</span>
+              <span>
+                📈 K线类型:
+                {{
+                  chartConfig.klineType === 'spot'
+                    ? '现货'
+                    : chartConfig.klineType === 'index'
+                      ? '指数'
+                      : chartConfig.klineType === 'mark'
+                        ? '标记价格'
+                        : chartConfig.klineType
+                }}
+              </span>
               <span v-if="componentState.isLoading" class="loading-text">⏳ 加载中...</span>
             </NSpace>
           </NAlert>
@@ -1117,8 +1129,7 @@ onUnmounted(() => {
         <NAlert type="info" size="small">
           <template #header>💡 功能说明</template>
 
-          这是一个集成真实后端API的K线图表演示页面。
-          支持多交易所（OKX、币安、火币）的指数K线和标记价格K线数据获取，
+          这是一个集成真实后端API的K线图表演示页面。 支持多交易所（OKX、币安、火币）的指数K线和标记价格K线数据获取，
           完全按照klinecharts官方API实现。
         </NAlert>
       </NSpace>
@@ -1475,15 +1486,21 @@ onUnmounted(() => {
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* K线图表容器响应式样式 */
 .kline-chart-native {
   width: 100% !important;
   height: 600px;
-  min-width: 400px; /* 设置最小宽度确保Y轴显示 */
+  min-width: 400px;
+  /* 设置最小宽度确保Y轴显示 */
   min-height: 400px;
   position: relative;
   overflow: hidden;
@@ -1547,7 +1564,7 @@ onUnmounted(() => {
     min-height: 250px;
     height: 350px;
   }
-  
+
   .period-btn {
     padding: 4px 6px;
     font-size: 10px;

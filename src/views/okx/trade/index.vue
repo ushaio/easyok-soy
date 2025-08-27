@@ -169,6 +169,34 @@ const tradeForm = ref({
 // 持仓数据
 const positions = ref([]);
 
+// 实时行情深度数据
+const buyOrders = ref([
+  { price: 67890.12, size: 0.5432 },
+  { price: 67888.50, size: 1.2345 },
+  { price: 67887.20, size: 0.8765 },
+  { price: 67885.80, size: 2.1098 },
+  { price: 67884.30, size: 0.6543 }
+]);
+
+const sellOrders = ref([
+  { price: 67895.40, size: 0.7654 },
+  { price: 67896.80, size: 1.4321 },
+  { price: 67898.20, size: 0.9876 },
+  { price: 67900.50, size: 1.8765 },
+  { price: 67902.10, size: 0.5432 }
+]);
+
+// AI交易建议数据
+const aiSuggestion = ref({
+  action: 'buy', // buy, sell, hold
+  actionText: '建议买入',
+  reason: '技术指标显示超卖区域，预期反弹',
+  suggestedPrice: '67850.00',
+  confidence: 78,
+  riskLevel: '中',
+  updateTime: '14:32:15'
+});
+
 // WebSocket调试状态
 const debugInfo = ref<any>({});
 const showDebugPanel = ref(false);
@@ -194,6 +222,30 @@ const leverageOptions = computed(() => [
   { label: '50x', value: 50 },
   { label: '100x', value: 100 }
 ]);
+
+// 最大订单量用于显示比例条
+const maxOrderSize = computed(() => {
+  const allOrders = [...buyOrders.value, ...sellOrders.value];
+  return Math.max(...allOrders.map(order => order.size));
+});
+
+// 最优买价和卖价
+const bestBid = computed(() => buyOrders.value[0]?.price || 0);
+const bestAsk = computed(() => sellOrders.value[0]?.price || 0);
+
+// 市场情绪数据
+const marketSentiment = computed(() => {
+  const changePercent = marketData.value.priceChangePercent;
+  if (changePercent > 2) {
+    return { type: 'success', label: '强势看涨' };
+  } else if (changePercent > 0) {
+    return { type: 'info', label: '温和看涨' };
+  } else if (changePercent > -2) {
+    return { type: 'warning', label: '温和看跌' };
+  } else {
+    return { type: 'error', label: '强势看跌' };
+  }
+});
 
 // 获取交易类型标签
 function getInstTypeLabel(type: string) {
@@ -518,6 +570,45 @@ function forceConnectWebSocket() {
     updateDebugInfo();
   }
 }
+
+// 刷新AI建议
+function refreshAISuggestion() {
+  // 模拟AI建议更新
+  const suggestions = [
+    {
+      action: 'buy',
+      actionText: '建议买入',
+      reason: '技术指标显示超卖区域，预期反弹',
+      suggestedPrice: formatNumber(marketData.value.lastPrice * 0.998, 2),
+      confidence: Math.floor(Math.random() * 30) + 70,
+      riskLevel: '中'
+    },
+    {
+      action: 'sell',
+      actionText: '建议卖出',
+      reason: 'RSI指标超买，建议获利了结',
+      suggestedPrice: formatNumber(marketData.value.lastPrice * 1.002, 2),
+      confidence: Math.floor(Math.random() * 25) + 65,
+      riskLevel: '低'
+    },
+    {
+      action: 'hold',
+      actionText: '建议持有',
+      reason: '市场震荡整理中，等待明确信号',
+      suggestedPrice: formatNumber(marketData.value.lastPrice, 2),
+      confidence: Math.floor(Math.random() * 20) + 60,
+      riskLevel: '低'
+    }
+  ];
+  
+  const randomSuggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
+  aiSuggestion.value = {
+    ...randomSuggestion,
+    updateTime: new Date().toLocaleTimeString()
+  };
+  
+  message.success('AI建议已更新');
+}
 </script>
 
 <template>
@@ -632,6 +723,111 @@ function forceConnectWebSocket() {
         </div>
       </NCollapseItem>
     </NCollapse>
+
+    <!-- 实时行情和智能建议卡片 - 放在基础信息下方 -->
+    <div class="market-insights-section">
+      <NGrid :x-gap="16" :y-gap="16" :cols="1" responsive="screen" item-responsive>
+        <NGridItem span="1 s:1 m:2">
+          <!-- 实时行情卡片 -->
+          <NCard title="实时行情深度" size="small" class="market-depth-card">
+            <div class="depth-container">
+              <div class="depth-section sell-orders">
+                <div class="section-title">卖盘</div>
+                <div class="order-list">
+                  <div v-for="(order, index) in sellOrders.slice(0, 5)" :key="`sell-${index}`" class="depth-row sell">
+                    <span class="price">{{ formatNumber(order.price, 2) }}</span>
+                    <span class="size">{{ formatNumber(order.size, 4) }}</span>
+                    <div class="size-bar" :style="{ width: `${(order.size / maxOrderSize) * 100}%` }"></div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="current-price-section">
+                <div class="current-price-label">当前价格</div>
+                <div class="current-price-value" :style="{ color: priceChangeColor }">
+                  {{ formatNumber(marketData.lastPrice, 2) }}
+                </div>
+                <div class="price-spread">
+                  价差: {{ formatNumber(Math.abs(bestAsk - bestBid), 2) }}
+                </div>
+              </div>
+              
+              <div class="depth-section buy-orders">
+                <div class="section-title">买盘</div>
+                <div class="order-list">
+                  <div v-for="(order, index) in buyOrders.slice(0, 5)" :key="`buy-${index}`" class="depth-row buy">
+                    <span class="price">{{ formatNumber(order.price, 2) }}</span>
+                    <span class="size">{{ formatNumber(order.size, 4) }}</span>
+                    <div class="size-bar" :style="{ width: `${(order.size / maxOrderSize) * 100}%` }"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </NCard>
+        </NGridItem>
+        
+        <NGridItem span="1 s:1 m:1">
+          <!-- 智能建议卡片 -->
+          <NCard title="AI交易建议" size="small" class="ai-suggestion-card">
+            <div class="suggestion-container">
+              <div class="suggestion-header">
+                <div class="market-sentiment">
+                  <span class="sentiment-label">市场情绪</span>
+                  <NTag :type="marketSentiment.type" size="small">
+                    {{ marketSentiment.label }}
+                  </NTag>
+                </div>
+                <div class="confidence-score">
+                  <span class="score-label">置信度</span>
+                  <NProgress 
+                    type="line" 
+                    :percentage="aiSuggestion.confidence" 
+                    :show-indicator="true"
+                    :height="6"
+                    border-radius="3px"
+                  />
+                </div>
+              </div>
+              
+              <div class="suggestion-content">
+                <div class="main-suggestion">
+                  <div class="suggestion-action" :class="aiSuggestion.action">
+                    <NIcon :component="aiSuggestion.action === 'buy' ? RiseOutlined : aiSuggestion.action === 'sell' ? FallOutlined : InfoCircleOutlined" />
+                    <span class="action-text">{{ aiSuggestion.actionText }}</span>
+                  </div>
+                  <div class="suggestion-reason">{{ aiSuggestion.reason }}</div>
+                </div>
+                
+                <div class="suggestion-details">
+                  <div class="detail-item">
+                    <span class="detail-label">建议价格</span>
+                    <span class="detail-value">{{ aiSuggestion.suggestedPrice }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="detail-label">风险等级</span>
+                    <NTag :type="aiSuggestion.riskLevel === '低' ? 'success' : aiSuggestion.riskLevel === '中' ? 'warning' : 'error'" size="small">
+                      {{ aiSuggestion.riskLevel }}
+                    </NTag>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="suggestion-footer">
+                <div class="update-time">
+                  <span class="time-label">更新时间: {{ aiSuggestion.updateTime }}</span>
+                </div>
+                <NButton size="small" text @click="refreshAISuggestion">
+                  <template #icon>
+                    <NIcon :component="ReloadOutlined" />
+                  </template>
+                  刷新建议
+                </NButton>
+              </div>
+            </div>
+          </NCard>
+        </NGridItem>
+      </NGrid>
+    </div>
 
     <!-- 主要内容区域 -->
     <div class="trade-content">
@@ -1061,5 +1257,180 @@ function forceConnectWebSocket() {
   .instrument-title {
     @apply text-lg;
   }
+}
+
+/* 实时行情和智能建议卡片样式 */
+.market-insights-section {
+  @apply bg-transparent;
+}
+
+/* 实时行情深度卡片 */
+.market-depth-card {
+  @apply bg-white;
+}
+
+.depth-container {
+  @apply space-y-3;
+}
+
+.depth-section {
+  @apply space-y-2;
+}
+
+.section-title {
+  @apply text-sm font-semibold text-gray-700 text-center;
+}
+
+.order-list {
+  @apply space-y-1;
+}
+
+.depth-row {
+  @apply relative flex items-center justify-between p-2 rounded text-sm;
+}
+
+.depth-row.buy {
+  @apply bg-green-50 hover:bg-green-100 transition-colors;
+}
+
+.depth-row.sell {
+  @apply bg-red-50 hover:bg-red-100 transition-colors;
+}
+
+.depth-row .price {
+  @apply font-semibold;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.depth-row.buy .price {
+  @apply text-green-600;
+}
+
+.depth-row.sell .price {
+  @apply text-red-600;
+}
+
+.depth-row .size {
+  @apply text-gray-600;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.size-bar {
+  @apply absolute right-0 top-0 h-full rounded opacity-30 transition-all;
+}
+
+.depth-row.buy .size-bar {
+  @apply bg-green-300;
+}
+
+.depth-row.sell .size-bar {
+  @apply bg-red-300;
+}
+
+.current-price-section {
+  @apply text-center py-3 border-t border-b border-gray-200;
+}
+
+.current-price-label {
+  @apply text-xs text-gray-500 mb-1;
+}
+
+.current-price-value {
+  @apply text-lg font-bold;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.price-spread {
+  @apply text-xs text-gray-500 mt-1;
+}
+
+/* AI交易建议卡片 */
+.ai-suggestion-card {
+  @apply bg-white;
+}
+
+.suggestion-container {
+  @apply space-y-4;
+}
+
+.suggestion-header {
+  @apply space-y-3;
+}
+
+.market-sentiment {
+  @apply flex items-center justify-between;
+}
+
+.sentiment-label {
+  @apply text-sm font-medium text-gray-700;
+}
+
+.confidence-score {
+  @apply space-y-2;
+}
+
+.score-label {
+  @apply text-sm font-medium text-gray-700;
+}
+
+.suggestion-content {
+  @apply space-y-3;
+}
+
+.main-suggestion {
+  @apply space-y-2;
+}
+
+.suggestion-action {
+  @apply flex items-center gap-2 font-semibold;
+}
+
+.suggestion-action.buy {
+  @apply text-green-600;
+}
+
+.suggestion-action.sell {
+  @apply text-red-600;
+}
+
+.suggestion-action.hold {
+  @apply text-blue-600;
+}
+
+.action-text {
+  @apply text-base;
+}
+
+.suggestion-reason {
+  @apply text-sm text-gray-600 leading-relaxed;
+}
+
+.suggestion-details {
+  @apply grid grid-cols-2 gap-3 p-3 bg-gray-50 rounded-lg;
+}
+
+.detail-item {
+  @apply space-y-1;
+}
+
+.detail-label {
+  @apply text-xs text-gray-500;
+}
+
+.detail-value {
+  @apply font-semibold text-gray-900;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+}
+
+.suggestion-footer {
+  @apply flex items-center justify-between pt-3 border-t border-gray-200;
+}
+
+.update-time {
+  @apply text-xs text-gray-500;
+}
+
+.time-label {
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
 }
 </style>

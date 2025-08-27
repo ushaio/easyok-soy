@@ -16,31 +16,48 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
 
 <template>
   <NSpace vertical :size="16">
-    <!--
- <NAlert title="如遇问题请先看这里" type="warning">
-      <div class="text-18px">
-        <div>
-          开发前请先查看 ReadMe.md 文件中的
-          <NA
-            href="https://gitee.com/xlsea/ruoyi-plus-soybean#%E5%BC%80%E5%8F%91%E5%89%8D%E5%BF%85%E7%9C%8B"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            开发前必看
-          </NA>
-        </div>
-        <div>如遇菜单无法点击，请检查是否已替换菜单 SQL</div>
-        <div>如遇代码无法生成，请检查是否已替换代码生成模板</div>
-      </div>
-    </NAlert> 
--->
+    <!-- 欢迎横幅（可选开启） -->
     <!-- <HeaderBanner /> -->
-    <CardData />
+    
+    <!-- 数据卡片（暂时隐藏） -->
+    <!-- <CardData /> -->
+    
+    <!-- 主要内容区域 -->
+    <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
+      <!-- 快捷访问区域 -->
+      <NGi span="24 s:24 m:12">
+        <NCard :bordered="false" class="card-wrapper" title="快捷访问">
+          <template #header-extra>
+            <NButton text type="primary" size="small">
+              <template #icon>
+                <SvgIcon icon="ic:outline-settings" />
+              </template>
+              管理
+            </NButton>
+          </template>
+          <FastNavigator />
+        </NCard>
+      </NGi>
+      
+      <!-- 公告区域 -->
+      <NGi span="24 s:24 m:12">
+        <NCard :bordered="false" class="card-wrapper" title="公告中心">
+          <template #header-extra>
+            <NButton text type="primary" size="small">
+              更多
+            </NButton>
+          </template>
+          <ProjectNews />
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 以下模块暂时隐藏，但保留代码 -->
+    <!-- 
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
       <NGi span="24 s:24 m:14">
         <NCard :bordered="false" class="card-wrapper">
-          <FastNavigator />
-          <!-- <LineChart /> -->
+          <LineChart />
         </NCard>
       </NGi>
       <NGi span="24 s:24 m:10">
@@ -49,14 +66,15 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
         </NCard>
       </NGi>
     </NGrid>
+    -->
+    
+    <!-- 
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
-      <NGi span="24 s:24 m:14">
-        <ProjectNews />
-      </NGi>
       <NGi span="24 s:24 m:10">
         <CreativityBanner />
       </NGi>
     </NGrid>
+    -->
   </NSpace>
 </template>
 

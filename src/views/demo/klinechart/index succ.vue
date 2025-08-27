@@ -839,19 +839,13 @@ onUnmounted(() => {
                 v-if="!autoUpdateEnabled"
                 type="primary"
                 size="small"
-                @click="startAutoUpdate"
                 :disabled="!chartInstance"
                 title="启动实时数据更新"
+                @click="startAutoUpdate"
               >
                 ▶️ 启动
               </NButton>
-              <NButton
-                v-else
-                type="error"
-                size="small"
-                @click="stopAutoUpdate"
-                title="停止实时数据更新"
-              >
+              <NButton v-else type="error" size="small" title="停止实时数据更新" @click="stopAutoUpdate">
                 ⏸️ 停止
               </NButton>
             </NSpace>
@@ -863,22 +857,30 @@ onUnmounted(() => {
           <div class="button-group">
             <span class="group-label">🔧 图表操作</span>
             <NSpace size="small">
-              <NButton size="small" quaternary @click="getChartInfo" title="获取当前图表状态信息">
-                📊 获取状态
-              </NButton>
-              <NButton size="small" secondary @click="resetConfig" title="重置所有配置为默认值">
-                🔄 重置配置
-              </NButton>
+              <NButton size="small" quaternary title="获取当前图表状态信息" @click="getChartInfo">📊 获取状态</NButton>
+              <NButton size="small" secondary title="重置所有配置为默认值" @click="resetConfig">🔄 重置配置</NButton>
             </NSpace>
           </div>
 
           <div class="button-group">
             <span class="group-label">🔄 数据操作</span>
             <NSpace size="small">
-              <NButton size="small" secondary :loading="componentState.isLoading" @click="handleRefresh" title="手动刷新图表数据">
+              <NButton
+                size="small"
+                secondary
+                :loading="componentState.isLoading"
+                title="手动刷新图表数据"
+                @click="handleRefresh"
+              >
                 🔁 刷新数据
               </NButton>
-              <NButton size="small" type="warning" :loading="componentState.isLoading" @click="handleResync" title="重新同步数据">
+              <NButton
+                size="small"
+                type="warning"
+                :loading="componentState.isLoading"
+                title="重新同步数据"
+                @click="handleResync"
+              >
                 ⚡ 重新同步
               </NButton>
             </NSpace>
@@ -1362,11 +1364,11 @@ onUnmounted(() => {
     align-items: stretch;
     gap: 16px;
   }
-  
+
   .button-group {
     justify-content: center;
   }
-  
+
   .group-label {
     font-size: 12px;
   }
