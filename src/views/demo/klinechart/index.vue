@@ -2,36 +2,81 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { NAlert, NButton, NCard, NDivider, NPageHeader, NSelect, NSpace, NTabPane, NTabs } from 'naive-ui';
 import { dispose, init } from 'klinecharts';
-import generatedDataList from './generatedDataList.js';
+import { 
+  fetchKLineData, 
+  buildKLineParams, 
+  type KLineData,
+  type KLineApiResponse
+} from '@/service/api/exchange';
+import { useMessage } from 'naive-ui';
 
-// K线数据接口
-interface KLineData {
-  timestamp: number;
-  open: number;
-  close: number;
-  high: number;
-  low: number;
-  volume?: number;
-  turnover?: number;
-}
+const message = useMessage();
 
-// 交易对配置
-const tradingPairs = [
-  { label: 'BTC/USDT', value: 'BTC-USDT' },
-  { label: 'ETH/USDT', value: 'ETH-USDT' },
-  { label: 'BNB/USDT', value: 'BNB-USDT' },
-  { label: 'ADA/USDT', value: 'ADA-USDT' },
-  { label: 'SOL/USDT', value: 'SOL-USDT' },
-  { label: 'DOT/USDT', value: 'DOT-USDT' },
-  { label: 'LINK/USDT', value: 'LINK-USDT' },
-  { label: 'MATIC/USDT', value: 'MATIC-USDT' }
+// 交易所配置
+const exchangeOptions = [
+  { label: '🟠 OKX', value: 'okx' },
+  { label: '🟡 币安 (Binance)', value: 'binance' },
+  { label: '🔵 火币 (Huobi)', value: 'huobi' },
+  { label: '⚪ 其他', value: 'other' }
 ];
+
+// K线类型配置
+const klineTypeOptions = [
+  { label: '📈 现货K线', value: 'spot' },
+  { label: '📊 指数K线', value: 'index' },
+  { label: '🏷️ 标记价格K线', value: 'mark' }
+];
+
+// 交易对配置（按交易所分类）
+const tradingPairsByExchange = {
+  okx: [
+    { label: 'BTC/USDT', value: 'BTC-USDT', instType: 'SPOT' },
+    { label: 'ETH/USDT', value: 'ETH-USDT', instType: 'SPOT' },
+    { label: 'BNB/USDT', value: 'BNB-USDT', instType: 'SPOT' },
+    { label: 'ADA/USDT', value: 'ADA-USDT', instType: 'SPOT' },
+    { label: 'SOL/USDT', value: 'SOL-USDT', instType: 'SPOT' },
+    { label: 'DOT/USDT', value: 'DOT-USDT', instType: 'SPOT' },
+    { label: 'LINK/USDT', value: 'LINK-USDT', instType: 'SPOT' },
+    { label: 'MATIC/USDT', value: 'MATIC-USDT', instType: 'SPOT' }
+  ],
+  binance: [
+    { label: 'BTCUSDT', value: 'BTCUSDT', instType: 'SPOT' },
+    { label: 'ETHUSDT', value: 'ETHUSDT', instType: 'SPOT' },
+    { label: 'BNBUSDT', value: 'BNBUSDT', instType: 'SPOT' },
+    { label: 'ADAUSDT', value: 'ADAUSDT', instType: 'SPOT' },
+    { label: 'SOLUSDT', value: 'SOLUSDT', instType: 'SPOT' },
+    { label: 'DOTUSDT', value: 'DOTUSDT', instType: 'SPOT' },
+    { label: 'LINKUSDT', value: 'LINKUSDT', instType: 'SPOT' },
+    { label: 'MATICUSDT', value: 'MATICUSDT', instType: 'SPOT' }
+  ],
+  huobi: [
+    { label: 'btcusdt', value: 'btcusdt', instType: 'spot' },
+    { label: 'ethusdt', value: 'ethusdt', instType: 'spot' },
+    { label: 'bnbusdt', value: 'bnbusdt', instType: 'spot' },
+    { label: 'adausdt', value: 'adausdt', instType: 'spot' },
+    { label: 'solusdt', value: 'solusdt', instType: 'spot' },
+    { label: 'dotusdt', value: 'dotusdt', instType: 'spot' },
+    { label: 'linkusdt', value: 'linkusdt', instType: 'spot' },
+    { label: 'maticusdt', value: 'maticusdt', instType: 'spot' }
+  ],
+  other: [
+    { label: 'BTC/USDT', value: 'BTC-USDT', instType: 'SPOT' },
+    { label: 'ETH/USDT', value: 'ETH-USDT', instType: 'SPOT' }
+  ]
+};
+
+// 获取当前交易所的交易对列表
+const getCurrentTradingPairs = () => {
+  return tradingPairsByExchange[chartConfig.exchange] || tradingPairsByExchange.okx;
+};
 
 // 图表配置
 const chartConfig = reactive({
+  exchange: 'okx' as string, // 新增：当前选择的交易所
   symbol: 'BTC-USDT',
   period: { span: 1, type: 'hour' as const },
   chartType: 'candle_solid' as string,
+  klineType: 'spot' as string, // 新增：K线类型（现货/指数/标记价格）
   theme: 'light' as 'light' | 'dark'
 });
 
@@ -44,6 +89,9 @@ const chartInstance = ref<any>(null); // 改为响应式变量
 const klineData = ref<KLineData[]>([]);
 const loading = ref(false);
 const error = ref('');
+
+// 防重复提交标志
+const isUpdating = ref(false);
 
 // 自动更新相关变量
 const autoUpdateEnabled = ref(false);
@@ -150,72 +198,118 @@ const latestPriceInfo = computed(() => {
   };
 });
 
-// 生成K线数据
+// 生成K线数据 - 使用真实API接口
 async function generateKLineData(symbol: string, period: any): Promise<KLineData[]> {
+  // 防重复提交检查
+  if (isUpdating.value) {
+    console.log('数据正在更新中，跳过重复请求');
+    throw new Error('数据正在处理，请勿重复提交');
+  }
+
   try {
+    isUpdating.value = true;
     loading.value = true;
     error.value = '';
 
-    // 根据不同交易对设置不同的基础价格
-    const basePrice =
-      symbol === 'BTC-USDT'
-        ? 50000
-        : symbol === 'ETH-USDT'
-          ? 3000
-          : symbol === 'BNB-USDT'
-            ? 300
-            : symbol === 'ADA-USDT'
-              ? 0.5
-              : symbol === 'SOL-USDT'
-                ? 100
-                : symbol === 'DOT-USDT'
-                  ? 8
-                  : symbol === 'LINK-USDT'
-                    ? 15
-                    : symbol === 'MATIC-USDT'
-                      ? 1
-                      : 2000;
-
-    // 根据周期调整数据量和时间间隔
-    const dataSize = period.type === 'minute' ? 500 : period.type === 'hour' ? 300 : 150;
-
-    // 计算时间间隔（毫秒）
-    let timeInterval = 60 * 1000; // 默认1分钟
-    if (period.type === 'minute') {
-      timeInterval = period.span * 60 * 1000; // 分钟转毫秒
-    } else if (period.type === 'hour') {
-      timeInterval = period.span * 60 * 60 * 1000; // 小时转毫秒
-    } else if (period.type === 'day') {
-      timeInterval = period.span * 24 * 60 * 60 * 1000; // 天转毫秒
-    } else if (period.type === 'week') {
-      timeInterval = period.span * 7 * 24 * 60 * 60 * 1000; // 周转毫秒
-    } else if (period.type === 'month') {
-      timeInterval = period.span * 30 * 24 * 60 * 60 * 1000; // 月转毫秒（按30天计算）
+    console.log(`调用真实API获取K线数据: 交易所=${chartConfig.exchange}, 交易对=${symbol}, 周期=`, period, 'K线类型=', chartConfig.klineType);
+    
+    // 构建请求参数
+    const params = buildKLineParams(chartConfig.exchange, symbol, period, 300);
+    
+    // 调用真实API接口
+    const response = await fetchKLineData(chartConfig.exchange, chartConfig.klineType, params);
+    
+    if (response.data && response.data.code === '0' && response.data.data) {
+      const klineData = response.data.data;
+      console.log(`成功获取K线数据: ${klineData.length} 条`);
+      
+      // 转换数据格式（确保字段类型正确）并验证数据完整性
+      const formattedData = klineData
+        .map((item: KLineData) => {
+          // 数据完整性检查
+          if (!item.timestamp || !item.open || !item.close || !item.high || !item.low) {
+            console.warn('K线数据不完整，跳过:', item);
+            return null;
+          }
+          
+          // 数据有效性检查
+          const timestamp = Number(item.timestamp);
+          const open = Number(item.open);
+          const close = Number(item.close);
+          const high = Number(item.high);
+          const low = Number(item.low);
+          
+          if (isNaN(timestamp) || isNaN(open) || isNaN(close) || isNaN(high) || isNaN(low)) {
+            console.warn('K线数据包含无效数值，跳过:', item);
+            return null;
+          }
+          
+          // 逻辑性检查：最高价 >= max(开盘价, 收盘价), 最低价 <= min(开盘价, 收盘价)
+          if (high < Math.max(open, close) || low > Math.min(open, close)) {
+            console.warn('K线数据逻辑错误（高低价不合理），自动修正:', item);
+            // 自动修正异常数据
+            const maxPrice = Math.max(open, close, high);
+            const minPrice = Math.min(open, close, low);
+            return {
+              timestamp,
+              open,
+              close,
+              high: maxPrice,
+              low: minPrice,
+              volume: item.volume ? Number(item.volume) : 0,
+              turnover: item.turnover ? Number(item.turnover) : 0
+            };
+          }
+          
+          return {
+            timestamp,
+            open,
+            close,
+            high,
+            low,
+            volume: item.volume ? Number(item.volume) : 0,
+            turnover: item.turnover ? Number(item.turnover) : 0
+          };
+        })
+        .filter(item => item !== null) // 过滤掉无效数据
+        .sort((a, b) => a!.timestamp - b!.timestamp); // 按时间排序
+      
+      console.log(`数据处理完成，有效数据: ${formattedData.length} 条`);
+      
+      // 如果没有有效数据
+      if (formattedData.length === 0) {
+        const errorMsg = 'API返回的数据格式无效或为空';
+        console.error(errorMsg);
+        error.value = errorMsg;
+        message.error(errorMsg);
+        return [];
+      }
+      
+      return formattedData as KLineData[];
+    } else {
+      const errorMsg = response.data?.msg || '获取K线数据失败';
+      console.error('API返回错误:', errorMsg);
+      error.value = errorMsg;
+      message.error(errorMsg);
+      return [];
     }
-
-    // 生成符合周期的K线数据
-    const mockData = generateKLineDataWithPeriod(Date.now(), basePrice, dataSize, timeInterval);
-    console.log(
-      `生成虚拟K线数据: ${mockData.length} 条，基础价格: ${basePrice}，周期:`,
-      period,
-      '时间间隔:',
-      timeInterval / 1000,
-      '秒'
-    );
-
-    // 模拟网络延迟
-    await new Promise(resolve => setTimeout(resolve, Math.random() * 500 + 200));
-
-    return mockData;
   } catch (err: any) {
-    console.error('生成虚拟数据失败:', err);
-    error.value = err.message || '生成数据失败';
+    console.error('获取K线数据异常:', err);
+    const errorMsg = err.message || '网络请求失败';
+    error.value = errorMsg;
+    message.error(errorMsg);
     return [];
   } finally {
     loading.value = false;
+    // 延迟重置防重复标志，避免过于频繁的请求
+    setTimeout(() => {
+      isUpdating.value = false;
+    }, 1000);
   }
 }
 
+/*
+// 以下函数为模拟数据生成，现在使用真实API接口，暂时注释
 // 根据周期生成K线数据
 function generateKLineDataWithPeriod(
   baseTimestamp: number,
@@ -223,100 +317,14 @@ function generateKLineDataWithPeriod(
   dataSize: number,
   timeInterval: number
 ): KLineData[] {
-  const dataList = [];
-  let timestamp = Math.floor(baseTimestamp / timeInterval) * timeInterval; // 对齐到周期边界
-  let baseValue = basePrice;
-
-  for (let i = 0; i < dataSize; i++) {
-    // 价格随机变动
-    baseValue += (Math.random() - 0.5) * (basePrice * 0.02); // 控制在±1%的波动范围内
-
-    // 生成4个价格点用于OHLC
-    const prices = [];
-    const volatility = baseValue * 0.01; // 单根K线内的波动率
-    for (let j = 0; j < 4; j++) {
-      prices[j] = baseValue + (Math.random() - 0.5) * 2 * volatility;
-    }
-    prices.sort();
-
-    // 随机选择开盘和收盘价位置
-    const openIdx = Math.floor(Math.random() * 4);
-    let closeIdx = Math.floor(Math.random() * 4);
-    if (closeIdx === openIdx) {
-      closeIdx = (closeIdx + 1) % 4;
-    }
-
-    // 生成成交量（根据周期调整）
-    const baseVolume = timeInterval < 3600000 ? 50 : timeInterval < 86400000 ? 500 : 5000; // 分钟级/小时级/日级
-    const volume = Math.random() * baseVolume + baseVolume * 0.2;
-
-    const kLineData = {
-      open: prices[openIdx],
-      low: prices[0],
-      high: prices[3],
-      close: prices[closeIdx],
-      volume,
-      timestamp
-    };
-
-    // 向前推进时间
-    timestamp -= timeInterval;
-
-    // 计算成交额
-    kLineData.turnover = ((kLineData.open + kLineData.close + kLineData.high + kLineData.low) / 4) * volume;
-
-    dataList.unshift(kLineData);
-  }
-
-  return dataList;
+  // ... 模拟数据生成逻辑已注释
+  return [];
 }
 
 // 生成或更新K线数据（根据周期模拟真实行为）
 function generateOrUpdateKLineData(basePrice: number): { data: KLineData; isNewCandle: boolean } {
-  // 计算当前周期的时间间隔
-  let timeInterval = 60 * 1000; // 默认1分钟
-  const period = chartConfig.period;
-  if (period.type === 'minute') {
-    timeInterval = period.span * 60 * 1000;
-  } else if (period.type === 'hour') {
-    timeInterval = period.span * 60 * 60 * 1000;
-  } else if (period.type === 'day') {
-    timeInterval = period.span * 24 * 60 * 60 * 1000;
-  } else if (period.type === 'week') {
-    timeInterval = period.span * 7 * 24 * 60 * 60 * 1000;
-  } else if (period.type === 'month') {
-    timeInterval = period.span * 30 * 24 * 60 * 60 * 1000;
-  }
-
-  const now = Date.now();
-
-  // 检查是否有现有数据
-  if (klineData.value.length === 0) {
-    // 如果没有数据，创建第一个K线
-    const alignedTimestamp = Math.floor(now / timeInterval) * timeInterval;
-    return {
-      data: createKLineData(alignedTimestamp, basePrice, timeInterval),
-      isNewCandle: true
-    };
-  }
-
-  const lastCandle = klineData.value[klineData.value.length - 1];
-  const lastCandleEndTime = lastCandle.timestamp + timeInterval;
-
-  // 判断当前时间是否还在最后一根K线的周期内
-  if (now < lastCandleEndTime) {
-    // 在当前周期内，更新最后一根K线
-    return {
-      data: updateExistingKLineData(lastCandle, basePrice),
-      isNewCandle: false
-    };
-  }
-  // 跨越到新周期，创建新K线
-  const newCandleTimestamp = Math.floor(now / timeInterval) * timeInterval;
-  return {
-    data: createKLineData(newCandleTimestamp, basePrice, timeInterval, lastCandle.close),
-    isNewCandle: true
-  };
+  // ... 模拟数据生成逻辑已注释
+  return { data: {} as KLineData, isNewCandle: false };
 }
 
 // 创建新的K线数据
@@ -326,148 +334,26 @@ function createKLineData(
   timeInterval: number,
   previousClose?: number
 ): KLineData {
-  // 价格变动幅度控制
-  const maxChange = basePrice * 0.02;
-  const priceChange = (Math.random() - 0.5) * 2 * maxChange;
-
-  // 使用移动平均来平滑价格变动
-  const openPrice = previousClose || basePrice;
-  const targetPrice = lastPrice.value === 0 ? basePrice : lastPrice.value * 0.7 + (basePrice + priceChange) * 0.3;
-
-  // 生成OHLC数据
-  const volatility = targetPrice * 0.005;
-  const prices = [];
-  for (let i = 0; i < 4; i++) {
-    prices.push(targetPrice + (Math.random() - 0.5) * 2 * volatility);
-  }
-  prices.sort((a, b) => a - b);
-
-  const open = openPrice;
-  const close = targetPrice;
-  const high = Math.max(open, close, prices[3]);
-  const low = Math.min(open, close, prices[0]);
-
-  // 根据周期调整成交量
-  const baseVolume = timeInterval < 3600000 ? 50 : timeInterval < 86400000 ? 500 : 5000;
-  const volumeMultiplier = (Math.abs(priceChange) / maxChange) * 2 + 0.5;
-  const volume = (baseVolume + Math.random() * baseVolume) * volumeMultiplier;
-
-  // 更新最后价格
-  lastPrice.value = close;
-
-  return {
-    timestamp,
-    open: Number.parseFloat(open.toFixed(8)),
-    close: Number.parseFloat(close.toFixed(8)),
-    high: Number.parseFloat(high.toFixed(8)),
-    low: Number.parseFloat(low.toFixed(8)),
-    volume: Number.parseFloat(volume.toFixed(2)),
-    turnover: Number.parseFloat((((open + close + high + low) / 4) * volume).toFixed(2))
-  };
+  // ... 模拟数据生成逻辑已注释
+  return {} as KLineData;
 }
 
 // 更新现有K线数据（在同一周期内）
 function updateExistingKLineData(existingCandle: KLineData, basePrice: number): KLineData {
-  // 价格在现有范围内小幅波动
-  const priceRange = existingCandle.high - existingCandle.low;
-  const maxChange = Math.max(priceRange * 0.1, basePrice * 0.001); // 小幅波动
-  const priceChange = (Math.random() - 0.5) * 2 * maxChange;
-
-  // 计算新的收盘价（基于当前价格小幅调整）
-  const newClose =
-    lastPrice.value === 0 ? existingCandle.close : lastPrice.value * 0.9 + (existingCandle.close + priceChange) * 0.1;
-
-  // 更新高低价
-  const newHigh = Math.max(existingCandle.high, newClose);
-  const newLow = Math.min(existingCandle.low, newClose);
-
-  // 增加成交量（模拟持续交易）
-  const additionalVolume = Math.random() * 20 + 5;
-  const newVolume = existingCandle.volume + additionalVolume;
-
-  // 更新最后价格
-  lastPrice.value = newClose;
-
-  return {
-    timestamp: existingCandle.timestamp,
-    open: existingCandle.open, // 开盘价不变
-    close: Number.parseFloat(newClose.toFixed(8)),
-    high: Number.parseFloat(newHigh.toFixed(8)),
-    low: Number.parseFloat(newLow.toFixed(8)),
-    volume: Number.parseFloat(newVolume.toFixed(2)),
-    turnover: Number.parseFloat((((existingCandle.open + newClose + newHigh + newLow) / 4) * newVolume).toFixed(2))
-  };
+  // ... 模拟数据生成逻辑已注释
+  return {} as KLineData;
 }
+*/
 
-// 启动自动更新
+// 启动自动更新（真实接口暂时不支持实时更新）
 function startAutoUpdate() {
-  if (autoUpdateTimer || !chartInstance.value || klineData.value.length === 0) {
-    return;
-  }
-
-  console.log('启动K线数据自动更新，间隔:', updateInterval.value, 'ms');
-
-  // 初始化最后价格
-  if (klineData.value.length > 0) {
-    lastPrice.value = klineData.value[klineData.value.length - 1].close;
-  }
-
-  autoUpdateTimer = setInterval(() => {
-    try {
-      if (!chartInstance.value || !autoUpdateEnabled.value) {
-        stopAutoUpdate();
-        return;
-      }
-
-      // 生成或更新K线数据点（根据周期判断）
-      const currentPrice = lastPrice.value || 50000; // 默认价格
-      const result = generateOrUpdateKLineData(currentPrice);
-
-      if (result.isNewCandle) {
-        // 创建新的K线数据点
-        klineData.value.push(result.data);
-
-        // 保持数据数量不超过1000条，避免内存占用过大
-        if (klineData.value.length > 1000) {
-          klineData.value.shift();
-        }
-
-        console.log('实时更新K线数据 - 创建新蜡烛:', {
-          timestamp: result.data.timestamp,
-          close: result.data.close,
-          period: chartConfig.period,
-          totalBars: klineData.value.length
-        });
-      } else {
-        // 更新最后一根K线数据
-        klineData.value[klineData.value.length - 1] = result.data;
-
-        console.log('实时更新K线数据 - 更新当前蜡烛:', {
-          timestamp: result.data.timestamp,
-          close: result.data.close,
-          period: chartConfig.period,
-          action: '更新现有K线'
-        });
-      }
-
-      // 使用subscribeBar回调推送数据更新
-      if (realtimeDataCallback) {
-        realtimeDataCallback(result.data);
-      }
-
-      // 更新状态
-      componentState.dataStats.totalBars = klineData.value.length;
-      componentState.dataStats.loadedBars = klineData.value.length;
-      componentState.lastUpdateTime = new Date();
-    } catch (error) {
-      console.error('自动更新数据失败:', error);
-    }
-  }, updateInterval.value);
-
-  autoUpdateEnabled.value = true;
+  message.warning('实时更新功能暂时不可用，真实接口需要根据交易所WebSocket实现');
+  // 真实接口的实时更新需要通过WebSocket实现
+  // 这里暂时禁用模拟的自动更新功能
+  return;
 }
 
-// 停止自动更新
+// 停止自动更新（真实接口暂时不支持实时更新）
 function stopAutoUpdate() {
   if (autoUpdateTimer) {
     clearInterval(autoUpdateTimer);
@@ -477,13 +363,14 @@ function stopAutoUpdate() {
   }
 }
 
-// 切换自动更新状态
+// 切换自动更新状态（暂时禁用，真实接口不支持实时更新）
 function toggleAutoUpdate() {
-  if (autoUpdateEnabled.value) {
-    stopAutoUpdate();
-  } else {
-    startAutoUpdate();
-  }
+  message.warning('实时更新功能暂时不可用，请使用手动刷新');
+  // if (autoUpdateEnabled.value) {
+  //   stopAutoUpdate();
+  // } else {
+  //   startAutoUpdate();
+  // }
 }
 
 // 初始化图表
@@ -529,6 +416,14 @@ async function initChart() {
           vertical: {
             color: chartConfig.theme === 'dark' ? '#2a2a2a' : '#f0f0f0'
           }
+        },
+        yAxis: {
+          inside: false,
+          position: 'right',
+          type: 'normal'
+        },
+        xAxis: {
+          inside: false
         }
       }
     });
@@ -551,8 +446,24 @@ async function initChart() {
           const currentSymbol = symbol?.ticker || chartConfig.symbol;
           const currentPeriod = period || chartConfig.period;
 
+          console.log('数据加载器实际使用参数:', { 
+            symbol: currentSymbol, 
+            period: currentPeriod,
+            exchange: chartConfig.exchange,
+            klineType: chartConfig.klineType 
+          });
+
           // 根据实际的symbol和period参数重新生成数据
           const newData = await generateKLineData(currentSymbol, currentPeriod);
+          
+          // 重要：同步更新组件状态，确保UI显示正确
+          if (symbol?.ticker) {
+            chartConfig.symbol = currentSymbol;
+          }
+          if (period) {
+            chartConfig.period = currentPeriod;
+          }
+          
           klineData.value = newData;
 
           // 更新组件状态
@@ -560,6 +471,7 @@ async function initChart() {
           componentState.dataStats.loadedBars = newData.length;
           componentState.lastUpdateTime = new Date();
 
+          console.log(`数据加载器完成，返回数据: ${newData.length} 条`);
           callback(newData);
         } catch (error) {
           console.error('数据加载器获取数据失败:', error);
@@ -591,6 +503,14 @@ async function initChart() {
 
     // 设置周期
     chartInstance.value.setPeriod(chartConfig.period);
+
+    // 立即调用resize确保图表尺寸正确
+    setTimeout(() => {
+      if (chartInstance.value && chartInstance.value.resize) {
+        console.log('初始化后调用resize确保图表尺寸正确');
+        chartInstance.value.resize();
+      }
+    }, 100);
 
     console.log('K线图表初始化成功:', {
       symbol: chartConfig.symbol,
@@ -626,21 +546,82 @@ function updateChartData() {
 }
 
 // 页面功能
+const handleExchangeChange = async (value: string) => {
+  if (isUpdating.value) {
+    message.warning('数据正在更新中，请稍候');
+    return;
+  }
+
+  const oldExchange = chartConfig.exchange;
+  chartConfig.exchange = value;
+  
+  // 切换交易所时，重置交易对为该交易所的第一个
+  const newTradingPairs = getCurrentTradingPairs();
+  if (newTradingPairs.length > 0) {
+    chartConfig.symbol = newTradingPairs[0].value;
+  }
+  
+  componentState.lastUpdateTime = new Date();
+  console.log('切换交易所:', value, '-> 交易对:', chartConfig.symbol);
+
+  // 重新初始化图表和数据
+  if (chartInstance.value) {
+    chartInstance.value.setSymbol({ ticker: chartConfig.symbol });
+  } else {
+    await loadData();
+  }
+};
+
 const handlePairChange = async (value: string) => {
+  if (isUpdating.value) {
+    message.warning('数据正在更新中，请稍候');
+    return;
+  }
+
+  console.log('切换交易对:', chartConfig.symbol, '->', value);
   chartConfig.symbol = value;
   componentState.lastUpdateTime = new Date();
-  console.log('切换交易对:', value);
 
   // 先更新图表交易对，这会自动触发数据重新加载
   if (chartInstance.value) {
+    console.log('通过setSymbol触发数据重新加载...');
     chartInstance.value.setSymbol({ ticker: value });
   } else {
     // 如果图表实例不存在，则手动加载数据
+    console.log('图表实例不存在，手动加载数据...');
+    await loadData();
+  }
+};
+
+// K线类型切换处理
+const handleKlineTypeChange = async (value: string) => {
+  if (isUpdating.value) {
+    message.warning('数据正在更新中，请稍候');
+    return;
+  }
+
+  chartConfig.klineType = value;
+  componentState.lastUpdateTime = new Date();
+  console.log('切换K线类型:', value);
+
+  // K线类型改变时需要重新获取数据
+  if (chartInstance.value) {
+    // 设置不同的数据源标识
+    chartInstance.value.setSymbol({ 
+      ticker: chartConfig.symbol,
+      klineType: value // 传递K线类型给数据源
+    });
+  } else {
     await loadData();
   }
 };
 
 const handlePeriodChange = async (value: any) => {
+  if (isUpdating.value) {
+    message.warning('数据正在更新中，请稍候');
+    return;
+  }
+
   chartConfig.period = value;
   componentState.lastUpdateTime = new Date();
   console.log('切换周期:', value);
@@ -656,6 +637,11 @@ const handlePeriodChange = async (value: any) => {
 
 // 加载数据（主要用于初始化和手动刷新）
 async function loadData() {
+  if (isUpdating.value) {
+    console.log('数据正在加载中，跳过重复请求');
+    return;
+  }
+
   try {
     componentState.isLoading = true;
     const newData = await generateKLineData(chartConfig.symbol, chartConfig.period);
@@ -695,6 +681,22 @@ const handleRefresh = async () => {
   }
 };
 
+// 手动调整图表尺寸
+const resizeChart = () => {
+  if (chartInstance.value && chartInstance.value.resize) {
+    console.log('手动调整图表尺寸');
+    try {
+      chartInstance.value.resize();
+      message.success('图表尺寸已调整');
+    } catch (err) {
+      console.error('调整图表尺寸失败:', err);
+      message.error('调整图表尺寸失败');
+    }
+  } else {
+    message.warning('图表实例不存在');
+  }
+};
+
 const handleResync = async () => {
   console.log('重新同步数据');
   if (chartInstance.value) {
@@ -724,12 +726,15 @@ const getChartInfo = () => {
 // 重置配置到默认值
 const resetConfig = async () => {
   Object.assign(chartConfig, {
+    exchange: 'okx',
     symbol: 'BTC-USDT',
     period: { span: 1, type: 'hour' as const },
     chartType: 'candle_solid',
+    klineType: 'spot',
     theme: 'light' as 'light' | 'dark'
   });
   selectedHeight.value = '600px';
+  autoUpdateEnabled.value = false; // 禁用实时更新
   componentState.lastUpdateTime = new Date();
   console.log('配置已重置为默认值');
 
@@ -758,11 +763,68 @@ onMounted(async () => {
     chartConfig.theme = currentTheme.value;
   });
 
+  // 监听窗口大小变化
+  const handleResize = () => {
+    if (chartInstance.value && chartInstance.value.resize) {
+      // 延迟调用resize，确保DOM已更新
+      setTimeout(() => {
+        if (chartInstance.value && chartInstance.value.resize) {
+          console.log('窗口大小变化，调整图表尺寸');
+          chartInstance.value.resize();
+        }
+      }, 100);
+    }
+  };
+
+  // 监听窗口大小变化
+  window.addEventListener('resize', handleResize);
+
+  // 监听开发者工具打开/关闭（通过窗口内外尺寸变化检测）
+  let lastInnerWidth = window.innerWidth;
+  let lastInnerHeight = window.innerHeight;
+  
+  const handleDevToolsResize = () => {
+    const currentInnerWidth = window.innerWidth;
+    const currentInnerHeight = window.innerHeight;
+    
+    if (currentInnerWidth !== lastInnerWidth || currentInnerHeight !== lastInnerHeight) {
+      lastInnerWidth = currentInnerWidth;
+      lastInnerHeight = currentInnerHeight;
+      handleResize();
+    }
+  };
+
+  // 使用MutationObserver监听DOM变化
+  const observer = new ResizeObserver(entries => {
+    for (let entry of entries) {
+      if (entry.target.id === chartContainerId) {
+        console.log('图表容器尺寸变化，调整图表');
+        if (chartInstance.value && chartInstance.value.resize) {
+          chartInstance.value.resize();
+        }
+      }
+    }
+  });
+
+  // 保存observer引用以便后续清理
+  (window as any).__chartResizeObserver = observer;
+  (window as any).__handleResize = handleResize;
+  (window as any).__handleDevToolsResize = handleDevToolsResize;
+
+  // 启动监听
+  setInterval(handleDevToolsResize, 500); // 每500ms检查一次
+
   // 初始加载数据
   await loadData();
 
   // 初始化图表
   await initChart();
+
+  // 启动容器尺寸监听
+  const container = document.getElementById(chartContainerId);
+  if (container) {
+    observer.observe(container);
+  }
 });
 
 // 组件卸载时清理资源
@@ -772,6 +834,23 @@ onUnmounted(() => {
 
   // 清理实时数据回调
   realtimeDataCallback = null;
+
+  // 清理窗口大小变化监听器
+  const handleResize = (window as any).__handleResize;
+  if (handleResize) {
+    window.removeEventListener('resize', handleResize);
+  }
+
+  // 清理ResizeObserver
+  const observer = (window as any).__chartResizeObserver;
+  if (observer) {
+    observer.disconnect();
+  }
+
+  // 清理引用
+  delete (window as any).__chartResizeObserver;
+  delete (window as any).__handleResize;
+  delete (window as any).__handleDevToolsResize;
 
   if (chartInstance.value) {
     dispose(chartContainerId);
@@ -788,13 +867,35 @@ onUnmounted(() => {
         <!-- 基础配置行1 -->
         <NSpace align="center" size="large" wrap>
           <div class="config-item">
+            <label>🏢 交易所：</label>
+            <NSelect
+              v-model:value="chartConfig.exchange"
+              :options="exchangeOptions"
+              style="width: 150px"
+              size="small"
+              @update:value="handleExchangeChange"
+            />
+          </div>
+
+          <div class="config-item">
             <label>💰 交易对：</label>
             <NSelect
               v-model:value="chartConfig.symbol"
-              :options="tradingPairs"
+              :options="getCurrentTradingPairs()"
               style="width: 140px"
               size="small"
               @update:value="handlePairChange"
+            />
+          </div>
+
+          <div class="config-item">
+            <label>📊 K线类型：</label>
+            <NSelect
+              v-model:value="chartConfig.klineType"
+              :options="klineTypeOptions"
+              style="width: 140px"
+              size="small"
+              @update:value="handleKlineTypeChange"
             />
           </div>
 
@@ -816,7 +917,8 @@ onUnmounted(() => {
               ]"
               style="width: 80px"
               size="small"
-              :disabled="autoUpdateEnabled"
+              disabled
+              title="实时更新功能暂时不可用"
             />
           </div>
         </NSpace>
@@ -826,29 +928,17 @@ onUnmounted(() => {
           <div class="config-item">
             <label>📡 实时更新：</label>
             <NSpace size="small">
-              <span :class="{ 'status-active': autoUpdateEnabled, 'status-inactive': !autoUpdateEnabled }">
-                {{ autoUpdateEnabled ? '● 运行中' : '○ 已停止' }}
-              </span>
+              <span class="status-inactive">○ 暂不可用</span>
               <!-- 实时更新控制按钮 -->
               <NButton
-                v-if="!autoUpdateEnabled"
-                type="primary"
+                type="default"
                 size="small"
-                @click="startAutoUpdate"
-                :disabled="!chartInstance"
-                title="启动实时数据更新"
+                disabled
+                title="实时更新功能需要WebSocket支持，暂时不可用"
               >
-                ▶️ 启动
+                ⏸️ 暂不可用
               </NButton>
-              <NButton
-                v-else
-                type="error"
-                size="small"
-                @click="stopAutoUpdate"
-                title="停止实时数据更新"
-              >
-                ⏸️ 停止
-              </NButton>
+              <span style="color: #6b7280; font-size: 12px;">（需要WebSocket支持）</span>
             </NSpace>
           </div>
         </NSpace>
@@ -858,11 +948,41 @@ onUnmounted(() => {
           <div class="button-group">
             <span class="group-label">🔧 图表操作</span>
             <NSpace size="small">
-              <NButton size="small" quaternary @click="getChartInfo" title="获取当前图表状态信息">
+              <NButton 
+                size="small" 
+                quaternary 
+                @click="getChartInfo" 
+                title="获取当前图表状态信息"
+                :loading="componentState.isLoading"
+              >
                 📊 获取状态
               </NButton>
-              <NButton size="small" secondary @click="resetConfig" title="重置所有配置为默认值">
+              <NButton 
+                size="small" 
+                secondary 
+                @click="resetConfig" 
+                title="重置所有配置为默认值"
+                :disabled="isUpdating"
+              >
                 🔄 重置配置
+              </NButton>
+              <NButton 
+                size="small" 
+                primary 
+                @click="loadData" 
+                title="手动刷新K线数据"
+                :loading="isUpdating || loading"
+              >
+                {{ isUpdating || loading ? '刷新中...' : '🔄 刷新数据' }}
+              </NButton>
+              <NButton 
+                size="small" 
+                secondary 
+                @click="resizeChart" 
+                title="调整图表尺寸适应窗口"
+                :disabled="!chartInstance"
+              >
+                📐 调整尺寸
               </NButton>
             </NSpace>
           </div>
@@ -893,10 +1013,13 @@ onUnmounted(() => {
             <NSpace align="center" size="medium">
               <span>⏰ 最后更新: {{ componentState.lastUpdateTime?.toLocaleTimeString() }}</span>
               <span>📊 数据量: {{ componentState.dataStats.totalBars }} 条</span>
+              <span>🏢 交易所: {{ chartConfig.exchange.toUpperCase() }}</span>
+              <span>📈 K线类型: {{ 
+                chartConfig.klineType === 'spot' ? '现货' : 
+                chartConfig.klineType === 'index' ? '指数' : 
+                chartConfig.klineType === 'mark' ? '标记价格' : chartConfig.klineType 
+              }}</span>
               <span v-if="componentState.isLoading" class="loading-text">⏳ 加载中...</span>
-              <span v-if="autoUpdateEnabled" class="real-time-text">
-                🔴 实时更新中 ({{ updateInterval / 1000 }}s间隔)
-              </span>
             </NSpace>
           </NAlert>
         </div>
@@ -905,8 +1028,9 @@ onUnmounted(() => {
         <NAlert type="info" size="small">
           <template #header>💡 功能说明</template>
 
-          这是一个直接使用 klinecharts 官方 API 的 K 线图表演示页面。
-          完全按照官方文档实现，不使用任何自定义封装组件，展示原生 API 的使用方式。
+          这是一个集成真实后端API的K线图表演示页面。
+          支持多交易所（OKX、币安、火币）的指数K线和标记价格K线数据获取，
+          完全按照klinecharts官方API实现。
         </NAlert>
       </NSpace>
     </NCard>
@@ -988,6 +1112,11 @@ onUnmounted(() => {
         </div>
 
         <div class="price-details-info">
+          <!-- 数据更新状态指示 -->
+          <div v-if="isUpdating || loading" class="update-status">
+            <span class="loading-indicator">🔄</span>
+            <span class="loading-text">数据更新中...</span>
+          </div>
           <div class="ohlc-info">
             <span class="ohlc-item">
               <label>开:</label>
@@ -1033,16 +1162,17 @@ onUnmounted(() => {
             <h4>📊 核心功能</h4>
             <ul>
               <li>✅ 直接调用 klinecharts 官方API (init, setDataLoader, setSymbol, setPeriod)</li>
+              <li>✅ 多交易所支持：OKX、币安、火币等主流交易所</li>
+              <li>✅ K线类型选择：现货、指数、标记价格K线</li>
               <li>✅ 多周期支持：分钟、小时、天等多种周期选择</li>
-              <li>✅ 原生数据加载器：使用官方 setDataLoader 接口</li>
-              <li>✅ 实时配置更新：交易对、周期、主题切换</li>
+              <li>✅ 真实API集成：使用后端接口获取真实交易数据</li>
+              <li>✅ 动态配置切换：交易所、交易对、周期、K线类型实时切换</li>
               <li>✅ 图表类型：支持蜡烛图、OHLC、面积图等多种显示样式</li>
               <li>✅ 主题适配：支持明暗主题切换</li>
               <li>✅ 响应式设计：适配移动端和桌面端</li>
               <li>✅ 错误处理：完整的加载状态和错误处理</li>
-              <li>🆕 实时数据更新：支持模拟实时K线数据自动更新</li>
-              <li>🆕 平滑数据算法：使用移动平均避免价格过度波动</li>
-              <li>🆕 可配置更新间隔：1-10秒自由调节</li>
+              <li>🚧 实时数据更新：规划中，将通过WebSocket推送实现</li>
+              <li>🚧 历史数据回放：规划中，支持历史数据查看</li>
             </ul>
           </div>
 
@@ -1051,8 +1181,10 @@ onUnmounted(() => {
             <ul>
               <li>✅ 原生API调用：无封装组件开销</li>
               <li>✅ 标准实现：严格按照klinechart官方文档</li>
+              <li>✅ 真实数据源：集成多交易所真实K线数据</li>
               <li>✅ 资源管理：组件卸载时自动清理图表资源</li>
               <li>✅ 类型安全：完整的TypeScript类型定义</li>
+              <li>✅ API抽象：统一的多交易所API接口</li>
             </ul>
           </div>
         </NSpace>
@@ -1230,6 +1362,65 @@ onUnmounted(() => {
   gap: 8px;
 }
 
+/* 数据更新状态指示 */
+.update-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 4px;
+  font-size: 12px;
+  color: #3b82f6;
+  margin-right: 12px;
+}
+
+.loading-indicator {
+  animation: spin 1s linear infinite;
+  display: inline-block;
+}
+
+.loading-text {
+  font-weight: 500;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* K线图表容器响应式样式 */
+.kline-chart-native {
+  width: 100% !important;
+  height: 600px;
+  min-width: 400px; /* 设置最小宽度确保Y轴显示 */
+  min-height: 400px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+/* 确保图表适应容器变化 */
+.kline-chart-native canvas {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* 图表加载状态覆盖层 */
+.loading-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .chart-toolbar {
@@ -1252,6 +1443,26 @@ onUnmounted(() => {
     min-width: 36px;
     font-size: 11px;
     padding: 6px 8px;
+  }
+
+  /* 移动端图表容器优化 */
+  .kline-chart-native {
+    min-height: 300px;
+    height: 400px;
+  }
+}
+
+/* 超小屏幕优化 */
+@media (max-width: 480px) {
+  .kline-chart-native {
+    min-height: 250px;
+    height: 350px;
+  }
+  
+  .period-btn {
+    padding: 4px 6px;
+    font-size: 10px;
+    min-width: 30px;
   }
 }
 
@@ -1357,11 +1568,11 @@ onUnmounted(() => {
     align-items: stretch;
     gap: 16px;
   }
-  
+
   .button-group {
     justify-content: center;
   }
-  
+
   .group-label {
     font-size: 12px;
   }
