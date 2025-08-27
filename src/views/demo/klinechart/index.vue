@@ -93,6 +93,9 @@ const error = ref('');
 // 防重复提交标志
 const isUpdating = ref(false);
 
+// 标记是否是初始化加载
+const isInitializing = ref(true);
+
 // 自动更新相关变量
 const autoUpdateEnabled = ref(false);
 const updateInterval = ref(3000); // 更新间隔(毫秒)
@@ -450,11 +453,25 @@ async function initChart() {
             symbol: currentSymbol, 
             period: currentPeriod,
             exchange: chartConfig.exchange,
-            klineType: chartConfig.klineType 
+            klineType: chartConfig.klineType,
+            isInitializing: isInitializing.value
           });
 
-          // 根据实际的symbol和period参数重新生成数据
-          const newData = await generateKLineData(currentSymbol, currentPeriod);
+          let newData: KLineData[];
+
+          // 只有在初始化时且有预加载数据时才使用缓存
+          if (isInitializing.value && klineData.value.length > 0) {
+            console.log('初始化状态，使用预加载的数据');
+            newData = klineData.value;
+            // 标记初始化完成
+            isInitializing.value = false;
+          } else {
+            console.log('非初始化状态或无预加载数据，重新获取数据');
+            // 确保不是初始化状态
+            isInitializing.value = false;
+            // 重新生成数据
+            newData = await generateKLineData(currentSymbol, currentPeriod);
+          }
           
           // 重要：同步更新组件状态，确保UI显示正确
           if (symbol?.ticker) {
@@ -511,6 +528,14 @@ async function initChart() {
         chartInstance.value.resize();
       }
     }, 100);
+
+    // 确保数据立即加载显示 - 再次设置symbol触发数据加载器
+    setTimeout(() => {
+      if (chartInstance.value) {
+        console.log('强制触发初始数据加载...');
+        chartInstance.value.setSymbol({ ticker: chartConfig.symbol });
+      }
+    }, 200);
 
     console.log('K线图表初始化成功:', {
       symbol: chartConfig.symbol,
@@ -579,10 +604,15 @@ const handlePairChange = async (value: string) => {
   }
 
   console.log('切换交易对:', chartConfig.symbol, '->', value);
+  
+  // 先保存旧值
+  const oldSymbol = chartConfig.symbol;
+  
+  // 更新配置
   chartConfig.symbol = value;
   componentState.lastUpdateTime = new Date();
 
-  // 先更新图表交易对，这会自动触发数据重新加载
+  // 通过setSymbol触发数据重新加载，传入新的symbol
   if (chartInstance.value) {
     console.log('通过setSymbol触发数据重新加载...');
     chartInstance.value.setSymbol({ ticker: value });
@@ -600,13 +630,19 @@ const handleKlineTypeChange = async (value: string) => {
     return;
   }
 
+  console.log('切换K线类型:', chartConfig.klineType, '->', value);
+  
+  // 先保存旧值
+  const oldKlineType = chartConfig.klineType;
+  
+  // 更新配置
   chartConfig.klineType = value;
   componentState.lastUpdateTime = new Date();
-  console.log('切换K线类型:', value);
 
   // K线类型改变时需要重新获取数据
   if (chartInstance.value) {
-    // 设置不同的数据源标识
+    // 设置不同的数据源标识，通过symbol变化来触发数据重新加载
+    console.log('通过setSymbol触发K线类型数据重新加载...');
     chartInstance.value.setSymbol({ 
       ticker: chartConfig.symbol,
       klineType: value // 传递K线类型给数据源
@@ -622,12 +658,18 @@ const handlePeriodChange = async (value: any) => {
     return;
   }
 
+  console.log('切换周期:', chartConfig.period, '->', value);
+  
+  // 先保存旧值
+  const oldPeriod = chartConfig.period;
+  
+  // 更新配置
   chartConfig.period = value;
   componentState.lastUpdateTime = new Date();
-  console.log('切换周期:', value);
 
-  // 先更新图表周期，这会自动触发数据重新加载
+  // 通过setPeriod触发数据重新加载
   if (chartInstance.value) {
+    console.log('通过setPeriod触发数据重新加载...');
     chartInstance.value.setPeriod(value);
   } else {
     // 如果图表实例不存在，则手动加载数据
@@ -644,10 +686,28 @@ async function loadData() {
 
   try {
     componentState.isLoading = true;
+    // 确保不是初始化状态，因为这是手动调用的加载
+    isInitializing.value = false;
+    
     const newData = await generateKLineData(chartConfig.symbol, chartConfig.period);
     klineData.value = newData;
     componentState.dataStats.totalBars = newData.length;
     componentState.dataStats.loadedBars = newData.length;
+
+    // 如果图表已经初始化，触发图表更新
+    if (chartInstance.value) {
+      console.log('图表已初始化，触发数据更新...');
+      // 通过设置Symbol来触发数据加载器重新获取数据
+      chartInstance.value.setSymbol({ ticker: chartConfig.symbol });
+      
+      // 延迟调用resize确保图表正确显示
+      setTimeout(() => {
+        if (chartInstance.value && chartInstance.value.resize) {
+          console.log('初始数据加载后调整图表尺寸');
+          chartInstance.value.resize();
+        }
+      }, 200);
+    }
   } catch (err: any) {
     componentState.errorMessage = err.message || '加载数据失败';
   } finally {
@@ -814,17 +874,46 @@ onMounted(async () => {
   // 启动监听
   setInterval(handleDevToolsResize, 500); // 每500ms检查一次
 
-  // 初始加载数据
-  await loadData();
+  // 1. 预加载初始数据
+  console.log('预加载初始数据...');
+  try {
+    componentState.isLoading = true;
+    const initialData = await generateKLineData(chartConfig.symbol, chartConfig.period);
+    klineData.value = initialData;
+    componentState.dataStats.totalBars = initialData.length;
+    componentState.dataStats.loadedBars = initialData.length;
+    console.log(`预加载完成，获得 ${initialData.length} 条数据`);
+  } catch (err: any) {
+    console.error('预加载数据失败:', err);
+    componentState.errorMessage = err.message || '预加载数据失败';
+  } finally {
+    componentState.isLoading = false;
+  }
 
-  // 初始化图表
+  // 2. 初始化图表
   await initChart();
 
-  // 启动容器尺寸监听
+  // 3. 启动容器尺寸监听
   const container = document.getElementById(chartContainerId);
   if (container) {
     observer.observe(container);
   }
+
+  // 4. 确保图表正确显示
+  setTimeout(() => {
+    if (chartInstance.value) {
+      console.log('最终确保数据正确显示...');
+      if (chartInstance.value.resize) {
+        chartInstance.value.resize();
+      }
+      
+      // 确保初始化标志被正确重置
+      if (isInitializing.value) {
+        console.log('强制重置初始化标志');
+        isInitializing.value = false;
+      }
+    }
+  }, 500);
 });
 
 // 组件卸载时清理资源
