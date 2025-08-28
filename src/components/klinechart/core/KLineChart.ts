@@ -12,7 +12,10 @@ import {
   ChartEventType,
   ChartEventHandler,
   RenderOptions,
-  ExportOptions
+  ExportOptions,
+  DragState,
+  DragType,
+  PriceRange
 } from '../types/index.ts';
 import { LIGHT_THEME, getThemeStyles } from '../themes/index.ts';
 import { DataUtils, CoordinateUtils, FormatUtils, PerformanceUtils } from '../utils/index.ts';
@@ -38,6 +41,7 @@ export class KLineChart implements IKLineChart {
   // 性能优化
   private renderThrottled: () => void;
   private resizeThrottled: (width: number, height: number) => void;
+  private dragThrottled: (point: Point) => void;
 
   constructor(canvas: HTMLCanvasElement, config?: Partial<ChartConfig>, styles?: Partial<ChartStyles>) {
     this.canvas = canvas;
@@ -55,10 +59,13 @@ export class KLineChart implements IKLineChart {
     this.state = this.createInitialState();
 
     // 性能优化
-    this.renderThrottled = PerformanceUtils.rafThrottle(() => this.renderInternal());
+    this.renderThrottled = PerformanceUtils.rafThrottle(() => this.renderInternal({}));
     this.resizeThrottled = PerformanceUtils.throttle((width: number, height: number) => {
       this.resizeInternal(width, height);
     }, 100);
+    this.dragThrottled = PerformanceUtils.throttle((point: Point) => {
+      this.handleDragging(point);
+    }, 16); // 约60fps
 
     this.initializeCanvas();
     this.bindEvents();
@@ -117,6 +124,15 @@ export class KLineChart implements IKLineChart {
         data: null,
         price: 0,
         time: 0
+      },
+      dragState: {
+        isDragging: false,
+        dragType: DragType.NONE,
+        startPoint: null,
+        currentPoint: null,
+        startDataRange: null,
+        startPriceRange: null,
+        cursor: 'default'
       }
     };
   }
@@ -186,6 +202,60 @@ export class KLineChart implements IKLineChart {
     // 键盘事件（需要让canvas获得焦点）
     this.canvas.setAttribute('tabindex', '0');
     this.canvas.addEventListener('keydown', this.handleKeyDown.bind(this));
+  }
+
+  /**
+   * 检测鼠标位置属于哪个区域
+   */
+  private detectMouseArea(point: Point): DragType {
+    // X轴区域检测
+    if (point.x >= this.config.paddingLeft && 
+        point.x <= this.config.width - this.config.paddingRight &&
+        point.y > this.config.height - this.config.paddingBottom) {
+      return DragType.X_AXIS;
+    }
+
+    // Y轴区域检测
+    if (point.x < this.config.paddingLeft && 
+        point.y >= this.config.paddingTop &&
+        point.y <= this.config.height - this.config.paddingBottom) {
+      return DragType.Y_AXIS;
+    }
+
+    // 图表主区域检测
+    if (point.x >= this.config.paddingLeft && 
+        point.x <= this.config.width - this.config.paddingRight &&
+        point.y >= this.config.paddingTop &&
+        point.y <= this.config.height - this.config.paddingBottom) {
+      return DragType.CHART_AREA;
+    }
+
+    return DragType.NONE;
+  }
+
+  /**
+   * 更新光标样式
+   */
+  private updateCursor(dragType: DragType): void {
+    let cursor = 'default';
+    
+    switch (dragType) {
+      case DragType.CHART_AREA:
+        cursor = this.state.dragState.isDragging ? 'grabbing' : 'grab';
+        break;
+      case DragType.X_AXIS:
+        cursor = 'ew-resize';
+        break;
+      case DragType.Y_AXIS:
+        cursor = 'ns-resize';
+        break;
+      default:
+        cursor = 'crosshair';
+        break;
+    }
+
+    this.canvas.style.cursor = cursor;
+    this.state.dragState.cursor = cursor;
   }
 
   /**
@@ -268,7 +338,9 @@ export class KLineChart implements IKLineChart {
    */
   resetView(): void {
     this.state.zoomState.currentScale = 1;
-    this.state.visibleRange.startIndex = Math.max(0, this.data.length - this.getVisibleCandleCount());
+    const visibleCount = this.getVisibleCandleCount();
+    this.state.visibleRange.startIndex = Math.max(0, this.data.length - visibleCount);
+    this.state.visibleRange.endIndex = Math.min(this.data.length - 1, this.state.visibleRange.startIndex + visibleCount - 1);
     this.render({ fullRedraw: true });
   }
 
@@ -310,10 +382,10 @@ export class KLineChart implements IKLineChart {
    * 渲染图表
    */
   render(options: RenderOptions = {}): void {
-    this.renderThrottled();
+    this.renderInternal(options);
   }
 
-  private renderInternal(): void {
+  private renderInternal(options: RenderOptions = {}): void {
     if (!this.data || this.data.length === 0) {
       this.clearCanvas();
       return;
@@ -321,8 +393,10 @@ export class KLineChart implements IKLineChart {
 
     PerformanceUtils.startMeasure('render');
 
-    // 计算可见范围
-    this.calculateVisibleRange();
+    // 只有在需要时才重新计算可见范围
+    if (options.recalculateRange !== false) {
+      this.calculateVisibleRange();
+    }
 
     // 清空画布
     this.clearCanvas();
@@ -351,6 +425,9 @@ export class KLineChart implements IKLineChart {
       this.drawCrosshair();
     }
 
+    // 绘制拖动指示器
+    this.drawDragIndicator();
+
     const renderTime = PerformanceUtils.endMeasure('render');
     console.debug(`K线图渲染耗时: ${renderTime.toFixed(2)}ms`);
   }
@@ -362,11 +439,37 @@ export class KLineChart implements IKLineChart {
     const visibleCount = this.getVisibleCandleCount();
     const endIndex = Math.min(this.data.length - 1, this.state.visibleRange.startIndex + visibleCount - 1);
     
-    this.state.visibleRange = DataUtils.calculateDataRange(
+    // 计算新的数据范围，但保留现有的索引设置
+    const newRange = DataUtils.calculateDataRange(
       this.data,
       this.state.visibleRange.startIndex,
       endIndex
     );
+    
+    // 只更新价格和成交量范围，保留手动设置的索引范围
+    this.state.visibleRange.maxPrice = newRange.maxPrice;
+    this.state.visibleRange.minPrice = newRange.minPrice;
+    this.state.visibleRange.maxVolume = newRange.maxVolume;
+    
+    // 如果结束索引需要调整，才更新结束索引
+    if (this.state.visibleRange.endIndex !== endIndex) {
+      this.state.visibleRange.endIndex = endIndex;
+    }
+  }
+
+  /**
+   * 更新可见价格范围（仅更新价格，不更新索引）
+   */
+  private updateVisiblePriceRange(): void {
+    if (this.data.length === 0) return;
+    
+    const visibleData = this.data.slice(this.state.visibleRange.startIndex, this.state.visibleRange.endIndex + 1);
+    
+    if (visibleData.length > 0) {
+      this.state.visibleRange.minPrice = Math.min(...visibleData.map(d => d.low));
+      this.state.visibleRange.maxPrice = Math.max(...visibleData.map(d => d.high));
+      this.state.visibleRange.maxVolume = Math.max(...visibleData.map(d => d.volume));
+    }
   }
 
   /**
@@ -710,6 +813,109 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
+   * 绘制拖动指示器
+   */
+  private drawDragIndicator(): void {
+    if (!this.state.dragState.isDragging) return;
+
+    const { dragType, startPoint, currentPoint } = this.state.dragState;
+    if (!startPoint || !currentPoint) return;
+
+    this.ctx.save();
+    
+    // 设置拖动指示器样式
+    this.ctx.strokeStyle = this.styles.crosshairColor;
+    this.ctx.fillStyle = this.styles.crosshairColor + '20'; // 20% 透明度
+    this.ctx.lineWidth = 2;
+    this.ctx.setLineDash([5, 5]);
+
+    switch (dragType) {
+      case DragType.CHART_AREA:
+        this.drawChartAreaDragIndicator(startPoint, currentPoint);
+        break;
+      case DragType.X_AXIS:
+        this.drawXAxisDragIndicator(startPoint, currentPoint);
+        break;
+      case DragType.Y_AXIS:
+        this.drawYAxisDragIndicator(startPoint, currentPoint);
+        break;
+    }
+
+    this.ctx.restore();
+  }
+
+  /**
+   * 绘制图表区域拖动指示器
+   */
+  private drawChartAreaDragIndicator(start: Point, current: Point): void {
+    // 绘制拖动路径箭头
+    const deltaX = current.x - start.x;
+    const deltaY = current.y - start.y;
+    
+    if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+      this.ctx.beginPath();
+      this.ctx.moveTo(start.x, start.y);
+      this.ctx.lineTo(current.x, current.y);
+      this.ctx.stroke();
+
+      // 绘制箭头头部
+      const angle = Math.atan2(deltaY, deltaX);
+      const arrowLength = 10;
+      
+      this.ctx.beginPath();
+      this.ctx.moveTo(current.x, current.y);
+      this.ctx.lineTo(
+        current.x - arrowLength * Math.cos(angle - Math.PI / 6),
+        current.y - arrowLength * Math.sin(angle - Math.PI / 6)
+      );
+      this.ctx.moveTo(current.x, current.y);
+      this.ctx.lineTo(
+        current.x - arrowLength * Math.cos(angle + Math.PI / 6),
+        current.y - arrowLength * Math.sin(angle + Math.PI / 6)
+      );
+      this.ctx.stroke();
+    }
+  }
+
+  /**
+   * 绘制X轴拖动指示器
+   */
+  private drawXAxisDragIndicator(start: Point, current: Point): void {
+    // 绘制水平拖动线
+    this.ctx.beginPath();
+    this.ctx.moveTo(this.config.paddingLeft, start.y);
+    this.ctx.lineTo(this.config.width - this.config.paddingRight, start.y);
+    this.ctx.stroke();
+
+    // 绘制拖动距离指示
+    if (Math.abs(current.x - start.x) > 10) {
+      this.ctx.beginPath();
+      this.ctx.moveTo(start.x, start.y);
+      this.ctx.lineTo(current.x, start.y);
+      this.ctx.stroke();
+    }
+  }
+
+  /**
+   * 绘制Y轴拖动指示器
+   */
+  private drawYAxisDragIndicator(start: Point, current: Point): void {
+    // 绘制垂直拖动线
+    this.ctx.beginPath();
+    this.ctx.moveTo(start.x, this.config.paddingTop);
+    this.ctx.lineTo(start.x, this.config.height - this.config.paddingBottom);
+    this.ctx.stroke();
+
+    // 绘制拖动距离指示
+    if (Math.abs(current.y - start.y) > 10) {
+      this.ctx.beginPath();
+      this.ctx.moveTo(start.x, start.y);
+      this.ctx.lineTo(start.x, current.y);
+      this.ctx.stroke();
+    }
+  }
+
+  /**
    * 获取K线宽度
    */
   private getCandleWidth(): number {
@@ -720,49 +926,242 @@ export class KLineChart implements IKLineChart {
   // 事件处理方法
   private handleMouseMove(event: MouseEvent): void {
     const rect = this.canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const point: Point = { 
+      x: event.clientX - rect.left, 
+      y: event.clientY - rect.top 
+    };
 
-    this.updateCrosshair({ x, y });
-
-    if (this.state.isDragging && this.state.dragStartPosition) {
-      const deltaX = x - this.state.dragStartPosition.x;
-      const movePixels = deltaX;
-      const candleWidth = this.getCandleWidth() + this.config.candleSpacing;
-      const moveCandles = Math.floor(movePixels / candleWidth);
-
-      if (Math.abs(moveCandles) >= 1) {
-        this.move(-moveCandles);
-        this.state.dragStartPosition.x = x;
-      }
+    // 如果没有拖动，检测区域并更新光标
+    if (!this.state.dragState.isDragging) {
+      const dragType = this.detectMouseArea(point);
+      this.updateCursor(dragType);
+      this.updateCrosshair(point);
+    } else {
+      // 直接处理拖动逻辑，不使用节流
+      this.handleDragging(point);
     }
 
     this.emitEvent('mousemove', event);
   }
 
+  /**
+   * 处理拖动逻辑
+   */
+  private handleDragging(currentPoint: Point): void {
+    if (!this.state.dragState.startPoint) return;
+
+    // 更新当前点
+    this.state.dragState.currentPoint = { ...currentPoint };
+
+    const deltaX = currentPoint.x - this.state.dragState.startPoint.x;
+    const deltaY = currentPoint.y - this.state.dragState.startPoint.y;
+
+    // 触发拖动进行事件
+    this.emitEvent('dragging', this.state.dragState.dragType, this.state.dragState.startPoint, currentPoint);
+
+    switch (this.state.dragState.dragType) {
+      case DragType.CHART_AREA:
+        this.handleChartAreaDrag(deltaX, deltaY);
+        break;
+      case DragType.X_AXIS:
+        this.handleXAxisDrag(deltaX);
+        break;
+      case DragType.Y_AXIS:
+        this.handleYAxisDrag(deltaY);
+        break;
+    }
+  }
+
+  /**
+   * 处理图表区域拖动
+   */
+  private handleChartAreaDrag(deltaX: number, deltaY: number): void {
+    // X轴拖动（水平平移）
+    this.handleXAxisDrag(deltaX);
+    
+    // Y轴拖动（垂直平移）
+    this.handleYAxisDrag(deltaY);
+  }
+
+  /**
+   * 处理X轴拖动（水平平移）
+   */
+  private handleXAxisDrag(deltaX: number): void {
+    if (!this.state.dragState.startDataRange || Math.abs(deltaX) < 1) return;
+
+    const candleWidth = this.getCandleWidth() + this.config.candleSpacing;
+    
+    // 计算总的移动数量（基于起始状态）
+    const totalMoveCandles = deltaX / candleWidth;
+
+    // 降低阈值，让拖动更敏感
+    if (Math.abs(totalMoveCandles) >= 0.3) {
+      // 基于初始状态计算新的索引位置
+      const newStartIndex = Math.max(0, 
+        this.state.dragState.startDataRange.startIndex - Math.round(totalMoveCandles)
+      );
+      
+      // 计算可见数据的数量
+      const visibleCount = this.state.dragState.startDataRange.endIndex - this.state.dragState.startDataRange.startIndex + 1;
+      const newEndIndex = Math.min(this.data.length - 1, newStartIndex + visibleCount - 1);
+
+      // 确保新的索引范围有效
+      if (newStartIndex >= 0 && newEndIndex < this.data.length && newStartIndex <= newEndIndex) {
+        
+        // 只有当索引真正改变时才更新
+        if (newStartIndex !== this.state.visibleRange.startIndex || newEndIndex !== this.state.visibleRange.endIndex) {
+          console.debug(`X轴拖动详情:`, {
+            deltaX: deltaX.toFixed(1),
+            totalMoveCandles: totalMoveCandles.toFixed(2),
+            原始范围: `${this.state.dragState.startDataRange.startIndex}-${this.state.dragState.startDataRange.endIndex}`,
+            当前范围: `${this.state.visibleRange.startIndex}-${this.state.visibleRange.endIndex}`,
+            新范围: `${newStartIndex}-${newEndIndex}`,
+            数据总数: this.data.length
+          });
+
+          // 直接更新可见范围的索引
+          this.state.visibleRange.startIndex = newStartIndex;
+          this.state.visibleRange.endIndex = newEndIndex;
+          
+          // 立即触发渲染，使用recalculateRange确保价格范围也得到更新
+          this.render({ recalculateRange: true });
+        }
+      } else {
+        console.debug(`X轴拖动边界检查失败:`, {
+          newStartIndex,
+          newEndIndex,
+          dataLength: this.data.length,
+          检查结果: {
+            'newStartIndex >= 0': newStartIndex >= 0,
+            'newEndIndex < this.data.length': newEndIndex < this.data.length,
+            'newStartIndex <= newEndIndex': newStartIndex <= newEndIndex
+          }
+        });
+      }
+    }
+  }
+
+  /**
+   * 处理Y轴拖动（垂直平移）
+   */
+  private handleYAxisDrag(deltaY: number): void {
+    if (!this.state.dragState.startPriceRange || Math.abs(deltaY) < 10) return;
+
+    const chartHeight = this.mainArea.height;
+    const priceRange = this.state.dragState.startPriceRange.range;
+    
+    // 计算价格变化
+    const priceChange = (deltaY / chartHeight) * priceRange;
+    
+    // 更新价格范围
+    this.state.visibleRange.minPrice = this.state.dragState.startPriceRange.min + priceChange;
+    this.state.visibleRange.maxPrice = this.state.dragState.startPriceRange.max + priceChange;
+    
+    // 边界控制 - 确保价格不会超出数据范围
+    const dataMin = Math.min(...this.data.slice(this.state.visibleRange.startIndex, this.state.visibleRange.endIndex + 1).map(d => d.low));
+    const dataMax = Math.max(...this.data.slice(this.state.visibleRange.startIndex, this.state.visibleRange.endIndex + 1).map(d => d.high));
+    
+    if (this.state.visibleRange.minPrice < dataMin - priceRange * 0.1) {
+      const offset = (dataMin - priceRange * 0.1) - this.state.visibleRange.minPrice;
+      this.state.visibleRange.minPrice += offset;
+      this.state.visibleRange.maxPrice += offset;
+    }
+    
+    if (this.state.visibleRange.maxPrice > dataMax + priceRange * 0.1) {
+      const offset = (dataMax + priceRange * 0.1) - this.state.visibleRange.maxPrice;
+      this.state.visibleRange.minPrice += offset;
+      this.state.visibleRange.maxPrice += offset;
+    }
+    
+    // 触发重绘
+    this.render({ recalculateRange: false });
+  }
+
   private handleMouseDown(event: MouseEvent): void {
     const rect = this.canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const point: Point = { 
+      x: event.clientX - rect.left, 
+      y: event.clientY - rect.top 
+    };
 
+    // 检测鼠标点击区域
+    const dragType = this.detectMouseArea(point);
+
+    // 初始化拖动状态
+    this.state.dragState = {
+      isDragging: true,
+      dragType,
+      startPoint: { ...point },
+      currentPoint: { ...point },
+      startDataRange: { ...this.state.visibleRange },
+      startPriceRange: {
+        min: this.state.visibleRange.minPrice,
+        max: this.state.visibleRange.maxPrice,
+        range: this.state.visibleRange.maxPrice - this.state.visibleRange.minPrice
+      },
+      cursor: this.state.dragState.cursor
+    };
+
+    // 兼容旧的拖动状态
     this.state.isDragging = true;
-    this.state.dragStartPosition = { x, y };
+    this.state.dragStartPosition = { ...point };
     
-    this.canvas.style.cursor = 'grabbing';
+    // 更新光标
+    this.updateCursor(dragType);
+    
+    // 触发拖动开始事件
+    this.emitEvent('dragstart', dragType, point);
+    
     this.emitEvent('mousedown', event);
   }
 
   private handleMouseUp(event: MouseEvent): void {
+    const dragType = this.state.dragState.dragType;
+    
+    // 重置拖动状态
+    this.state.dragState.isDragging = false;
+    this.state.dragState.dragType = DragType.NONE;
+    this.state.dragState.startPoint = null;
+    this.state.dragState.currentPoint = null;
+    this.state.dragState.startDataRange = null;
+    this.state.dragState.startPriceRange = null;
+
+    // 兼容旧的状态
     this.state.isDragging = false;
     this.state.dragStartPosition = null;
-    this.canvas.style.cursor = 'crosshair';
+    
+    // 检测当前区域并更新光标
+    const rect = this.canvas.getBoundingClientRect();
+    const point: Point = { 
+      x: event.clientX - rect.left, 
+      y: event.clientY - rect.top 
+    };
+    const newDragType = this.detectMouseArea(point);
+    this.updateCursor(newDragType);
+    
+    // 触发拖动结束事件
+    if (dragType !== DragType.NONE) {
+      this.emitEvent('dragend', dragType);
+    }
+    
     this.emitEvent('mouseup', event);
   }
 
   private handleMouseLeave(event: MouseEvent): void {
     this.state.crosshairState.visible = false;
+    
+    // 重置拖动状态
+    this.state.dragState.isDragging = false;
+    this.state.dragState.dragType = DragType.NONE;
+    this.state.dragState.startPoint = null;
+    this.state.dragState.currentPoint = null;
+    this.state.dragState.startDataRange = null;
+    this.state.dragState.startPriceRange = null;
+    
+    // 兼容旧状态
     this.state.isDragging = false;
     this.state.dragStartPosition = null;
+    
     this.canvas.style.cursor = 'default';
     this.render();
     this.emitEvent('mouseleave', event);

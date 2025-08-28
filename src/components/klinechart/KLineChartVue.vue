@@ -10,7 +10,9 @@ import type {
   ChartEventType,
   ChartEventHandler,
   ExportOptions,
-  ThemeType
+  ThemeType,
+  DragType,
+  Point
 } from './types/index.ts';
 
 /**
@@ -61,6 +63,12 @@ interface Emits {
   chartReady: [];
   /** 图表销毁事件 */
   chartDestroy: [];
+  /** 拖动开始事件 */
+  dragStart: [dragType: DragType, point: Point];
+  /** 拖动进行事件 */
+  dragging: [dragType: DragType, startPoint: Point, currentPoint: Point];
+  /** 拖动结束事件 */
+  dragEnd: [dragType: DragType];
 }
 
 // 定义组件属性和事件
@@ -212,6 +220,19 @@ const bindChartEvents = () => {
   // 右键事件
   chartInstance.value.addEventListener('contextmenu', (event: MouseEvent, info?: CrosshairInfo) => {
     emit('chartContextMenu', event, info);
+  });
+
+  // 拖动事件
+  chartInstance.value.addEventListener('dragstart', (dragType: DragType, point: Point) => {
+    emit('dragStart', dragType, point);
+  });
+
+  chartInstance.value.addEventListener('dragging', (dragType: DragType, startPoint: Point, currentPoint: Point) => {
+    emit('dragging', dragType, startPoint, currentPoint);
+  });
+
+  chartInstance.value.addEventListener('dragend', (dragType: DragType) => {
+    emit('dragEnd', dragType);
   });
 
   // 滚轮事件 - 用于缩放

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue';
 import { NCard, NSpace, NButton, NSelect, NDivider, NAlert, NSwitch } from 'naive-ui';
-import { KLineChartVue, type KLineData, type ChartConfig, type CrosshairInfo } from '@/components/klinechart';
+import { KLineChartVue, type KLineData, type ChartConfig, type CrosshairInfo, type DragType, type Point } from '@/components/klinechart';
 
 // 页面标题
 defineOptions({
@@ -213,6 +213,59 @@ const handleChartClick = (event: MouseEvent, info?: CrosshairInfo) => {
 const handleChartDoubleClick = (event: MouseEvent) => {
   console.log('图表双击 - 重置视图');
   resetView();
+};
+
+// 拖动事件处理
+const currentDragInfo = ref<{
+  type: DragType;
+  startPoint: Point;
+  currentPoint: Point;
+  startTime: number;
+} | null>(null);
+
+const handleDragStart = (dragType: DragType, point: Point) => {
+  currentDragInfo.value = {
+    type: dragType,
+    startPoint: point,
+    currentPoint: point,
+    startTime: Date.now()
+  };
+  console.log('拖动开始:', { dragType, point });
+};
+
+const handleDragging = (dragType: DragType, startPoint: Point, currentPoint: Point) => {
+  if (currentDragInfo.value) {
+    currentDragInfo.value.currentPoint = currentPoint;
+    currentDragInfo.value.type = dragType;
+  }
+  // 减少控制台输出频率
+  if (Math.random() > 0.95) {
+    console.log('拖动中:', { dragType, delta: { x: currentPoint.x - startPoint.x, y: currentPoint.y - startPoint.y } });
+  }
+};
+
+const handleDragEnd = (dragType: DragType) => {
+  if (currentDragInfo.value) {
+    const duration = Date.now() - currentDragInfo.value.startTime;
+    const deltaX = currentDragInfo.value.currentPoint.x - currentDragInfo.value.startPoint.x;
+    const deltaY = currentDragInfo.value.currentPoint.y - currentDragInfo.value.startPoint.y;
+    console.log('拖动结束:', { dragType, duration, delta: { x: deltaX, y: deltaY } });
+  }
+  currentDragInfo.value = null;
+};
+
+// 获取拖动类型文本
+const getDragTypeText = (type: DragType): string => {
+  switch (type) {
+    case 'chart_area':
+      return '图表区域（XY双轴）';
+    case 'x_axis':
+      return 'X轴（水平平移）';
+    case 'y_axis':
+      return 'Y轴（垂直平移）';
+    default:
+      return '未知';
+  }
 };
 
 const handleChartContextMenu = (event: MouseEvent, info?: CrosshairInfo) => {
@@ -462,10 +515,31 @@ onBeforeUnmount(() => {
           @chart-click="handleChartClick"
           @chart-double-click="handleChartDoubleClick"
           @chart-context-menu="handleChartContextMenu"
+          @drag-start="handleDragStart"
+          @dragging="handleDragging"
+          @drag-end="handleDragEnd"
           @chart-zoom="handleChartZoom"
           @chart-move="handleChartMove"
           class="kline-chart"
         />
+      </div>
+    </NCard>
+
+    <!-- 拖动状态信息 -->
+    <NCard v-if="currentDragInfo" title="🔄 拖动状态" class="drag-info-card" :bordered="false">
+      <div class="drag-info">
+        <NSpace>
+          <span class="drag-type">
+            类型: {{ getDragTypeText(currentDragInfo.type) }}
+          </span>
+          <span class="drag-delta">
+            偏移: X={{ (currentDragInfo.currentPoint.x - currentDragInfo.startPoint.x).toFixed(0) }}px, 
+            Y={{ (currentDragInfo.currentPoint.y - currentDragInfo.startPoint.y).toFixed(0) }}px
+          </span>
+          <span class="drag-duration">
+            持续: {{ ((Date.now() - currentDragInfo.startTime) / 1000).toFixed(1) }}s
+          </span>
+        </NSpace>
       </div>
     </NCard>
 
@@ -476,7 +550,9 @@ onBeforeUnmount(() => {
           <h4>🖱️ 交互操作</h4>
           <ul>
             <li><strong>鼠标移动</strong> - 显示十字线和数据详情</li>
-            <li><strong>鼠标拖拽</strong> - 左右平移图表查看历史数据</li>
+            <li><strong>图表区域拖拽</strong> - 同时支持水平和垂直平移（grab光标）</li>
+            <li><strong>X轴区域拖拽</strong> - 水平平移查看历史数据（ew-resize光标）</li>
+            <li><strong>Y轴区域拖拽</strong> - 垂直平移调整价格显示范围（ns-resize光标）</li>
             <li><strong>鼠标滚轮</strong> - 放大缩小图表时间周期</li>
             <li><strong>双击图表</strong> - 快速重置到默认视图</li>
             <li><strong>右键点击</strong> - 显示上下文菜单（开发中）</li>
@@ -542,7 +618,8 @@ onBeforeUnmount(() => {
 .control-card,
 .realtime-card,
 .chart-card,
-.info-card {
+.info-card,
+.drag-info-card {
   margin-bottom: 24px;
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
@@ -553,11 +630,39 @@ onBeforeUnmount(() => {
 .control-card :deep(.n-card-header),
 .realtime-card :deep(.n-card-header),
 .chart-card :deep(.n-card-header),
-.info-card :deep(.n-card-header) {
+.info-card :deep(.n-card-header),
+.drag-info-card :deep(.n-card-header) {
   background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
   border-bottom: 1px solid rgba(226, 232, 240, 0.5);
   font-weight: 600;
   padding: 20px 24px;
+}
+
+/* 拖动信息样式 */
+.drag-info-card {
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  border: 2px solid rgba(102, 126, 234, 0.3);
+}
+
+.drag-info {
+  padding: 8px;
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 14px;
+}
+
+.drag-type {
+  color: #667eea;
+  font-weight: 600;
+}
+
+.drag-delta {
+  color: #764ba2;
+  font-weight: 500;
+}
+
+.drag-duration {
+  color: #48bb78;
+  font-weight: 500;
 }
 
 /* 控制区域样式 */

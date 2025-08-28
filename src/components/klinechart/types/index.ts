@@ -211,6 +211,48 @@ export interface ChartState {
   zoomState: ZoomConfig;
   /** 十字线状态 */
   crosshairState: CrosshairInfo;
+  /** 拖动状态 */
+  dragState: DragState;
+}
+
+/** 拖动状态 */
+export interface DragState {
+  /** 是否正在拖动 */
+  isDragging: boolean;
+  /** 拖动类型 */
+  dragType: DragType;
+  /** 拖动起始点 */
+  startPoint: Point | null;
+  /** 拖动当前点 */
+  currentPoint: Point | null;
+  /** 拖动起始时的数据范围 */
+  startDataRange: DataRange | null;
+  /** 拖动起始时的价格范围 */
+  startPriceRange: PriceRange | null;
+  /** 光标样式 */
+  cursor: string;
+}
+
+/** 拖动类型 */
+export enum DragType {
+  /** 无拖动 */
+  NONE = 'none',
+  /** 图表区域拖动 - 同时支持X和Y轴 */
+  CHART_AREA = 'chart_area',
+  /** X轴拖动 - 只支持水平移动 */
+  X_AXIS = 'x_axis',
+  /** Y轴拖动 - 只支持垂直移动 */
+  Y_AXIS = 'y_axis'
+}
+
+/** 价格范围 */
+export interface PriceRange {
+  /** 最低价 */
+  min: number;
+  /** 最高价 */
+  max: number;
+  /** 价格范围 */
+  range: number;
 }
 
 /** 导出接口 */
