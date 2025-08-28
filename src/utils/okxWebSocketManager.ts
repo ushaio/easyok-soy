@@ -15,7 +15,10 @@ const WS_URLS = {
 // 根据频道类型判断需要连接的WebSocket类型
 function getWebSocketTypeForChannel(channel: string): WebSocketType {
   // K线相关频道使用business连接
-  if (channel.includes('candle') || channel.includes('mark-price-candle') || channel.includes('index-candle')) {
+  // 包含标准K线、标记价格K线、指数K线
+  if (channel.includes('candle') || 
+      channel.includes('mark-price-candle') || 
+      channel.includes('index-candle')) {
     return 'business';
   }
 

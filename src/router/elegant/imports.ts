@@ -29,6 +29,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   dashboard: () => import("@/views/dashboard/index.vue"),
   demo_demo: () => import("@/views/demo/demo/index.vue"),
   demo_klinechart: () => import("@/views/demo/klinechart/index.vue"),
+  demo_myklinechart: () => import("@/views/demo/myklinechart/index.vue"),
   demo_timeline: () => import("@/views/demo/timeline/index.vue"),
   demo_tree: () => import("@/views/demo/tree/index.vue"),
   demo_ws: () => import("@/views/demo/ws/index.vue"),
