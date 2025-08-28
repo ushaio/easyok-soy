@@ -14,6 +14,8 @@ declare module 'vue' {
     ButtonIcon: typeof import('./../components/custom/button-icon.vue')['default']
     ContextMenu: typeof import('./../components/klinechart/components/ContextMenu.vue')['default']
     CountTo: typeof import('./../components/custom/count-to.vue')['default']
+    CrosshairPanelDemo: typeof import('./../components/klinechart/examples/CrosshairPanelDemo.vue')['default']
+    CrosshairSnapDemo: typeof import('./../components/klinechart/examples/CrosshairSnapDemo.vue')['default']
     DarkModeContainer: typeof import('./../components/common/dark-mode-container.vue')['default']
     DataTable: typeof import('./../components/common/data-table.vue')['default']
     DeptTree: typeof import('./../components/custom/dept-tree.vue')['default']
@@ -231,5 +233,6 @@ declare module 'vue' {
     UserSelect: typeof import('./../components/custom/user-select.vue')['default']
     WaveBg: typeof import('./../components/custom/wave-bg.vue')['default']
     WebsocketDebugPanel: typeof import('./../components/custom/websocket-debug-panel.vue')['default']
+    YAxisAdaptiveDemo: typeof import('./../components/klinechart/examples/YAxisAdaptiveDemo.vue')['default']
   }
 }

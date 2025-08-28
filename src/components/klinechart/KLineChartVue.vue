@@ -47,6 +47,23 @@ interface Props {
   contextMenu?: ContextMenuConfig;
   /** 右击菜单项（简化配置） */
   contextMenuItems?: ContextMenuItem[];
+  /** 十字线面板配置 */
+  crosshairPanel?: {
+    /** 是否启用智能定位 */
+    smartPositioning?: boolean;
+    /** 面板显示模式 */
+    displayMode?: 'follow' | 'fixed' | 'corner';
+    /** 固定位置（当displayMode为fixed时） */
+    fixedPosition?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+    /** 面板样式 */
+    style?: {
+      backgroundColor?: string;
+      textColor?: string;
+      fontSize?: string;
+      padding?: string;
+      borderRadius?: string;
+    };
+  };
 }
 
 /**
@@ -90,7 +107,19 @@ const props = withDefaults(defineProps<Props>(), {
   height: 600,
   autoResize: true,
   loading: false,
-  error: ''
+  error: '',
+  crosshairPanel: () => ({
+    smartPositioning: true,
+    displayMode: 'follow',
+    fixedPosition: 'top-left',
+    style: {
+      backgroundColor: 'rgba(0, 0, 0, 0.85)',
+      textColor: 'white',
+      fontSize: '12px',
+      padding: '8px 12px',
+      borderRadius: '4px'
+    }
+  })
 });
 
 const emit = defineEmits<Emits>();
@@ -106,6 +135,10 @@ const currentCrosshairInfo = ref<CrosshairInfo | null>(null);
 const contextMenuVisible = ref(false);
 const contextMenuPosition = ref<Point>({ x: 0, y: 0 });
 const contextMenuContext = ref<ContextMenuContext | null>(null);
+
+// 十字线信息面板状态
+const crosshairPanelPosition = ref<Point>({ x: 0, y: 0 });
+const crosshairPanelVisible = ref(false);
 
 // 计算属性
 const baseConfig = computed(() => ({
@@ -298,7 +331,21 @@ const bindChartEvents = () => {
   chartInstance.value.addEventListener('mousemove', (event: MouseEvent) => {
     const info = chartInstance.value!.getCrosshairInfo();
     currentCrosshairInfo.value = info;
+    
+    // 更新十字线面板位置
+    if (info.visible && info.data) {
+      updateCrosshairPanelPosition(event);
+      crosshairPanelVisible.value = true;
+    } else {
+      crosshairPanelVisible.value = false;
+    }
+    
     emit('crosshairChange', info);
+  });
+
+  // 鼠标离开事件 - 隐藏十字线面板
+  chartInstance.value.addEventListener('mouseleave', () => {
+    crosshairPanelVisible.value = false;
   });
 
   // 点击事件
@@ -376,6 +423,127 @@ const handleContextMenuItemClick = (item: ContextMenuItem) => {
 const handleContextMenuClose = () => {
   contextMenuVisible.value = false;
   contextMenuContext.value = null;
+};
+
+// 智能定位十字线信息面板
+const updateCrosshairPanelPosition = (event: MouseEvent) => {
+  if (!containerRef.value) return;
+
+  const containerRect = containerRef.value.getBoundingClientRect();
+  const panelWidth = 220; // 面板宽度
+  const panelHeight = 160; // 面板高度
+  const margin = 10; // 边距
+
+  // 鼠标相对于容器的位置
+  const mouseX = event.clientX - containerRect.left;
+  const mouseY = event.clientY - containerRect.top;
+
+  // 容器尺寸
+  const containerWidth = containerRect.width;
+  const containerHeight = containerRect.height;
+
+  let x = 0;
+  let y = 0;
+
+  // 根据显示模式确定位置
+  switch (props.crosshairPanel?.displayMode) {
+    case 'fixed':
+      // 固定位置模式
+      switch (props.crosshairPanel?.fixedPosition) {
+        case 'top-right':
+          x = containerWidth - panelWidth - margin;
+          y = margin;
+          break;
+        case 'bottom-left':
+          x = margin;
+          y = containerHeight - panelHeight - margin;
+          break;
+        case 'bottom-right':
+          x = containerWidth - panelWidth - margin;
+          y = containerHeight - panelHeight - margin;
+          break;
+        default: // top-left
+          x = margin;
+          y = margin;
+      }
+      break;
+
+    case 'corner':
+      // 角落模式 - 根据鼠标位置选择最近的角落
+      const isLeft = mouseX < containerWidth / 2;
+      const isTop = mouseY < containerHeight / 2;
+      
+      if (isTop && isLeft) {
+        x = margin;
+        y = margin;
+      } else if (isTop && !isLeft) {
+        x = containerWidth - panelWidth - margin;
+        y = margin;
+      } else if (!isTop && isLeft) {
+        x = margin;
+        y = containerHeight - panelHeight - margin;
+      } else {
+        x = containerWidth - panelWidth - margin;
+        y = containerHeight - panelHeight - margin;
+      }
+      break;
+
+    case 'follow':
+    default:
+      // 跟随模式 - 智能定位
+      if (props.crosshairPanel?.smartPositioning) {
+        x = mouseX + margin;
+        y = mouseY + margin;
+
+        // 智能定位逻辑
+        // 1. 如果面板会超出右边界，显示在鼠标左侧
+        if (x + panelWidth > containerWidth - margin) {
+          x = mouseX - panelWidth - margin;
+        }
+
+        // 2. 如果面板会超出下边界，显示在鼠标上方
+        if (y + panelHeight > containerHeight - margin) {
+          y = mouseY - panelHeight - margin;
+        }
+
+        // 3. 确保面板不会超出左边界
+        if (x < margin) {
+          x = margin;
+        }
+
+        // 4. 确保面板不会超出上边界
+        if (y < margin) {
+          y = margin;
+        }
+
+        // 5. 如果鼠标在左半部分，面板显示在右侧
+        if (mouseX < containerWidth / 2 && x + panelWidth <= containerWidth - margin) {
+          x = mouseX + margin;
+        }
+
+        // 6. 如果鼠标在右半部分，面板显示在左侧
+        if (mouseX > containerWidth / 2 && x >= margin) {
+          x = mouseX - panelWidth - margin;
+        }
+      } else {
+        // 简单跟随模式
+        x = mouseX + margin;
+        y = mouseY + margin;
+        
+        // 确保不超出边界
+        if (x + panelWidth > containerWidth - margin) {
+          x = containerWidth - panelWidth - margin;
+        }
+        if (y + panelHeight > containerHeight - margin) {
+          y = containerHeight - panelHeight - margin;
+        }
+        if (x < margin) x = margin;
+        if (y < margin) y = margin;
+      }
+      break;
+  }
+
+  crosshairPanelPosition.value = { x, y };
 };
 
 // 窗口大小调整处理
@@ -650,20 +818,24 @@ defineExpose({
 
     <!-- 十字线信息面板 -->
     <div 
-      v-if="currentCrosshairInfo?.visible && currentCrosshairInfo.data"
+      v-if="crosshairPanelVisible && currentCrosshairInfo?.visible && currentCrosshairInfo.data"
       class="crosshair-info-panel"
       :style="{
         position: 'absolute',
-        top: '10px',
-        left: '10px',
+        left: crosshairPanelPosition.x + 'px',
+        top: crosshairPanelPosition.y + 'px',
         zIndex: 5,
-        padding: '8px 12px',
-        backgroundColor: 'rgba(0, 0, 0, 0.85)',
-        color: 'white',
-        borderRadius: '4px',
-        fontSize: '12px',
+        padding: props.crosshairPanel?.style?.padding || '8px 12px',
+        backgroundColor: props.crosshairPanel?.style?.backgroundColor || 'rgba(0, 0, 0, 0.85)',
+        color: props.crosshairPanel?.style?.textColor || 'white',
+        borderRadius: props.crosshairPanel?.style?.borderRadius || '4px',
+        fontSize: props.crosshairPanel?.style?.fontSize || '12px',
         lineHeight: '1.4',
-        minWidth: '200px'
+        minWidth: '200px',
+        pointerEvents: 'none',
+        transition: 'opacity 0.2s ease-in-out',
+        backdropFilter: 'blur(4px)',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)'
       }"
     >
       <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">

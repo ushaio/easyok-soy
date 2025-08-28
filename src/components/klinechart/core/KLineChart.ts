@@ -870,13 +870,13 @@ export class KLineChart implements IKLineChart {
     this.ctx.lineWidth = 1;
     this.ctx.setLineDash([3, 3]);
 
-    // 垂直线
+    // 垂直线 - 使用吸附后的X坐标（蜡烛中心）
     this.ctx.beginPath();
     this.ctx.moveTo(mousePosition.x, this.mainArea.y);
     this.ctx.lineTo(mousePosition.x, this.mainArea.y + this.mainArea.height);
     this.ctx.stroke();
 
-    // 水平线
+    // 水平线 - 仍然跟随鼠标Y坐标
     this.ctx.beginPath();
     this.ctx.moveTo(this.mainArea.x, mousePosition.y);
     this.ctx.lineTo(this.mainArea.x + this.mainArea.width, mousePosition.y);
@@ -908,7 +908,7 @@ export class KLineChart implements IKLineChart {
     this.ctx.textAlign = 'center';
     this.ctx.fillText(priceText, priceLabelX + priceTextWidth / 2 + 4, priceLabelY);
 
-    // 时间标签
+    // 时间标签 - 使用吸附后的X坐标（蜡烛中心）
     const timeText = FormatUtils.formatTime(candle.timestamp, 'datetime');
     const timeTextWidth = this.ctx.measureText(timeText).width;
     const timeLabelX = position.x - timeTextWidth / 2;
@@ -1104,7 +1104,7 @@ export class KLineChart implements IKLineChart {
     // 基于偏移量计算实际的显示范围
     this.updateVisibleRangeFromOffset();
 
-    // 执行渲染
+    // 执行渲染（不重新计算范围，因为已经在updateVisibleRangeFromOffset中处理了）
     this.renderInternal({ recalculateRange: false });
   }
 
@@ -1127,6 +1127,9 @@ export class KLineChart implements IKLineChart {
     this.state.visibleRange.startIndex = newStartIndex;
     this.state.visibleRange.endIndex = newEndIndex;
     
+    // 重新计算基于新数据范围的价格范围
+    this.recalculatePriceRangeFromData();
+    
     // Y轴偏移转换为价格范围偏移
     this.updatePriceRangeFromYOffset(continuousRender.yOffset);
   }
@@ -1145,6 +1148,37 @@ export class KLineChart implements IKLineChart {
     
     this.state.visibleRange.minPrice = basePriceRange.min + priceOffset;
     this.state.visibleRange.maxPrice = basePriceRange.max + priceOffset;
+  }
+
+  /**
+   * 基于当前可见数据重新计算价格范围
+   */
+  private recalculatePriceRangeFromData(): void {
+    const { startIndex, endIndex } = this.state.visibleRange;
+    
+    if (startIndex < 0 || endIndex < 0 || startIndex >= this.data.length || endIndex >= this.data.length) {
+      return;
+    }
+
+    let maxPrice = -Infinity;
+    let minPrice = Infinity;
+
+    // 计算当前可见数据的价格范围
+    for (let i = startIndex; i <= endIndex; i++) {
+      const item = this.data[i];
+      if (item) {
+        maxPrice = Math.max(maxPrice, item.high);
+        minPrice = Math.min(minPrice, item.low);
+      }
+    }
+
+    // 添加价格范围的缓冲区
+    const priceRange = maxPrice - minPrice;
+    const buffer = priceRange * 0.1; // 10% 缓冲区
+
+    // 更新价格范围
+    this.state.visibleRange.minPrice = minPrice - buffer;
+    this.state.visibleRange.maxPrice = maxPrice + buffer;
   }
 
   /**
@@ -1252,6 +1286,9 @@ export class KLineChart implements IKLineChart {
    */
   private syncOffsetToBaseState(): void {
     const continuousRender = this.state.continuousRender;
+    
+    // 重新计算基于当前数据范围的价格范围
+    this.recalculatePriceRangeFromData();
     
     // 更新基础索引和价格范围
     continuousRender.baseStartIndex = this.state.visibleRange.startIndex;
@@ -1559,9 +1596,24 @@ export class KLineChart implements IKLineChart {
       const { minPrice, maxPrice } = this.state.visibleRange;
       const price = CoordinateUtils.yToPrice(position.y, minPrice, maxPrice, this.mainArea);
 
+      // 计算吸附后的X坐标（蜡烛中心位置）
+      const snappedX = CoordinateUtils.indexToX(
+        dataIndex,
+        this.state.visibleRange.startIndex,
+        this.getCandleWidth(),
+        this.config.candleSpacing,
+        this.mainArea
+      );
+
+      // 创建吸附后的位置
+      const snappedPosition: Point = {
+        x: snappedX,
+        y: position.y
+      };
+
       this.state.crosshairState = {
         visible: true,
-        mousePosition: position,
+        mousePosition: snappedPosition, // 使用吸附后的位置
         dataIndex,
         data: candle,
         price,
