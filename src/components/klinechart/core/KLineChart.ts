@@ -208,15 +208,28 @@ export class KLineChart implements IKLineChart {
    * 检测鼠标位置属于哪个区域
    */
   private detectMouseArea(point: Point): DragType {
-    // X轴区域检测
+    const xAxisHeight = 40; // X轴区域高度
+    const yAxisWidth = 60;  // Y轴区域宽度
+    
+    // X轴区域检测 - 扩大检测范围
     if (point.x >= this.config.paddingLeft && 
         point.x <= this.config.width - this.config.paddingRight &&
-        point.y > this.config.height - this.config.paddingBottom) {
+        point.y >= this.config.height - this.config.paddingBottom && 
+        point.y <= this.config.height) {
       return DragType.X_AXIS;
     }
 
-    // Y轴区域检测
-    if (point.x < this.config.paddingLeft && 
+    // Y轴区域检测 - 扩大检测范围  
+    if (point.x >= 0 && 
+        point.x <= this.config.paddingLeft &&
+        point.y >= this.config.paddingTop &&
+        point.y <= this.config.height - this.config.paddingBottom) {
+      return DragType.Y_AXIS;
+    }
+
+    // 右侧Y轴区域检测 - 增加右侧Y轴拖动支持
+    if (point.x >= this.config.width - this.config.paddingRight && 
+        point.x <= this.config.width &&
         point.y >= this.config.paddingTop &&
         point.y <= this.config.height - this.config.paddingBottom) {
       return DragType.Y_AXIS;
@@ -995,7 +1008,7 @@ export class KLineChart implements IKLineChart {
     const totalMoveCandles = deltaX / candleWidth;
 
     // 降低阈值，让拖动更敏感
-    if (Math.abs(totalMoveCandles) >= 0.3) {
+    if (Math.abs(totalMoveCandles) >= 0.2) {
       // 基于初始状态计算新的索引位置
       const newStartIndex = Math.max(0, 
         this.state.dragState.startDataRange.startIndex - Math.round(totalMoveCandles)
@@ -1045,35 +1058,49 @@ export class KLineChart implements IKLineChart {
    * 处理Y轴拖动（垂直平移）
    */
   private handleYAxisDrag(deltaY: number): void {
-    if (!this.state.dragState.startPriceRange || Math.abs(deltaY) < 10) return;
+    if (!this.state.dragState.startPriceRange || Math.abs(deltaY) < 5) return;
 
     const chartHeight = this.mainArea.height;
     const priceRange = this.state.dragState.startPriceRange.range;
     
-    // 计算价格变化
-    const priceChange = (deltaY / chartHeight) * priceRange;
+    // 计算价格变化（注意方向：向上拖动应该增加价格）
+    const priceChange = (-deltaY / chartHeight) * priceRange;
+    
+    // 基于起始价格范围计算新的价格范围
+    const newMinPrice = this.state.dragState.startPriceRange.min + priceChange;
+    const newMaxPrice = this.state.dragState.startPriceRange.max + priceChange;
+    
+    console.debug(`Y轴拖动详情:`, {
+      deltaY: deltaY.toFixed(1),
+      priceChange: priceChange.toFixed(2),
+      原始价格范围: `${this.state.dragState.startPriceRange.min.toFixed(2)}-${this.state.dragState.startPriceRange.max.toFixed(2)}`,
+      当前价格范围: `${this.state.visibleRange.minPrice.toFixed(2)}-${this.state.visibleRange.maxPrice.toFixed(2)}`,
+      新价格范围: `${newMinPrice.toFixed(2)}-${newMaxPrice.toFixed(2)}`
+    });
+    
+    // 获取当前可见数据的实际价格范围用于边界控制
+    const visibleData = this.data.slice(this.state.visibleRange.startIndex, this.state.visibleRange.endIndex + 1);
+    if (visibleData.length > 0) {
+      const dataMin = Math.min(...visibleData.map(d => d.low));
+      const dataMax = Math.max(...visibleData.map(d => d.high));
+      const dataRange = dataMax - dataMin;
+      const buffer = dataRange * 0.1;
+      
+      // 软边界控制 - 允许一定程度的超出，但限制过度拖动
+      const allowedMin = dataMin - buffer * 3;
+      const allowedMax = dataMax + buffer * 3;
+      
+      if (newMaxPrice > allowedMax || newMinPrice < allowedMin) {
+        console.debug('Y轴拖动达到边界限制');
+        return;
+      }
+    }
     
     // 更新价格范围
-    this.state.visibleRange.minPrice = this.state.dragState.startPriceRange.min + priceChange;
-    this.state.visibleRange.maxPrice = this.state.dragState.startPriceRange.max + priceChange;
+    this.state.visibleRange.minPrice = newMinPrice;
+    this.state.visibleRange.maxPrice = newMaxPrice;
     
-    // 边界控制 - 确保价格不会超出数据范围
-    const dataMin = Math.min(...this.data.slice(this.state.visibleRange.startIndex, this.state.visibleRange.endIndex + 1).map(d => d.low));
-    const dataMax = Math.max(...this.data.slice(this.state.visibleRange.startIndex, this.state.visibleRange.endIndex + 1).map(d => d.high));
-    
-    if (this.state.visibleRange.minPrice < dataMin - priceRange * 0.1) {
-      const offset = (dataMin - priceRange * 0.1) - this.state.visibleRange.minPrice;
-      this.state.visibleRange.minPrice += offset;
-      this.state.visibleRange.maxPrice += offset;
-    }
-    
-    if (this.state.visibleRange.maxPrice > dataMax + priceRange * 0.1) {
-      const offset = (dataMax + priceRange * 0.1) - this.state.visibleRange.maxPrice;
-      this.state.visibleRange.minPrice += offset;
-      this.state.visibleRange.maxPrice += offset;
-    }
-    
-    // 触发重绘
+    // 立即重绘，不重新计算数据范围
     this.render({ recalculateRange: false });
   }
 

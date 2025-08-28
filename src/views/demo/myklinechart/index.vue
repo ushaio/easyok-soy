@@ -502,6 +502,23 @@ onBeforeUnmount(() => {
         </NSpace>
       </template>
 
+      <!-- 拖动操作说明 -->
+      <NAlert 
+        v-if="klineData.length > 0" 
+        type="info" 
+        style="margin-bottom: 16px;" 
+        :show-icon="false"
+      >
+        <div style="font-size: 13px; line-height: 1.6;">
+          <strong>📖 拖动操作说明：</strong>
+          <span style="margin-left: 8px;">
+            左侧/右侧Y轴区域拖动 ↕️ 调整价格范围 | 
+            底部X轴区域拖动 ↔️ 水平滑动查看历史数据 | 
+            图表主区域拖动 ↗️ 同时调整X和Y轴
+          </span>
+        </div>
+      </NAlert>
+
       <div class="chart-container">
         <KLineChartVue
           ref="chartRef"
