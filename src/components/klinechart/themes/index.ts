@@ -16,6 +16,7 @@ export const LIGHT_THEME: ChartStyles = {
   upBorderColor: '#00BF63',
   downBorderColor: '#FF4757',
   crosshairColor: '#999999',
+  lastPriceLineColor: '#FF6B35',
   volumeColor: '#E6E8EA'
 };
 
@@ -30,6 +31,7 @@ export const DARK_THEME: ChartStyles = {
   upBorderColor: '#00BF63',
   downBorderColor: '#FF4757',
   crosshairColor: '#6c7293',
+  lastPriceLineColor: '#FF9500',
   volumeColor: '#2a2e39'
 };
 
@@ -44,6 +46,7 @@ export const CLASSIC_THEME: ChartStyles = {
   upBorderColor: '#26a69a',
   downBorderColor: '#ef5350',
   crosshairColor: '#758696',
+  lastPriceLineColor: '#F7931A',
   volumeColor: '#363A45'
 };
 
@@ -58,6 +61,7 @@ export const PROFESSIONAL_THEME: ChartStyles = {
   upBorderColor: '#00C087',
   downBorderColor: '#FF6B6B',
   crosshairColor: '#6B7280',
+  lastPriceLineColor: '#FFA500',
   volumeColor: '#1E2139'
 };
 
@@ -72,6 +76,7 @@ export const MINIMAL_THEME: ChartStyles = {
   upBorderColor: '#16A085',
   downBorderColor: '#E74C3C',
   crosshairColor: '#9CA3AF',
+  lastPriceLineColor: '#FF8C00',
   volumeColor: '#E5E7EB'
 };
 

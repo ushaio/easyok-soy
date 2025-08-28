@@ -20,6 +20,7 @@ const chartConfig = reactive<Partial<ChartConfig>>({
   showGrid: true,
   showCrosshair: true,
   showVolume: true,
+  showLastPriceLine: true,
   paddingLeft: 80,
   paddingRight: 80,
   paddingTop: 20,
@@ -398,6 +399,11 @@ onBeforeUnmount(() => {
               <span class="control-label">显示成交量:</span>
               <NSwitch v-model:value="chartConfig.showVolume" />
             </div>
+            
+            <div class="control-item">
+              <span class="control-label">显示最新价线:</span>
+              <NSwitch v-model:value="chartConfig.showLastPriceLine" />
+            </div>
           </NSpace>
         </div>
 
@@ -510,11 +516,13 @@ onBeforeUnmount(() => {
         :show-icon="false"
       >
         <div style="font-size: 13px; line-height: 1.6;">
-          <strong>📖 拖动操作说明：</strong>
+          <strong>🚀 专业拖动体验 + 右击菜单：</strong>
+          <br />• <strong>右击菜单</strong>：在图表上右击打开功能菜单（重置视图、导出图片、复制价格、切换显示选项）
           <span style="margin-left: 8px;">
-            左侧/右侧Y轴区域拖动 ↕️ 调整价格范围 | 
-            底部X轴区域拖动 ↔️ 水平滑动查看历史数据 | 
-            图表主区域拖动 ↗️ 同时调整X和Y轴
+            在图表区域任意拖动 | 
+            向右拖动 → 查看新数据，向左拖动 ← 查看历史数据 | 
+            向下拖动 ↓ 查看高价格，向上拖动 ↑ 查看低价格 | 
+            支持惯性滑动和边界弹性，类似TradingView体验
           </span>
         </div>
       </NAlert>

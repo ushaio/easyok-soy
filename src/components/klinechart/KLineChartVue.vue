@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue';
 import { KLineChart } from './core/KLineChart.ts';
 import { getThemeStyles, THEME_PRESETS } from './themes/index.ts';
+import ContextMenu from './components/ContextMenu.vue';
 import type {
   KLineData,
   ChartConfig,
@@ -12,7 +13,10 @@ import type {
   ExportOptions,
   ThemeType,
   DragType,
-  Point
+  Point,
+  ContextMenuItem,
+  ContextMenuContext,
+  ContextMenuConfig
 } from './types/index.ts';
 
 /**
@@ -39,6 +43,10 @@ interface Props {
   loading?: boolean;
   /** 错误信息 */
   error?: string;
+  /** 右击菜单配置 */
+  contextMenu?: ContextMenuConfig;
+  /** 右击菜单项（简化配置） */
+  contextMenuItems?: ContextMenuItem[];
 }
 
 /**
@@ -94,8 +102,13 @@ const chartInstance = ref<KLineChart | null>(null);
 const isInitialized = ref(false);
 const currentCrosshairInfo = ref<CrosshairInfo | null>(null);
 
+// 右击菜单状态
+const contextMenuVisible = ref(false);
+const contextMenuPosition = ref<Point>({ x: 0, y: 0 });
+const contextMenuContext = ref<ContextMenuContext | null>(null);
+
 // 计算属性
-const mergedConfig = computed<ChartConfig>(() => ({
+const baseConfig = computed(() => ({
   width: props.width,
   height: props.height,
   paddingLeft: 80,
@@ -107,12 +120,90 @@ const mergedConfig = computed<ChartConfig>(() => ({
   showGrid: true,
   showCrosshair: true,
   showVolume: true,
+  showLastPriceLine: true,
   yAxisScaleCount: 8,
   xAxisScaleCount: 6,
   candleMinWidth: 3,
   candleMaxWidth: 20,
   candleSpacing: 2,
   ...props.config
+}));
+
+// 右击菜单配置单独计算，不依赖于响应式状态
+const staticContextMenuConfig = computed<ContextMenuConfig>(() => {
+  if (props.contextMenu) {
+    return props.contextMenu;
+  }
+  
+  // 使用默认菜单项或用户提供的菜单项
+  const items = props.contextMenuItems || [
+    {
+      id: 'reset-view',
+      label: '重置视图',
+      icon: '🔄',
+      onClick: (context: any) => {
+        if (chartInstance.value) {
+          chartInstance.value.resetView();
+        }
+      }
+    },
+    {
+      id: 'divider-1',
+      label: '',
+      divider: true
+    },
+    {
+      id: 'export-image',
+      label: '导出图片',
+      icon: '📷',
+      onClick: (context: any) => {
+        if (chartInstance.value) {
+          const dataUrl = chartInstance.value.exportImage({ format: 'png' });
+          const link = document.createElement('a');
+          link.download = 'kline-chart.png';
+          link.href = dataUrl;
+          link.click();
+        }
+      }
+    },
+    {
+      id: 'copy-price',
+      label: '复制当前价格',
+      icon: '📋',
+      onClick: (context: any) => {
+        if (context.candleData) {
+          navigator.clipboard.writeText(context.candleData.close.toString());
+        }
+      }
+    },
+    {
+      id: 'divider-2',
+      label: '',
+      divider: true
+    },
+    {
+      id: 'toggle-grid',
+      label: '切换网格',
+      icon: '⚙️',
+      onClick: (context: any) => {
+        if (chartInstance.value) {
+          const currentConfig = chartInstance.value.getConfig();
+          chartInstance.value.setConfig({ showGrid: !currentConfig.showGrid });
+        }
+      }
+    }
+  ];
+  
+  return {
+    enabled: true,
+    items
+  };
+});
+
+// 最终合并的配置
+const mergedConfig = computed<ChartConfig>(() => ({
+  ...baseConfig.value,
+  contextMenu: staticContextMenuConfig.value
 }));
 
 const mergedStyles = computed<ChartStyles>(() => {
@@ -135,11 +226,14 @@ watch(
   { deep: true }
 );
 
+// 监听配置变化（排除contextMenu，避免循环更新）
 watch(
-  () => mergedConfig.value,
+  () => baseConfig.value,
   (newConfig) => {
     if (chartInstance.value) {
-      chartInstance.value.setConfig(newConfig);
+      // 只更新基础配置，不更新contextMenu
+      const configToUpdate = { ...newConfig, contextMenu: staticContextMenuConfig.value };
+      chartInstance.value.setConfig(configToUpdate);
     }
   },
   { deep: true }
@@ -218,8 +312,20 @@ const bindChartEvents = () => {
   });
 
   // 右键事件
-  chartInstance.value.addEventListener('contextmenu', (event: MouseEvent, info?: CrosshairInfo) => {
-    emit('chartContextMenu', event, info);
+  chartInstance.value.addEventListener('contextmenu', (event: MouseEvent, context?: ContextMenuContext) => {
+    // 如果菜单配置存在且启用，显示右击菜单
+    if (staticContextMenuConfig.value.enabled) {
+      const rect = canvasRef.value!.getBoundingClientRect();
+      contextMenuPosition.value = {
+        x: event.clientX,
+        y: event.clientY
+      };
+      contextMenuContext.value = context || null;
+      contextMenuVisible.value = true;
+    }
+    
+    // 继续发出原有的事件
+    emit('chartContextMenu', event, context);
   });
 
   // 拖动事件
@@ -242,6 +348,34 @@ const bindChartEvents = () => {
       emit('chartZoom', zoomState.currentScale);
     }
   });
+
+  // 不需要再次调用setContextMenu，因为mergedConfig中已经包含了
+  // if (mergedContextMenuConfig.value) {
+  //   chartInstance.value.setContextMenu(mergedContextMenuConfig.value);
+  // }
+};
+
+// 右击菜单事件处理
+const handleSimpleMenuClick = (item: ContextMenuItem) => {
+  if (item.disabled || item.divider) return;
+  
+  // 执行菜单项的点击处理
+  if (item.onClick) {
+    item.onClick(contextMenuContext.value || {} as ContextMenuContext);
+  }
+  
+  // 关闭菜单
+  contextMenuVisible.value = false;
+};
+
+const handleContextMenuItemClick = (item: ContextMenuItem) => {
+  contextMenuVisible.value = false;
+  // 菜单项的onClick已经在定义时处理
+};
+
+const handleContextMenuClose = () => {
+  contextMenuVisible.value = false;
+  contextMenuContext.value = null;
 };
 
 // 窗口大小调整处理
@@ -333,6 +467,13 @@ onMounted(async () => {
     setupResizeObserver();
     window.addEventListener('resize', handleResize);
   }
+  
+  // 添加全局点击监听，用于关闭右击菜单
+  document.addEventListener('click', () => {
+    if (contextMenuVisible.value) {
+      contextMenuVisible.value = false;
+    }
+  });
 });
 
 onUnmounted(() => {
@@ -440,6 +581,72 @@ defineExpose({
         cursor: 'crosshair'
       }"
     />
+
+    <!-- 右击菜单（简化版本） -->
+    <Teleport to="body">
+      <div
+        v-if="contextMenuVisible"
+        :style="{
+          position: 'fixed',
+          left: contextMenuPosition.x + 'px',
+          top: contextMenuPosition.y + 'px',
+          background: mergedStyles.backgroundColor,
+          border: `1px solid ${mergedStyles.borderColor}`,
+          borderRadius: '6px',
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+          padding: '4px 0',
+          minWidth: '160px',
+          fontSize: '13px',
+          zIndex: 10000,
+          color: mergedStyles.textColor
+        }"
+        @click.stop
+        @contextmenu.prevent
+      >
+        <div
+          v-for="item in staticContextMenuConfig.items"
+          :key="item.id"
+          @click="() => handleSimpleMenuClick(item)"
+        >
+          <div
+            v-if="!item.divider"
+            :style="{
+              display: 'flex',
+              alignItems: 'center',
+              padding: '8px 12px',
+              cursor: item.disabled ? 'not-allowed' : 'pointer',
+              color: item.disabled ? (mergedStyles.textColor + '80') : mergedStyles.textColor,
+              transition: 'background-color 0.2s'
+            }"
+            @mouseenter="(e) => !item.disabled && (e.currentTarget.style.backgroundColor = mergedStyles.gridColor)"
+            @mouseleave="(e) => e.currentTarget.style.backgroundColor = ''"
+          >
+            <span v-if="item.icon" style="margin-right: 8px">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </div>
+          <div
+            v-else
+            :style="{
+              height: '1px',
+              backgroundColor: mergedStyles.borderColor,
+              margin: '4px 0'
+            }"
+          />
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- 原来的右击菜单（暂时保留但注释掉） -->
+    <!--
+    <ContextMenu
+      :visible="contextMenuVisible"
+      :items="staticContextMenuConfig.items"
+      :position="contextMenuPosition"
+      :context="contextMenuContext"
+      @item-click="handleContextMenuItemClick"
+      @close="handleContextMenuClose"
+    />
+    -->
 
     <!-- 十字线信息面板 -->
     <div 

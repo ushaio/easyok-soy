@@ -41,6 +41,8 @@ export interface ChartStyles {
   downBorderColor: string;
   /** 十字线颜色 */
   crosshairColor: string;
+  /** 最新价线颜色 */
+  lastPriceLineColor: string;
   /** 成交量柱颜色 */
   volumeColor: string;
 }
@@ -69,6 +71,8 @@ export interface ChartConfig {
   showCrosshair: boolean;
   /** 是否显示成交量 */
   showVolume: boolean;
+  /** 是否显示最新价线 */
+  showLastPriceLine: boolean;
   /** Y轴刻度数量 */
   yAxisScaleCount: number;
   /** X轴刻度数量 */
@@ -79,6 +83,8 @@ export interface ChartConfig {
   candleMaxWidth: number;
   /** K线间距 */
   candleSpacing: number;
+  /** 右击菜单配置 */
+  contextMenu: ContextMenuConfig;
 }
 
 /** 坐标点 */
@@ -136,7 +142,7 @@ export type ChartEventType =
   | 'contextmenu';
 
 /** 事件处理器 */
-export type ChartEventHandler = (event: MouseEvent, chartInfo?: CrosshairInfo) => void;
+export type ChartEventHandler = (event: MouseEvent, chartInfo?: CrosshairInfo | ContextMenuContext) => void;
 
 /** 数据范围 */
 export interface DataRange {
@@ -162,6 +168,44 @@ export interface PricePrecision {
 
 /** 主题类型 */
 export type ThemeType = 'light' | 'dark';
+
+/** 右击菜单项 */
+export interface ContextMenuItem {
+  /** 菜单项ID */
+  id: string;
+  /** 显示文本 */
+  label: string;
+  /** 图标名称 */
+  icon?: string;
+  /** 是否禁用 */
+  disabled?: boolean;
+  /** 是否分隔线 */
+  divider?: boolean;
+  /** 子菜单 */
+  children?: ContextMenuItem[];
+  /** 点击处理函数 */
+  onClick?: (context: ContextMenuContext) => void;
+}
+
+/** 右击菜单上下文信息 */
+export interface ContextMenuContext {
+  /** 鼠标位置 */
+  mousePosition: Point;
+  /** 对应的K线数据索引 */
+  dataIndex: number;
+  /** 对应的K线数据 */
+  candleData: KLineData | null;
+  /** 图表实例 */
+  chart: any;
+}
+
+/** 右击菜单配置 */
+export interface ContextMenuConfig {
+  /** 是否启用右击菜单 */
+  enabled: boolean;
+  /** 菜单项列表 */
+  items: ContextMenuItem[];
+}
 
 /** 预设主题 */
 export interface ThemePreset {
@@ -213,6 +257,10 @@ export interface ChartState {
   crosshairState: CrosshairInfo;
   /** 拖动状态 */
   dragState: DragState;
+  /** 连续渲染状态 */
+  continuousRender: ContinuousRenderState;
+  /** 惯性动画配置 */
+  momentumConfig: MomentumConfig;
 }
 
 /** 拖动状态 */
@@ -231,6 +279,52 @@ export interface DragState {
   startPriceRange: PriceRange | null;
   /** 光标样式 */
   cursor: string;
+  /** 拖动速度历史（用于惯性计算） */
+  velocityHistory: VelocityPoint[];
+  /** 上次拖动时间 */
+  lastDragTime: number;
+  /** 拖动开始时间 */
+  startTime: number;
+}
+
+/** 速度点 */
+export interface VelocityPoint {
+  /** X方向速度 */
+  vx: number;
+  /** Y方向速度 */
+  vy: number;
+  /** 时间戳 */
+  timestamp: number;
+}
+
+/** 连续渲染状态 */
+export interface ContinuousRenderState {
+  /** X轴偏移量（像素） */
+  xOffset: number;
+  /** Y轴偏移量（像素） */
+  yOffset: number;
+  /** 基础起始索引 */
+  baseStartIndex: number;
+  /** 基础价格范围 */
+  basePriceRange: PriceRange;
+  /** 是否正在动画中 */
+  isAnimating: boolean;
+  /** 动画目标偏移 */
+  targetXOffset?: number;
+  /** 动画目标Y偏移 */
+  targetYOffset?: number;
+}
+
+/** 惯性动画配置 */
+export interface MomentumConfig {
+  /** 惯性衰减系数 */
+  friction: number;
+  /** 最小速度阈值 */
+  minVelocity: number;
+  /** 最大惯性时间 */
+  maxDuration: number;
+  /** 边界弹性系数 */
+  bounceStrength: number;
 }
 
 /** 拖动类型 */
@@ -279,6 +373,8 @@ export interface IKLineChart {
   appendData(data: KLineData | KLineData[]): void;
   /** 设置样式 */
   setStyles(styles: Partial<ChartStyles>): void;
+  /** 获取配置 */
+  getConfig(): ChartConfig;
   /** 设置配置 */
   setConfig(config: Partial<ChartConfig>): void;
   /** 缩放 */
@@ -297,4 +393,8 @@ export interface IKLineChart {
   render(options?: RenderOptions): void;
   /** 调整大小 */
   resize(width: number, height: number): void;
+  /** 设置右击菜单 */
+  setContextMenu(config: ContextMenuConfig): void;
+  /** 显示右击菜单 */
+  showContextMenu(position: Point, context: ContextMenuContext): void;
 }
