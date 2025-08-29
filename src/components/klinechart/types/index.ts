@@ -261,6 +261,8 @@ export interface ChartState {
   continuousRender: ContinuousRenderState;
   /** 惯性动画配置 */
   momentumConfig: MomentumConfig;
+  /** 渲染质量级别 */
+  renderQuality: 'low' | 'medium' | 'high';
 }
 
 /** 拖动状态 */
@@ -331,7 +333,7 @@ export interface MomentumConfig {
 export enum DragType {
   /** 无拖动 */
   NONE = 'none',
-  /** 图表区域拖动 - 同时支持X和Y轴 */
+  /** 图表区域拖动 - 只支持水平移动 */
   CHART_AREA = 'chart_area',
   /** X轴拖动 - 只支持水平移动 */
   X_AXIS = 'x_axis',

@@ -164,7 +164,8 @@ export class KLineChart implements IKLineChart {
         minVelocity: 0.1,
         maxDuration: 2000,
         bounceStrength: 0.3
-      }
+      },
+      renderQuality: 'high' // 默认最高质量
     };
   }
 
@@ -236,30 +237,78 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 检测鼠标位置是否在可拖动区域
+   * 检测鼠标位置是否在主图表区域
    */
-  private isInDraggableArea(point: Point): boolean {
-    // 主图表区域都支持拖动
+  private isInMainChartArea(point: Point): boolean {
     return (
-      point.x >= this.config.paddingLeft && 
-      point.x <= this.config.width - this.config.paddingRight &&
-      point.y >= this.config.paddingTop &&
-      point.y <= this.config.height - this.config.paddingBottom
+      point.x >= this.mainArea.x && 
+      point.x <= this.mainArea.x + this.mainArea.width &&
+      point.y >= this.mainArea.y &&
+      point.y <= this.mainArea.y + this.mainArea.height
     );
   }
 
   /**
-   * 获取拖动类型（简化为统一的图表区域拖动）
+   * 检测鼠标位置是否在X轴区域
+   */
+  private isInXAxisArea(point: Point): boolean {
+    const xAxisArea = {
+      x: this.mainArea.x,
+      y: this.mainArea.y + this.mainArea.height,
+      width: this.mainArea.width,
+      height: 30 // X轴区域高度
+    };
+    
+    return (
+      point.x >= xAxisArea.x && 
+      point.x <= xAxisArea.x + xAxisArea.width &&
+      point.y >= xAxisArea.y &&
+      point.y <= xAxisArea.y + xAxisArea.height
+    );
+  }
+
+  /**
+   * 检测鼠标位置是否在Y轴区域
+   */
+  private isInYAxisArea(point: Point): boolean {
+    const yAxisLeftArea = {
+      x: 0,
+      y: this.mainArea.y,
+      width: this.mainArea.x,
+      height: this.mainArea.height
+    };
+    
+    const yAxisRightArea = {
+      x: this.mainArea.x + this.mainArea.width,
+      y: this.mainArea.y,
+      width: this.config.width - (this.mainArea.x + this.mainArea.width),
+      height: this.mainArea.height
+    };
+    
+    return (
+      (point.x >= yAxisLeftArea.x && point.x <= yAxisLeftArea.x + yAxisLeftArea.width &&
+       point.y >= yAxisLeftArea.y && point.y <= yAxisLeftArea.y + yAxisLeftArea.height) ||
+      (point.x >= yAxisRightArea.x && point.x <= yAxisRightArea.x + yAxisRightArea.width &&
+       point.y >= yAxisRightArea.y && point.y <= yAxisRightArea.y + yAxisRightArea.height)
+    );
+  }
+
+  /**
+   * 获取拖动类型（根据不同区域返回不同类型）
    */
   private getDragType(point: Point): DragType {
-    if (this.isInDraggableArea(point)) {
-      return DragType.CHART_AREA;
+    if (this.isInMainChartArea(point)) {
+      return DragType.CHART_AREA; // 主图表区域：仅支持水平拖动
+    } else if (this.isInXAxisArea(point)) {
+      return DragType.X_AXIS; // X轴区域：仅支持水平拖动
+    } else if (this.isInYAxisArea(point)) {
+      return DragType.Y_AXIS; // Y轴区域：仅支持垂直拖动
     }
     return DragType.NONE;
   }
 
   /**
-   * 更新光标样式
+   * 更新光标样式（根据拖动类型）
    */
   private updateCursor(dragType: DragType): void {
     let cursor = 'default';
@@ -267,6 +316,12 @@ export class KLineChart implements IKLineChart {
     switch (dragType) {
       case DragType.CHART_AREA:
         cursor = this.state.dragState.isDragging ? 'grabbing' : 'grab';
+        break;
+      case DragType.X_AXIS:
+        cursor = this.state.dragState.isDragging ? 'ew-resize' : 'ew-resize';
+        break;
+      case DragType.Y_AXIS:
+        cursor = this.state.dragState.isDragging ? 'ns-resize' : 'ns-resize';
         break;
       default:
         cursor = 'crosshair';
@@ -603,13 +658,33 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 绘制K线
+   * 绘制K线（优化版本，支持增量渲染和LOD）
    */
   private drawCandles(): void {
     const { startIndex, endIndex } = this.state.visibleRange;
     const candleWidth = this.getCandleWidth();
+    const renderQuality = this.state.renderQuality;
+    
+    // 根据渲染质量调整绘制策略
+    const shouldSkipDetails = renderQuality === 'low';
+    const useSimplifiedRendering = renderQuality !== 'high';
+    
+    // 计算跳跃间隔（用于LOD）
+    let skipInterval = 1;
+    if (shouldSkipDetails) {
+      const visibleCount = endIndex - startIndex + 1;
+      skipInterval = Math.max(1, Math.floor(visibleCount / 200)); // 最多显示200根K线
+    }
 
-    for (let i = startIndex; i <= endIndex && i < this.data.length; i++) {
+    // 虚拟化渲染：只渲染可视区域内的K线
+    const viewportBuffer = Math.floor(candleWidth * 2); // 2个K线宽度的缓冲区
+    const leftBoundary = this.mainArea.x - viewportBuffer;
+    const rightBoundary = this.mainArea.x + this.mainArea.width + viewportBuffer;
+
+    // 批量绘制优化
+    this.ctx.save();
+    
+    for (let i = startIndex; i <= endIndex && i < this.data.length; i += skipInterval) {
       const candle = this.data[i];
       const x = CoordinateUtils.indexToX(
         i,
@@ -619,14 +694,62 @@ export class KLineChart implements IKLineChart {
         this.mainArea
       );
 
-      this.drawSingleCandle(candle, x, candleWidth);
+      // 虚拟化检查：跳过不在视口的K线
+      if (x < leftBoundary || x > rightBoundary) continue;
+
+      // 根据渲染质量选择绘制方法
+      if (shouldSkipDetails) {
+        this.drawSimplifiedCandle(candle, x, candleWidth);
+      } else {
+        this.drawSingleCandle(candle, x, candleWidth, useSimplifiedRendering);
+      }
+    }
+    
+    this.ctx.restore();
+    
+    // 如果是高质量渲染且没有拖动，绘制额外细节
+    if (renderQuality === 'high' && !this.state.dragState.isDragging) {
+      this.drawCandleDetails(startIndex, endIndex, candleWidth);
     }
   }
 
   /**
-   * 绘制单根K线
+   * 绘制简化的K线（用于高速拖动时的LOD）
    */
-  private drawSingleCandle(candle: KLineData, x: number, width: number): void {
+  private drawSimplifiedCandle(candle: KLineData, x: number, width: number): void {
+    const { minPrice, maxPrice } = this.state.visibleRange;
+    const isUp = candle.close >= candle.open;
+    
+    const openY = CoordinateUtils.priceToY(candle.open, minPrice, maxPrice, this.mainArea);
+    const closeY = CoordinateUtils.priceToY(candle.close, minPrice, maxPrice, this.mainArea);
+    const highY = CoordinateUtils.priceToY(candle.high, minPrice, maxPrice, this.mainArea);
+    const lowY = CoordinateUtils.priceToY(candle.low, minPrice, maxPrice, this.mainArea);
+
+    // 简化版本：只绘制主要形状，跳过边框和细节
+    this.ctx.fillStyle = isUp ? this.styles.upColor : this.styles.downColor;
+    this.ctx.strokeStyle = isUp ? this.styles.upColor : this.styles.downColor;
+    this.ctx.lineWidth = 1;
+
+    // 绘制影线（简化）
+    this.ctx.beginPath();
+    this.ctx.moveTo(x, highY);
+    this.ctx.lineTo(x, lowY);
+    this.ctx.stroke();
+
+    // 绘制实体（简化）
+    const rectHeight = Math.abs(closeY - openY);
+    const rectY = Math.min(openY, closeY);
+    
+    if (rectHeight >= 1) {
+      const rectX = x - width / 2;
+      this.ctx.fillRect(rectX, rectY, width, rectHeight);
+    }
+  }
+
+  /**
+   * 绘制单根K线（增强版本）
+   */
+  private drawSingleCandle(candle: KLineData, x: number, width: number, simplified: boolean = false): void {
     const { minPrice, maxPrice } = this.state.visibleRange;
     const isUp = candle.close >= candle.open;
     
@@ -637,7 +760,7 @@ export class KLineChart implements IKLineChart {
 
     // 绘制影线
     this.ctx.strokeStyle = isUp ? this.styles.upBorderColor : this.styles.downBorderColor;
-    this.ctx.lineWidth = 1;
+    this.ctx.lineWidth = simplified ? 1 : 1;
     this.ctx.beginPath();
     this.ctx.moveTo(x, highY);
     this.ctx.lineTo(x, lowY);
@@ -657,13 +780,85 @@ export class KLineChart implements IKLineChart {
       this.ctx.stroke();
     } else {
       this.ctx.fillStyle = isUp ? this.styles.upColor : this.styles.downColor;
-      this.ctx.strokeStyle = isUp ? this.styles.upBorderColor : this.styles.downBorderColor;
-      this.ctx.lineWidth = 1;
+      
+      if (!simplified) {
+        this.ctx.strokeStyle = isUp ? this.styles.upBorderColor : this.styles.downBorderColor;
+        this.ctx.lineWidth = 1;
+      }
 
       const rectX = x - width / 2;
       this.ctx.fillRect(rectX, rectY, width, rectHeight);
-      this.ctx.strokeRect(rectX, rectY, width, rectHeight);
+      
+      if (!simplified) {
+        this.ctx.strokeRect(rectX, rectY, width, rectHeight);
+      }
     }
+  }
+
+  /**
+   * 绘制K线细节（仅在高质量模式下）
+   */
+  private drawCandleDetails(startIndex: number, endIndex: number, candleWidth: number): void {
+    // 绘制价格标签、趋势线等详细信息
+    // 这些细节只在静止或低速移动时显示
+    
+    // 示例：为重要的K线添加价格标签
+    const importantCandles = this.findImportantCandles(startIndex, endIndex);
+    
+    this.ctx.font = '10px Arial, sans-serif';
+    this.ctx.textAlign = 'center';
+    
+    importantCandles.forEach(({ index, type, price }) => {
+      const x = CoordinateUtils.indexToX(
+        index,
+        startIndex,
+        candleWidth,
+        this.config.candleSpacing,
+        this.mainArea
+      );
+      
+      const { minPrice, maxPrice } = this.state.visibleRange;
+      const y = CoordinateUtils.priceToY(price, minPrice, maxPrice, this.mainArea);
+      
+      // 绘制价格标签
+      this.ctx.fillStyle = type === 'high' ? '#ff4757' : '#2ed573';
+      this.ctx.globalAlpha = 0.7;
+      this.ctx.fillText(FormatUtils.formatPrice(price, 2), x, y - 5);
+      this.ctx.globalAlpha = 1.0;
+    });
+  }
+
+  /**
+   * 查找重要的K线（高点、低点等）
+   */
+  private findImportantCandles(startIndex: number, endIndex: number): Array<{index: number, type: string, price: number}> {
+    const important: Array<{index: number, type: string, price: number}> = [];
+    const windowSize = 5; // 查找窗口大小
+    
+    for (let i = startIndex + windowSize; i <= endIndex - windowSize && i < this.data.length; i++) {
+      const current = this.data[i];
+      let isLocalHigh = true;
+      let isLocalLow = true;
+      
+      // 检查是否是局部高点或低点
+      for (let j = -windowSize; j <= windowSize; j++) {
+        const compareIndex = i + j;
+        if (compareIndex < 0 || compareIndex >= this.data.length || compareIndex === i) continue;
+        
+        const compareCandle = this.data[compareIndex];
+        if (compareCandle.high >= current.high) isLocalHigh = false;
+        if (compareCandle.low <= current.low) isLocalLow = false;
+      }
+      
+      if (isLocalHigh) {
+        important.push({ index: i, type: 'high', price: current.high });
+      }
+      if (isLocalLow) {
+        important.push({ index: i, type: 'low', price: current.low });
+      }
+    }
+    
+    return important;
   }
 
   /**
@@ -745,15 +940,28 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 绘制时间标签
+   * 绘制时间标签（智能动态更新版本）
    */
   private drawTimeLabels(): void {
     const { startIndex, endIndex } = this.state.visibleRange;
-    const timeStep = Math.max(1, Math.floor((endIndex - startIndex) / this.config.xAxisScaleCount));
+    const visibleCount = endIndex - startIndex + 1;
+    
+    // 智能计算时间间隔
+    const timeInterval = this.calculateOptimalTimeInterval(visibleCount);
+    const timeStep = Math.max(1, Math.floor(visibleCount / timeInterval.count));
+    
+    // 根据拖动速度调整标签密度
+    const velocity = this.getCurrentDragVelocity();
+    const densityFactor = this.calculateLabelDensity(velocity);
+    const adjustedTimeStep = Math.max(timeStep, Math.floor(timeStep / densityFactor));
 
     this.ctx.textAlign = 'center';
-
-    for (let i = startIndex; i <= endIndex; i += timeStep) {
+    this.ctx.font = '11px Arial, sans-serif';
+    
+    // 预计算标签位置，避免重叠
+    const labelPositions: Array<{x: number, text: string, alpha: number}> = [];
+    
+    for (let i = startIndex; i <= endIndex; i += adjustedTimeStep) {
       if (i >= this.data.length) break;
 
       const candle = this.data[i];
@@ -765,11 +973,126 @@ export class KLineChart implements IKLineChart {
         this.mainArea
       );
 
-      const timeText = FormatUtils.formatTime(candle.timestamp, 'time');
-      const y = this.mainArea.y + this.mainArea.height + 15;
+      // 检查是否在可视范围内
+      if (x < this.mainArea.x || x > this.mainArea.x + this.mainArea.width) continue;
 
-      this.ctx.fillText(timeText, x, y);
+      // 根据时间间隔类型格式化时间
+      const timeText = this.formatTimeByInterval(candle.timestamp, timeInterval.type);
+      
+      // 计算标签透明度（基于拖动状态）
+      const alpha = this.calculateLabelAlpha(velocity, i, startIndex, endIndex);
+      
+      labelPositions.push({ x, text: timeText, alpha });
     }
+
+    // 绘制时间标签（支持淡入淡出动画）
+    this.drawTimeLabelsWithAnimation(labelPositions);
+  }
+
+  /**
+   * 计算最优时间间隔
+   */
+  private calculateOptimalTimeInterval(visibleCount: number): {type: string, count: number} {
+    if (visibleCount <= 20) return { type: 'minute', count: 8 };
+    if (visibleCount <= 100) return { type: 'hour', count: 6 };
+    if (visibleCount <= 500) return { type: 'day', count: 5 };
+    if (visibleCount <= 2000) return { type: 'week', count: 4 };
+    return { type: 'month', count: 3 };
+  }
+
+  /**
+   * 根据时间间隔类型格式化时间
+   */
+  private formatTimeByInterval(timestamp: number, intervalType: string): string {
+    const date = new Date(timestamp);
+    
+    switch (intervalType) {
+      case 'minute':
+        return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      case 'hour':
+        return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      case 'day':
+        return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+      case 'week':
+      case 'month':
+        return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' });
+      default:
+        return date.toLocaleDateString('zh-CN');
+    }
+  }
+
+  /**
+   * 获取当前拖动速度
+   */
+  private getCurrentDragVelocity(): number {
+    if (!this.state.dragState.isDragging || this.state.dragState.velocityHistory.length === 0) {
+      return 0;
+    }
+    
+    const recentVelocities = this.state.dragState.velocityHistory.slice(-3);
+    const avgVelocity = recentVelocities.reduce((sum, v) => sum + Math.abs(v.vx), 0) / recentVelocities.length;
+    return avgVelocity;
+  }
+
+  /**
+   * 计算标签密度因子
+   */
+  private calculateLabelDensity(velocity: number): number {
+    // 拖动越快，标签越稀疏
+    if (velocity > 300) return 0.3; // 高速拖动，显示30%的标签
+    if (velocity > 100) return 0.6; // 中速拖动，显示60%的标签
+    return 1.0; // 低速或静止，显示所有标签
+  }
+
+  /**
+   * 计算标签透明度
+   */
+  private calculateLabelAlpha(velocity: number, currentIndex: number, startIndex: number, endIndex: number): number {
+    // 基础透明度
+    let baseAlpha = 1.0;
+    
+    // 根据拖动速度调整
+    if (velocity > 200) {
+      baseAlpha = 0.6; // 高速拖动时标签半透明
+    } else if (velocity > 50) {
+      baseAlpha = 0.8; // 中速拖动时标签轻微透明
+    }
+    
+    // 边缘标签渐隐效果
+    const totalRange = endIndex - startIndex;
+    const position = (currentIndex - startIndex) / totalRange;
+    
+    if (position < 0.05 || position > 0.95) {
+      baseAlpha *= 0.5; // 边缘标签更透明
+    }
+    
+    return Math.max(0.1, baseAlpha);
+  }
+
+  /**
+   * 绘制带动画的时间标签
+   */
+  private drawTimeLabelsWithAnimation(labelPositions: Array<{x: number, text: string, alpha: number}>): void {
+    const y = this.mainArea.y + this.mainArea.height + 15;
+    
+    labelPositions.forEach(label => {
+      // 设置透明度
+      this.ctx.globalAlpha = label.alpha;
+      
+      // 绘制标签背景（提高可读性）
+      if (label.alpha > 0.7) {
+        const textWidth = this.ctx.measureText(label.text).width;
+        this.ctx.fillStyle = this.styles.backgroundColor + '80'; // 半透明背景
+        this.ctx.fillRect(label.x - textWidth / 2 - 2, y - 8, textWidth + 4, 12);
+      }
+      
+      // 绘制时间文字
+      this.ctx.fillStyle = this.styles.textColor;
+      this.ctx.fillText(label.text, label.x, y + 4);
+    });
+    
+    // 重置透明度
+    this.ctx.globalAlpha = 1.0;
   }
 
   /**
@@ -954,34 +1277,36 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 绘制图表区域拖动指示器
+   * 绘制图表区域拖动指示器（只显示水平拖动）
    */
   private drawChartAreaDragIndicator(start: Point, current: Point): void {
-    // 绘制拖动路径箭头
+    // 只绘制水平方向的拖动路径
     const deltaX = current.x - start.x;
-    const deltaY = current.y - start.y;
     
-    if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+    if (Math.abs(deltaX) > 10) {
       this.ctx.beginPath();
+      // 使用水平线显示拖动方向
       this.ctx.moveTo(start.x, start.y);
-      this.ctx.lineTo(current.x, current.y);
+      this.ctx.lineTo(current.x, start.y); // Y坐标保持不变，只显示水平移动
       this.ctx.stroke();
-
-      // 绘制箭头头部
-      const angle = Math.atan2(deltaY, deltaX);
-      const arrowLength = 10;
+      
+      // 绘制方向箭头
+      const arrowSize = 8;
+      const arrowX = current.x;
+      const arrowY = start.y;
       
       this.ctx.beginPath();
-      this.ctx.moveTo(current.x, current.y);
-      this.ctx.lineTo(
-        current.x - arrowLength * Math.cos(angle - Math.PI / 6),
-        current.y - arrowLength * Math.sin(angle - Math.PI / 6)
-      );
-      this.ctx.moveTo(current.x, current.y);
-      this.ctx.lineTo(
-        current.x - arrowLength * Math.cos(angle + Math.PI / 6),
-        current.y - arrowLength * Math.sin(angle + Math.PI / 6)
-      );
+      if (deltaX > 0) {
+        // 向右箭头
+        this.ctx.moveTo(arrowX - arrowSize, arrowY - arrowSize / 2);
+        this.ctx.lineTo(arrowX, arrowY);
+        this.ctx.lineTo(arrowX - arrowSize, arrowY + arrowSize / 2);
+      } else {
+        // 向左箭头
+        this.ctx.moveTo(arrowX + arrowSize, arrowY - arrowSize / 2);
+        this.ctx.lineTo(arrowX, arrowY);
+        this.ctx.lineTo(arrowX + arrowSize, arrowY + arrowSize / 2);
+      }
       this.ctx.stroke();
     }
   }
@@ -1109,7 +1434,7 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 基于偏移量更新可见范围
+   * 基于偏移量更新可见范围（修复版本）
    */
   private updateVisibleRangeFromOffset(): void {
     const candleWidth = this.getCandleWidth() + this.config.candleSpacing;
@@ -1127,15 +1452,77 @@ export class KLineChart implements IKLineChart {
     this.state.visibleRange.startIndex = newStartIndex;
     this.state.visibleRange.endIndex = newEndIndex;
     
-    // 重新计算基于新数据范围的价格范围
-    this.recalculatePriceRangeFromData();
+    // 计算新数据范围的价格范围（用于自适应）
+    const newDataPriceRange = this.calculatePriceRangeForData(newStartIndex, newEndIndex);
     
-    // Y轴偏移转换为价格范围偏移
-    this.updatePriceRangeFromYOffset(continuousRender.yOffset);
+    // 如果有Y轴偏移，应用偏移
+    if (Math.abs(continuousRender.yOffset) > 0.1) {
+      this.updatePriceRangeFromYOffset(continuousRender.yOffset);
+    } else {
+      // 如果X轴数据范围变化很大，需要重新调整Y轴范围以适应新数据
+      if (this.shouldAdaptYAxisRange(newDataPriceRange)) {
+        this.adaptYAxisToNewData(newDataPriceRange);
+      }
+    }
   }
 
   /**
-   * 基于Y偏移更新价格范围
+   * 计算指定数据范围的价格范围
+   */
+  private calculatePriceRangeForData(startIndex: number, endIndex: number): { min: number; max: number; range: number } {
+    if (startIndex < 0 || endIndex < 0 || startIndex >= this.data.length || endIndex >= this.data.length) {
+      return { min: 0, max: 0, range: 0 };
+    }
+
+    let maxPrice = -Infinity;
+    let minPrice = Infinity;
+
+    // 计算当前可见数据的价格范围
+    for (let i = startIndex; i <= endIndex; i++) {
+      const item = this.data[i];
+      if (item) {
+        maxPrice = Math.max(maxPrice, item.high);
+        minPrice = Math.min(minPrice, item.low);
+      }
+    }
+
+    const range = maxPrice - minPrice;
+    return { min: minPrice, max: maxPrice, range };
+  }
+
+  /**
+   * 判断是否需要自适应Y轴范围
+   */
+  private shouldAdaptYAxisRange(newDataPriceRange: { min: number; max: number; range: number }): boolean {
+    const currentRange = this.state.visibleRange;
+    
+    // 如果新数据的价格超出当前可见范围的80%，则需要自适应
+    const currentPriceRange = currentRange.maxPrice - currentRange.minPrice;
+    const overflow = (newDataPriceRange.max > currentRange.maxPrice ? newDataPriceRange.max - currentRange.maxPrice : 0) +
+                     (newDataPriceRange.min < currentRange.minPrice ? currentRange.minPrice - newDataPriceRange.min : 0);
+    
+    return overflow > currentPriceRange * 0.2; // 超出20%则自适应
+  }
+
+  /**
+   * 自适应Y轴到新数据
+   */
+  private adaptYAxisToNewData(newDataPriceRange: { min: number; max: number; range: number }): void {
+    const currentRange = this.state.visibleRange;
+    const buffer = newDataPriceRange.range * 0.1; // 10% 缓冲区
+    
+    // 平滑过渡到新的价格范围（避免突然跳跃）
+    const targetMinPrice = newDataPriceRange.min - buffer;
+    const targetMaxPrice = newDataPriceRange.max + buffer;
+    
+    // 使用插值进行平滑过渡
+    const smoothingFactor = 0.3; // 30%的平滑过渡
+    this.state.visibleRange.minPrice = currentRange.minPrice + (targetMinPrice - currentRange.minPrice) * smoothingFactor;
+    this.state.visibleRange.maxPrice = currentRange.maxPrice + (targetMaxPrice - currentRange.maxPrice) * smoothingFactor;
+  }
+
+  /**
+   * 基于Y偏移更新价格范围（增强版本）
    */
   private updatePriceRangeFromYOffset(yOffset: number): void {
     const basePriceRange = this.state.continuousRender.basePriceRange;
@@ -1146,8 +1533,29 @@ export class KLineChart implements IKLineChart {
     // 计算价格偏移（正偏移显示高价格，负偏移显示低价格）
     const priceOffset = (yOffset / chartHeight) * basePriceRange.range;
     
-    this.state.visibleRange.minPrice = basePriceRange.min + priceOffset;
-    this.state.visibleRange.maxPrice = basePriceRange.max + priceOffset;
+    // 应用偏移，但要确保不会导致K线完全超出视图
+    const newMinPrice = basePriceRange.min + priceOffset;
+    const newMaxPrice = basePriceRange.max + priceOffset;
+    
+    // 检查新的价格范围是否会导致当前可见K线完全超出视图
+    const currentDataRange = this.calculatePriceRangeForData(
+      this.state.visibleRange.startIndex, 
+      this.state.visibleRange.endIndex
+    );
+    
+    // 如果当前数据完全超出新的价格范围，需要调整
+    if (currentDataRange.max < newMinPrice || currentDataRange.min > newMaxPrice) {
+      // 扩展价格范围以包含当前数据
+      const expandedMin = Math.min(newMinPrice, currentDataRange.min - currentDataRange.range * 0.1);
+      const expandedMax = Math.max(newMaxPrice, currentDataRange.max + currentDataRange.range * 0.1);
+      
+      this.state.visibleRange.minPrice = expandedMin;
+      this.state.visibleRange.maxPrice = expandedMax;
+    } else {
+      // 正常应用偏移
+      this.state.visibleRange.minPrice = newMinPrice;
+      this.state.visibleRange.maxPrice = newMaxPrice;
+    }
   }
 
   /**
@@ -1236,7 +1644,7 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 应用边界约束
+   * 应用边界约束（增强版本）
    */
   private applyBoundaryConstraints(xOffset: number, yOffset: number): { constrainedX: number; constrainedY: number } {
     const candleWidth = this.getCandleWidth() + this.config.candleSpacing;
@@ -1245,26 +1653,149 @@ export class KLineChart implements IKLineChart {
     const maxXOffset = (this.data.length - this.getVisibleCandleCount()) * candleWidth; // 最历史数据边界
     const minXOffset = 0; // 最新数据边界
 
-    // X轴边界处理
+    // X轴边界处理（加入阻尼效果）
     let constrainedX = xOffset;
+    const bounceStrength = this.state.momentumConfig.bounceStrength;
+    
     if (xOffset > maxXOffset) {
-      constrainedX = maxXOffset + (xOffset - maxXOffset) * this.state.momentumConfig.bounceStrength;
+      // 到达历史数据边界
+      constrainedX = maxXOffset + (xOffset - maxXOffset) * bounceStrength;
+      this.showBoundaryFeedback('left', 'history');
     } else if (xOffset < minXOffset) {
-      constrainedX = minXOffset + (xOffset - minXOffset) * this.state.momentumConfig.bounceStrength;
+      // 到达最新数据边界
+      constrainedX = minXOffset + (xOffset - minXOffset) * bounceStrength;
+      this.showBoundaryFeedback('right', 'latest');
     }
 
-    // Y轴边界处理（允许适度超出）
+    // Y轴边界处理（允许适度超出，增加阻尼效果）
     let constrainedY = yOffset;
     const maxYOffset = this.mainArea.height * 0.5; // 允许向上超出50%高度
     const minYOffset = -this.mainArea.height * 0.5; // 允许向下超出50%高度
     
-    if (yOffset > maxYOffset) {
-      constrainedY = maxYOffset + (yOffset - maxYOffset) * this.state.momentumConfig.bounceStrength;
-    } else if (yOffset < minYOffset) {
-      constrainedY = minYOffset + (yOffset - minYOffset) * this.state.momentumConfig.bounceStrength;
+    // 计算接近边界时的阻尼系数
+    const dampingZone = this.mainArea.height * 0.1; // 10%高度的阻尼区域
+    
+    if (yOffset > maxYOffset - dampingZone) {
+      // 接近上边界
+      const dampingFactor = Math.max(0.1, 1 - (yOffset - (maxYOffset - dampingZone)) / dampingZone);
+      constrainedY = yOffset * dampingFactor;
+      
+      if (yOffset > maxYOffset) {
+        constrainedY = maxYOffset + (yOffset - maxYOffset) * bounceStrength;
+        this.showBoundaryFeedback('top', 'price');
+      }
+    } else if (yOffset < minYOffset + dampingZone) {
+      // 接近下边界
+      const dampingFactor = Math.max(0.1, 1 - (Math.abs(yOffset) - Math.abs(minYOffset + dampingZone)) / dampingZone);
+      constrainedY = yOffset * dampingFactor;
+      
+      if (yOffset < minYOffset) {
+        constrainedY = minYOffset + (yOffset - minYOffset) * bounceStrength;
+        this.showBoundaryFeedback('bottom', 'price');
+      }
     }
 
     return { constrainedX, constrainedY };
+  }
+
+  /**
+   * 显示边界反馈效果
+   */
+  private showBoundaryFeedback(direction: 'left' | 'right' | 'top' | 'bottom', type: 'history' | 'latest' | 'price'): void {
+    // 触发边界到达事件
+    this.emitEvent('boundaryReached', { direction, type, timestamp: Date.now() });
+    
+    // 可以在这里添加视觉反馈，比如边界闪烁效果
+    this.drawBoundaryIndicator(direction, type);
+  }
+
+  /**
+   * 绘制边界指示器
+   */
+  private drawBoundaryIndicator(direction: 'left' | 'right' | 'top' | 'bottom', type: string): void {
+    this.ctx.save();
+    
+    // 设置边界指示器样式
+    this.ctx.fillStyle = 'rgba(255, 193, 7, 0.3)'; // 警告色
+    this.ctx.strokeStyle = 'rgba(255, 193, 7, 0.8)';
+    this.ctx.lineWidth = 2;
+    
+    const indicatorSize = 20;
+    
+    switch (direction) {
+      case 'left':
+        // 左侧历史数据边界
+        this.ctx.fillRect(this.mainArea.x - indicatorSize, this.mainArea.y, indicatorSize, this.mainArea.height);
+        this.ctx.strokeRect(this.mainArea.x - indicatorSize, this.mainArea.y, indicatorSize, this.mainArea.height);
+        break;
+        
+      case 'right':
+        // 右侧最新数据边界
+        this.ctx.fillRect(this.mainArea.x + this.mainArea.width, this.mainArea.y, indicatorSize, this.mainArea.height);
+        this.ctx.strokeRect(this.mainArea.x + this.mainArea.width, this.mainArea.y, indicatorSize, this.mainArea.height);
+        break;
+        
+      case 'top':
+        // 顶部价格边界
+        this.ctx.fillRect(this.mainArea.x, this.mainArea.y - indicatorSize, this.mainArea.width, indicatorSize);
+        this.ctx.strokeRect(this.mainArea.x, this.mainArea.y - indicatorSize, this.mainArea.width, indicatorSize);
+        break;
+        
+      case 'bottom':
+        // 底部价格边界
+        this.ctx.fillRect(this.mainArea.x, this.mainArea.y + this.mainArea.height, this.mainArea.width, indicatorSize);
+        this.ctx.strokeRect(this.mainArea.x, this.mainArea.y + this.mainArea.height, this.mainArea.width, indicatorSize);
+        break;
+    }
+    
+    this.ctx.restore();
+  }
+
+  /**
+   * 更新光标样式（增强版本）
+   */
+  private updateCursor(dragType: DragType): void {
+    let cursor = 'default';
+    
+    switch (dragType) {
+      case DragType.CHART_AREA:
+        cursor = this.state.dragState.isDragging ? 'grabbing' : 'grab';
+        break;
+      case DragType.X_AXIS:
+        cursor = 'ew-resize';
+        break;
+      case DragType.Y_AXIS:
+        cursor = 'ns-resize';
+        break;
+      default:
+        cursor = 'default';
+    }
+    
+    this.canvas.style.cursor = cursor;
+    this.state.dragState.cursor = cursor;
+  }
+
+  /**
+   * 应用拖动视觉反馈
+   */
+  private applyDragVisualFeedback(): void {
+    if (!this.state.dragState.isDragging) return;
+    
+    // 添加拖动时的样式类
+    this.canvas.classList.add('chart-dragging');
+    
+    // 防止文本选择
+    this.canvas.style.userSelect = 'none';
+    this.canvas.style.webkitUserSelect = 'none';
+  }
+
+  /**
+   * 移除拖动视觉反馈
+   */
+  private removeDragVisualFeedback(): void {
+    this.canvas.classList.remove('chart-dragging');
+    this.canvas.style.userSelect = '';
+    this.canvas.style.webkitUserSelect = '';
   }
 
   /**
@@ -1282,13 +1813,52 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 同步偏移量到基础状态
+   * 同步偏移量到基础状态（增强版本）
    */
   private syncOffsetToBaseState(): void {
     const continuousRender = this.state.continuousRender;
     
-    // 重新计算基于当前数据范围的价格范围
-    this.recalculatePriceRangeFromData();
+    // 保存当前的Y轴价格范围
+    const currentMinPrice = this.state.visibleRange.minPrice;
+    const currentMaxPrice = this.state.visibleRange.maxPrice;
+    
+    // 检查当前可见数据范围
+    const currentDataRange = this.calculatePriceRangeForData(
+      this.state.visibleRange.startIndex,
+      this.state.visibleRange.endIndex
+    );
+    
+    // 如果有Y轴偏移，需要智能处理
+    if (Math.abs(continuousRender.yOffset) > 0.1) {
+      // 有Y轴偏移，检查当前范围是否仍然合理
+      if (currentDataRange.min < currentMinPrice || currentDataRange.max > currentMaxPrice) {
+        // 数据超出当前视图，需要调整范围以包含数据
+        const buffer = currentDataRange.range * 0.05; // 5%缓冲
+        this.state.visibleRange.minPrice = Math.min(currentMinPrice, currentDataRange.min - buffer);
+        this.state.visibleRange.maxPrice = Math.max(currentMaxPrice, currentDataRange.max + buffer);
+      } else {
+        // 保持当前的Y轴价格范围
+        this.state.visibleRange.minPrice = currentMinPrice;
+        this.state.visibleRange.maxPrice = currentMaxPrice;
+      }
+    } else {
+      // 没有Y轴偏移，检查是否需要自适应到新的数据范围
+      if (currentDataRange.range > 0) {
+        // 有数据，检查当前范围是否需要调整
+        const currentRange = currentMaxPrice - currentMinPrice;
+        const dataRangeDiff = Math.abs(currentDataRange.range - currentRange) / currentRange;
+        
+        if (dataRangeDiff > 0.3) {
+          // 数据范围变化超过30%，需要重新计算
+          this.recalculatePriceRangeFromData();
+        } else {
+          // 微调以确保包含所有数据
+          const buffer = Math.max(currentDataRange.range * 0.05, (currentMaxPrice - currentMinPrice) * 0.02);
+          this.state.visibleRange.minPrice = Math.min(currentMinPrice, currentDataRange.min - buffer);
+          this.state.visibleRange.maxPrice = Math.max(currentMaxPrice, currentDataRange.max + buffer);
+        }
+      }
+    }
     
     // 更新基础索引和价格范围
     continuousRender.baseStartIndex = this.state.visibleRange.startIndex;
@@ -1301,6 +1871,9 @@ export class KLineChart implements IKLineChart {
     // 重置偏移量
     continuousRender.xOffset = 0;
     continuousRender.yOffset = 0;
+    
+    // 强制重新渲染以确保状态同步
+    this.render({ fullRedraw: true });
   }
 
   // 事件处理方法
@@ -1325,30 +1898,109 @@ export class KLineChart implements IKLineChart {
   }
 
   /**
-   * 处理连续拖动（新的流畅拖动逻辑）
+   * 处理连续拖动（优化的流畅拖动逻辑，支持方向限制）
    */
   private handleContinuousDrag(currentPoint: Point): void {
     if (!this.state.dragState.startPoint) return;
 
     const currentTime = performance.now();
+    const dragType = this.state.dragState.dragType;
     
     // 更新当前点
     this.state.dragState.currentPoint = { ...currentPoint };
 
-    // 计算拖动偏移量（修正方向以符合用户直觉）
-    const deltaX = currentPoint.x - this.state.dragState.startPoint.x; // X方向：右拖显示新数据
-    const deltaY = -(currentPoint.y - this.state.dragState.startPoint.y); // Y方向：下拖显示高价格
+    // 计算原始拖动偏移量
+    const rawDeltaX = currentPoint.x - this.state.dragState.startPoint.x;
+    const rawDeltaY = -(currentPoint.y - this.state.dragState.startPoint.y);
 
-    // 计算和更新速度
+    // 根据拖动类型限制拖动方向
+    let deltaX = 0;
+    let deltaY = 0;
+    
+    switch (dragType) {
+      case DragType.CHART_AREA:
+        // 主图表区域：只允许水平拖动
+        deltaX = rawDeltaX;
+        deltaY = 0; // 禁用垂直拖动
+        break;
+        
+      case DragType.X_AXIS:
+        // X轴区域：只允许水平拖动
+        deltaX = rawDeltaX;
+        deltaY = 0;
+        break;
+        
+      case DragType.Y_AXIS:
+        // Y轴区域：只允许垂直拖动
+        deltaX = 0; // 禁用水平拖动
+        deltaY = rawDeltaY;
+        break;
+        
+      default:
+        // 其他情况不允许拖动
+        return;
+    }
+
+    // 应用启动阈值，避免误触
+    const dragDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+    const startThreshold = 3; // 3像素启动阈值
+    if (dragDistance < startThreshold && this.state.dragState.velocityHistory.length === 0) {
+      return;
+    }
+
+    // 应用加速度曲线（非线性映射）
+    const acceleratedDeltaX = this.applyAccelerationCurve(deltaX);
+    const acceleratedDeltaY = this.applyAccelerationCurve(deltaY);
+
+    // 计算和更新速度（基于实际允许的拖动方向）
     const velocity = this.calculateVelocity(currentPoint, currentTime);
     this.updateVelocityHistory(velocity);
     this.state.dragState.lastDragTime = currentTime;
 
-    // 立即应用连续偏移渲染
-    this.renderWithOffset(deltaX, deltaY);
+    // 根据拖动速度调整渲染质量（LOD）
+    this.adjustRenderQuality(Math.abs(velocity.vx) + Math.abs(velocity.vy));
+
+    // 立即应用连续偏移渲染（实时1:1响应）
+    this.renderWithOffset(acceleratedDeltaX, acceleratedDeltaY);
 
     // 触发拖动进行事件
     this.emitEvent('dragging', this.state.dragState.dragType, this.state.dragState.startPoint, currentPoint);
+  }
+
+  /**
+   * 应用加速度曲线
+   */
+  private applyAccelerationCurve(delta: number): number {
+    const absValue = Math.abs(delta);
+    const sign = Math.sign(delta);
+    
+    // 使用easeOutCubic曲线提供更自然的拖动感受
+    if (absValue < 10) {
+      // 小范围移动时保持线性
+      return delta;
+    } else {
+      // 大范围移动时应用非线性加速
+      const normalizedValue = absValue / 100;
+      const accelerated = 100 * (1 - Math.pow(1 - Math.min(normalizedValue, 1), 0.7));
+      return sign * Math.max(accelerated, absValue * 0.8);
+    }
+  }
+
+  /**
+   * 根据拖动速度调整渲染质量（LOD）
+   */
+  private adjustRenderQuality(velocity: number): void {
+    // 基于速度动态调整渲染精度
+    if (velocity > 500) {
+      // 高速拖动时降低渲染精度
+      this.state.renderQuality = 'low';
+    } else if (velocity > 200) {
+      // 中速拖动时使用中等精度
+      this.state.renderQuality = 'medium';
+    } else {
+      // 低速或静止时使用最高精度
+      this.state.renderQuality = 'high';
+    }
   }
 
 
@@ -1369,8 +2021,42 @@ export class KLineChart implements IKLineChart {
     // 停止任何正在进行的动画
     this.stopAnimation();
 
-    // 同步当前状态到基础状态（为新的拖动做准备）
-    this.syncOffsetToBaseState();
+    // 初始化连续渲染基础状态（确保基于当前实际可见数据）
+    const continuousRender = this.state.continuousRender;
+    continuousRender.baseStartIndex = this.state.visibleRange.startIndex;
+    
+    // 重新计算当前可见数据的实际价格范围，确保基础范围的准确性
+    const actualDataRange = this.calculatePriceRangeForData(
+      this.state.visibleRange.startIndex,
+      this.state.visibleRange.endIndex
+    );
+    
+    // 如果当前的价格范围与实际数据范围差异很大，需要同步
+    const currentPriceRange = this.state.visibleRange.maxPrice - this.state.visibleRange.minPrice;
+    const dataPriceRange = actualDataRange.max - actualDataRange.min;
+    
+    // 使用更合理的基础价格范围：优先使用当前视图范围，但确保包含所有可见数据
+    let basePriceMin, basePriceMax;
+    
+    if (dataPriceRange > 0 && (actualDataRange.min < this.state.visibleRange.minPrice || 
+                               actualDataRange.max > this.state.visibleRange.maxPrice)) {
+      // 数据超出当前范围，需要扩展基础范围
+      const buffer = dataPriceRange * 0.1;
+      basePriceMin = Math.min(this.state.visibleRange.minPrice, actualDataRange.min - buffer);
+      basePriceMax = Math.max(this.state.visibleRange.maxPrice, actualDataRange.max + buffer);
+    } else {
+      // 使用当前范围
+      basePriceMin = this.state.visibleRange.minPrice;
+      basePriceMax = this.state.visibleRange.maxPrice;
+    }
+    
+    continuousRender.basePriceRange = {
+      min: basePriceMin,
+      max: basePriceMax,
+      range: basePriceMax - basePriceMin
+    };
+    continuousRender.xOffset = 0;
+    continuousRender.yOffset = 0;
 
     // 初始化拖动状态
     this.state.dragState = {
@@ -1393,6 +2079,9 @@ export class KLineChart implements IKLineChart {
     // 兼容旧的拖动状态
     this.state.isDragging = true;
     this.state.dragStartPosition = { ...point };
+    
+    // 应用拖动视觉反馈
+    this.applyDragVisualFeedback();
     
     // 更新光标
     this.updateCursor(dragType);
@@ -1433,6 +2122,12 @@ export class KLineChart implements IKLineChart {
     // 兼容旧的状态
     this.state.isDragging = false;
     this.state.dragStartPosition = null;
+    
+    // 移除拖动视觉反馈
+    this.removeDragVisualFeedback();
+    
+    // 重置渲染质量为最高
+    this.state.renderQuality = 'high';
     
     // 检测当前区域并更新光标
     const rect = this.canvas.getBoundingClientRect();
@@ -1669,10 +2364,104 @@ export class KLineChart implements IKLineChart {
       this.animationId = null;
     }
 
+    // 清理资源
+    this.cleanup();
+
     // 清理事件监听器
     this.eventHandlers.clear();
 
     // 清空画布
     this.ctx.clearRect(0, 0, this.config.width, this.config.height);
+  }
+
+  /**
+   * 数据缓存管理和清理
+   */
+  private cleanupDataCache(): void {
+    // 实现数据回收逻辑
+    const { startIndex, endIndex } = this.state.visibleRange;
+    const bufferSize = Math.floor(this.getVisibleCandleCount() * 0.5); // 50% 缓冲区
+    
+    // 计算需要保留的数据范围
+    const keepStartIndex = Math.max(0, startIndex - bufferSize);
+    const keepEndIndex = Math.min(this.data.length - 1, endIndex + bufferSize);
+    
+    // 这里可以添加数据缓存清理逻辑
+    // 例如清理不在可视范围内的预计算数据、图形对象等
+  }
+
+  /**
+   * 渐进加载大量数据
+   */
+  private loadDataProgressively(newData: KLineData[]): void {
+    const batchSize = 100; // 每批次处理100个数据点
+    let currentIndex = 0;
+    
+    const processBatch = () => {
+      const endIndex = Math.min(currentIndex + batchSize, newData.length);
+      const batch = newData.slice(currentIndex, endIndex);
+      
+      // 处理当前批次的数据
+      this.processBatchData(batch);
+      
+      currentIndex = endIndex;
+      
+      if (currentIndex < newData.length) {
+        // 使用 requestIdleCallback 在浏览器空闲时处理下一批次
+        if ((window as any).requestIdleCallback) {
+          (window as any).requestIdleCallback(processBatch);
+        } else {
+          // 降级到 setTimeout
+          setTimeout(processBatch, 16);
+        }
+      } else {
+        // 数据加载完成，触发完成事件
+        this.emitEvent('dataLoadComplete', { totalItems: newData.length });
+      }
+    };
+    
+    processBatch();
+  }
+
+  /**
+   * 处理批次数据
+   */
+  private processBatchData(batch: KLineData[]): void {
+    // 验证和处理数据
+    const validData = batch.filter(item => 
+      item && 
+      typeof item.open === 'number' && 
+      typeof item.high === 'number' && 
+      typeof item.low === 'number' && 
+      typeof item.close === 'number' &&
+      typeof item.volume === 'number' &&
+      typeof item.timestamp === 'number'
+    );
+    
+    // 添加到主数据数组
+    this.data.push(...validData);
+    
+    // 触发增量更新
+    this.emitEvent('dataUpdated', { 
+      newItems: validData.length,
+      totalItems: this.data.length 
+    });
+  }
+
+  /**
+   * 清理资源（在组件销毁时调用）
+   */
+  public cleanup(): void {
+    // 停止所有动画
+    this.stopAnimation();
+    
+    // 清理画布
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    
+    // 清空数据
+    this.data = [];
+    
+    // 重置状态
+    this.state = this.createInitialState();
   }
 }
