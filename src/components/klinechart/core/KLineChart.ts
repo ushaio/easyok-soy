@@ -15,6 +15,8 @@ import {
   ExportOptions,
   DragState,
   DragType,
+  YAxisDragMode,
+  YAxisDragConfig,
   PriceRange,
   VelocityPoint,
   ContinuousRenderState,
@@ -106,6 +108,14 @@ export class KLineChart implements IKLineChart {
       contextMenu: {
         enabled: true,
         items: []
+      },
+      yAxisDrag: {
+        mode: YAxisDragMode.PAN,
+        zoomSensitivity: 0.01,
+        panSensitivity: 1.0,
+        minRangeRatio: 0.001,
+        maxRangeRatio: 10.0,
+        showRangeTip: true
       }
     };
 
@@ -150,7 +160,16 @@ export class KLineChart implements IKLineChart {
         cursor: 'default',
         velocityHistory: [],
         lastDragTime: 0,
-        startTime: 0
+        startTime: 0,
+        yAxisDragConfig: {
+          mode: YAxisDragMode.PAN, // 默认平移模式
+          zoomSensitivity: 0.01,
+          panSensitivity: 1.0,
+          minRangeRatio: 0.001, // 最小范围为数据范围的0.1%
+          maxRangeRatio: 10.0,  // 最大范围为数据范围的10倍
+          showRangeTip: true
+        },
+        yAxisAccumulatedOffset: 0
       },
       continuousRender: {
         xOffset: 0,
@@ -234,6 +253,7 @@ export class KLineChart implements IKLineChart {
     // 键盘事件（需要让canvas获得焦点）
     this.canvas.setAttribute('tabindex', '0');
     this.canvas.addEventListener('keydown', this.handleKeyDown.bind(this));
+    this.canvas.addEventListener('keyup', this.handleKeyUp.bind(this));
   }
 
   /**
@@ -321,7 +341,7 @@ export class KLineChart implements IKLineChart {
         cursor = this.state.dragState.isDragging ? 'ew-resize' : 'ew-resize';
         break;
       case DragType.Y_AXIS:
-        cursor = this.state.dragState.isDragging ? 'ns-resize' : 'ns-resize';
+        cursor = this.getYAxisCursor(dragType);
         break;
       default:
         cursor = 'crosshair';
@@ -330,6 +350,29 @@ export class KLineChart implements IKLineChart {
 
     this.canvas.style.cursor = cursor;
     this.state.dragState.cursor = cursor;
+  }
+
+  /**
+   * 获取Y轴光标样式（根据拖动模式）
+   */
+  private getYAxisCursor(dragType: DragType): string {
+    if (dragType !== DragType.Y_AXIS) return 'ns-resize';
+    
+    // 获取当前鼠标位置来确定模式
+    const currentPoint = this.state.dragState.currentPoint;
+    if (!currentPoint) return 'ns-resize';
+    
+    const mode = this.determineYAxisDragMode(currentPoint);
+    const isDragging = this.state.dragState.isDragging;
+    
+    switch (mode) {
+      case YAxisDragMode.ZOOM:
+        return isDragging ? 'ns-resize' : 'zoom-in';
+      case YAxisDragMode.PAN:
+        return isDragging ? 'grabbing' : 'grab';
+      default:
+        return 'ns-resize';
+    }
   }
 
   /**
@@ -528,6 +571,11 @@ export class KLineChart implements IKLineChart {
 
     // 绘制拖动指示器
     this.drawDragIndicator();
+
+    // 绘制Y轴价格范围提示（如果正在拖动Y轴）
+    if (this.state.dragState.isDragging && this.state.dragState.dragType === DragType.Y_AXIS) {
+      this.drawYAxisRangeTip();
+    }
 
     const renderTime = PerformanceUtils.endMeasure('render');
     console.debug(`K线图渲染耗时: ${renderTime.toFixed(2)}ms`);
@@ -1884,6 +1932,9 @@ export class KLineChart implements IKLineChart {
       y: event.clientY - rect.top 
     };
 
+    // 更新当前鼠标点，用于光标和拖动模式判断
+    this.state.dragState.currentPoint = { ...point };
+
     // 如果没有拖动，检测区域并更新光标
     if (!this.state.dragState.isDragging) {
       const dragType = this.getDragType(point);
@@ -1931,9 +1982,9 @@ export class KLineChart implements IKLineChart {
         break;
         
       case DragType.Y_AXIS:
-        // Y轴区域：只允许垂直拖动
+        // Y轴区域：支持缩放和平移，根据拖动位置决定模式
         deltaX = 0; // 禁用水平拖动
-        deltaY = rawDeltaY;
+        deltaY = this.processYAxisDrag(rawDeltaY, currentPoint);
         break;
         
       default:
@@ -1960,8 +2011,11 @@ export class KLineChart implements IKLineChart {
     // 根据拖动速度调整渲染质量（LOD）
     this.adjustRenderQuality(Math.abs(velocity.vx) + Math.abs(velocity.vy));
 
-    // 立即应用连续偏移渲染（实时1:1响应）
-    this.renderWithOffset(acceleratedDeltaX, acceleratedDeltaY);
+    // Y轴拖动已经在processYAxisDrag中处理了渲染，其他拖动类型需要调用renderWithOffset
+    if (dragType !== DragType.Y_AXIS) {
+      // 立即应用连续偏移渲染（实时1:1响应）
+      this.renderWithOffset(acceleratedDeltaX, acceleratedDeltaY);
+    }
 
     // 触发拖动进行事件
     this.emitEvent('dragging', this.state.dragState.dragType, this.state.dragState.startPoint, currentPoint);
@@ -2058,7 +2112,8 @@ export class KLineChart implements IKLineChart {
     continuousRender.xOffset = 0;
     continuousRender.yOffset = 0;
 
-    // 初始化拖动状态
+    // 初始化拖动状态（保留Y轴拖动配置）
+    const previousYAxisConfig = this.state.dragState.yAxisDragConfig;
     this.state.dragState = {
       isDragging: true,
       dragType,
@@ -2073,7 +2128,9 @@ export class KLineChart implements IKLineChart {
       cursor: this.state.dragState.cursor,
       velocityHistory: [],
       lastDragTime: currentTime,
-      startTime: currentTime
+      startTime: currentTime,
+      yAxisDragConfig: previousYAxisConfig, // 保留Y轴配置
+      yAxisAccumulatedOffset: 0 // 重置累计偏移
     };
 
     // 兼容旧的拖动状态
@@ -2463,5 +2520,384 @@ export class KLineChart implements IKLineChart {
     
     // 重置状态
     this.state = this.createInitialState();
+  }
+
+  /**
+   * 处理Y轴专用拖动逻辑（支持缩放和平移）
+   */
+  private processYAxisDrag(rawDeltaY: number, currentPoint: Point): number {
+    const dragConfig = this.state.dragState.yAxisDragConfig;
+    
+    // 判断拖动模式：根据拖动位置决定是缩放还是平移
+    const yAxisMode = this.determineYAxisDragMode(currentPoint);
+    
+    // 累计偏移量用于连续拖动
+    this.state.dragState.yAxisAccumulatedOffset += rawDeltaY;
+    
+    let processedDeltaY = 0;
+    
+    switch (yAxisMode) {
+      case YAxisDragMode.ZOOM:
+        processedDeltaY = this.handleYAxisZoom(rawDeltaY);
+        break;
+      case YAxisDragMode.PAN:
+        processedDeltaY = this.handleYAxisPan(rawDeltaY);
+        break;
+    }
+    
+    return processedDeltaY;
+  }
+
+  /**
+   * 确定Y轴拖动模式（基于拖动位置和手势）
+   */
+  private determineYAxisDragMode(point: Point): YAxisDragMode {
+    // 检查键盘修饰符（如果有的话）
+    const dragConfig = this.state.dragState.yAxisDragConfig;
+    
+    // 基于拖动位置的模式识别
+    const chartCenter = this.mainArea.y + this.mainArea.height / 2;
+    const distanceFromCenter = Math.abs(point.y - chartCenter);
+    const centerZoneRatio = 0.6; // 中央60%区域用于平移
+    const zoneThreshold = this.mainArea.height * (1 - centerZoneRatio) / 2;
+    
+    // 基础模式判断：中央区域平移，边缘区域缩放
+    let baseMode = distanceFromCenter > zoneThreshold ? YAxisDragMode.ZOOM : YAxisDragMode.PAN;
+    
+    // 检查拖动速度和距离，快速拖动倾向于平移
+    const dragVelocity = this.calculateCurrentDragVelocity();
+    const fastDragThreshold = 300; // 像素/秒
+    
+    if (dragVelocity > fastDragThreshold) {
+      baseMode = YAxisDragMode.PAN;
+    }
+    
+    // 检查拖动持续时间，长按倾向于缩放
+    const dragDuration = performance.now() - this.state.dragState.startTime;
+    const longPressDuration = 200; // 毫秒
+    
+    if (dragDuration > longPressDuration && distanceFromCenter > zoneThreshold * 0.5) {
+      baseMode = YAxisDragMode.ZOOM;
+    }
+    
+    return baseMode;
+  }
+
+  /**
+   * 计算当前拖动速度
+   */
+  private calculateCurrentDragVelocity(): number {
+    const velocityHistory = this.state.dragState.velocityHistory;
+    if (velocityHistory.length === 0) return 0;
+    
+    // 使用最近几个速度点的平均值
+    const recentCount = Math.min(3, velocityHistory.length);
+    const recentVelocities = velocityHistory.slice(-recentCount);
+    
+    const totalVelocity = recentVelocities.reduce((sum, v) => sum + Math.abs(v.vy), 0);
+    return totalVelocity / recentCount;
+  }
+
+  /**
+   * 处理Y轴缩放拖动
+   */
+  private handleYAxisZoom(deltaY: number): number {
+    const dragConfig = this.state.dragState.yAxisDragConfig;
+    const currentPriceRange = this.state.visibleRange.maxPrice - this.state.visibleRange.minPrice;
+    
+    // 计算缩放因子（正deltaY = 向上拖 = 放大视图 = 缩小价格范围）
+    // 注意：实际拖动时，向上是负deltaY，所以需要反转
+    const zoomFactor = 1 - (deltaY * dragConfig.zoomSensitivity);
+    const newPriceRange = currentPriceRange * zoomFactor;
+    
+    // 获取全部数据的价格范围用于限制
+    const fullDataRange = this.calculateFullDataPriceRange();
+    const minAllowedRange = fullDataRange.range * dragConfig.minRangeRatio;
+    const maxAllowedRange = fullDataRange.range * dragConfig.maxRangeRatio;
+    
+    // 限制缩放范围
+    const clampedNewRange = Math.max(minAllowedRange, Math.min(maxAllowedRange, newPriceRange));
+    
+    // 计算价格范围的中心点
+    const centerPrice = (this.state.visibleRange.minPrice + this.state.visibleRange.maxPrice) / 2;
+    
+    // 应用新的价格范围，保持中心点不变
+    const halfRange = clampedNewRange / 2;
+    this.state.visibleRange.minPrice = centerPrice - halfRange;
+    this.state.visibleRange.maxPrice = centerPrice + halfRange;
+    
+    // 显示实时范围提示
+    if (dragConfig.showRangeTip) {
+      this.showPriceRangeTip(clampedNewRange, fullDataRange.range);
+    }
+    
+    // 触发渲染
+    this.renderInternal({ recalculateRange: false });
+    
+    // 返回0，因为我们直接修改了价格范围
+    return 0;
+  }
+
+  /**
+   * 处理Y轴平移拖动
+   */
+  private handleYAxisPan(deltaY: number): number {
+    const dragConfig = this.state.dragState.yAxisDragConfig;
+    const currentPriceRange = this.state.visibleRange.maxPrice - this.state.visibleRange.minPrice;
+    
+    // 计算平移距离（负deltaY = 向上拖 = 显示更低价格）
+    // 注意：Y轴是反向的，向上拖动deltaY是负的
+    const panDistance = -(deltaY * dragConfig.panSensitivity * currentPriceRange) / this.mainArea.height;
+    
+    // 直接应用平移
+    this.state.visibleRange.minPrice += panDistance;
+    this.state.visibleRange.maxPrice += panDistance;
+    
+    // 显示实时价格提示
+    if (dragConfig.showRangeTip) {
+      this.showPricePanTip(this.state.visibleRange.minPrice, this.state.visibleRange.maxPrice);
+    }
+    
+    // 触发渲染
+    this.renderInternal({ recalculateRange: false });
+    
+    // 返回0，因为我们直接修改了价格范围
+    return 0;
+  }
+
+  /**
+   * 计算全部数据的价格范围
+   */
+  private calculateFullDataPriceRange(): PriceRange {
+    if (!this.data || this.data.length === 0) {
+      return { min: 0, max: 1, range: 1 };
+    }
+    
+    let min = Infinity;
+    let max = -Infinity;
+    
+    this.data.forEach(candle => {
+      min = Math.min(min, candle.low);
+      max = Math.max(max, candle.high);
+    });
+    
+    return {
+      min,
+      max,
+      range: max - min
+    };
+  }
+
+  /**
+   * 显示价格范围缩放提示
+   */
+  private showPriceRangeTip(currentRange: number, fullRange: number): void {
+    const zoomRatio = (fullRange / currentRange).toFixed(1);
+    const rangeInfo = `范围: ${FormatUtils.formatPrice(currentRange, 2)} (${zoomRatio}x)`;
+    
+    // 这里可以触发事件给UI层显示提示
+    this.emitEvent('yAxisRangeChanged', {
+      type: 'zoom',
+      range: currentRange,
+      zoomRatio: parseFloat(zoomRatio),
+      info: rangeInfo
+    });
+  }
+
+  /**
+   * 显示价格平移提示
+   */
+  private showPricePanTip(minPrice: number, maxPrice: number): void {
+    const rangeInfo = `${FormatUtils.formatPrice(minPrice, 2)} - ${FormatUtils.formatPrice(maxPrice, 2)}`;
+    
+    // 触发事件给UI层显示提示
+    this.emitEvent('yAxisRangeChanged', {
+      type: 'pan',
+      minPrice,
+      maxPrice,
+      info: rangeInfo
+    });
+  }
+
+  /**
+   * 绘制Y轴价格范围实时提示
+   */
+  private drawYAxisRangeTip(): void {
+    if (!this.state.dragState.yAxisDragConfig.showRangeTip) return;
+    
+    const currentPoint = this.state.dragState.currentPoint;
+    if (!currentPoint) return;
+    
+    const mode = this.determineYAxisDragMode(currentPoint);
+    const { minPrice, maxPrice } = this.state.visibleRange;
+    const range = maxPrice - minPrice;
+    
+    // 准备显示的信息
+    let tipText = '';
+    let tipSubText = '';
+    
+    if (mode === YAxisDragMode.ZOOM) {
+      const fullDataRange = this.calculateFullDataPriceRange();
+      const zoomRatio = (fullDataRange.range / range).toFixed(1);
+      tipText = `缩放: ${zoomRatio}x`;
+      tipSubText = `范围: ${FormatUtils.formatPrice(range, 2)}`;
+    } else {
+      tipText = `价格区间`;
+      tipSubText = `${FormatUtils.formatPrice(minPrice, 2)} - ${FormatUtils.formatPrice(maxPrice, 2)}`;
+    }
+    
+    // 绘制提示背景
+    const tipWidth = 180;
+    const tipHeight = 60;
+    const tipX = this.config.width - tipWidth - 20;
+    const tipY = 20;
+    
+    // 半透明背景
+    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    this.ctx.fillRect(tipX, tipY, tipWidth, tipHeight);
+    
+    // 边框
+    this.ctx.strokeStyle = mode === YAxisDragMode.ZOOM ? '#ff9800' : '#2196f3';
+    this.ctx.lineWidth = 2;
+    this.ctx.strokeRect(tipX, tipY, tipWidth, tipHeight);
+    
+    // 绘制文本
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.font = 'bold 14px Arial, sans-serif';
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    
+    // 主标题
+    this.ctx.fillText(tipText, tipX + tipWidth / 2, tipY + 20);
+    
+    // 副标题
+    this.ctx.font = '12px Arial, sans-serif';
+    this.ctx.fillStyle = '#cccccc';
+    this.ctx.fillText(tipSubText, tipX + tipWidth / 2, tipY + 40);
+    
+    // 模式指示器
+    const indicatorSize = 8;
+    const indicatorX = tipX + 10;
+    const indicatorY = tipY + 10;
+    
+    if (mode === YAxisDragMode.ZOOM) {
+      // 绘制缩放图标
+      this.ctx.fillStyle = '#ff9800';
+      this.ctx.fillRect(indicatorX, indicatorY, indicatorSize, indicatorSize);
+      this.ctx.strokeStyle = '#fff';
+      this.ctx.lineWidth = 1;
+      this.ctx.strokeRect(indicatorX + 2, indicatorY + 2, indicatorSize - 4, indicatorSize - 4);
+    } else {
+      // 绘制平移图标
+      this.ctx.fillStyle = '#2196f3';
+      this.ctx.beginPath();
+      this.ctx.arc(indicatorX + indicatorSize / 2, indicatorY + indicatorSize / 2, indicatorSize / 2, 0, 2 * Math.PI);
+      this.ctx.fill();
+      
+      // 箭头
+      this.ctx.strokeStyle = '#fff';
+      this.ctx.lineWidth = 2;
+      this.ctx.beginPath();
+      this.ctx.moveTo(indicatorX + 2, indicatorY + indicatorSize / 2);
+      this.ctx.lineTo(indicatorX + indicatorSize - 2, indicatorY + indicatorSize / 2);
+      this.ctx.moveTo(indicatorX + indicatorSize / 2, indicatorY + 2);
+      this.ctx.lineTo(indicatorX + indicatorSize / 2, indicatorY + indicatorSize - 2);
+      this.ctx.stroke();
+    }
+  }
+
+  // Y轴拖动控制的公共接口
+  
+  /**
+   * 设置Y轴拖动配置
+   */
+  public setYAxisDragConfig(config: Partial<YAxisDragConfig>): void {
+    this.state.dragState.yAxisDragConfig = {
+      ...this.state.dragState.yAxisDragConfig,
+      ...config
+    };
+    
+    // 同时更新配置中的Y轴拖动设置
+    this.config.yAxisDrag = {
+      ...this.config.yAxisDrag,
+      ...config
+    };
+  }
+
+  /**
+   * 获取当前Y轴拖动模式
+   */
+  public getYAxisDragMode(): YAxisDragMode {
+    return this.state.dragState.yAxisDragConfig.mode;
+  }
+
+  /**
+   * 手动设置Y轴拖动模式
+   */
+  public setYAxisDragMode(mode: YAxisDragMode): void {
+    this.state.dragState.yAxisDragConfig.mode = mode;
+    this.config.yAxisDrag.mode = mode;
+    
+    // 如果正在拖动，立即更新光标
+    if (this.state.dragState.isDragging && this.state.dragState.dragType === DragType.Y_AXIS) {
+      this.updateCursor(DragType.Y_AXIS);
+    }
+    
+    // 触发模式切换事件
+    this.emitEvent('yAxisModeChanged', { mode, timestamp: Date.now() });
+  }
+
+  // 键盘事件处理
+  
+  /**
+   * 处理键盘按下事件
+   */
+  private handleKeyDown(event: KeyboardEvent): void {
+    // Z键切换到缩放模式
+    if (event.key.toLowerCase() === 'z' && !event.repeat) {
+      this.setYAxisDragMode(YAxisDragMode.ZOOM);
+      event.preventDefault();
+    }
+    
+    // P键切换到平移模式
+    if (event.key.toLowerCase() === 'p' && !event.repeat) {
+      this.setYAxisDragMode(YAxisDragMode.PAN);
+      event.preventDefault();
+    }
+    
+    // Ctrl+R 重置价格范围到数据范围
+    if (event.ctrlKey && event.key.toLowerCase() === 'r') {
+      this.resetYAxisRange();
+      event.preventDefault();
+    }
+  }
+
+  /**
+   * 处理键盘释放事件
+   */
+  private handleKeyUp(event: KeyboardEvent): void {
+    // 可以在这里处理按键释放后的逻辑
+    this.emitEvent('keyup', event);
+  }
+
+  /**
+   * 重置Y轴价格范围到数据范围
+   */
+  private resetYAxisRange(): void {
+    const fullDataRange = this.calculateFullDataPriceRange();
+    const buffer = fullDataRange.range * 0.05; // 5% 缓冲区
+    
+    this.state.visibleRange.minPrice = fullDataRange.min - buffer;
+    this.state.visibleRange.maxPrice = fullDataRange.max + buffer;
+    
+    // 强制重新渲染
+    this.render({ fullRedraw: true });
+    
+    // 触发范围重置事件
+    this.emitEvent('yAxisRangeReset', {
+      minPrice: this.state.visibleRange.minPrice,
+      maxPrice: this.state.visibleRange.maxPrice,
+      fullRange: fullDataRange
+    });
   }
 }

@@ -54,33 +54,33 @@ const isRealtime = ref(false);
 const generateKLineData = (count: number = 300, basePrice: number = 45000): KLineData[] => {
   const data: KLineData[] = [];
   const startTime = Date.now() - count * 60 * 1000; // 从count分钟前开始
-  
+
   let currentPrice = basePrice;
-  
+
   for (let i = 0; i < count; i++) {
     const timestamp = startTime + i * 60 * 1000;
-    
+
     // 模拟价格趋势和波动
     const trend = Math.sin(i / 50) * 0.001; // 长期趋势
     const volatility = (Math.random() - 0.5) * 0.02; // 随机波动
     const momentum = (Math.random() - 0.5) * 0.005; // 短期动量
-    
+
     const priceChange = trend + volatility + momentum;
     const open = currentPrice;
     const close = open * (1 + priceChange);
-    
+
     // 生成高低价
     const maxPrice = Math.max(open, close);
     const minPrice = Math.min(open, close);
-    
+
     const high = maxPrice * (1 + Math.random() * 0.01);
     const low = minPrice * (1 - Math.random() * 0.01);
-    
+
     // 生成成交量（与价格波动相关）
     const volumeBase = 500000;
     const volumeVariation = Math.abs(priceChange) * 10000000;
     const volume = Math.floor(volumeBase + volumeVariation + Math.random() * 200000);
-    
+
     data.push({
       timestamp,
       open: Number(open.toFixed(2)),
@@ -89,10 +89,10 @@ const generateKLineData = (count: number = 300, basePrice: number = 45000): KLin
       close: Number(close.toFixed(2)),
       volume
     });
-    
+
     currentPrice = close;
   }
-  
+
   return data;
 };
 
@@ -100,14 +100,14 @@ const generateKLineData = (count: number = 300, basePrice: number = 45000): KLin
 const loadSampleData = async (count: number = 300) => {
   loading.value = true;
   error.value = '';
-  
+
   try {
     // 模拟API调用延迟
     await new Promise(resolve => setTimeout(resolve, 800));
-    
+
     const sampleData = generateKLineData(count, 45000 + Math.random() * 10000);
     klineData.value = sampleData;
-    
+
     console.log(`加载了 ${sampleData.length} 条K线数据`);
   } catch (err: any) {
     console.error('加载数据失败:', err);
@@ -123,12 +123,12 @@ const addRealtimeData = () => {
 
   const lastData = klineData.value[klineData.value.length - 1];
   const newTimestamp = lastData.timestamp + 60 * 1000; // 下一分钟
-  
+
   // 基于最后价格生成新数据
   const volatility = (Math.random() - 0.5) * 0.015;
   const open = lastData.close;
   const close = open * (1 + volatility);
-  
+
   const high = Math.max(open, close) * (1 + Math.random() * 0.008);
   const low = Math.min(open, close) * (1 - Math.random() * 0.008);
   const volume = Math.floor(Math.random() * 800000 + 200000);
@@ -151,7 +151,7 @@ const addRealtimeData = () => {
 // 切换实时数据更新
 const toggleRealtime = (enabled: boolean) => {
   isRealtime.value = enabled;
-  
+
   if (enabled) {
     // 每3秒添加一条新数据
     realtimeTimer = setInterval(() => {
@@ -285,13 +285,13 @@ const handleChartMove = (offset: number) => {
 // 计算当前数据统计
 const currentStats = computed(() => {
   if (klineData.value.length === 0) return null;
-  
+
   const latestData = klineData.value[klineData.value.length - 1];
   const previousData = klineData.value.length > 1 ? klineData.value[klineData.value.length - 2] : null;
-  
+
   const change = previousData ? latestData.close - previousData.close : 0;
   const changePercent = previousData ? (change / previousData.close) * 100 : 0;
-  
+
   return {
     latest: latestData,
     change,
@@ -338,31 +338,31 @@ onBeforeUnmount(() => {
         <div class="control-section">
           <h4 class="section-title">📈 数据管理</h4>
           <NSpace wrap>
-            <NButton 
-              type="primary" 
+            <NButton
+              type="primary"
               @click="loadSampleData(200)"
               :loading="loading"
               size="medium"
             >
               {{ loading ? '加载中...' : '加载示例数据 (200条)' }}
             </NButton>
-            <NButton 
+            <NButton
               @click="loadSampleData(500)"
               :loading="loading"
               size="medium"
             >
               加载大数据集 (500条)
             </NButton>
-            <NButton 
-              @click="addRealtimeData" 
+            <NButton
+              @click="addRealtimeData"
               :disabled="klineData.length === 0"
               size="medium"
             >
               添加实时数据
             </NButton>
             <div class="realtime-control">
-              <NSwitch 
-                v-model:value="isRealtime" 
+              <NSwitch
+                v-model:value="isRealtime"
                 @update:value="toggleRealtime"
                 :disabled="klineData.length === 0"
               />
@@ -384,22 +384,13 @@ onBeforeUnmount(() => {
                 size="medium"
               />
             </div>
-            
-            <div class="control-item">
-              <span class="control-label">显示网格:</span>
-              <NSwitch v-model:value="chartConfig.showGrid" />
-            </div>
-            
-            <div class="control-item">
-              <span class="control-label">显示十字线:</span>
-              <NSwitch v-model:value="chartConfig.showCrosshair" />
-            </div>
-            
+
+
             <div class="control-item">
               <span class="control-label">显示成交量:</span>
               <NSwitch v-model:value="chartConfig.showVolume" />
             </div>
-            
+
             <div class="control-item">
               <span class="control-label">显示最新价线:</span>
               <NSwitch v-model:value="chartConfig.showLastPriceLine" />
@@ -424,10 +415,10 @@ onBeforeUnmount(() => {
             <NButton @click="exportChart" :disabled="!klineData.length" size="medium" type="success">
               💾 导出图片
             </NButton>
-            <NButton 
-              @click="klineData = []" 
-              :disabled="!klineData.length" 
-              size="medium" 
+            <NButton
+              @click="klineData = []"
+              :disabled="!klineData.length"
+              size="medium"
               type="error"
             >
               🗑️ 清空数据
@@ -438,9 +429,9 @@ onBeforeUnmount(() => {
     </NCard>
 
     <!-- 实时数据面板 -->
-    <NCard 
-      v-if="currentStats" 
-      title="💹 实时行情" 
+    <NCard
+      v-if="currentStats"
+      title="💹 实时行情"
       class="realtime-card"
       :bordered="false"
     >
@@ -461,7 +452,7 @@ onBeforeUnmount(() => {
             ({{ currentStats.changePercent >= 0 ? '+' : '' }}{{ currentStats.changePercent.toFixed(2) }}%)
           </div>
         </div>
-        
+
         <div class="ohlc-data">
           <div class="ohlc-item">
             <span class="label">开盘</span>
@@ -502,26 +493,26 @@ onBeforeUnmount(() => {
       <template #header-extra>
         <NSpace v-if="crosshairInfo?.visible && crosshairInfo.data">
           <span class="crosshair-tip">
-            {{ new Date(crosshairInfo.data.timestamp).toLocaleString() }} - 
+            {{ new Date(crosshairInfo.data.timestamp).toLocaleString() }} -
             {{ crosshairInfo.data.close.toFixed(2) }}
           </span>
         </NSpace>
       </template>
 
       <!-- 拖动操作说明 -->
-      <NAlert 
-        v-if="klineData.length > 0" 
-        type="info" 
-        style="margin-bottom: 16px;" 
+      <NAlert
+        v-if="klineData.length > 0"
+        type="info"
+        style="margin-bottom: 16px;"
         :show-icon="false"
       >
         <div style="font-size: 13px; line-height: 1.6;">
           <strong>🚀 专业拖动体验 + 右击菜单：</strong>
           <br />• <strong>右击菜单</strong>：在图表上右击打开功能菜单（重置视图、导出图片、复制价格、切换显示选项）
           <span style="margin-left: 8px;">
-            在图表区域任意拖动 | 
-            向右拖动 → 查看新数据，向左拖动 ← 查看历史数据 | 
-            向下拖动 ↓ 查看高价格，向上拖动 ↑ 查看低价格 | 
+            在图表区域任意拖动 |
+            向右拖动 → 查看新数据，向左拖动 ← 查看历史数据 |
+            向下拖动 ↓ 查看高价格，向上拖动 ↑ 查看低价格 |
             支持惯性滑动和边界弹性，类似TradingView体验
           </span>
         </div>
@@ -558,7 +549,7 @@ onBeforeUnmount(() => {
             类型: {{ getDragTypeText(currentDragInfo.type) }}
           </span>
           <span class="drag-delta">
-            偏移: X={{ (currentDragInfo.currentPoint.x - currentDragInfo.startPoint.x).toFixed(0) }}px, 
+            偏移: X={{ (currentDragInfo.currentPoint.x - currentDragInfo.startPoint.x).toFixed(0) }}px,
             Y={{ (currentDragInfo.currentPoint.y - currentDragInfo.startPoint.y).toFixed(0) }}px
           </span>
           <span class="drag-duration">
@@ -978,11 +969,11 @@ onBeforeUnmount(() => {
   .control-section {
     padding: 12px 0;
   }
-  
+
   .ohlc-data {
     justify-content: center;
   }
-  
+
   .chart-container {
     height: 350px;
   }

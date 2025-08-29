@@ -85,6 +85,8 @@ export interface ChartConfig {
   candleSpacing: number;
   /** 右击菜单配置 */
   contextMenu: ContextMenuConfig;
+  /** Y轴拖动配置 */
+  yAxisDrag: YAxisDragConfig;
 }
 
 /** 坐标点 */
@@ -287,6 +289,10 @@ export interface DragState {
   lastDragTime: number;
   /** 拖动开始时间 */
   startTime: number;
+  /** Y轴拖动配置 */
+  yAxisDragConfig: YAxisDragConfig;
+  /** Y轴拖动累计偏移量 */
+  yAxisAccumulatedOffset: number;
 }
 
 /** 速度点 */
@@ -337,8 +343,32 @@ export enum DragType {
   CHART_AREA = 'chart_area',
   /** X轴拖动 - 只支持水平移动 */
   X_AXIS = 'x_axis',
-  /** Y轴拖动 - 只支持垂直移动 */
+  /** Y轴拖动 - 支持缩放和平移 */
   Y_AXIS = 'y_axis'
+}
+
+/** Y轴拖动模式 */
+export enum YAxisDragMode {
+  /** 平移模式 - 上下移动价格窗口 */
+  PAN = 'pan',
+  /** 缩放模式 - 放大缩小价格范围 */
+  ZOOM = 'zoom'
+}
+
+/** Y轴拖动配置 */
+export interface YAxisDragConfig {
+  /** 拖动模式 */
+  mode: YAxisDragMode;
+  /** 缩放敏感度 (0.001-0.1) */
+  zoomSensitivity: number;
+  /** 平移敏感度 (0.1-2.0) */
+  panSensitivity: number;
+  /** 最小价格范围百分比 */
+  minRangeRatio: number;
+  /** 最大价格范围百分比 */
+  maxRangeRatio: number;
+  /** 是否显示实时价格范围提示 */
+  showRangeTip: boolean;
 }
 
 /** 价格范围 */
@@ -399,4 +429,10 @@ export interface IKLineChart {
   setContextMenu(config: ContextMenuConfig): void;
   /** 显示右击菜单 */
   showContextMenu(position: Point, context: ContextMenuContext): void;
+  /** 设置Y轴拖动配置 */
+  setYAxisDragConfig(config: Partial<YAxisDragConfig>): void;
+  /** 获取当前Y轴拖动模式 */
+  getYAxisDragMode(): YAxisDragMode;
+  /** 手动设置Y轴拖动模式 */
+  setYAxisDragMode(mode: YAxisDragMode): void;
 }
