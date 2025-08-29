@@ -121,11 +121,10 @@
             <div><strong>📊 数据加载状态:</strong></div>
             <div>总数据量: {{ dataLoadingInfo.totalData }} 条</div>
             <div>当前已加载: {{ dataLoadingInfo.currentlyLoaded }} 条</div>
-            <div>是否还有历史数据: {{ dataLoadingInfo.hasMoreHistorical ? '✅ 是' : '❌ 否' }}</div>
             <div>最后加载类型: {{ dataLoadingInfo.lastLoadType }}</div>
             <div>最后加载时间: {{ dataLoadingInfo.lastLoadTime }}</div>
             <div class="mt-1 text-xs text-gray-600">
-              💡 提示：向左拖动图表边缘可加载更多历史数据
+              💡 使用 KLineCharts 官方数据，一次性加载完成
             </div>
           </div>
         </n-space>
@@ -163,7 +162,6 @@ const showVolume = ref(true);
 const dataLoadingInfo = ref({
   totalData: 0,
   currentlyLoaded: 0,
-  hasMoreHistorical: false,
   lastLoadType: '',
   lastLoadTime: ''
 });
@@ -259,10 +257,42 @@ const initChart = async () => {
   }
 };
 
-// 生成测试数据
+// 获取官方K线数据
+const fetchOfficialKlineData = async () => {
+  try {
+    console.log('📡 开始获取官方K线数据...');
+    const response = await fetch('https://klinecharts.com/datas/kline.json');
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data = await response.json();
+    console.log('✅ 官方数据获取成功，数据量:', data.length);
+    console.log('📊 官方数据示例:', data.slice(0, 3));
+    
+    // 官方数据格式已经完全符合要求，只需排序
+    data.sort((a, b) => a.timestamp - b.timestamp);
+    
+    console.log('🔄 数据处理完成，时间范围:', {
+      最早: new Date(data[0].timestamp).toLocaleString(),
+      最晚: new Date(data[data.length - 1].timestamp).toLocaleString(),
+      总条数: data.length
+    });
+    
+    return data;
+  } catch (error) {
+    console.error('❌ 获取官方数据失败:', error);
+    console.log('🔄 回退到模拟数据...');
+    return generateTestData();
+  }
+};
+
+// 简化数据存储
+let officialData = [];
+
+// 生成测试数据（回退方案）
 const generateTestData = () => {
   const data = [];
-  const startTime = Date.now() - 100 * 24 * 60 * 60 * 1000; // 100天前开始，生成到现在
+  const startTime = Date.now() - 100 * 24 * 60 * 60 * 1000; // 100天前开始
   let price = 50000;
 
   for (let i = 0; i < 100; i++) {
@@ -279,237 +309,66 @@ const generateTestData = () => {
     const volume = Math.random() * 10000000;
 
     data.push({
-      timestamp: Math.floor(timestamp), // 确保是整数时间戳
-      open: Number(open.toFixed(2)),
-      high: Number(Math.max(high, open, close).toFixed(2)), // 确保high是最高值
-      low: Number(Math.min(low, open, close).toFixed(2)),   // 确保low是最低值
-      close: Number(close.toFixed(2)),
-      volume: Math.floor(volume) // 确保volume是整数
-    });
-
-    price = close;
-  }
-
-  // 按时间戳排序，确保数据顺序正确
-  data.sort((a, b) => a.timestamp - b.timestamp);
-
-  return data;
-};
-
-// 全局数据存储
-let allHistoricalData = [];
-let currentDataRange = { start: 0, end: 0 };
-const INITIAL_LOAD_SIZE = 50; // 初始加载条数
-const LOAD_MORE_SIZE = 30;    // 每次加载更多的条数
-
-// 生成更多历史数据
-const generateMoreHistoricalData = (baseData, additionalCount = 200) => {
-  const moreData = [];
-  // 从baseData第一条数据往前推算历史数据
-  const baseStartTime = baseData[0].timestamp;
-  let price = baseData[0].open * 0.9; // 历史价格稍微低一些，模拟价格上涨趋势
-
-  for (let i = additionalCount; i > 0; i--) { // 倒序生成，确保时间顺序
-    const timestamp = baseStartTime - i * 24 * 60 * 60 * 1000; // 每条数据间隔1天
-
-    const change = (Math.random() - 0.5) * 1800; // 历史波动稍小
-    price += change;
-    if (price <= 0) price = 1000; // 确保价格为正数
-
-    const open = price;
-    const variation = Math.random() * 900;
-    const high = open + variation;
-    const low = open - variation;
-    const close = low + Math.random() * (high - low);
-    const volume = Math.random() * 8000000; // 历史成交量稍小
-
-    moreData.push({
       timestamp: Math.floor(timestamp),
       open: Number(open.toFixed(2)),
       high: Number(Math.max(high, open, close).toFixed(2)),
       low: Number(Math.min(low, open, close).toFixed(2)),
       close: Number(close.toFixed(2)),
-      volume: Number(volume.toFixed(0))
+      volume: Math.floor(volume)
     });
 
     price = close;
   }
 
-  // 确保按时间排序
-  return moreData.sort((a, b) => a.timestamp - b.timestamp);
+  return data.sort((a, b) => a.timestamp - b.timestamp);
 };
 
-// 加载数据
-const loadData = () => {
+// 简化的数据加载 - 仅使用官方JSON数据一次性加载
+const loadData = async () => {
   if (!chartInstance.value) {
     error.value = '请先初始化图表';
     return;
   }
 
   try {
-    const baseData = generateTestData();
-    console.log('生成的基础数据示例:', baseData.slice(0, 3));
-
-    // 生成更多历史数据
-    const historicalData = generateMoreHistoricalData(baseData, 200);
-    
-    // 合并所有数据：历史数据 + 基础数据
-    allHistoricalData = [...historicalData, ...baseData];
-    
-    console.log('📊 数据生成完成:');
-    console.log('  基础数据量:', baseData.length);
-    console.log('  历史数据量:', historicalData.length);
-    console.log('  总数据量:', allHistoricalData.length);
-    console.log('📅 完整时间范围:', {
-      最早: new Date(allHistoricalData[0].timestamp).toLocaleString(),
-      最晚: new Date(allHistoricalData[allHistoricalData.length - 1].timestamp).toLocaleString(),
-      总天数: Math.ceil((allHistoricalData[allHistoricalData.length - 1].timestamp - allHistoricalData[0].timestamp) / (24 * 60 * 60 * 1000))
-    });
-
-    // 初始化数据范围（显示最新的数据）
-    currentDataRange.end = allHistoricalData.length;
-    currentDataRange.start = Math.max(0, allHistoricalData.length - INITIAL_LOAD_SIZE);
-
-    console.log('📋 初始化数据范围:', {
-      总数据量: allHistoricalData.length,
-      初始start: currentDataRange.start,
-      初始end: currentDataRange.end,
-      初始加载量: currentDataRange.end - currentDataRange.start,
-      是否有历史数据可加载: currentDataRange.start > 0,
-      初始显示时间范围: {
-        从: new Date(allHistoricalData[currentDataRange.start].timestamp).toLocaleString(),
-        到: new Date(allHistoricalData[currentDataRange.end - 1].timestamp).toLocaleString()
+    // 获取官方数据
+    officialData = await fetchOfficialKlineData();
+    console.log('🎯 官方数据获取完成:', {
+      数量: officialData.length,
+      时间范围: {
+        从: new Date(officialData[0].timestamp).toLocaleString(),
+        到: new Date(officialData[officialData.length - 1].timestamp).toLocaleString()
       }
     });
 
-    // 根据源码定义创建支持动态加载的DataLoader
+    // 创建简化的DataLoader - 只加载一次官方数据
     const dataLoader = {
       getBars: (params) => {
-        console.log('🔄 ================== DataLoader.getBars 被调用 ==================');
-        console.log('📍 请求参数详情:', {
-          type: params.type,
-          timestamp: params.timestamp,
-          symbol: params.symbol,
-          period: params.period,
-          callback: typeof params.callback
-        });
-        
-        if (params.timestamp) {
-          console.log('🕐 请求时间戳:', new Date(params.timestamp).toLocaleString());
-        }
-        
-        console.log('📊 当前数据范围:', {
-          start: currentDataRange.start,
-          end: currentDataRange.end,
-          总数据量: allHistoricalData.length,
-          已加载量: currentDataRange.end - currentDataRange.start
-        });
+        console.log('🔄 DataLoader.getBars 被调用, type:', params.type);
         
         let responseData = [];
-        let hasMore = false;
+        let hasMore = false; // 简化：不支持动态加载
         
         switch (params.type) {
           case 'init':
-            console.log('🎯 [INIT] 执行初始数据加载...');
-            responseData = allHistoricalData.slice(currentDataRange.start, currentDataRange.end);
-            hasMore = currentDataRange.start > 0;
-            console.log('✅ [INIT] 初始加载完成:', {
-              数据量: responseData.length,
-              时间范围: responseData.length > 0 ? {
-                从: new Date(responseData[0].timestamp).toLocaleString(),
-                到: new Date(responseData[responseData.length - 1].timestamp).toLocaleString()
-              } : '无数据',
-              还有更多历史数据: hasMore
-            });
+            console.log('🎯 [INIT] 加载官方数据...');
+            responseData = officialData;
+            console.log('✅ [INIT] 加载完成，数据量:', responseData.length);
             break;
             
           case 'forward':
-            console.log('⏩ [FORWARD] 触发向前加载（加载更新数据）...');
-            if (currentDataRange.end < allHistoricalData.length) {
-              const oldEnd = currentDataRange.end;
-              const newEnd = Math.min(allHistoricalData.length, currentDataRange.end + LOAD_MORE_SIZE);
-              responseData = allHistoricalData.slice(currentDataRange.end, newEnd);
-              currentDataRange.end = newEnd;
-              hasMore = currentDataRange.end < allHistoricalData.length;
-              console.log('✅ [FORWARD] 向前加载完成:', {
-                数据量: responseData.length,
-                范围更新: `${oldEnd} → ${newEnd}`,
-                时间范围: responseData.length > 0 ? {
-                  从: new Date(responseData[0].timestamp).toLocaleString(),
-                  到: new Date(responseData[responseData.length - 1].timestamp).toLocaleString()
-                } : '无数据',
-                还有更多: hasMore
-              });
-            } else {
-              console.log('⚠️ [FORWARD] 已到达最新数据，无需加载');
-            }
-            break;
-            
           case 'backward':
-            console.log('⏪ [BACKWARD] 触发向后加载（加载历史数据）!!! 🎉');
-            console.log('🔍 [BACKWARD] 用户正在向左拖动图表，请求加载更多历史数据...');
-            console.log('🔍 [BACKWARD] 当前范围检查:', {
-              currentStart: currentDataRange.start,
-              totalLength: allHistoricalData.length,
-              canLoadMore: currentDataRange.start > 0
-            });
-            
-            if (currentDataRange.start > 0) {
-              const oldStart = currentDataRange.start;
-              const newStart = Math.max(0, currentDataRange.start - LOAD_MORE_SIZE);
-              responseData = allHistoricalData.slice(newStart, oldStart); // 修复：使用 oldStart 而不是 currentDataRange.start
-              currentDataRange.start = newStart;
-              hasMore = currentDataRange.start > 0;
-              
-              console.log('🎯 [BACKWARD] 历史数据加载完成!', {
-                数据量: responseData.length,
-                范围更新: `${oldStart} → ${newStart}`,
-                切片范围: `slice(${newStart}, ${oldStart})`,
-                时间范围: responseData.length > 0 ? {
-                  从: new Date(responseData[0].timestamp).toLocaleString(),
-                  到: new Date(responseData[responseData.length - 1].timestamp).toLocaleString()
-                } : '无数据',
-                还有更多历史数据: hasMore,
-                总进度: `${currentDataRange.start}/${allHistoricalData.length} (${((1 - currentDataRange.start / allHistoricalData.length) * 100).toFixed(1)}%)`
-              });
-              
-              if (responseData.length > 0) {
-                console.log('📈 [BACKWARD] 新的可视数据范围:', {
-                  总span: `${currentDataRange.start} → ${currentDataRange.end}`,
-                  总数据量: currentDataRange.end - currentDataRange.start,
-                  覆盖时间段: {
-                    从: new Date(allHistoricalData[currentDataRange.start].timestamp).toLocaleString(),
-                    到: new Date(allHistoricalData[currentDataRange.end - 1].timestamp).toLocaleString()
-                  }
-                });
-              }
-            } else {
-              console.log('🏁 [BACKWARD] 已到达最早的历史数据，无法继续向前加载');
-            }
-            break;
-            
           case 'update':
-            console.log('🔄 [UPDATE] 触发数据更新...');
-            responseData = allHistoricalData.slice(-1);
-            console.log('✅ [UPDATE] 数据更新完成:', {
-              数据量: responseData.length,
-              最新数据: responseData.length > 0 ? {
-                时间: new Date(responseData[0].timestamp).toLocaleString(),
-                收盘价: responseData[0].close
-              } : '无数据'
-            });
+            console.log(`⚠️ [${params.type}] 已禁用动态加载功能`);
+            responseData = [];
             break;
             
           default:
-            console.log('❓ [DEFAULT] 使用默认加载逻辑...');
-            responseData = allHistoricalData.slice(currentDataRange.start, currentDataRange.end);
-            hasMore = currentDataRange.start > 0;
+            console.log('❓ [DEFAULT] 返回官方数据');
+            responseData = officialData;
         }
         
-        const loadDelay = Math.random() * 300 + 100;
-        console.log('⏳ 模拟网络延迟:', `${loadDelay.toFixed(0)}ms`);
-        
-        // 异步调用回调函数（模拟真实数据加载延迟）
+        // 调用回调函数
         setTimeout(() => {
           params.callback(responseData, hasMore);
           console.log('🎊 数据回调完成!', {
@@ -518,26 +377,22 @@ const loadData = () => {
             回调时间: new Date().toLocaleTimeString()
           });
           
-          // 更新数据加载状态信息
+          // 更新状态信息
           dataLoadingInfo.value = {
-            totalData: allHistoricalData.length,
-            currentlyLoaded: currentDataRange.end - currentDataRange.start,
-            hasMoreHistorical: hasMore,
+            totalData: officialData.length,
+            currentlyLoaded: officialData.length,
             lastLoadType: params.type,
             lastLoadTime: new Date().toLocaleTimeString()
           };
-          
-          console.log('📊 状态更新完成:', dataLoadingInfo.value);
-          console.log('🔚 ================== DataLoader 处理结束 ==================\n');
-        }, loadDelay);
+        }, 100);
       }
     };
 
     // 设置数据加载器
     chartInstance.value.setDataLoader(dataLoader);
 
-    success.value = `成功设置动态数据加载器，总数据点: ${allHistoricalData.length} 个，初始显示: ${INITIAL_LOAD_SIZE} 个`;
-    console.log('数据加载器设置成功，总数据点:', allHistoricalData.length, '初始显示:', INITIAL_LOAD_SIZE);
+    success.value = `✅ 数据加载完成！使用官方数据，总计: ${officialData.length} 条`;
+    console.log('🎉 简化数据加载器设置成功，数据量:', officialData.length);
     
     // 初始化完成后，根据开关状态自动创建成交量指标
     setTimeout(() => {
@@ -545,7 +400,7 @@ const loadData = () => {
         console.log('检测到成交量开关默认开启，自动创建成交量指标');
         toggleVolume(true);
       }
-    }, 500); // 给数据加载一些时间
+    }, 500);
     
   } catch (err) {
     error.value = `数据加载失败: ${err}`;
