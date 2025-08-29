@@ -24,7 +24,7 @@
         <i v-if="item.children && item.children.length > 0" class="menu-item__arrow">▶</i>
       </template>
     </div>
-    
+
     <!-- 子菜单暂时禁用 -->
     <!--
     <ContextMenuComponent
@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue';
-import type { Point, ContextMenuItem, ContextMenuContext } from '../types/index.ts';
+import type { Point, ContextMenuItem, ContextMenuContext } from '../types/index.js';
 
 interface Props {
   visible: boolean;
@@ -79,24 +79,24 @@ const menuStyle = computed(() => ({
 }));
 
 // 过滤有效的菜单项
-const menuItems = computed(() => 
+const menuItems = computed(() =>
   props.items.filter(item => item)
 );
 
 // 处理菜单项点击
 const handleItemClick = (item: ContextMenuItem) => {
   if (item.disabled || item.divider) return;
-  
+
   if (item.children && item.children.length > 0) {
     // 有子菜单，不关闭当前菜单
     return;
   }
-  
+
   // 执行菜单项的点击处理
   if (item.onClick && props.context) {
     item.onClick(props.context);
   }
-  
+
   emit('item-click', item);
 };
 
@@ -104,7 +104,7 @@ const handleItemClick = (item: ContextMenuItem) => {
 const handleItemHover = (item: ContextMenuItem, index: number) => {
   hoveredItem.value = item;
   hoveredIndex.value = index;
-  
+
   if (item.children && item.children.length > 0) {
     // 计算子菜单位置
     nextTick(() => {
@@ -138,25 +138,25 @@ const closeSubmenu = () => {
 const adjustPosition = () => {
   nextTick(() => {
     if (!menuRef.value) return;
-    
+
     const rect = menuRef.value.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    
+
     let { x, y } = props.position;
-    
+
     // 水平方向调整
     if (x + rect.width > viewportWidth) {
       x = viewportWidth - rect.width - 10;
     }
     if (x < 0) x = 10;
-    
+
     // 垂直方向调整
     if (y + rect.height > viewportHeight) {
       y = viewportHeight - rect.height - 10;
     }
     if (y < 0) y = 10;
-    
+
     if (menuRef.value) {
       menuRef.value.style.left = `${x}px`;
       menuRef.value.style.top = `${y}px`;

@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { NAlert, NButton, NCard, NDivider, NPageHeader, NSelect, NSpace, NTabPane, NTabs } from 'naive-ui';
 import { useThemeStore } from '@/store/modules/theme';
-import KLineChart from '@/components/KLineChart';
+import KLineChart from '@/components/myklinechart/index.js';
 import generatedDataList from './generatedDataList.js';
 
 // 主题store

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { NCard, NSpace, NButton, NSelect, NDivider, NAlert } from 'naive-ui';
-import { KLineChartVue, type KLineData, type ChartConfig, type ChartStyles } from '@/components/klinechart';
+import { KLineChartVue, type KLineData, type ChartConfig, type ChartStyles } from '@/components/myklinechart';
 
 // 示例数据生成
 const generateSampleData = (count: number = 200): KLineData[] => {
@@ -11,18 +11,18 @@ const generateSampleData = (count: number = 200): KLineData[] => {
 
   for (let i = 0; i < count; i++) {
     const timestamp = baseTimestamp + i * 60 * 1000;
-    
+
     // 模拟价格波动
     const prevClose = i === 0 ? basePrice : data[i - 1].close;
     const volatility = 0.02; // 2% 波动率
     const randomFactor = (Math.random() - 0.5) * volatility;
-    
+
     const open = prevClose * (1 + randomFactor);
     const close = open * (1 + (Math.random() - 0.5) * volatility);
-    
+
     const high = Math.max(open, close) * (1 + Math.random() * volatility / 2);
     const low = Math.min(open, close) * (1 - Math.random() * volatility / 2);
-    
+
     const volume = Math.floor(Math.random() * 1000000 + 100000);
 
     data.push({
@@ -80,10 +80,10 @@ const loadSampleData = async () => {
   try {
     // 模拟网络延迟
     await new Promise(resolve => setTimeout(resolve, 500));
-    
+
     const sampleData = generateSampleData(300);
     klineData.value = sampleData;
-    
+
     console.log('加载示例数据完成:', sampleData.length, '条');
   } catch (err: any) {
     console.error('加载数据失败:', err);
@@ -99,11 +99,11 @@ const addRealtimeData = () => {
 
   const lastData = klineData.value[klineData.value.length - 1];
   const newTimestamp = lastData.timestamp + 60 * 1000;
-  
+
   // 生成新的K线数据
   const volatility = 0.02;
   const randomFactor = (Math.random() - 0.5) * volatility;
-  
+
   const open = lastData.close;
   const close = open * (1 + randomFactor);
   const high = Math.max(open, close) * (1 + Math.random() * volatility / 2);
@@ -258,14 +258,14 @@ onMounted(() => {
               最新价格: {{ klineData[klineData.length - 1].close.toFixed(2) }}
             </div>
             <div v-if="klineData.length > 1">
-              涨跌幅: 
+              涨跌幅:
               <span :class="{
                 'price-up': klineData[klineData.length - 1].close > klineData[klineData.length - 2].close,
                 'price-down': klineData[klineData.length - 1].close < klineData[klineData.length - 2].close
               }">
-                {{ 
-                  ((klineData[klineData.length - 1].close - klineData[klineData.length - 2].close) / 
-                   klineData[klineData.length - 2].close * 100).toFixed(2) 
+                {{
+                  ((klineData[klineData.length - 1].close - klineData[klineData.length - 2].close) /
+                   klineData[klineData.length - 2].close * 100).toFixed(2)
                 }}%
               </span>
             </div>

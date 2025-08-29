@@ -1,7 +1,7 @@
 <template>
   <div class="y-axis-adaptive-demo">
     <h2>Y轴自适应功能演示</h2>
-    
+
     <div class="description">
       <h3>功能说明:</h3>
       <ul>
@@ -10,7 +10,7 @@
         <li><strong>精确显示</strong>: 确保当前可见的K线数据在Y轴范围内完整显示</li>
         <li><strong>性能优化</strong>: 拖动过程中实时计算，松开鼠标后最终优化</li>
       </ul>
-      
+
       <h3>测试方法:</h3>
       <ul>
         <li>左右拖动图表，观察Y轴刻度是否实时调整</li>
@@ -18,7 +18,7 @@
         <li>查看不同数据区域的价格范围是否合理显示</li>
       </ul>
     </div>
-    
+
     <!-- 控制面板 -->
     <div class="control-panel">
       <div class="control-group">
@@ -29,7 +29,7 @@
           <option value="large">大范围 (500条)</option>
         </select>
       </div>
-      
+
       <div class="control-group">
         <label>价格波动:</label>
         <select v-model="volatility" @change="updateData">
@@ -38,12 +38,12 @@
           <option value="high">高波动 (5%)</option>
         </select>
       </div>
-      
+
       <div class="control-group">
         <button @click="resetView">重置视图</button>
       </div>
     </div>
-    
+
     <!-- K线图表 -->
     <div class="chart-container">
       <KLineChartVue
@@ -67,7 +67,7 @@
         @data-range-change="handleDataRangeChange"
       />
     </div>
-    
+
     <!-- 当前数据范围信息 -->
     <div class="range-info" v-if="currentRangeInfo">
       <h3>当前数据范围信息:</h3>
@@ -111,7 +111,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { KLineChartVue, type KLineData } from '@/components/klinechart';
+import { KLineChartVue, type KLineData } from '@/components/myklinechart';
 
 const klineData = ref<KLineData[]>([]);
 const chartRef = ref();
@@ -153,16 +153,16 @@ const generateSampleData = (count: number, volatilityLevel: string): KLineData[]
 
   for (let i = 0; i < count; i++) {
     const timestamp = baseTimestamp + i * 60 * 1000;
-    
+
     const prevClose = i === 0 ? basePrice : data[i - 1].close;
     const randomFactor = (Math.random() - 0.5) * volatilityRate;
-    
+
     const open = prevClose * (1 + randomFactor);
     const close = open * (1 + (Math.random() - 0.5) * volatilityRate);
-    
+
     const high = Math.max(open, close) * (1 + Math.random() * volatilityRate / 2);
     const low = Math.min(open, close) * (1 - Math.random() * volatilityRate / 2);
-    
+
     const volume = Math.floor(Math.random() * 1000000 + 100000);
 
     data.push({
@@ -191,7 +191,7 @@ const updateData = () => {
     default:
       count = 200;
   }
-  
+
   klineData.value = generateSampleData(count, volatility.value);
 };
 
@@ -212,7 +212,7 @@ const handleDataRangeChange = (startIndex: number, endIndex: number) => {
   if (startIndex >= 0 && endIndex >= 0 && klineData.value.length > 0) {
     let minPrice = Infinity;
     let maxPrice = -Infinity;
-    
+
     // 计算当前可见数据的价格范围
     for (let i = startIndex; i <= endIndex; i++) {
       const item = klineData.value[i];
@@ -221,11 +221,11 @@ const handleDataRangeChange = (startIndex: number, endIndex: number) => {
         maxPrice = Math.max(maxPrice, item.high);
       }
     }
-    
+
     const priceRange = maxPrice - minPrice;
     const buffer = priceRange * 0.1; // 10% 缓冲区
     const yAxisRange = priceRange + buffer * 2;
-    
+
     currentRangeInfo.value = {
       startIndex,
       endIndex,
@@ -380,15 +380,15 @@ onMounted(() => {
     flex-direction: column;
     gap: 10px;
   }
-  
+
   .control-group {
     justify-content: space-between;
   }
-  
+
   .info-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .chart-container {
     overflow-x: auto;
   }

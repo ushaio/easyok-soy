@@ -1,7 +1,7 @@
 <template>
   <div class="crosshair-snap-demo">
     <h2>十字线吸附功能演示</h2>
-    
+
     <div class="description">
       <h3>功能说明:</h3>
       <ul>
@@ -10,7 +10,7 @@
         <li><strong>数据精确对应</strong>: 显示的数据始终对应吸附位置的K线数据</li>
         <li><strong>平滑体验</strong>: 鼠标移动时十字线平滑吸附，提供更好的用户体验</li>
       </ul>
-      
+
       <h3>使用提示:</h3>
       <ul>
         <li>在图表上移动鼠标，观察垂直虚线如何吸附到蜡烛中心</li>
@@ -18,7 +18,7 @@
         <li>查看信息面板显示的数据是否与吸附位置对应</li>
       </ul>
     </div>
-    
+
     <!-- K线图表 -->
     <div class="chart-container">
       <KLineChartVue
@@ -41,7 +41,7 @@
         @crosshair-change="handleCrosshairChange"
       />
     </div>
-    
+
     <!-- 当前吸附信息 -->
     <div class="snap-info" v-if="currentSnapInfo">
       <h3>当前吸附信息:</h3>
@@ -85,7 +85,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { KLineChartVue, type KLineData } from '@/components/klinechart';
+import { KLineChartVue, type KLineData } from '@/components/myklinechart';
 
 const klineData = ref<KLineData[]>([]);
 const chartRef = ref();
@@ -110,17 +110,17 @@ const generateSampleData = (count: number = 200): KLineData[] => {
 
   for (let i = 0; i < count; i++) {
     const timestamp = baseTimestamp + i * 60 * 1000;
-    
+
     const prevClose = i === 0 ? basePrice : data[i - 1].close;
     const volatility = 0.02;
     const randomFactor = (Math.random() - 0.5) * volatility;
-    
+
     const open = prevClose * (1 + randomFactor);
     const close = open * (1 + (Math.random() - 0.5) * volatility);
-    
+
     const high = Math.max(open, close) * (1 + Math.random() * volatility / 2);
     const low = Math.min(open, close) * (1 - Math.random() * volatility / 2);
-    
+
     const volume = Math.floor(Math.random() * 1000000 + 100000);
 
     data.push({
@@ -275,7 +275,7 @@ onMounted(() => {
   .info-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .chart-container {
     overflow-x: auto;
   }

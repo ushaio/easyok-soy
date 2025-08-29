@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue';
 import { NCard, NSpace, NButton, NSelect, NDivider, NAlert, NSwitch } from 'naive-ui';
-import { KLineChartVue, type KLineData, type ChartConfig, type CrosshairInfo, type DragType, type Point } from '@/components/klinechart';
+import { KLineChartVue, type KLineData, type ChartConfig, type CrosshairInfo, type DragType, type Point } from '@/components/myklinechart';
 
 // 页面标题
 defineOptions({

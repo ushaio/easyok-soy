@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue';
-import { KLineChart } from './core/KLineChart.ts';
-import { getThemeStyles, THEME_PRESETS } from './themes/index.ts';
+import { KLineChart } from './core/KLineChart.js';
+import { getThemeStyles, THEME_PRESETS } from './themes/index.js';
 import ContextMenu from './components/ContextMenu.vue';
 import type {
   KLineData,
@@ -17,7 +17,7 @@ import type {
   ContextMenuItem,
   ContextMenuContext,
   ContextMenuConfig
-} from './types/index.ts';
+} from './types/index.js';
 
 /**
  * Vue K线图组件属性
@@ -167,7 +167,7 @@ const staticContextMenuConfig = computed<ContextMenuConfig>(() => {
   if (props.contextMenu) {
     return props.contextMenu;
   }
-  
+
   // 使用默认菜单项或用户提供的菜单项
   const items = props.contextMenuItems || [
     {
@@ -226,7 +226,7 @@ const staticContextMenuConfig = computed<ContextMenuConfig>(() => {
       }
     }
   ];
-  
+
   return {
     enabled: true,
     items
@@ -331,7 +331,7 @@ const bindChartEvents = () => {
   chartInstance.value.addEventListener('mousemove', (event: MouseEvent) => {
     const info = chartInstance.value!.getCrosshairInfo();
     currentCrosshairInfo.value = info;
-    
+
     // 更新十字线面板位置
     if (info.visible && info.data) {
       updateCrosshairPanelPosition(event);
@@ -339,7 +339,7 @@ const bindChartEvents = () => {
     } else {
       crosshairPanelVisible.value = false;
     }
-    
+
     emit('crosshairChange', info);
   });
 
@@ -370,7 +370,7 @@ const bindChartEvents = () => {
       contextMenuContext.value = context || null;
       contextMenuVisible.value = true;
     }
-    
+
     // 继续发出原有的事件
     emit('chartContextMenu', event, context);
   });
@@ -405,12 +405,12 @@ const bindChartEvents = () => {
 // 右击菜单事件处理
 const handleSimpleMenuClick = (item: ContextMenuItem) => {
   if (item.disabled || item.divider) return;
-  
+
   // 执行菜单项的点击处理
   if (item.onClick) {
     item.onClick(contextMenuContext.value || {} as ContextMenuContext);
   }
-  
+
   // 关闭菜单
   contextMenuVisible.value = false;
 };
@@ -472,7 +472,7 @@ const updateCrosshairPanelPosition = (event: MouseEvent) => {
       // 角落模式 - 根据鼠标位置选择最近的角落
       const isLeft = mouseX < containerWidth / 2;
       const isTop = mouseY < containerHeight / 2;
-      
+
       if (isTop && isLeft) {
         x = margin;
         y = margin;
@@ -529,7 +529,7 @@ const updateCrosshairPanelPosition = (event: MouseEvent) => {
         // 简单跟随模式
         x = mouseX + margin;
         y = mouseY + margin;
-        
+
         // 确保不超出边界
         if (x + panelWidth > containerWidth - margin) {
           x = containerWidth - panelWidth - margin;
@@ -630,12 +630,12 @@ const getCrosshairInfo = (): CrosshairInfo | null => {
 onMounted(async () => {
   await nextTick();
   await initChart();
-  
+
   if (props.autoResize) {
     setupResizeObserver();
     window.addEventListener('resize', handleResize);
   }
-  
+
   // 添加全局点击监听，用于关闭右击菜单
   document.addEventListener('click', () => {
     if (contextMenuVisible.value) {
@@ -666,7 +666,7 @@ onUnmounted(() => {
 defineExpose({
   // 图表实例
   chart: chartInstance,
-  
+
   // 方法
   setData,
   updateData,
@@ -676,7 +676,7 @@ defineExpose({
   resetView,
   exportImage,
   getCrosshairInfo,
-  
+
   // 状态
   isInitialized,
   currentCrosshairInfo
@@ -684,8 +684,8 @@ defineExpose({
 </script>
 
 <template>
-  <div 
-    ref="containerRef" 
+  <div
+    ref="containerRef"
     class="k-line-chart-container"
     :style="{
       width: autoResize ? '100%' : `${width}px`,
@@ -694,8 +694,8 @@ defineExpose({
     }"
   >
     <!-- 加载状态 -->
-    <div 
-      v-if="loading" 
+    <div
+      v-if="loading"
       class="chart-loading"
       :style="{
         position: 'absolute',
@@ -718,8 +718,8 @@ defineExpose({
     </div>
 
     <!-- 错误状态 -->
-    <div 
-      v-if="error" 
+    <div
+      v-if="error"
       class="chart-error"
       :style="{
         position: 'absolute',
@@ -817,7 +817,7 @@ defineExpose({
     -->
 
     <!-- 十字线信息面板 -->
-    <div 
+    <div
       v-if="crosshairPanelVisible && currentCrosshairInfo?.visible && currentCrosshairInfo.data"
       class="crosshair-info-panel"
       :style="{

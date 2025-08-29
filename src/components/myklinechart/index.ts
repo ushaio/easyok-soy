@@ -4,7 +4,7 @@
  */
 
 // 核心类
-export { KLineChart } from './core/KLineChart.ts';
+export { KLineChart } from './core/KLineChart.js';
 
 // Vue组件
 export { default as KLineChartVue } from './KLineChartVue.vue';
@@ -30,7 +30,7 @@ export type {
   ThemePreset,
   IndicatorType,
   IndicatorConfig
-} from './types/index.ts';
+} from './types/index.js';
 
 // 主题和样式
 export {
@@ -46,7 +46,7 @@ export {
   generateGradientColors,
   adjustColorAlpha,
   getContrastColor
-} from './themes/index.ts';
+} from './themes/index.js';
 
 // 工具函数
 export {
@@ -54,7 +54,7 @@ export {
   CoordinateUtils,
   FormatUtils,
   PerformanceUtils
-} from './utils/index.ts';
+} from './utils/index.js';
 
 /**
  * 创建K线图表实例

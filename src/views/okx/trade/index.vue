@@ -34,7 +34,7 @@ import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
 import { type SubscriptionCallback, okxWebSocketManager } from '@/utils/okxWebSocketManager';
 import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
-import KLineChart from '@/components/KLineChart';
+import KLineChart from '@/components/myklinechart';
 
 defineOptions({
   name: 'OkxTrade'
@@ -600,13 +600,13 @@ function refreshAISuggestion() {
       riskLevel: '低'
     }
   ];
-  
+
   const randomSuggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
   aiSuggestion.value = {
     ...randomSuggestion,
     updateTime: new Date().toLocaleTimeString()
   };
-  
+
   message.success('AI建议已更新');
 }
 </script>
@@ -741,7 +741,7 @@ function refreshAISuggestion() {
                   </div>
                 </div>
               </div>
-              
+
               <div class="current-price-section">
                 <div class="current-price-label">当前价格</div>
                 <div class="current-price-value" :style="{ color: priceChangeColor }">
@@ -751,7 +751,7 @@ function refreshAISuggestion() {
                   价差: {{ formatNumber(Math.abs(bestAsk - bestBid), 2) }}
                 </div>
               </div>
-              
+
               <div class="depth-section buy-orders">
                 <div class="section-title">买盘</div>
                 <div class="order-list">
@@ -765,7 +765,7 @@ function refreshAISuggestion() {
             </div>
           </NCard>
         </NGridItem>
-        
+
         <NGridItem span="1 s:1 m:1">
           <!-- 智能建议卡片 -->
           <NCard title="AI交易建议" size="small" class="ai-suggestion-card">
@@ -779,16 +779,16 @@ function refreshAISuggestion() {
                 </div>
                 <div class="confidence-score">
                   <span class="score-label">置信度</span>
-                  <NProgress 
-                    type="line" 
-                    :percentage="aiSuggestion.confidence" 
+                  <NProgress
+                    type="line"
+                    :percentage="aiSuggestion.confidence"
                     :show-indicator="true"
                     :height="6"
                     border-radius="3px"
                   />
                 </div>
               </div>
-              
+
               <div class="suggestion-content">
                 <div class="main-suggestion">
                   <div class="suggestion-action" :class="aiSuggestion.action">
@@ -797,7 +797,7 @@ function refreshAISuggestion() {
                   </div>
                   <div class="suggestion-reason">{{ aiSuggestion.reason }}</div>
                 </div>
-                
+
                 <div class="suggestion-details">
                   <div class="detail-item">
                     <span class="detail-label">建议价格</span>
@@ -811,7 +811,7 @@ function refreshAISuggestion() {
                   </div>
                 </div>
               </div>
-              
+
               <div class="suggestion-footer">
                 <div class="update-time">
                   <span class="time-label">更新时间: {{ aiSuggestion.updateTime }}</span>

@@ -1,7 +1,7 @@
 <template>
   <div class="crosshair-panel-demo">
     <h2>十字线信息面板演示</h2>
-    
+
     <!-- 控制面板 -->
     <div class="control-panel">
       <div class="control-group">
@@ -12,7 +12,7 @@
           <option value="corner">角落模式</option>
         </select>
       </div>
-      
+
       <div class="control-group" v-if="displayMode === 'fixed'">
         <label>固定位置:</label>
         <select v-model="fixedPosition" @change="updatePanelConfig">
@@ -22,14 +22,14 @@
           <option value="bottom-right">右下角</option>
         </select>
       </div>
-      
+
       <div class="control-group" v-if="displayMode === 'follow'">
         <label>
           <input type="checkbox" v-model="smartPositioning" @change="updatePanelConfig">
           智能定位
         </label>
       </div>
-      
+
       <div class="control-group">
         <label>面板样式:</label>
         <select v-model="panelStyle" @change="updatePanelConfig">
@@ -40,7 +40,7 @@
         </select>
       </div>
     </div>
-    
+
     <!-- K线图表 -->
     <div class="chart-container">
       <KLineChartVue
@@ -53,7 +53,7 @@
         @crosshair-change="handleCrosshairChange"
       />
     </div>
-    
+
     <!-- 说明文字 -->
     <div class="description">
       <h3>功能说明:</h3>
@@ -63,7 +63,7 @@
         <li><strong>角落模式</strong>: 根据鼠标位置自动选择最近的角落显示</li>
         <li><strong>智能定位</strong>: 在跟随模式下，自动调整面板位置避免遮挡</li>
       </ul>
-      
+
       <h3>使用提示:</h3>
       <ul>
         <li>在图表上移动鼠标查看十字线信息面板</li>
@@ -76,7 +76,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { KLineChartVue, type KLineData } from '@/components/klinechart';
+import { KLineChartVue, type KLineData } from '@/components/myklinechart';
 
 // 响应式数据
 const displayMode = ref<'follow' | 'fixed' | 'corner'>('follow');
@@ -149,17 +149,17 @@ const generateSampleData = (count: number = 200): KLineData[] => {
 
   for (let i = 0; i < count; i++) {
     const timestamp = baseTimestamp + i * 60 * 1000;
-    
+
     const prevClose = i === 0 ? basePrice : data[i - 1].close;
     const volatility = 0.02;
     const randomFactor = (Math.random() - 0.5) * volatility;
-    
+
     const open = prevClose * (1 + randomFactor);
     const close = open * (1 + (Math.random() - 0.5) * volatility);
-    
+
     const high = Math.max(open, close) * (1 + Math.random() * volatility / 2);
     const low = Math.min(open, close) * (1 - Math.random() * volatility / 2);
-    
+
     const volume = Math.floor(Math.random() * 1000000 + 100000);
 
     data.push({
@@ -263,11 +263,11 @@ onMounted(() => {
     flex-direction: column;
     gap: 10px;
   }
-  
+
   .control-group {
     justify-content: space-between;
   }
-  
+
   .chart-container {
     overflow-x: auto;
   }
