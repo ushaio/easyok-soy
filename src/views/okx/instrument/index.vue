@@ -1,6 +1,6 @@
 <script setup lang="tsx">
-import { h, ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { h, ref, computed, onMounted, onUnmounted } from 'vue';
+import { NButton, NTag, NSpace, NInput, NTabs, NTabPane, NBadge, NSpin, NCard, NSelect, NModal, NDataTable } from 'naive-ui';
 import {
   fetchCollectExchangeInstrument,
   fetchGetExchangeInstrumentCollectList,
@@ -11,7 +11,6 @@ import { useTabStore } from '@/store/modules/tab';
 import { useTable, useTableOperate } from '@/hooks/common/table';
 import { useDownload } from '@/hooks/business/download';
 import { useRouterPush } from '@/hooks/common/router';
-import InstrumentSearch from './modules/instrument-search.vue';
 
 defineOptions({
   name: 'OkxInstrumentList'
@@ -21,6 +20,104 @@ const appStore = useAppStore();
 const { download } = useDownload();
 const { routerPushByKey } = useRouterPush();
 const tabStore = useTabStore();
+
+// 市场类型配置
+const marketTypes = [
+  { key: 'all', label: '全部', icon: '🌍', count: 0 },
+  { key: 'favorites', label: '自选', icon: '⭐', count: 0 }
+];
+
+// 计价货币配置
+const quoteCurrencyTypes = [
+  { key: 'all-quote', label: '全部', icon: '💱', count: 0 },
+  { key: 'usdt', label: 'USDT', icon: '💵', count: 0 },
+  { key: 'btc', label: 'BTC', icon: '₿', count: 0 },
+  { key: 'eth', label: 'ETH', icon: 'Ξ', count: 0 }
+];
+
+// 交易类型配置
+const instTypes = [
+  { key: 'all-inst', label: '全部', icon: '📋', count: 0 },
+  { key: 'spot', label: '现货', icon: '💰', count: 0 },
+  { key: 'futures', label: '合约', icon: '📊', count: 0 },
+  { key: 'swap', label: '永续', icon: '🔄', count: 0 },
+  { key: 'options', label: '期权', icon: '📈', count: 0 }
+];
+
+// 交易所配置
+const exchangeOptions = [
+  { label: 'OKX', value: 'okx' },
+  { label: 'Binance', value: 'binance' },
+  { label: 'Huobi', value: 'huobi' }
+];
+
+const selectedExchange = ref('okx');
+
+const activeMarket = ref('all');
+const activeQuoteCurrency = ref('all-quote');
+const activeInstType = ref('all-inst');
+const searchValue = ref('');
+const sortField = ref('volume');
+const sortOrder = ref<'asc' | 'desc'>('desc');
+const favoritesList = ref<Set<string>>(new Set());
+const isRealTimeUpdate = ref(true);
+const priceAnimations = ref<Record<string, 'up' | 'down' | null>>({});
+
+// K线弹窗状态
+const showKlineModal = ref(false);
+const currentInstrument = ref<string>('');
+
+// 搜索过滤
+const filteredSearchParams = computed(() => {
+  const params: any = {
+    pageNum: 1,
+    pageSize: 100,
+    instType: null,
+    quoteCurrency: null,
+    searchValue: searchValue.value || null
+  };
+
+  // 处理特殊市场类型（自选）
+  if (activeMarket.value === 'favorites') {
+    // 处理自选逻辑 - 这里应该只显示收藏的交易对
+    // 但仍然可以结合计价货币和交易类型进行进一步过滤
+  }
+
+  // 处理计价货币过滤（第一个筛选条件）
+  if (activeQuoteCurrency.value !== 'all-quote') {
+    switch (activeQuoteCurrency.value) {
+      case 'usdt':
+        params.quoteCurrency = 'USDT';
+        break;
+      case 'btc':
+        params.quoteCurrency = 'BTC';
+        break;
+      case 'eth':
+        params.quoteCurrency = 'ETH';
+        break;
+    }
+  }
+
+  // 处理交易类型过滤（第二个筛选条件）
+  if (activeInstType.value !== 'all-inst') {
+    switch (activeInstType.value) {
+      case 'spot':
+        params.instType = 'SPOT';
+        break;
+      case 'futures':
+        params.instType = 'FUTURES';
+        break;
+      case 'swap':
+        params.instType = 'SWAP';
+        break;
+      case 'options':
+        params.instType = 'OPTION';
+        break;
+    }
+  }
+
+  return params;
+});
 
 const {
   columns,
@@ -33,38 +130,51 @@ const {
   searchParams,
   resetSearchParams
 } = useTable({
-  apiFn: (params: any) => fetchGetExchangeInstrumentList('okx', params),
+  apiFn: (params: any) => fetchGetExchangeInstrumentList(selectedExchange.value, params),
   apiParams: {
     pageNum: 1,
-    pageSize: 10,
+    pageSize: 20,
     instType: null,
-    instId: null,
-    underlying: null,
-    instFamily: null,
-    baseCurrency: null,
     quoteCurrency: null,
-    searchValue: null,
-    params: {}
+    searchValue: null
   },
+  immediate: true,
   columns: () => [
     {
-      type: 'selection',
+      key: 'favorite',
+      title: '',
+      width: 40,
       align: 'center',
-      width: 48
-    },
-    {
-      key: 'index',
-      title: '序号',
-      align: 'center',
-      width: 64
+      render: (row: any) => {
+        const isFavorite = favoritesList.value.has(row.instId);
+        return h(
+          NButton,
+          {
+            text: true,
+            type: isFavorite ? 'warning' : 'default',
+            onClick: (e: Event) => {
+              e.stopPropagation();
+              handleToggleFavorite(row.instId);
+            }
+          },
+          {
+            default: () => h('span', {
+              class: isFavorite ? 'text-yellow-500' : 'text-gray-400'
+            }, isFavorite ? '★' : '☆')
+          }
+        );
+      }
     },
     {
       key: 'instId',
       title: '交易对',
-      align: 'center',
-      minWidth: 140,
+      minWidth: 160,
+      fixed: 'left',
       render: (row: any) => {
-        return h('div', { class: 'flex items-center gap-2' }, [
+        return h('div', {
+          class: 'flex items-center gap-2 cursor-pointer hover:text-primary transition-colors',
+          onClick: () => handleViewDetails(row)
+        }, [
           h('img', {
             style: 'width: 20px; height: 20px',
             src: `https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/${(row.baseCurrency || '').toLowerCase()}.png`,
@@ -78,100 +188,96 @@ const {
       }
     },
     {
-      key: 'baseCurrency',
-      title: '交易货币',
-      align: 'center',
-      minWidth: 90
-    },
-    {
-      key: 'quoteCurrency',
-      title: '计价货币',
-      align: 'center',
-      minWidth: 90
-    },
-    {
-      key: 'instType',
-      title: '类型',
-      align: 'center',
-      minWidth: 80,
+      key: 'lastPrice',
+      title: '最新价',
+      align: 'right',
+      minWidth: 120,
+      sortable: true,
       render: (row: any) => {
-        const typeMap: Record<string, { label: string; type: any }> = {
-          SPOT: { label: '现货', type: 'info' },
-          FUTURES: { label: '期货', type: 'warning' },
-          OPTION: { label: '期权', type: 'error' }
-        };
-        const config = typeMap[row.instType] || { label: row.instType, type: 'default' };
-        return h(NTag, { type: config.type, size: 'small' }, { default: () => config.label });
+        const animClass = priceAnimations.value[row.instId];
+        return h('div', {
+          class: [
+            'font-mono font-semibold text-base transition-all duration-300',
+            animClass === 'up' ? 'text-green-500' : '',
+            animClass === 'down' ? 'text-red-500' : ''
+          ]
+        }, row.lastPrice || '--');
       }
     },
     {
-      key: 'state',
-      title: '状态',
-      align: 'center',
-      minWidth: 80,
+      key: 'priceChange24h',
+      title: '24h涨跌',
+      align: 'right',
+      minWidth: 100,
+      sortable: true,
       render: (row: any) => {
-        const isActive = row.state === 'live';
-        return h(
-          NTag,
-          { type: isActive ? 'success' : 'error', size: 'small' },
-          { default: () => (isActive ? '活跃' : '暂停') }
-        );
+        const change = row.priceChange24h || 0;
+        const changePercent = row.priceChangePercent24h || 0;
+        const isPositive = change >= 0;
+
+        return h('span', {
+          class: [
+            'font-semibold',
+            isPositive ? 'text-green-500' : 'text-red-500'
+          ]
+        }, `${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`);
       }
     },
     {
-      key: 'minSz',
-      title: '最小交易量',
-      align: 'center',
-      minWidth: 100
+      key: 'high24h',
+      title: '24h最高',
+      align: 'right',
+      minWidth: 100,
+      render: (row: any) => h('span', { class: 'font-mono' }, row.high24h || '--')
     },
     {
-      key: 'lotSz',
-      title: '交易单位',
-      align: 'center',
-      minWidth: 100
+      key: 'low24h',
+      title: '24h最低',
+      align: 'right',
+      minWidth: 100,
+      render: (row: any) => h('span', { class: 'font-mono' }, row.low24h || '--')
     },
     {
-      key: 'tickSz',
-      title: '价格精度',
-      align: 'center',
-      minWidth: 100
+      key: 'volume24h',
+      title: '24h成交量',
+      align: 'right',
+      minWidth: 120,
+      sortable: true,
+      render: (row: any) => {
+        const volume = row.volume24h || 0;
+        return h('span', { class: 'font-semibold' }, formatVolume(volume));
+      }
     },
     {
       key: 'operate',
       title: '操作',
       align: 'center',
-      width: 200,
+      width: 150,
+      fixed: 'right',
       render: (row: any) => {
-        return h('div', { class: 'flex-center gap-8px' }, [
+        return h('div', { class: 'flex-center gap-1' }, [
           h(
             NButton,
             {
               size: 'small',
               type: 'primary',
-              quaternary: true,
-              onClick: () => handleCollect(row.instId)
-            },
-            { default: () => '收藏' }
-          ),
-          h(
-            NButton,
-            {
-              size: 'small',
-              type: 'info',
-              quaternary: true,
-              onClick: () => handleViewKline(row.instId)
-            },
-            { default: () => 'K线' }
-          ),
-          h(
-            NButton,
-            {
-              size: 'small',
-              type: 'success',
-              quaternary: true,
-              onClick: () => handleTrade(row.instId, row.instType || 'SPOT')
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                handleTrade(row.instId, row.instType || 'SPOT');
+              }
             },
             { default: () => '交易' }
+          ),
+          h(
+            NButton,
+            {
+              size: 'small',
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                handleViewKline(row.instId);
+              }
+            },
+            { default: () => 'K线' }
           )
         ]);
       }
@@ -182,23 +288,41 @@ const {
 const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedRowKeys, onBatchDeleted, onDeleted } =
   useTableOperate(data, getData);
 
-// 收藏交易对
-async function handleCollect(instId: string) {
+// 格式化成交量
+function formatVolume(num: number): string {
+  if (num >= 1e9) return `${(num / 1e9).toFixed(2)}B`;
+  if (num >= 1e6) return `${(num / 1e6).toFixed(2)}M`;
+  if (num >= 1e3) return `${(num / 1e3).toFixed(2)}K`;
+  return num.toFixed(2);
+}
+
+// 切换收藏
+async function handleToggleFavorite(instId: string) {
   try {
-    const { error } = await fetchCollectExchangeInstrument('okx', instId);
-    if (!error) {
-      window.$message?.success('收藏成功');
-      getData();
+    if (favoritesList.value.has(instId)) {
+      favoritesList.value.delete(instId);
+      window.$message?.info('已取消收藏');
+    } else {
+      favoritesList.value.add(instId);
+      const { error } = await fetchCollectExchangeInstrument('okx', instId);
+      if (!error) {
+        window.$message?.success('收藏成功');
+      }
     }
   } catch (error) {
-    console.error('收藏失败:', error);
-    window.$message?.error('收藏失败');
+    console.error('收藏操作失败:', error);
   }
+}
+
+// 查看详情
+function handleViewDetails(row: any) {
+  handleTrade(row.instId, row.instType || 'SPOT');
 }
 
 // 查看K线
 function handleViewKline(instId: string) {
-  window.open(`https://www.okx.com/trade-spot/${instId.toLowerCase()}`, '_blank');
+  currentInstrument.value = instId;
+  showKlineModal.value = true;
 }
 
 // 跳转交易页面
@@ -223,6 +347,90 @@ function handleTrade(instId: string, instType: string = 'SPOT') {
   });
 }
 
+// 处理市场切换
+function handleMarketChange(key: string) {
+  activeMarket.value = key;
+  Object.assign(searchParams, filteredSearchParams.value);
+  getData();
+}
+
+// 处理计价货币切换
+function handleQuoteCurrencyChange(key: string) {
+  activeQuoteCurrency.value = key;
+  Object.assign(searchParams, filteredSearchParams.value);
+  getData();
+}
+
+// 处理交易类型切换
+function handleInstTypeChange(key: string) {
+  activeInstType.value = key;
+  Object.assign(searchParams, filteredSearchParams.value);
+  getData();
+}
+
+// 处理交易所切换
+function handleExchangeChange(value: string) {
+  selectedExchange.value = value;
+  Object.assign(searchParams, filteredSearchParams.value);
+  getData();
+}
+
+// 处理搜索
+function handleSearch() {
+  Object.assign(searchParams, filteredSearchParams.value);
+  getData();
+}
+
+// 排序处理
+function handleSort(field: string) {
+  if (sortField.value === field) {
+    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortField.value = field;
+    sortOrder.value = 'desc';
+  }
+}
+
+// 模拟实时价格更新
+let priceUpdateTimer: any = null;
+
+function startPriceUpdate() {
+  if (!isRealTimeUpdate.value) return;
+
+  priceUpdateTimer = setInterval(() => {
+    data.value.slice(0, 5).forEach(item => {
+      const random = Math.random();
+      if (random > 0.7) {
+        const changeType = random > 0.85 ? 'up' : 'down';
+        priceAnimations.value[item.instId] = changeType;
+
+        setTimeout(() => {
+          priceAnimations.value[item.instId] = null;
+        }, 500);
+      }
+    });
+  }, 3000);
+}
+
+function stopPriceUpdate() {
+  if (priceUpdateTimer) {
+    clearInterval(priceUpdateTimer);
+    priceUpdateTimer = null;
+  }
+}
+
+// 加载收藏列表
+async function loadFavorites() {
+  try {
+    const { data: favList } = await fetchGetExchangeInstrumentCollectList('okx');
+    if (favList) {
+      favoritesList.value = new Set(favList.map((item: any) => item.instId));
+    }
+  } catch (error) {
+    console.error('加载收藏列表失败:', error);
+  }
+}
+
 // 导出数据
 function handleExport() {
   download('/okx/instrument/export', searchParams, `交易品种信息_${new Date().getTime()}.xlsx`);
@@ -232,43 +440,236 @@ function handleExport() {
 function handleResetSearch() {
   resetSearchParams();
 }
+
+onMounted(() => {
+  loadFavorites();
+  startPriceUpdate();
+});
+
+onUnmounted(() => {
+  stopPriceUpdate();
+})
 </script>
 
 <template>
-  <div class="h-full flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <InstrumentSearch v-model:model="searchParams" @reset="handleResetSearch" @search="getDataByPage" />
-    <TableRowCheckAlert v-model:checked-row-keys="checkedRowKeys" />
-    <NCard title="交易品种管理" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
-      <template #header-extra>
-        <TableHeaderOperation
-          v-model:columns="columnChecks"
-          :disabled-delete="checkedRowKeys.length === 0"
-          :loading="loading"
-          @add="handleAdd"
-          @delete="() => {}"
-          @export="handleExport"
-          @refresh="getData"
-        />
-      </template>
-      <DataTable
-        v-model:checked-row-keys="checkedRowKeys"
-        :columns="columns"
-        :data="data"
-        size="small"
-        :flex-height="!appStore.isMobile"
-        :scroll-x="1200"
-        :loading="loading"
-        remote
-        :row-key="row => row.instId"
-        :pagination="mobilePagination"
-        class="h-full"
-      />
+  <div class="min-h-500px flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
+    <!-- 主体内容 -->
+    <NCard :bordered="false" size="small" class="card-wrapper flex-1-hidden">
+      <!-- 顶部操作栏 -->
+      <div class="market-header">
+        <div class="header-left">
+          <NSelect v-model:value="selectedExchange" :options="exchangeOptions" size="small"
+            style="width: 120px; margin-right: 16px;" @update:value="handleExchangeChange" />
+
+          <!-- 市场类型 -->
+          <NTabs v-model:value="activeMarket" type="segment" size="small" style="margin-right: 16px;"
+            @update:value="handleMarketChange">
+            <NTabPane v-for="market in marketTypes" :key="market.key" :name="market.key" :tab="market.label">
+              <template #tab>
+                <span class="tab-label">
+                  <span>{{ market.icon }}</span>
+                  <span>{{ market.label }}</span>
+                </span>
+              </template>
+            </NTabPane>
+          </NTabs>
+
+          <!-- 计价货币 -->
+          <NTabs v-model:value="activeQuoteCurrency" type="segment" size="small" style="margin-right: 16px;"
+            @update:value="handleQuoteCurrencyChange">
+            <NTabPane v-for="quote in quoteCurrencyTypes" :key="quote.key" :name="quote.key" :tab="quote.label">
+              <template #tab>
+                <span class="tab-label">
+                  <span>{{ quote.icon }}</span>
+                  <span>{{ quote.label }}</span>
+                </span>
+              </template>
+            </NTabPane>
+          </NTabs>
+
+          <!-- 交易类型 -->
+          <NTabs v-model:value="activeInstType" type="segment" size="small" @update:value="handleInstTypeChange">
+            <NTabPane v-for="inst in instTypes" :key="inst.key" :name="inst.key" :tab="inst.label">
+              <template #tab>
+                <span class="tab-label">
+                  <span>{{ inst.icon }}</span>
+                  <span>{{ inst.label }}</span>
+                </span>
+              </template>
+            </NTabPane>
+          </NTabs>
+        </div>
+
+        <div class="market-controls">
+          <NSpace align="center" size="small">
+            <NInput v-model:value="searchValue" placeholder="搜索交易对" size="small" clearable style="width: 200px;"
+              @update:value="handleSearch">
+              <template #prefix>
+                <icon-ic-round-search />
+              </template>
+            </NInput>
+
+            <NButton size="small" :type="isRealTimeUpdate ? 'primary' : 'default'"
+              @click="isRealTimeUpdate = !isRealTimeUpdate">
+              <template #icon>
+                <icon-ic-round-refresh :class="{ 'animate-spin': isRealTimeUpdate }" />
+              </template>
+              {{ isRealTimeUpdate ? '实时' : '暂停' }}
+            </NButton>
+          </NSpace>
+        </div>
+      </div>
+
+      <!-- 数据表格 -->
+      <NDataTable :columns="columns" :data="data" size="small" :scroll-x="1200" :loading="loading" remote
+        :row-key="row => row.instId" :pagination="mobilePagination" :row-class-name="() => 'market-row'"
+        class="modern-table" />
     </NCard>
+
+    <!-- K线弹窗 -->
+    <NModal v-model:show="showKlineModal" :mask-closable="true" preset="card" :title="currentInstrument"
+      style="width: 90vw; height: 80vh;" :segmented="false" @mask-click="showKlineModal = false">
+      <div class="kline-container">
+        <!-- 这里预留K线组件的空间 -->
+        <div class="kline-placeholder">
+          <div class="placeholder-content">
+            <icon-ic-round-show-chart class="text-6xl text-gray-400 mb-4" />
+            <h3 class="text-xl text-gray-600 mb-2">K线图组件</h3>
+            <p class="text-gray-500">交易对：{{ currentInstrument }}</p>
+            <p class="text-sm text-gray-400 mt-4">这里将显示K线图表组件</p>
+          </div>
+        </div>
+      </div>
+    </NModal>
   </div>
 </template>
 
 <style scoped>
 .card-wrapper {
   --n-color: var(--card-color);
+}
+
+.market-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--n-border-color);
+  background: var(--n-color);
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.tab-label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  padding: 0 6px;
+}
+
+.market-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:deep(.modern-table) {
+  .market-row {
+    transition: background-color 0.2s ease;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--n-color-hover) !important;
+    }
+  }
+
+  /* 确保表格内容区域有正确的高度 */
+  .n-data-table-wrapper {
+    max-height: calc(100vh - 300px);
+    overflow: auto;
+  }
+
+  /* 确保分页器显示 */
+  .n-data-table__pagination {
+    flex-shrink: 0;
+    padding: 8px 0;
+    border-top: 1px solid var(--n-border-color);
+  }
+}
+
+/* K线弹窗样式 */
+.kline-container {
+  width: 100%;
+  height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--n-color-modal);
+  border-radius: 8px;
+  border: 1px dashed var(--n-border-color);
+}
+
+.kline-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.placeholder-content {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+:deep(.n-modal-card) {
+  .n-card__content {
+    padding: 16px;
+  }
+
+  .n-card__header {
+    padding: 16px 16px 8px 16px;
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .market-header {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .header-left {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .market-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 </style>
