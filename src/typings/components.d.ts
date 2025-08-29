@@ -131,6 +131,7 @@ declare module 'vue' {
     IconUilSearch: typeof import('~icons/uil/search')['default']
     JsonPreview: typeof import('./../components/custom/json-preview.vue')['default']
     KLineChart: typeof import('../components/myklinechart/KLineChart.vue')['default']
+    KLineChartSource: typeof import('./../components/klinechart-integrated/KLineChartSource.vue')['default']
     KLineChartVue: typeof import('./../components/myklinechart/KLineChartVue.vue')['default']
     KLineDemo: typeof import('./../components/myklinechart/examples/KLineDemo.vue')['default']
     LangSwitch: typeof import('./../components/common/lang-switch.vue')['default']
