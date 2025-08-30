@@ -23,30 +23,12 @@
           <div class="chart-wrapper">
             <!-- 图表操作按钮区域 -->
             <div class="chart-actions">
-              <n-space size="small">
-                <!-- 操作下拉菜单 -->
-                <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click">
-                  <n-button size="small" quaternary circle>
-                    <template #icon>
-                      <i class="i-tabler-settings text-16"></i>
-                    </template>
-                  </n-button>
-                </n-dropdown>
-                
-                <!-- 刷新数据按钮 -->
-                <n-button size="small" quaternary circle @click="loadData" :disabled="!chartInstance">
-                  <template #icon>
-                    <i class="i-tabler-refresh text-16"></i>
-                  </template>
-                </n-button>
-                
-                <!-- 初始化图表按钮 -->
-                <n-button size="small" quaternary circle @click="initChart" :loading="loading">
-                  <template #icon>
-                    <i class="i-tabler-chart-line text-16"></i>
-                  </template>
-                </n-button>
-              </n-space>
+              <!-- 简洁的下拉菜单触发器 -->
+              <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click" placement="bottom-end">
+                <div class="chart-menu-trigger">
+                  <i class="i-tabler-chevron-down chart-menu-arrow"></i>
+                </div>
+              </n-dropdown>
             </div>
             
             <!-- 图表容器 -->
@@ -374,6 +356,19 @@ const symbolOptions = [
 // 图表操作下拉菜单选项
 const chartActionOptions = [
   {
+    label: '初始化图表',
+    key: 'initChart',
+    icon: () => h('i', { class: 'i-tabler-chart-line text-16' })
+  },
+  {
+    label: '加载数据',
+    key: 'loadData',
+    icon: () => h('i', { class: 'i-tabler-refresh text-16' })
+  },
+  {
+    type: 'divider'
+  },
+  {
     label: '调试信息',
     key: 'debug',
     icon: () => h('i', { class: 'i-tabler-bug text-16' })
@@ -389,6 +384,9 @@ const chartActionOptions = [
     icon: () => h('i', { class: 'i-tabler-player-skip-forward text-16' })
   },
   {
+    type: 'divider'
+  },
+  {
     label: '导出图片',
     key: 'exportChart',
     icon: () => h('i', { class: 'i-tabler-download text-16' })
@@ -398,6 +396,12 @@ const chartActionOptions = [
 // 处理图表操作
 const handleChartAction = (key: string) => {
   switch (key) {
+    case 'initChart':
+      initChart();
+      break;
+    case 'loadData':
+      loadData();
+      break;
     case 'debug':
       debugChart();
       break;
@@ -2030,16 +2034,62 @@ onMounted(async () => {
   top: 8px;
   right: 8px;
   z-index: 10;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 6px;
-  padding: 4px;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-:global(.dark) .chart-actions {
+/* 下拉菜单触发器 */
+.chart-menu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-color-2, #e0e0e0);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.chart-menu-trigger:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: var(--primary-color, #1890ff);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-1px);
+}
+
+/* 三角形箭头样式 */
+.chart-menu-arrow {
+  font-size: 16px;
+  color: var(--text-color-2, #666);
+  transition: all 0.2s ease;
+}
+
+.chart-menu-trigger:hover .chart-menu-arrow {
+  color: var(--primary-color, #1890ff);
+  transform: scale(1.1);
+}
+
+/* 暗色主题适配 */
+:global(.dark) .chart-menu-trigger {
   background: rgba(26, 26, 26, 0.9);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-color: #3a3a3a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+:global(.dark) .chart-menu-trigger:hover {
+  background: rgba(26, 26, 26, 0.95);
+  border-color: var(--primary-color, #1890ff);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+:global(.dark) .chart-menu-arrow {
+  color: #d9d9d9;
+}
+
+:global(.dark) .chart-menu-trigger:hover .chart-menu-arrow {
+  color: var(--primary-color, #40a9ff);
 }
 
 /* 保留chart-container作为兼容 */
@@ -2387,7 +2437,15 @@ onMounted(async () => {
   .chart-actions {
     top: 4px;
     right: 4px;
-    padding: 2px;
+  }
+  
+  .chart-menu-trigger {
+    width: 24px;
+    height: 24px;
+  }
+  
+  .chart-menu-arrow {
+    font-size: 14px;
   }
   
   .chart-wrapper {
