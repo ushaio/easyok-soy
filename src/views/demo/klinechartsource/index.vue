@@ -1473,6 +1473,9 @@ const changePeriod = async (periodValue: string) => {
   if (!chartInstance.value) return;
 
   try {
+    // 立即更新tab状态，提供即时的视觉反馈
+    selectedPeriod.value = periodValue;
+    
     const periodConfig = periodOptions.find(p => p.value === periodValue);
     if (periodConfig) {
       // 设置新的周期配置
