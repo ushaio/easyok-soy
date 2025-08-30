@@ -38,9 +38,42 @@
           
           <!-- 指标开关tab -->
           <div class="indicator-tabs">
+            <!-- 分页切换 -->
+            <div class="tab-switcher">
+              <div 
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'main' }"
+                @click="currentTab = 'main'"
+              >
+                主图指标
+              </div>
+              <div 
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'trend' }"
+                @click="currentTab = 'trend'"
+              >
+                趋势指标
+              </div>
+              <div 
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'oscillator' }"
+                @click="currentTab = 'oscillator'"
+              >
+                震荡指标
+              </div>
+              <div 
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'volume' }"
+                @click="currentTab = 'volume'"
+              >
+                量价指标
+              </div>
+            </div>
+
+            <!-- 指标内容区 -->
             <div class="indicator-tabs-container">
               <!-- 主图指标 -->
-              <div class="indicator-group">
+              <div v-show="currentTab === 'main'" class="indicator-group">
                 <div 
                   v-for="indicatorName in mainChartIndicators" 
                   :key="indicatorName"
@@ -52,13 +85,36 @@
                 </div>
               </div>
               
-              <!-- 分隔符 -->
-              <div class="indicator-separator">|</div>
-              
-              <!-- 副图指标 -->
-              <div class="indicator-group">
+              <!-- 趋势指标 -->
+              <div v-show="currentTab === 'trend'" class="indicator-group">
                 <div 
-                  v-for="indicatorName in subChartIndicators" 
+                  v-for="indicatorName in trendIndicators" 
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+              
+              <!-- 震荡指标 -->
+              <div v-show="currentTab === 'oscillator'" class="indicator-group">
+                <div 
+                  v-for="indicatorName in oscillatorIndicators" 
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+              
+              <!-- 量价指标 -->
+              <div v-show="currentTab === 'volume'" class="indicator-group">
+                <div 
+                  v-for="indicatorName in volumeIndicators" 
                   :key="indicatorName"
                   class="indicator-tab"
                   :class="{ 'indicator-tab--active': indicators[indicatorName] }"
@@ -309,33 +365,77 @@ const showVolume = ref(true);
 
 // 指标显示开关
 const indicators = ref({
+  // 主图指标
   MA: false,        // 移动平均线
   EMA: false,       // 指数移动平均线
+  SMA: false,       // 平滑移动平均
   BOLL: false,      // 布林带
+  SAR: false,       // 抛物线指标
+  AVP: false,       // 平均价格线
+  BBI: false,       // 多空指标
+  VWAP: false,      // 成交量加权平均价
+  
+  // 副图指标
+  VOL: false,       // 成交量
   MACD: false,      // MACD
   RSI: false,       // RSI
   KDJ: false,       // KDJ
   WR: false,        // 威廉指标
   CCI: false,       // 顺势指标
   DMI: false,       // 动向指标
-  SAR: false,       // 抛物线指标
-  VWAP: false       // 成交量加权平均价（自定义）
+  BIAS: false,      // 乖离率
+  BRAR: false,      // 人气指标
+  PSY: false,       // 心理线
+  MTM: false,       // 动量指标
+  ROC: false,       // 变动率指标
+  CR: false,        // 带状能量线
+  DMA: false,       // 平行线差指标
+  TRIX: false,      // 三重指数平滑平均
+  OBV: false,       // 累积能量线
+  VR: false,        // 成交量变异率
+  EMV: false,       // 简易波动指标
+  PVT: false,       // 价量趋势
+  AO: false         // 振荡器
 });
 
 // 指标配置
 const indicatorConfigs = ref({
+  // 主图指标配置
   MA: { periods: [5, 10, 20, 30] },
   EMA: { periods: [12, 26] },
+  SMA: { period: 12, multiplier: 2 },
   BOLL: { period: 20, standardDeviation: 2 },
+  SAR: { startAf: 2, step: 2, maxAf: 20 },
+  AVP: {},
+  BBI: { periods: [3, 6, 12, 24] },
+  VWAP: {},
+  
+  // 副图指标配置
+  VOL: { periods: [5, 10, 20] },
   MACD: { fast: 12, slow: 26, signal: 9 },
   RSI: { period: 14 },
   KDJ: { kPeriod: 9, dPeriod: 3, jPeriod: 3 },
   WR: { period: 14 },
-  CCI: { period: 14 },
+  CCI: { period: 20 },
   DMI: { period: 14 },
-  SAR: { startAf: 2, step: 2, maxAf: 20 },
-  VWAP: {} // VWAP 不需要参数
+  BIAS: { periods: [6, 12, 24] },
+  BRAR: { period: 26 },
+  PSY: { period: 12, maperiod: 6 },
+  MTM: { period: 12, maperiod: 6 },
+  ROC: { period: 12, maperiod: 6 },
+  CR: { period: 26, periods: [10, 20, 40, 60] },
+  DMA: { fastPeriod: 10, slowPeriod: 50, maPeriod: 10 },
+  TRIX: { period: 12, maPeriod: 9 },
+  OBV: { period: 30 },
+  VR: { period: 26, maPeriod: 6 },
+  EMV: { period: 14, maPeriod: 9 },
+  PVT: {},
+  AO: { fastPeriod: 5, slowPeriod: 34 }
 });
+
+// 副图指标限制管理
+const maxSubIndicators = 3;  // 最大副图指标数量
+const activeSubIndicators = ref<string[]>([]);  // 当前激活的副图指标顺序
 
 // 数据加载状态
 const dataLoadingInfo = ref({
@@ -366,8 +466,18 @@ const periodOptions = [
 ];
 
 // 指标分组
-const mainChartIndicators = ['MA', 'EMA', 'BOLL', 'SAR', 'VWAP'];  // 主图指标
-const subChartIndicators = ['MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI'];  // 副图指标
+const mainChartIndicators = ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'VWAP'];  // 主图指标
+
+// 分页切换状态
+const currentTab = ref('main');  // 当前选中的指标分页
+
+// 副图指标智能分类
+const trendIndicators = ['MACD', 'DMI', 'DMA', 'TRIX', 'BIAS'];  // 趋势指标
+const oscillatorIndicators = ['RSI', 'KDJ', 'WR', 'CCI', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR'];  // 震荡指标  
+const volumeIndicators = ['VOL', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];  // 量价指标
+
+// 所有副图指标（用于限制逻辑）
+const subChartIndicators = [...trendIndicators, ...oscillatorIndicators, ...volumeIndicators];
 
 // 初始化图表
 const initChart = async () => {
@@ -1104,15 +1214,46 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
   try {
     if (enabled) {
+      // 检查副图指标数量限制
+      const isSubIndicator = subChartIndicators.includes(indicatorName);
+      
+      if (isSubIndicator && activeSubIndicators.value.length >= maxSubIndicators) {
+        // 超出限制，关闭最早的副图指标
+        const oldestIndicator = activeSubIndicators.value[0];
+        console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
+        
+        // 关闭最早的指标
+        removeIndicator(oldestIndicator);
+        indicators.value[oldestIndicator] = false;
+        activeSubIndicators.value.shift(); // 移除第一个
+        
+        success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
+      }
+      
       // 创建指标
       createIndicator(indicatorName);
-      indicators.value[indicatorName] = true;  // 同步状态
+      indicators.value[indicatorName] = true;
+      
+      // 如果是副图指标，添加到激活列表
+      if (isSubIndicator) {
+        activeSubIndicators.value.push(indicatorName);
+      }
+      
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicator(indicatorName);
-      indicators.value[indicatorName] = false;  // 同步状态
+      indicators.value[indicatorName] = false;
+      
+      // 如果是副图指标，从激活列表中移除
+      if (subChartIndicators.includes(indicatorName)) {
+        const index = activeSubIndicators.value.indexOf(indicatorName);
+        if (index > -1) {
+          activeSubIndicators.value.splice(index, 1);
+        }
+      }
+      
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
@@ -1259,6 +1400,186 @@ const createIndicator = (indicatorName: string) => {
         // VWAP 不需要 calcParams
       }, false, { id: 'candle_pane' });
       break;
+
+    // === 新增主图指标 ===
+    case 'SMA':
+      chartInstance.value.createIndicator({
+        name: 'SMA',
+        calcParams: [config.period, config.multiplier]
+      }, false, { id: 'candle_pane' });
+      break;
+
+    case 'AVP':
+      chartInstance.value.createIndicator({
+        name: 'AVP'
+      }, false, { id: 'candle_pane' });
+      break;
+
+    case 'BBI':
+      chartInstance.value.createIndicator({
+        name: 'BBI',
+        calcParams: config.periods
+      }, false, { id: 'candle_pane' });
+      break;
+
+    // === 新增副图指标 ===
+    case 'VOL':
+      chartInstance.value.createIndicator({
+        name: 'VOL',
+        calcParams: config.periods
+      }, false, {
+        height: 120,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'BIAS':
+      chartInstance.value.createIndicator({
+        name: 'BIAS',
+        calcParams: config.periods
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'BRAR':
+      chartInstance.value.createIndicator({
+        name: 'BRAR',
+        calcParams: [config.period]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'PSY':
+      chartInstance.value.createIndicator({
+        name: 'PSY',
+        calcParams: [config.period, config.maperiod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'MTM':
+      chartInstance.value.createIndicator({
+        name: 'MTM',
+        calcParams: [config.period, config.maperiod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'ROC':
+      chartInstance.value.createIndicator({
+        name: 'ROC',
+        calcParams: [config.period, config.maperiod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'CR':
+      chartInstance.value.createIndicator({
+        name: 'CR',
+        calcParams: [config.period, ...config.periods]
+      }, false, {
+        height: 120,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'DMA':
+      chartInstance.value.createIndicator({
+        name: 'DMA',
+        calcParams: [config.fastPeriod, config.slowPeriod, config.maPeriod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'TRIX':
+      chartInstance.value.createIndicator({
+        name: 'TRIX',
+        calcParams: [config.period, config.maPeriod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'OBV':
+      chartInstance.value.createIndicator({
+        name: 'OBV',
+        calcParams: [config.period]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'VR':
+      chartInstance.value.createIndicator({
+        name: 'VR',
+        calcParams: [config.period, config.maPeriod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'EMV':
+      chartInstance.value.createIndicator({
+        name: 'EMV',
+        calcParams: [config.period, config.maPeriod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'PVT':
+      chartInstance.value.createIndicator({
+        name: 'PVT'
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    case 'AO':
+      chartInstance.value.createIndicator({
+        name: 'AO',
+        calcParams: [config.fastPeriod, config.slowPeriod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
+      });
+      break;
+
+    default:
+      console.warn(`未知指标: ${indicatorName}`);
+      error.value = `不支持的指标: ${indicatorName}`;
+      return;
   }
 };
 
@@ -1803,6 +2124,8 @@ onMounted(() => {
   border-top: 1px solid var(--border-color-2, #3a3a3a);
   padding: 0;
   margin: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 :global(.dark) .indicator-tabs {
@@ -1813,6 +2136,72 @@ onMounted(() => {
 :global(.light) .indicator-tabs {
   background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
   border-top: 1px solid #dee2e6;
+}
+
+/* 分页切换器样式 */
+.tab-switcher {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-color-2, #3a3a3a);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+:global(.dark) .tab-switcher {
+  border-bottom: 1px solid #3a3a3a;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+:global(.light) .tab-switcher {
+  border-bottom: 1px solid #dee2e6;
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.tab-switch-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 12px;
+  margin: 0 2px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-color-3, #999);
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.tab-switch-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.tab-switch-item--active {
+  background: rgba(33, 150, 243, 0.2);
+  border-color: rgba(33, 150, 243, 0.4);
+  color: var(--text-color-1, #ffffff);
+  font-weight: 600;
+}
+
+:global(.dark) .tab-switch-item {
+  color: #999;
+}
+
+:global(.light) .tab-switch-item {
+  color: #6c757d;
+}
+
+:global(.dark) .tab-switch-item--active {
+  color: #ffffff;
+}
+
+:global(.light) .tab-switch-item--active {
+  color: #1976d2;
 }
 
 .indicator-tabs-container {
@@ -1913,7 +2302,7 @@ onMounted(() => {
   flex: 1;
   background: #f9f9f9;
   border-radius: 0;
-  height: calc(100% - 76px); /* 减去顶部时间tab(40px)和底部指标tab(36px) */
+  height: calc(100% - 108px); /* 减去顶部时间tab(40px)和底部指标tab(68px=32+36) */
 }
 
 .control-panel {
@@ -1970,6 +2359,17 @@ onMounted(() => {
   }
   
   /* 移动端指标tab样式优化 */
+  .tab-switcher {
+    padding: 0 8px;
+    height: 28px;
+  }
+  
+  .tab-switch-item {
+    height: 18px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+  
   .indicator-tabs-container {
     padding: 0 8px;
     height: 32px;
@@ -1983,11 +2383,6 @@ onMounted(() => {
   
   .indicator-tab-text {
     font-size: 10px;
-  }
-  
-  .indicator-separator {
-    margin: 0 6px;
-    font-size: 12px;
   }
 }
 
