@@ -3,8 +3,9 @@
     <n-card :title="`${currentSymbol} K线图`">
       <!-- 图表和控制面板 -->
       <div class="chart-layout">
-        <!-- 独立的K线图表区域 -->
+        <!-- K线图表卡片 -->
         <div class="kline-chart-area">
+          <n-card title="K线图表" size="small">
           <!-- 时间周期tab切换 -->
           <div class="period-tabs">
             <div class="period-tabs-container">
@@ -85,6 +86,7 @@
               </div>
             </div>
           </div>
+          </n-card>
         </div>
 
         <!-- 右侧控制面板 -->
@@ -2014,6 +2016,20 @@ onMounted(async () => {
   min-width: 0;
   height: 100%;
   gap: 8px; /* 卡片间距 */
+}
+
+/* K线图表卡片内部样式 */
+.kline-chart-area :deep(.n-card) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.kline-chart-area :deep(.n-card__content) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
 }
 
 /* 图表包装器样式 - 带相对定位用于按钮定位 */
