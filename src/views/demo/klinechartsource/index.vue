@@ -18,7 +18,7 @@
                 <span class="period-tab-text">{{ period.label }}</span>
               </div>
             </div>
-            
+
             <!-- 图表操作按钮 - 放置在周期切换右侧 -->
             <div class="period-actions">
               <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click" placement="bottom-end">
@@ -109,8 +109,8 @@
             <!-- 交易对选择 -->
             <div class="control-section">
               <h4>交易对</h4>
-              <n-select 
-                v-model:value="currentSymbol" 
+              <n-select
+                v-model:value="currentSymbol"
                 @update:value="updateSymbol"
                 :options="symbolOptions"
                 size="small"
@@ -381,7 +381,7 @@ const chartActionOptions = [
   },
   {
     label: '滚动到最新',
-    key: 'scrollToLatest', 
+    key: 'scrollToLatest',
     icon: () => h('i', { class: 'i-tabler-player-skip-forward text-16' })
   },
   {
@@ -1279,7 +1279,7 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
-    
+
   } catch (err) {
     error.value = `指标${indicatorName}操作失败: ${err}`;
     console.error(`指标操作失败:`, err);
@@ -2453,21 +2453,21 @@ onMounted(async () => {
   .kline-chart-area {
     height: 500px;
   }
-  
+
   /* 移动端图表操作按钮优化 */
   .period-actions {
     padding: 0 8px;
   }
-  
+
   .chart-menu-trigger {
     width: 24px;
     height: 24px;
   }
-  
+
   .chart-menu-arrow {
     font-size: 12px;
   }
-  
+
   .chart-wrapper {
     min-height: 300px;
   }
