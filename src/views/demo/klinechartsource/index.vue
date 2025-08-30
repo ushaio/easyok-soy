@@ -863,10 +863,8 @@ const loadData = async () => {
     success.value = `✅ 智能分页加载器设置完成！`;
     console.log('🎉 智能分页加载器设置成功');
 
-    // 启用响应式监听
-    setTimeout(() => {
-      setupResponsive();
-    }, 500);
+    // 立即启用响应式监听，不延迟
+    setupResponsive();
 
   } catch (err) {
     error.value = `数据加载失败: ${err}`;
@@ -906,8 +904,20 @@ const setupResponsive = () => {
   // 记录上次容器尺寸，避免重复resize
   let lastWidth = container.clientWidth;
   let lastHeight = container.clientHeight;
+  
+  // 初始布局检查 - 确保图表有正确的初始尺寸
+  if (lastWidth > 0 && lastHeight > 0) {
+    console.log(`🔧 初始容器尺寸: ${lastWidth}x${lastHeight}`);
+    // 立即进行一次resize确保布局正确
+    setTimeout(() => {
+      if (chartInstance.value) {
+        chartInstance.value.resize();
+        console.log('✅ 完成初始布局调整');
+      }
+    }, 50);
+  }
 
-  // 防抖的resize处理函数，增加尺寸检查
+  // 防抖的resize处理函数，减少防抖时间以提高响应性
   const handleResize = debounce(() => {
     if (!chartInstance.value || !container) return;
 
@@ -925,7 +935,7 @@ const setupResponsive = () => {
         chartInstance.value.resize();
       }
     }
-  }, 300); // 增加防抖时间
+  }, 150); // 减少防抖时间，提高响应性
 
   // 1. 监听容器大小变化（ResizeObserver）
   if (window.ResizeObserver && !resizeObserver) {
@@ -1799,9 +1809,25 @@ const exportChart = () => {
 };
 
 // 页面加载时自动初始化
-onMounted(() => {
-  // 延时初始化，确保DOM已渲染
-  setTimeout(initChart, 100);
+onMounted(async () => {
+  // 使用nextTick确保DOM完全渲染
+  await nextTick();
+  
+  // 额外等待一下确保CSS布局完成
+  setTimeout(async () => {
+    await initChart();
+    
+    // 初始化完成后立即进行一次resize确保布局正确
+    setTimeout(() => {
+      if (chartInstance.value) {
+        const container = document.getElementById('k-line-chart-container');
+        if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+          console.log(`🔧 初始化后立即调整图表尺寸: ${container.clientWidth}x${container.clientHeight}`);
+          chartInstance.value.resize();
+        }
+      }
+    }, 100);
+  }, 200);
 });
 </script>
 
