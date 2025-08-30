@@ -65,6 +65,7 @@
                   :key="indicatorName"
                   class="indicator-tab"
                   :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
                   @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
                 >
                   <span class="indicator-tab-text">{{ indicatorName }}</span>
@@ -78,6 +79,7 @@
                   :key="indicatorName"
                   class="indicator-tab"
                   :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
                   @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
                 >
                   <span class="indicator-tab-text">{{ indicatorName }}</span>
@@ -331,6 +333,46 @@ const currentTab = ref('main');  // 当前选中的指标分页
 
 // 副图指标（合并所有副图指标为一个数组）
 const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];  // 副图指标
+
+// 指标中文名称映射表
+const indicatorNames = {
+  // 主图指标
+  'MA': '移动平均线',
+  'EMA': '指数移动平均线', 
+  'SMA': '简单移动平均线',
+  'BOLL': '布林带',
+  'SAR': '抛物线转向',
+  'AVP': '平均价格线',
+  'BBI': '多空指标',
+  'VWAP': '成交量加权平均价',
+  
+  // 副图指标
+  'VOL': '成交量',
+  'MACD': '平滑异同移动平均',
+  'RSI': '相对强弱指标',
+  'KDJ': '随机指标',
+  'WR': '威廉指标',
+  'CCI': '顺势指标',
+  'DMI': '动向指标',
+  'BIAS': '乖离率',
+  'BRAR': '人气指标',
+  'PSY': '心理线',
+  'MTM': '动量指标',
+  'ROC': '变动率指标',
+  'CR': '带状能量线',
+  'DMA': '平行线差指标',
+  'TRIX': '三重指数平滑平均',
+  'OBV': '累积能量线',
+  'VR': '成交量变异率',
+  'EMV': '简易波动指标',
+  'PVT': '价量趋势',
+  'AO': '振荡器'
+} as const;
+
+// 获取指标中文名称的辅助函数
+const getIndicatorChineseName = (indicatorCode: string): string => {
+  return indicatorNames[indicatorCode as keyof typeof indicatorNames] || indicatorCode;
+};
 
 // 初始化图表
 const initChart = async () => {
@@ -2085,10 +2127,13 @@ onMounted(async () => {
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
+  position: relative; /* 为tooltip定位做准备 */
 }
 
 .indicator-tab:hover {
   background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px); /* 轻微上移效果 */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 添加阴影效果 */
 }
 
 .indicator-tab--active {
