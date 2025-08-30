@@ -171,10 +171,6 @@
                   <template #checked>显示十字线</template>
                   <template #unchecked>隐藏十字线</template>
                 </n-switch>
-                <n-switch v-model:value="showVolume" @update:value="toggleVolume">
-                  <template #checked>显示成交量</template>
-                  <template #unchecked>隐藏成交量</template>
-                </n-switch>
               </n-space>
             </div>
 
@@ -264,7 +260,6 @@ const chartType = ref('candle');
 const selectedPeriod = ref('1d');
 const showGrid = ref(true);
 const showCrosshair = ref(true);
-const showVolume = ref(true);
 
 // 指标显示开关
 const indicators = ref({
@@ -913,14 +908,8 @@ const loadData = async () => {
     success.value = `✅ 智能分页加载器设置完成！`;
     console.log('🎉 智能分页加载器设置成功');
 
-    // 初始化完成后，根据开关状态自动创建成交量指标
+    // 启用响应式监听
     setTimeout(() => {
-      if (showVolume.value) {
-        console.log('检测到成交量开关默认开启，自动创建成交量指标');
-        toggleVolume(true);
-      }
-
-      // 启用响应式监听
       setupResponsive();
     }, 500);
 
@@ -1806,51 +1795,6 @@ const toggleCrosshair = (show: boolean) => {
     success.value = `十字线已${show ? '显示' : '隐藏'}`;
   } catch (err) {
     error.value = `切换十字线失败: ${err}`;
-  }
-};
-
-// 切换成交量显示
-const toggleVolume = (show: boolean) => {
-  if (!chartInstance.value) return;
-
-  try {
-    // 调试：检查可用的指标
-    const supportedIndicators = getSupportedIndicators();
-    console.log('支持的指标列表:', supportedIndicators);
-    console.log('是否支持VOL指标:', supportedIndicators.includes('VOL'));
-
-    if (show) {
-      // 创建成交量指标面板 - 使用正确的指标名称 'VOL'
-      const volumePaneId = chartInstance.value.createIndicator('VOL', false, {
-        height: 120,
-        minHeight: 50,
-        dragEnabled: true
-      });
-
-      console.log('创建成交量指标返回的paneId:', volumePaneId);
-
-      if (volumePaneId) {
-        success.value = '成交量面板已显示';
-      } else {
-        error.value = '创建成交量面板失败 - 可能指标未正确注册';
-      }
-    } else {
-      // 移除成交量指标 - 使用正确的指标名称 'VOL'
-      const indicators = chartInstance.value.getIndicators();
-      console.log('当前所有指标:', indicators);
-
-      const volumeIndicators = indicators.filter(ind => ind.name === 'VOL');
-      console.log('找到的成交量指标:', volumeIndicators);
-
-      volumeIndicators.forEach(ind => {
-        chartInstance.value.removeIndicator({ paneId: ind.paneId, name: ind.name });
-      });
-
-      success.value = '成交量面板已隐藏';
-    }
-  } catch (err) {
-    error.value = `切换成交量显示失败: ${err}`;
-    console.error('成交量切换错误:', err);
   }
 };
 
