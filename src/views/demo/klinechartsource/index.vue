@@ -18,7 +18,24 @@
       <!-- 图表和控制面板 -->
       <div class="chart-layout">
         <!-- 图表容器 -->
-        <div id="k-line-chart-container" class="chart-container"></div>
+        <div class="chart-container">
+          <!-- 时间周期tab切换 -->
+          <div class="period-tabs">
+            <div class="period-tabs-container">
+              <div 
+                v-for="period in periodOptions" 
+                :key="period.value"
+                class="period-tab"
+                :class="{ 'period-tab--active': selectedPeriod === period.value }"
+                @click="changePeriod(period.value)"
+              >
+                <span class="period-tab-text">{{ period.label }}</span>
+              </div>
+            </div>
+          </div>
+          <!-- K线图表 -->
+          <div id="k-line-chart-container" class="chart-content"></div>
+        </div>
 
         <!-- 右侧控制面板 -->
         <div class="control-panel">
@@ -50,13 +67,6 @@
                   <n-radio value="ohlc">OHLC图</n-radio>
                 </n-space>
               </n-radio-group>
-            </div>
-
-            <!-- 时间周期切换 -->
-            <div class="control-section">
-              <h4>时间周期</h4>
-              <n-select v-model:value="selectedPeriod" @update:value="changePeriod" size="small"
-                :options="periodOptions" />
             </div>
 
             <!-- 技术指标 -->
@@ -332,9 +342,9 @@ const initChart = async () => {
       throw new Error('找不到图表容器');
     }
 
-    // 设置容器尺寸
+    // 设置容器尺寸 - 让容器自适应父级高度
     container.style.width = '100%';
-    container.style.height = '600px';
+    container.style.height = '100%';
 
     // 清理旧图表
     if (chartInstance.value) {
@@ -1641,16 +1651,96 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   align-items: flex-start;
+  height: 640px; /* 为tab留出空间 */
 }
 
 .chart-container {
   flex: 1;
-  height: 600px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
   border: 1px solid #e0e0e0;
   border-radius: 4px;
-  background: #f9f9f9;
-  min-width: 0;
+  overflow: hidden;
   /* 允许flex收缩 */
+}
+
+/* 时间周期tab样式 - 交易所风格 */
+.period-tabs {
+  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
+  border-bottom: 1px solid #3a3a3a;
+  padding: 0;
+  margin: 0;
+}
+
+.period-tabs-container {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+.period-tabs-container::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+.period-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 28px;
+  margin: 0 2px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.period-tab:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.period-tab--active {
+  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+  border-color: #1890ff;
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(24, 144, 255, 0.3);
+}
+
+.period-tab--active:hover {
+  background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(24, 144, 255, 0.4);
+}
+
+.period-tab-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #d9d9d9;
+  letter-spacing: 0.5px;
+}
+
+.period-tab--active .period-tab-text {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* K线图表内容区域 */
+.chart-content {
+  flex: 1;
+  background: #f9f9f9;
+  border-radius: 0 0 4px 4px;
+  height: calc(100% - 40px); /* 减去tab高度 */
 }
 
 .control-panel {
@@ -1680,6 +1770,7 @@ onMounted(() => {
 @media (max-width: 1200px) {
   .chart-layout {
     flex-direction: column;
+    height: auto;
   }
 
   .control-panel {
@@ -1688,6 +1779,21 @@ onMounted(() => {
 
   .chart-container {
     height: 500px;
+  }
+  
+  /* 移动端tab样式优化 */
+  .period-tabs-container {
+    padding: 0 8px;
+  }
+  
+  .period-tab {
+    min-width: 40px;
+    padding: 0 8px;
+    margin: 0 1px;
+  }
+  
+  .period-tab-text {
+    font-size: 11px;
   }
 }
 
