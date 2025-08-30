@@ -1,6 +1,6 @@
 <template>
   <div class="p-4">
-    <n-card title="KLineChart 源码版本测试">
+    <n-card :title="`${currentSymbol} K线图`">
       <template #header-extra>
         <n-space>
           <n-button @click="initChart" :loading="loading" type="primary">
@@ -17,13 +17,13 @@
 
       <!-- 图表和控制面板 -->
       <div class="chart-layout">
-        <!-- 图表容器 -->
-        <div class="chart-container">
+        <!-- 独立的K线图表区域 -->
+        <div class="kline-chart-area">
           <!-- 时间周期tab切换 -->
           <div class="period-tabs">
             <div class="period-tabs-container">
-              <div 
-                v-for="period in periodOptions" 
+              <div
+                v-for="period in periodOptions"
                 :key="period.value"
                 class="period-tab"
                 :class="{ 'period-tab--active': selectedPeriod === period.value }"
@@ -35,19 +35,19 @@
           </div>
           <!-- K线图表 -->
           <div id="k-line-chart-container" class="chart-content"></div>
-          
+
           <!-- 指标开关tab -->
           <div class="indicator-tabs">
             <!-- 分页切换 -->
             <div class="tab-switcher">
-              <div 
+              <div
                 class="tab-switch-item"
                 :class="{ 'tab-switch-item--active': currentTab === 'main' }"
                 @click="currentTab = 'main'"
               >
                 主图指标
               </div>
-              <div 
+              <div
                 class="tab-switch-item"
                 :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
                 @click="currentTab = 'sub'"
@@ -60,8 +60,8 @@
             <div class="indicator-tabs-container">
               <!-- 主图指标 -->
               <div v-show="currentTab === 'main'" class="indicator-group">
-                <div 
-                  v-for="indicatorName in mainChartIndicators" 
+                <div
+                  v-for="indicatorName in mainChartIndicators"
                   :key="indicatorName"
                   class="indicator-tab"
                   :class="{ 'indicator-tab--active': indicators[indicatorName] }"
@@ -71,11 +71,11 @@
                   <span class="indicator-tab-text">{{ indicatorName }}</span>
                 </div>
               </div>
-              
+
               <!-- 副图指标 -->
               <div v-show="currentTab === 'sub'" class="indicator-group">
-                <div 
-                  v-for="indicatorName in subChartIndicators" 
+                <div
+                  v-for="indicatorName in subChartIndicators"
                   :key="indicatorName"
                   class="indicator-tab"
                   :class="{ 'indicator-tab--active': indicators[indicatorName] }"
@@ -106,6 +106,18 @@
                   手动更新
                 </n-button>
               </n-space>
+            </div>
+
+            <!-- 交易对选择 -->
+            <div class="control-section">
+              <h4>交易对</h4>
+              <n-select 
+                v-model:value="currentSymbol" 
+                @update:value="updateSymbol"
+                :options="symbolOptions"
+                size="small"
+                placeholder="选择交易对"
+              />
             </div>
 
             <!-- 图表类型切换 -->
@@ -223,6 +235,9 @@ const selectedPeriod = ref('1d');
 const showGrid = ref(true);
 const showCrosshair = ref(true);
 
+// 交易对信息
+const currentSymbol = ref('BTC-USDT'); // 当前交易对
+
 // 指标显示开关
 const indicators = ref({
   // 主图指标
@@ -234,7 +249,7 @@ const indicators = ref({
   AVP: false,       // 平均价格线
   BBI: false,       // 多空指标
   VWAP: false,      // 成交量加权平均价
-  
+
   // 副图指标
   VOL: false,       // 成交量
   MACD: false,      // MACD
@@ -269,7 +284,7 @@ const indicatorConfigs = ref({
   AVP: {},
   BBI: { periods: [3, 6, 12, 24] },
   VWAP: {},
-  
+
   // 副图指标配置
   VOL: { periods: [5, 10, 20] },
   MACD: { fast: 12, slow: 26, signal: 9 },
@@ -325,6 +340,20 @@ const periodOptions = [
   { label: '1月', value: '1M', type: 'month', span: 1 }
 ];
 
+// 交易对选项
+const symbolOptions = [
+  { label: 'BTC-USDT', value: 'BTC-USDT' },
+  { label: 'ETH-USDT', value: 'ETH-USDT' },
+  { label: 'BNB-USDT', value: 'BNB-USDT' },
+  { label: 'ADA-USDT', value: 'ADA-USDT' },
+  { label: 'SOL-USDT', value: 'SOL-USDT' },
+  { label: 'XRP-USDT', value: 'XRP-USDT' },
+  { label: 'DOGE-USDT', value: 'DOGE-USDT' },
+  { label: 'AVAX-USDT', value: 'AVAX-USDT' },
+  { label: 'MATIC-USDT', value: 'MATIC-USDT' },
+  { label: 'DOT-USDT', value: 'DOT-USDT' }
+];
+
 // 指标分组
 const mainChartIndicators = ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'VWAP'];  // 主图指标
 
@@ -338,14 +367,14 @@ const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BI
 const indicatorNames = {
   // 主图指标
   'MA': '移动平均线',
-  'EMA': '指数移动平均线', 
+  'EMA': '指数移动平均线',
   'SMA': '简单移动平均线',
   'BOLL': '布林带',
   'SAR': '抛物线转向',
   'AVP': '平均价格线',
   'BBI': '多空指标',
   'VWAP': '成交量加权平均价',
-  
+
   // 副图指标
   'VOL': '成交量',
   'MACD': '平滑异同移动平均',
@@ -372,6 +401,21 @@ const indicatorNames = {
 // 获取指标中文名称的辅助函数
 const getIndicatorChineseName = (indicatorCode: string): string => {
   return indicatorNames[indicatorCode as keyof typeof indicatorNames] || indicatorCode;
+};
+
+// 更新交易对
+const updateSymbol = (newSymbol: string) => {
+  currentSymbol.value = newSymbol;
+
+  // 如果图表已初始化，同步更新图表中的Symbol
+  if (chartInstance.value) {
+    chartInstance.value.setSymbol({
+      ticker: newSymbol,
+      pricePrecision: 2,
+      volumePrecision: 0
+    });
+    console.log(`✅ 交易对已更新为: ${newSymbol}`);
+  }
 };
 
 // 初始化图表
@@ -428,19 +472,32 @@ const initChart = async () => {
 
     // 设置Symbol信息（必需）
     chart.setSymbol({
-      ticker: 'BTC-USDT',
+      ticker: currentSymbol.value,
       pricePrecision: 2,
       volumePrecision: 0
     });
 
-    // 设置Period信息（必需）
-    chart.setPeriod({
-      type: 'day',
-      span: 1
-    });
+    // 设置Period信息（使用保存的周期值）
+    const savedPeriodConfig = periodOptions.find(p => p.value === selectedPeriod.value);
+    if (savedPeriodConfig) {
+      chart.setPeriod({
+        type: savedPeriodConfig.type,
+        span: savedPeriodConfig.span
+      });
+      console.log(`🔄 使用保存的时间周期: ${savedPeriodConfig.label}`);
+    } else {
+      // 默认值
+      chart.setPeriod({
+        type: 'day',
+        span: 1
+      });
+    }
 
     chartInstance.value = chart;
     success.value = '图表初始化成功！';
+
+    // 图表初始化完成后的处理
+    // 注意：指标状态恢复功能暂时移除
 
     // 自动加载测试数据
     setTimeout(() => loadData(), 100);
@@ -524,13 +581,13 @@ class SmartPaginationLoader {
   async initialize(period: string = '1d') {
     try {
       console.log('📡 开始获取完整数据集...')
-      
+
       // 重置加载器状态
       this.resetLoaderState()
-      
+
       // 根据时间周期选择数据源
       let dataUrl = '/src/views/demo/klinechartsource/klinedata.json'; // 默认日线数据
-      
+
       // 只为有对应数据的周期选择数据源
       if (period === '1m') {
         // 1分钟数据使用1分钟数据源
@@ -543,9 +600,9 @@ class SmartPaginationLoader {
         dataUrl = '/src/views/demo/klinechartsource/klinedata.json';
         console.warn(`⚠️ 周期 ${period} 暂无对应粒度数据，使用日线数据替代`);
       }
-      
+
       console.log(`📊 根据周期 ${period} 选择数据源: ${dataUrl}`);
-      
+
       const response = await fetch(dataUrl)
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)
@@ -946,7 +1003,7 @@ const setupResponsive = () => {
   // 记录上次容器尺寸，避免重复resize
   let lastWidth = container.clientWidth;
   let lastHeight = container.clientHeight;
-  
+
   // 初始布局检查 - 确保图表有正确的初始尺寸
   if (lastWidth > 0 && lastHeight > 0) {
     console.log(`🔧 初始容器尺寸: ${lastWidth}x${lastHeight}`);
@@ -1115,36 +1172,36 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
     if (enabled) {
       // 检查副图指标数量限制
       const isSubIndicator = subChartIndicators.includes(indicatorName);
-      
+
       if (isSubIndicator && activeSubIndicators.value.length >= maxSubIndicators) {
         // 超出限制，关闭最早的副图指标
         const oldestIndicator = activeSubIndicators.value[0];
         console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
-        
+
         // 关闭最早的指标
         removeIndicator(oldestIndicator);
         indicators.value[oldestIndicator] = false;
         activeSubIndicators.value.shift(); // 移除第一个
-        
+
         success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
       }
-      
+
       // 创建指标
       createIndicator(indicatorName);
       indicators.value[indicatorName] = true;
-      
+
       // 如果是副图指标，添加到激活列表
       if (isSubIndicator) {
         activeSubIndicators.value.push(indicatorName);
       }
-      
+
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicator(indicatorName);
       indicators.value[indicatorName] = false;
-      
+
       // 如果是副图指标，从激活列表中移除
       if (subChartIndicators.includes(indicatorName)) {
         const index = activeSubIndicators.value.indexOf(indicatorName);
@@ -1152,10 +1209,11 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
           activeSubIndicators.value.splice(index, 1);
         }
       }
-      
+
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
+    
   } catch (err) {
     error.value = `指标${indicatorName}操作失败: ${err}`;
     console.error(`指标操作失败:`, err);
@@ -1728,7 +1786,7 @@ const changePeriod = async (periodValue: string) => {
   try {
     // 立即更新tab状态，提供即时的视觉反馈
     selectedPeriod.value = periodValue;
-    
+
     const periodConfig = periodOptions.find(p => p.value === periodValue);
     if (periodConfig) {
       // 设置新的周期配置
@@ -1736,11 +1794,11 @@ const changePeriod = async (periodValue: string) => {
         type: periodConfig.type,
         span: periodConfig.span
       });
-      
+
       // 重新初始化数据加载器以使用适合的数据源
       if (dataLoaderInstance) {
         console.log(`🔄 时间周期切换到 ${periodConfig.label}，重新加载数据...`);
-        
+
         // 重新初始化数据源
         const initSuccess = await dataLoaderInstance.initialize(periodValue);
         if (initSuccess) {
@@ -1854,11 +1912,11 @@ const exportChart = () => {
 onMounted(async () => {
   // 使用nextTick确保DOM完全渲染
   await nextTick();
-  
+
   // 额外等待一下确保CSS布局完成
   setTimeout(async () => {
     await initChart();
-    
+
     // 初始化完成后立即进行一次resize确保布局正确
     setTimeout(() => {
       if (chartInstance.value) {
@@ -1871,6 +1929,7 @@ onMounted(async () => {
     }, 100);
   }, 200);
 });
+
 </script>
 
 <style scoped>
@@ -1881,6 +1940,35 @@ onMounted(async () => {
   height: 640px; /* 为tab留出空间 */
 }
 
+/* 独立的K线图表区域样式 */
+.kline-chart-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  border: 1px solid var(--border-color-2, #e0e0e0);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-color-1, #ffffff);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 暗色主题 */
+:global(.dark) .kline-chart-area {
+  background: #1a1a1a;
+  border: 1px solid #3a3a3a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* 亮色主题 */  
+:global(.light) .kline-chart-area {
+  background: #ffffff;
+  border: 1px solid #dee2e6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* 保留chart-container作为兼容 */
 .chart-container {
   flex: 1;
   display: flex;
@@ -2216,48 +2304,48 @@ onMounted(async () => {
     width: 100%;
   }
 
-  .chart-container {
+  .kline-chart-area {
     height: 500px;
   }
-  
+
   /* 移动端tab样式优化 */
   .period-tabs-container {
     padding: 0 8px;
   }
-  
+
   .period-tab {
     min-width: 40px;
     padding: 0 8px;
     margin: 0 1px;
   }
-  
+
   .period-tab-text {
     font-size: 11px;
   }
-  
+
   /* 移动端指标tab样式优化 */
   .tab-switcher {
     padding: 0 8px;
     height: 28px;
   }
-  
+
   .tab-switch-item {
     height: 18px;
     padding: 0 8px;
     font-size: 10px;
   }
-  
+
   .indicator-tabs-container {
     padding: 0 8px;
     height: 32px;
   }
-  
+
   .indicator-tab {
     min-width: 32px;
     padding: 0 6px;
     height: 20px;
   }
-  
+
   .indicator-tab-text {
     font-size: 10px;
   }
