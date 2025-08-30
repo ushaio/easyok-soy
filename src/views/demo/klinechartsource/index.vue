@@ -1,20 +1,6 @@
 <template>
   <div class="p-4">
     <n-card :title="`${currentSymbol} K线图`">
-      <template #header-extra>
-        <n-space>
-          <n-button @click="initChart" :loading="loading" type="primary">
-            初始化图表
-          </n-button>
-          <n-button @click="loadData" :disabled="!chartInstance" type="default">
-            加载数据
-          </n-button>
-          <n-button @click="debugChart" :disabled="!chartInstance" type="warning">
-            调试信息
-          </n-button>
-        </n-space>
-      </template>
-
       <!-- 图表和控制面板 -->
       <div class="chart-layout">
         <!-- 独立的K线图表区域 -->
@@ -34,7 +20,38 @@
             </div>
           </div>
           <!-- K线图表 -->
-          <div id="k-line-chart-container" class="chart-content"></div>
+          <div class="chart-wrapper">
+            <!-- 图表操作按钮区域 -->
+            <div class="chart-actions">
+              <n-space size="small">
+                <!-- 操作下拉菜单 -->
+                <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click">
+                  <n-button size="small" quaternary circle>
+                    <template #icon>
+                      <i class="i-tabler-settings text-16"></i>
+                    </template>
+                  </n-button>
+                </n-dropdown>
+                
+                <!-- 刷新数据按钮 -->
+                <n-button size="small" quaternary circle @click="loadData" :disabled="!chartInstance">
+                  <template #icon>
+                    <i class="i-tabler-refresh text-16"></i>
+                  </template>
+                </n-button>
+                
+                <!-- 初始化图表按钮 -->
+                <n-button size="small" quaternary circle @click="initChart" :loading="loading">
+                  <template #icon>
+                    <i class="i-tabler-chart-line text-16"></i>
+                  </template>
+                </n-button>
+              </n-space>
+            </div>
+            
+            <!-- 图表容器 -->
+            <div id="k-line-chart-container" class="chart-content"></div>
+          </div>
 
           <!-- 指标开关tab -->
           <div class="indicator-tabs">
@@ -206,8 +223,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick } from 'vue';
-import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber } from 'naive-ui';
+import { ref, onMounted, onUnmounted, nextTick, h } from 'vue';
+import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber, NDropdown } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
@@ -353,6 +370,50 @@ const symbolOptions = [
   { label: 'MATIC-USDT', value: 'MATIC-USDT' },
   { label: 'DOT-USDT', value: 'DOT-USDT' }
 ];
+
+// 图表操作下拉菜单选项
+const chartActionOptions = [
+  {
+    label: '调试信息',
+    key: 'debug',
+    icon: () => h('i', { class: 'i-tabler-bug text-16' })
+  },
+  {
+    label: '重置缩放',
+    key: 'resetZoom',
+    icon: () => h('i', { class: 'i-tabler-zoom-reset text-16' })
+  },
+  {
+    label: '滚动到最新',
+    key: 'scrollToLatest', 
+    icon: () => h('i', { class: 'i-tabler-player-skip-forward text-16' })
+  },
+  {
+    label: '导出图片',
+    key: 'exportChart',
+    icon: () => h('i', { class: 'i-tabler-download text-16' })
+  }
+];
+
+// 处理图表操作
+const handleChartAction = (key: string) => {
+  switch (key) {
+    case 'debug':
+      debugChart();
+      break;
+    case 'resetZoom':
+      resetZoom();
+      break;
+    case 'scrollToLatest':
+      scrollToLatest();
+      break;
+    case 'exportChart':
+      exportChart();
+      break;
+    default:
+      console.warn('未知的图表操作:', key);
+  }
+};
 
 // 指标分组
 const mainChartIndicators = ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'VWAP'];  // 主图指标
@@ -1940,32 +2001,45 @@ onMounted(async () => {
   height: 640px; /* 为tab留出空间 */
 }
 
-/* 独立的K线图表区域样式 */
+/* K线图表模块区域样式 */
 .kline-chart-area {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
   height: 100%;
+  gap: 8px; /* 卡片间距 */
+}
+
+/* 图表包装器样式 - 带相对定位用于按钮定位 */
+.chart-wrapper {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 400px;
+  background: #fafafa;
   border: 1px solid var(--border-color-2, #e0e0e0);
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
-  background: var(--bg-color-1, #ffffff);
+}
+
+/* 图表操作按钮区域 */
+.chart-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 6px;
+  padding: 4px;
+  backdrop-filter: blur(4px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* 暗色主题 */
-:global(.dark) .kline-chart-area {
-  background: #1a1a1a;
-  border: 1px solid #3a3a3a;
+:global(.dark) .chart-actions {
+  background: rgba(26, 26, 26, 0.9);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-/* 亮色主题 */  
-:global(.light) .kline-chart-area {
-  background: #ffffff;
-  border: 1px solid #dee2e6;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 /* 保留chart-container作为兼容 */
@@ -2265,9 +2339,10 @@ onMounted(async () => {
 /* K线图表内容区域 */
 .chart-content {
   flex: 1;
-  background: #f9f9f9;
+  width: 100%;
+  height: 100%;
+  background: #fafafa;
   border-radius: 0;
-  height: calc(100% - 140px); /* 调整高度，为可能的多行指标预留空间(32+最多72+36=140) */
 }
 
 .control-panel {
@@ -2306,6 +2381,17 @@ onMounted(async () => {
 
   .kline-chart-area {
     height: 500px;
+  }
+  
+  /* 移动端图表操作按钮优化 */
+  .chart-actions {
+    top: 4px;
+    right: 4px;
+    padding: 2px;
+  }
+  
+  .chart-wrapper {
+    min-height: 300px;
   }
 
   /* 移动端tab样式优化 */
