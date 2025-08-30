@@ -1343,19 +1343,57 @@ const changeChartType = (type: string) => {
         };
         break;
       case 'area':
-        newStyles.candle = {
-          ...newStyles.candle,
-          type: 'area' // 面积图
-        };
-        break;
-      case 'line':
-        // 线形图在源码中没有单独的line类型，使用area但设置透明背景
+        // 面积图：完整重置area样式配置
         newStyles.candle = {
           ...newStyles.candle,
           type: 'area',
           area: {
-            ...newStyles.candle?.area,
-            backgroundColor: 'transparent' // 设置透明背景，只显示线条
+            lineSize: 2,
+            lineColor: '#2196F3',
+            value: 'close',
+            smooth: false,
+            backgroundColor: [
+              { offset: 0, color: 'rgba(33, 150, 243, 0.08)' },
+              { offset: 1, color: 'rgba(33, 150, 243, 0.01)' }
+            ],
+            point: {
+              show: false,
+              color: '#2196F3',
+              borderColor: '#ffffff',
+              borderSize: 1,
+              radius: 4,
+              activeShow: true,
+              activeColor: '#2196F3',
+              activeBorderColor: '#ffffff',
+              activeBorderSize: 2,
+              activeRadius: 6
+            }
+          }
+        };
+        break;
+      case 'line':
+        // 线性图：完整重置area样式，确保背景透明
+        newStyles.candle = {
+          ...newStyles.candle,
+          type: 'area',
+          area: {
+            lineSize: 2,
+            lineColor: '#2196F3',
+            value: 'close',
+            smooth: false,
+            backgroundColor: 'transparent', // 确保背景完全透明
+            point: {
+              show: false,
+              color: '#2196F3',
+              borderColor: '#ffffff',
+              borderSize: 1,
+              radius: 4,
+              activeShow: true,
+              activeColor: '#2196F3',
+              activeBorderColor: '#ffffff',
+              activeBorderSize: 2,
+              activeRadius: 6
+            }
           }
         };
         break;
