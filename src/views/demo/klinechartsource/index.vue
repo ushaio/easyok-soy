@@ -18,19 +18,18 @@
                 <span class="period-tab-text">{{ period.label }}</span>
               </div>
             </div>
-          </div>
-          <!-- K线图表 -->
-          <div class="chart-wrapper">
-            <!-- 图表操作按钮区域 -->
-            <div class="chart-actions">
-              <!-- 简洁的下拉菜单触发器 -->
+            
+            <!-- 图表操作按钮 - 放置在周期切换右侧 -->
+            <div class="period-actions">
               <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click" placement="bottom-end">
                 <div class="chart-menu-trigger">
                   <i class="i-tabler-chevron-down chart-menu-arrow"></i>
                 </div>
               </n-dropdown>
             </div>
-            
+          </div>
+          <!-- K线图表 -->
+          <div class="chart-wrapper">
             <!-- 图表容器 -->
             <div id="k-line-chart-container" class="chart-content"></div>
           </div>
@@ -2028,68 +2027,76 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-/* 图表操作按钮区域 */
-.chart-actions {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 10;
-}
+/* 图表操作按钮区域 - 已移除，现在在period-actions中 */
 
-/* 下拉菜单触发器 */
+/* 下拉菜单触发器 - 位于周期切换右侧 */
 .chart-menu-trigger {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid var(--border-color-2, #e0e0e0);
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s ease;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
 .chart-menu-trigger:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: var(--primary-color, #1890ff);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
   transform: translateY(-1px);
 }
 
 /* 三角形箭头样式 */
 .chart-menu-arrow {
-  font-size: 16px;
-  color: var(--text-color-2, #666);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
   transition: all 0.2s ease;
 }
 
 .chart-menu-trigger:hover .chart-menu-arrow {
-  color: var(--primary-color, #1890ff);
+  color: rgba(255, 255, 255, 1);
   transform: scale(1.1);
 }
 
 /* 暗色主题适配 */
 :global(.dark) .chart-menu-trigger {
-  background: rgba(26, 26, 26, 0.9);
-  border-color: #3a3a3a;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.15);
 }
 
 :global(.dark) .chart-menu-trigger:hover {
-  background: rgba(26, 26, 26, 0.95);
-  border-color: var(--primary-color, #1890ff);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 :global(.dark) .chart-menu-arrow {
-  color: #d9d9d9;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 :global(.dark) .chart-menu-trigger:hover .chart-menu-arrow {
-  color: var(--primary-color, #40a9ff);
+  color: rgba(255, 255, 255, 1);
+}
+
+/* 亮色主题适配 */
+:global(.light) .chart-menu-trigger {
+  background: rgba(0, 0, 0, 0.1);
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+:global(.light) .chart-menu-trigger:hover {
+  background: rgba(0, 0, 0, 0.15);
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+:global(.light) .chart-menu-arrow {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+:global(.light) .chart-menu-trigger:hover .chart-menu-arrow {
+  color: rgba(0, 0, 0, 0.8);
 }
 
 /* 保留chart-container作为兼容 */
@@ -2111,6 +2118,9 @@ onMounted(async () => {
   border-bottom: 1px solid var(--border-color-2, #3a3a3a);
   padding: 0;
   margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 :global(.dark) .period-tabs {
@@ -2131,6 +2141,15 @@ onMounted(async () => {
   overflow-x: auto;
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* IE/Edge */
+  flex: 1; /* 让周期选择容器占据剩余空间 */
+}
+
+/* 周期操作按钮区域 */
+.period-actions {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  flex-shrink: 0; /* 不允许收缩 */
 }
 
 .period-tabs-container::-webkit-scrollbar {
@@ -2434,9 +2453,8 @@ onMounted(async () => {
   }
   
   /* 移动端图表操作按钮优化 */
-  .chart-actions {
-    top: 4px;
-    right: 4px;
+  .period-actions {
+    padding: 0 8px;
   }
   
   .chart-menu-trigger {
@@ -2445,7 +2463,7 @@ onMounted(async () => {
   }
   
   .chart-menu-arrow {
-    font-size: 14px;
+    font-size: 12px;
   }
   
   .chart-wrapper {
