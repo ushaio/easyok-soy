@@ -473,9 +473,17 @@ class SmartPaginationLoader {
       // 根据时间周期选择数据源
       let dataUrl = '/src/views/demo/klinechartsource/klinedata.json'; // 默认日线数据
       
-      if (period === '1m' || period === '5m' || period === '15m' || period === '30m' || period === '1h') {
-        // 分钟级和小时级数据使用1分钟数据源
+      // 只为有对应数据的周期选择数据源
+      if (period === '1m') {
+        // 1分钟数据使用1分钟数据源
         dataUrl = '/src/views/demo/klinechartsource/klinedata-1min.json';
+      } else if (period === '1d' || period === '1w' || period === '1M') {
+        // 日线、周线、月线使用日线数据源
+        dataUrl = '/src/views/demo/klinechartsource/klinedata.json';
+      } else {
+        // 其他周期（5m, 15m, 30m, 1h, 4h）暂无对应数据，使用日线数据并给出提示
+        dataUrl = '/src/views/demo/klinechartsource/klinedata.json';
+        console.warn(`⚠️ 周期 ${period} 暂无对应粒度数据，使用日线数据替代`);
       }
       
       console.log(`📊 根据周期 ${period} 选择数据源: ${dataUrl}`);
