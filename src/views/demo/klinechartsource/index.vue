@@ -35,6 +35,40 @@
           </div>
           <!-- K线图表 -->
           <div id="k-line-chart-container" class="chart-content"></div>
+          
+          <!-- 指标开关tab -->
+          <div class="indicator-tabs">
+            <div class="indicator-tabs-container">
+              <!-- 主图指标 -->
+              <div class="indicator-group">
+                <div 
+                  v-for="indicatorName in mainChartIndicators" 
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+              
+              <!-- 分隔符 -->
+              <div class="indicator-separator">|</div>
+              
+              <!-- 副图指标 -->
+              <div class="indicator-group">
+                <div 
+                  v-for="indicatorName in subChartIndicators" 
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- 右侧控制面板 -->
@@ -325,6 +359,10 @@ const periodOptions = [
   { label: '1周', value: '1w', type: 'week', span: 1 },
   { label: '1月', value: '1M', type: 'month', span: 1 }
 ];
+
+// 指标分组
+const mainChartIndicators = ['MA', 'EMA', 'BOLL', 'SAR', 'VWAP'];  // 主图指标
+const subChartIndicators = ['MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI'];  // 副图指标
 
 // 初始化图表
 const initChart = async () => {
@@ -1738,12 +1776,89 @@ onMounted(() => {
   font-weight: 600;
 }
 
+/* 指标开关tab样式 - 类似时间周期tab */
+.indicator-tabs {
+  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
+  border-top: 1px solid #3a3a3a;
+  padding: 0;
+  margin: 0;
+}
+
+.indicator-tabs-container {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.indicator-tabs-container::-webkit-scrollbar {
+  display: none;
+}
+
+.indicator-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.indicator-separator {
+  margin: 0 8px;
+  color: #666;
+  font-size: 14px;
+  font-weight: 300;
+}
+
+.indicator-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 24px;
+  margin: 0 1px;
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.indicator-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.indicator-tab--active {
+  background: rgba(33, 150, 243, 0.15);
+  box-shadow: 0 0 0 1px rgba(33, 150, 243, 0.3);
+}
+
+.indicator-tab--active:hover {
+  background: rgba(33, 150, 243, 0.2);
+}
+
+.indicator-tab-text {
+  font-size: 11px;
+  font-weight: 500;
+  color: #999;
+  letter-spacing: 0.3px;
+  transition: color 0.2s ease;
+}
+
+.indicator-tab--active .indicator-tab-text {
+  color: #000;
+  font-weight: 600;
+}
+
 /* K线图表内容区域 */
 .chart-content {
   flex: 1;
   background: #f9f9f9;
-  border-radius: 0 0 4px 4px;
-  height: calc(100% - 40px); /* 减去tab高度 */
+  border-radius: 0;
+  height: calc(100% - 76px); /* 减去顶部时间tab(40px)和底部指标tab(36px) */
 }
 
 .control-panel {
@@ -1797,6 +1912,27 @@ onMounted(() => {
   
   .period-tab-text {
     font-size: 11px;
+  }
+  
+  /* 移动端指标tab样式优化 */
+  .indicator-tabs-container {
+    padding: 0 8px;
+    height: 32px;
+  }
+  
+  .indicator-tab {
+    min-width: 32px;
+    padding: 0 6px;
+    height: 20px;
+  }
+  
+  .indicator-tab-text {
+    font-size: 10px;
+  }
+  
+  .indicator-separator {
+    margin: 0 6px;
+    font-size: 12px;
   }
 }
 
