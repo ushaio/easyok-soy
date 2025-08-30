@@ -1241,7 +1241,7 @@ const removeIndicator = (indicatorName: string) => {
 
   // 移除找到的所有同名指标
   targetIndicators.forEach(ind => {
-    chartInstance.value.removeIndicator(ind.paneId, ind.name);
+    chartInstance.value.removeIndicator({ paneId: ind.paneId, name: ind.name });
     console.log(`移除指标: ${ind.name} from pane ${ind.paneId}`);
   });
 };
@@ -1586,7 +1586,7 @@ const toggleVolume = (show: boolean) => {
       console.log('找到的成交量指标:', volumeIndicators);
 
       volumeIndicators.forEach(ind => {
-        chartInstance.value.removeIndicator(ind.paneId, ind.name);
+        chartInstance.value.removeIndicator({ paneId: ind.paneId, name: ind.name });
       });
 
       success.value = '成交量面板已隐藏';
