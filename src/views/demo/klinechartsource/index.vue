@@ -281,6 +281,7 @@ import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
+import { useThemeStore } from '@/store/modules/theme';
 
 // 页面标题
 defineOptions({
@@ -292,6 +293,10 @@ const chartInstance = ref<any>(null);
 const loading = ref(false);
 const error = ref('');
 const success = ref('');
+
+// 主题store
+const themeStore = useThemeStore();
+const { darkMode } = themeStore;
 
 // 控制面板数据
 const autoUpdate = ref(false);
@@ -1101,11 +1106,13 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
     if (enabled) {
       // 创建指标
       createIndicator(indicatorName);
+      indicators.value[indicatorName] = true;  // 同步状态
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicator(indicatorName);
+      indicators.value[indicatorName] = false;  // 同步状态
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
@@ -1174,86 +1181,74 @@ const createIndicator = (indicatorName: string) => {
       break;
 
     case 'MACD':
-      // 副图指标：指定paneOptions创建新面板
+      // 副图指标：让系统自动分配paneId避免冲突
       chartInstance.value.createIndicator({
         name: 'MACD',
-        calcParams: [config.fast, config.slow, config.signal],
-        paneOptions: {
-          id: 'macd_pane',
-          height: 120,
-          minHeight: 50,
-          dragEnabled: true
-        }
+        calcParams: [config.fast, config.slow, config.signal]
+      }, false, {
+        height: 120,
+        minHeight: 50,
+        dragEnabled: true
       });
       break;
 
     case 'RSI':
-      // 副图指标：指定paneOptions创建新面板
+      // 副图指标：让系统自动分配paneId避免冲突
       chartInstance.value.createIndicator({
         name: 'RSI',
-        calcParams: [config.period],
-        paneOptions: {
-          id: 'rsi_pane',
-          height: 100,
-          minHeight: 50,
-          dragEnabled: true
-        }
+        calcParams: [config.period]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
       });
       break;
 
     case 'KDJ':
-      // 副图指标：指定paneOptions创建新面板
+      // 副图指标：让系统自动分配paneId避免冲突
       chartInstance.value.createIndicator({
         name: 'KDJ',
-        calcParams: [config.kPeriod, config.dPeriod, config.jPeriod],
-        paneOptions: {
-          id: 'kdj_pane',
-          height: 100,
-          minHeight: 50,
-          dragEnabled: true
-        }
+        calcParams: [config.kPeriod, config.dPeriod, config.jPeriod]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
       });
       break;
 
     case 'WR':
-      // 副图指标：指定paneOptions创建新面板
+      // 副图指标：让系统自动分配paneId避免冲突
       chartInstance.value.createIndicator({
         name: 'WR',
-        calcParams: [config.period],
-        paneOptions: {
-          id: 'wr_pane',
-          height: 100,
-          minHeight: 50,
-          dragEnabled: true
-        }
+        calcParams: [config.period]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
       });
       break;
 
     case 'CCI':
-      // 副图指标：指定paneOptions创建新面板
+      // 副图指标：让系统自动分配paneId避免冲突
       chartInstance.value.createIndicator({
         name: 'CCI',
-        calcParams: [config.period],
-        paneOptions: {
-          id: 'cci_pane',
-          height: 100,
-          minHeight: 50,
-          dragEnabled: true
-        }
+        calcParams: [config.period]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
       });
       break;
 
     case 'DMI':
-      // 副图指标：指定paneOptions创建新面板
+      // 副图指标：让系统自动分配paneId避免冲突
       chartInstance.value.createIndicator({
         name: 'DMI',
-        calcParams: [config.period],
-        paneOptions: {
-          id: 'dmi_pane',
-          height: 100,
-          minHeight: 50,
-          dragEnabled: true
-        }
+        calcParams: [config.period]
+      }, false, {
+        height: 100,
+        minHeight: 50,
+        dragEnabled: true
       });
       break;
 
@@ -1707,12 +1702,22 @@ onMounted(() => {
   /* 允许flex收缩 */
 }
 
-/* 时间周期tab样式 - 交易所风格 */
+/* 时间周期tab样式 - 交易所风格 + 夜间模式适配 */
 .period-tabs {
-  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-bottom: 1px solid #3a3a3a;
+  background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%));
+  border-bottom: 1px solid var(--border-color-2, #3a3a3a);
   padding: 0;
   margin: 0;
+}
+
+:global(.dark) .period-tabs {
+  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
+  border-bottom: 1px solid #3a3a3a;
+}
+
+:global(.light) .period-tabs {
+  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
+  border-bottom: 1px solid #dee2e6;
 }
 
 .period-tabs-container {
@@ -1767,21 +1772,47 @@ onMounted(() => {
 .period-tab-text {
   font-size: 12px;
   font-weight: 500;
-  color: #d9d9d9;
+  color: var(--text-color-3, #d9d9d9);
   letter-spacing: 0.5px;
 }
 
+:global(.dark) .period-tab-text {
+  color: #d9d9d9;
+}
+
+:global(.light) .period-tab-text {
+  color: #6c757d;
+}
+
 .period-tab--active .period-tab-text {
-  color: #ffffff;
+  color: var(--text-color-1, #ffffff);
   font-weight: 600;
 }
 
-/* 指标开关tab样式 - 类似时间周期tab */
+:global(.dark) .period-tab--active .period-tab-text {
+  color: #ffffff;
+}
+
+:global(.light) .period-tab--active .period-tab-text {
+  color: #495057;
+}
+
+/* 指标开关tab样式 - 类似时间周期tab + 夜间模式适配 */
 .indicator-tabs {
-  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-top: 1px solid #3a3a3a;
+  background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%));
+  border-top: 1px solid var(--border-color-2, #3a3a3a);
   padding: 0;
   margin: 0;
+}
+
+:global(.dark) .indicator-tabs {
+  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
+  border-top: 1px solid #3a3a3a;
+}
+
+:global(.light) .indicator-tabs {
+  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
+  border-top: 1px solid #dee2e6;
 }
 
 .indicator-tabs-container {
@@ -1806,9 +1837,17 @@ onMounted(() => {
 
 .indicator-separator {
   margin: 0 8px;
-  color: #666;
+  color: var(--text-color-3, #666);
   font-size: 14px;
   font-weight: 300;
+}
+
+:global(.dark) .indicator-separator {
+  color: #666;
+}
+
+:global(.light) .indicator-separator {
+  color: #adb5bd;
 }
 
 .indicator-tab {
@@ -1843,14 +1882,30 @@ onMounted(() => {
 .indicator-tab-text {
   font-size: 11px;
   font-weight: 500;
-  color: #999;
+  color: var(--text-color-3, #999);
   letter-spacing: 0.3px;
   transition: color 0.2s ease;
 }
 
+:global(.dark) .indicator-tab-text {
+  color: #999;
+}
+
+:global(.light) .indicator-tab-text {
+  color: #6c757d;
+}
+
 .indicator-tab--active .indicator-tab-text {
-  color: #000;
+  color: var(--text-color-1, #ffffff);
   font-weight: 600;
+}
+
+:global(.dark) .indicator-tab--active .indicator-tab-text {
+  color: #ffffff;
+}
+
+:global(.light) .indicator-tab--active .indicator-tab-text {
+  color: #495057;
 }
 
 /* K线图表内容区域 */
