@@ -1700,7 +1700,7 @@ onMounted(() => {
   margin: 0 2px;
   padding: 0 12px;
   background: transparent;
-  border: 1px solid transparent;
+  border: none; /* 移除边框，避免白色边框问题 */
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1710,14 +1710,14 @@ onMounted(() => {
 
 .period-tab:hover {
   background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  /* 移除hover时的边框 */
 }
 
 .period-tab--active {
   background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
-  border-color: #1890ff;
   color: #ffffff;
   box-shadow: 0 2px 4px rgba(24, 144, 255, 0.3);
+  /* 移除激活状态的边框 */
 }
 
 .period-tab--active:hover {
