@@ -449,11 +449,38 @@ class SmartPaginationLoader {
     this.chartInstance = chartInstance
   }
 
-  // 初始化数据
-  async initialize() {
+  // 重置加载器状态（在切换数据源时调用）
+  resetLoaderState() {
+    this.loadedData = []
+    this.currentStartIndex = 0
+    this.currentEndIndex = 0
+    this.loadingType = null
+    this.pendingRequest = null
+    this.preloadedForward = []
+    this.preloadedBackward = []
+    this.isPreloading = false
+    console.log('🔄 加载器状态已重置')
+  }
+
+  // 初始化数据 - 根据当前周期选择数据源
+  async initialize(period: string = '1d') {
     try {
       console.log('📡 开始获取完整数据集...')
-      const response = await fetch('/src/views/demo/klinechartsource/klinedata.json')
+      
+      // 重置加载器状态
+      this.resetLoaderState()
+      
+      // 根据时间周期选择数据源
+      let dataUrl = '/src/views/demo/klinechartsource/klinedata.json'; // 默认日线数据
+      
+      if (period === '1m' || period === '5m' || period === '15m' || period === '30m' || period === '1h') {
+        // 分钟级和小时级数据使用1分钟数据源
+        dataUrl = '/src/views/demo/klinechartsource/klinedata-1min.json';
+      }
+      
+      console.log(`📊 根据周期 ${period} 选择数据源: ${dataUrl}`);
+      
+      const response = await fetch(dataUrl)
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)
       }
@@ -461,6 +488,8 @@ class SmartPaginationLoader {
       this.allData.sort((a, b) => a.timestamp - b.timestamp)
 
       console.log('✅ 数据集初始化完成:', {
+        周期: period,
+        数据源: dataUrl,
         总数据量: this.allData.length,
         时间范围: {
           开始: new Date(this.allData[0].timestamp).toLocaleString(),
@@ -795,8 +824,8 @@ const loadData = async () => {
     // 创建智能分页加载器实例
     dataLoaderInstance = new SmartPaginationLoader(chartInstance.value);
 
-    // 初始化数据
-    const initSuccess = await dataLoaderInstance.initialize();
+    // 初始化数据 - 传递当前选中的周期
+    const initSuccess = await dataLoaderInstance.initialize(selectedPeriod.value);
     if (!initSuccess) {
       throw new Error('智能分页加载器初始化失败');
     }
@@ -1422,20 +1451,39 @@ const changeChartType = (type: string) => {
 };
 
 // 更改时间周期
-const changePeriod = (periodValue: string) => {
+const changePeriod = async (periodValue: string) => {
   if (!chartInstance.value) return;
 
   try {
     const periodConfig = periodOptions.find(p => p.value === periodValue);
     if (periodConfig) {
+      // 设置新的周期配置
       chartInstance.value.setPeriod({
         type: periodConfig.type,
         span: periodConfig.span
       });
-      success.value = `时间周期已切换为: ${periodConfig.label}`;
+      
+      // 重新初始化数据加载器以使用适合的数据源
+      if (dataLoaderInstance) {
+        console.log(`🔄 时间周期切换到 ${periodConfig.label}，重新加载数据...`);
+        
+        // 重新初始化数据源
+        const initSuccess = await dataLoaderInstance.initialize(periodValue);
+        if (initSuccess) {
+          // 重新设置数据加载器
+          chartInstance.value.setDataLoader(dataLoaderInstance);
+          success.value = `时间周期已切换为: ${periodConfig.label}，数据已重新加载`;
+        } else {
+          error.value = `切换到 ${periodConfig.label} 时数据加载失败`;
+          return;
+        }
+      } else {
+        success.value = `时间周期已切换为: ${periodConfig.label}`;
+      }
     }
   } catch (err) {
     error.value = `切换时间周期失败: ${err}`;
+    console.error('时间周期切换错误:', err);
   }
 };
 
