@@ -1116,7 +1116,7 @@ const createIndicator = (indicatorName: string) => {
 
   switch (indicatorName) {
     case 'MA':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
       chartInstance.value.createIndicator({
         name: 'MA',
         calcParams: config.periods,
@@ -1128,11 +1128,11 @@ const createIndicator = (indicatorName: string) => {
             { color: '#1E90FF' }  // MA30 蓝色
           ]
         }
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     case 'EMA':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
       chartInstance.value.createIndicator({
         name: 'EMA',
         calcParams: config.periods,
@@ -1142,11 +1142,11 @@ const createIndicator = (indicatorName: string) => {
             { color: '#4169E1' }  // EMA26 皇室蓝
           ]
         }
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     case 'BOLL':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
       chartInstance.value.createIndicator({
         name: 'BOLL',
         calcParams: [config.period, config.standardDeviation],
@@ -1157,15 +1157,15 @@ const createIndicator = (indicatorName: string) => {
             { color: '#FF69B4' }  // 下轨 粉色
           ]
         }
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     case 'SAR':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
       chartInstance.value.createIndicator({
         name: 'SAR',
         calcParams: [config.startAf, config.step, config.maxAf]
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     case 'MACD':
@@ -1241,11 +1241,11 @@ const createIndicator = (indicatorName: string) => {
       break;
 
     case 'VWAP':
-      // 自定义主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      // 自定义主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
       chartInstance.value.createIndicator({
         name: 'VWAP'
         // VWAP 不需要 calcParams
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     // === 新增主图指标 ===
@@ -1253,20 +1253,20 @@ const createIndicator = (indicatorName: string) => {
       chartInstance.value.createIndicator({
         name: 'SMA',
         calcParams: [config.period, config.multiplier]
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     case 'AVP':
       chartInstance.value.createIndicator({
         name: 'AVP'
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     case 'BBI':
       chartInstance.value.createIndicator({
         name: 'BBI',
         calcParams: config.periods
-      }, false, { id: 'candle_pane' });
+      }, true, { id: 'candle_pane' });
       break;
 
     // === 新增副图指标 ===
