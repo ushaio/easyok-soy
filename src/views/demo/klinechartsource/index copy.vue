@@ -59,6 +59,103 @@
                 :options="periodOptions" />
             </div>
 
+            <!-- 技术指标 -->
+            <div class="control-section">
+              <h4>技术指标</h4>
+              <div class="indicators-container">
+                <!-- 主图指标 -->
+                <div class="indicator-category">
+                  <div class="category-title">主图指标</div>
+                  <div class="indicators-grid">
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.MA" @update:value="(val) => toggleIndicator('MA', val)" size="small">
+                        <template #checked><span class="indicator-label">MA</span></template>
+                        <template #unchecked><span class="indicator-label">MA</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">移动平均线</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.EMA" @update:value="(val) => toggleIndicator('EMA', val)" size="small">
+                        <template #checked><span class="indicator-label">EMA</span></template>
+                        <template #unchecked><span class="indicator-label">EMA</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">指数移动平均</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.BOLL" @update:value="(val) => toggleIndicator('BOLL', val)" size="small">
+                        <template #checked><span class="indicator-label">BOLL</span></template>
+                        <template #unchecked><span class="indicator-label">BOLL</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">布林带</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.SAR" @update:value="(val) => toggleIndicator('SAR', val)" size="small">
+                        <template #checked><span class="indicator-label">SAR</span></template>
+                        <template #unchecked><span class="indicator-label">SAR</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">抛物线</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.VWAP" @update:value="(val) => toggleIndicator('VWAP', val)" size="small">
+                        <template #checked><span class="indicator-label">VWAP</span></template>
+                        <template #unchecked><span class="indicator-label">VWAP</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">成交量加权平均价 📊</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 副图指标 -->
+                <div class="indicator-category">
+                  <div class="category-title">副图指标</div>
+                  <div class="indicators-grid">
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.MACD" @update:value="(val) => toggleIndicator('MACD', val)" size="small">
+                        <template #checked><span class="indicator-label">MACD</span></template>
+                        <template #unchecked><span class="indicator-label">MACD</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">平滑移动平均</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.RSI" @update:value="(val) => toggleIndicator('RSI', val)" size="small">
+                        <template #checked><span class="indicator-label">RSI</span></template>
+                        <template #unchecked><span class="indicator-label">RSI</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">相对强弱</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.KDJ" @update:value="(val) => toggleIndicator('KDJ', val)" size="small">
+                        <template #checked><span class="indicator-label">KDJ</span></template>
+                        <template #unchecked><span class="indicator-label">KDJ</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">随机指标</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.WR" @update:value="(val) => toggleIndicator('WR', val)" size="small">
+                        <template #checked><span class="indicator-label">WR</span></template>
+                        <template #unchecked><span class="indicator-label">WR</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">威廉指标</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.CCI" @update:value="(val) => toggleIndicator('CCI', val)" size="small">
+                        <template #checked><span class="indicator-label">CCI</span></template>
+                        <template #unchecked><span class="indicator-label">CCI</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">顺势指标</span>
+                    </div>
+                    <div class="indicator-item">
+                      <n-switch v-model:value="indicators.DMI" @update:value="(val) => toggleIndicator('DMI', val)" size="small">
+                        <template #checked><span class="indicator-label">DMI</span></template>
+                        <template #unchecked><span class="indicator-label">DMI</span></template>
+                      </n-switch>
+                      <span class="indicator-desc">动向指标</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- 样式设置 -->
             <div class="control-section">
               <h4>样式设置</h4>
@@ -108,13 +205,25 @@
           </div>
           <!-- 数据加载状态信息 -->
           <div v-if="dataLoadingInfo.totalData > 0" class="text-sm text-blue-600 bg-blue-50 p-3 rounded">
-            <div><strong>📊 数据加载状态:</strong></div>
+            <div><strong>📊 智能分页加载状态:</strong></div>
             <div>总数据量: {{ dataLoadingInfo.totalData }} 条</div>
             <div>当前已加载: {{ dataLoadingInfo.currentlyLoaded }} 条</div>
-            <div>最后加载类型: {{ dataLoadingInfo.lastLoadType }}</div>
-            <div>最后加载时间: {{ dataLoadingInfo.lastLoadTime }}</div>
-            <div class="mt-1 text-xs text-gray-600">
-              💡 使用本地 klinedata.json 数据，一次性加载完成
+            <div>加载进度: {{ ((dataLoadingInfo.currentlyLoaded / dataLoadingInfo.totalData) * 100).toFixed(1) }}%</div>
+            <div>最后操作: {{ dataLoadingInfo.lastLoadType }}</div>
+            <div>最后更新: {{ dataLoadingInfo.lastLoadTime }}</div>
+            <div class="mt-2 p-2 bg-yellow-50 rounded text-xs text-gray-700">
+              <div><strong>💡 使用说明:</strong></div>
+              <div>• 初始加载200条最新数据</div>
+              <div>• 向左滚动加载历史数据（每次100条）</div>
+              <div>• 向右滚动加载最新数据（每次50条）</div>
+              <div>• 数据会在滚动到边界时自动加载</div>
+            </div>
+            <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData"
+                 class="mt-2 text-orange-600 font-semibold">
+              ⚠️ 还有 {{ dataLoadingInfo.totalData - dataLoadingInfo.currentlyLoaded }} 条数据未加载，请滚动查看
+            </div>
+            <div v-else class="mt-2 text-green-600 font-semibold">
+              ✅ 所有数据已加载完成！
             </div>
           </div>
         </n-space>
@@ -124,9 +233,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber } from 'naive-ui';
-import { init, dispose, version, getSupportedIndicators } from '@/components/klinechart-source';
+import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
+import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 
 // 页面标题
 defineOptions({
@@ -148,6 +258,36 @@ const showGrid = ref(true);
 const showCrosshair = ref(true);
 const showVolume = ref(true);
 
+// 指标显示开关
+const indicators = ref({
+  MA: false,        // 移动平均线
+  EMA: false,       // 指数移动平均线
+  BOLL: false,      // 布林带
+  MACD: false,      // MACD
+  RSI: false,       // RSI
+  KDJ: false,       // KDJ
+  WR: false,        // 威廉指标
+  CCI: false,       // 顺势指标
+  DMI: false,       // 动向指标
+  SAR: false,       // 抛物线指标
+  VWAP: false       // 成交量加权平均价（自定义）
+});
+
+// 指标配置
+const indicatorConfigs = ref({
+  MA: { periods: [5, 10, 20, 30] },
+  EMA: { periods: [12, 26] },
+  BOLL: { period: 20, standardDeviation: 2 },
+  MACD: { fast: 12, slow: 26, signal: 9 },
+  RSI: { period: 14 },
+  KDJ: { kPeriod: 9, dPeriod: 3, jPeriod: 3 },
+  WR: { period: 14 },
+  CCI: { period: 14 },
+  DMI: { period: 14 },
+  SAR: { startAf: 2, step: 2, maxAf: 20 },
+  VWAP: {} // VWAP 不需要参数
+});
+
 // 数据加载状态
 const dataLoadingInfo = ref({
   totalData: 0,
@@ -158,6 +298,10 @@ const dataLoadingInfo = ref({
 
 // 自动更新定时器
 let updateTimer: NodeJS.Timeout | null = null;
+
+// 响应式处理
+let resizeObserver: ResizeObserver | null = null;
+let windowResizeHandler: (() => void) | null = null;
 
 // 时间周期选项
 const periodOptions = [
@@ -179,6 +323,10 @@ const initChart = async () => {
   success.value = '';
 
   try {
+    // 先注册自定义指标（全局注册，在创建图表前）
+    registerIndicator(vwap);
+    console.log('✅ 已注册自定义指标 VWAP');
+
     const container = document.getElementById('k-line-chart-container');
     if (!container) {
       throw new Error('找不到图表容器');
@@ -276,6 +424,327 @@ const fetchOfficialKlineData = async () => {
   }
 };
 
+// 智能分页加载器类（带预加载功能）
+class SmartPaginationLoader {
+  private allData: any[] = []            // 完整数据集
+  private loadedData: any[] = []         // 已加载到图表的数据
+  private currentStartIndex = 0          // 当前加载的起始索引
+  private currentEndIndex = 0            // 当前加载的结束索引
+  private loadingType: string | null = null  // 当前正在加载的类型
+  private chartInstance: any = null      // 图表实例引用
+  private lastRequestTime = 0            // 上次请求时间戳
+  private pendingRequest: any = null     // 待处理的请求
+  private preloadedForward: any[] = []   // 预加载的历史数据
+  private preloadedBackward: any[] = []  // 预加载的最新数据
+  private isPreloading = false           // 是否正在预加载
+
+  // 动态加载配置
+  private readonly INIT_LOAD_SIZE = 200       // 初始加载数量
+  private readonly FORWARD_LOAD_SIZE = 100    // 向前（历史）加载数量
+  private readonly BACKWARD_LOAD_SIZE = 50    // 向后（最新）加载数量
+  private readonly PRELOAD_TRIGGER_DISTANCE = 50  // 距离边界多少条数据时触发预加载
+  private readonly PRELOAD_SIZE = 100         // 预加载数量
+
+  constructor(chartInstance: any) {
+    this.chartInstance = chartInstance
+  }
+
+  // 初始化数据
+  async initialize() {
+    try {
+      console.log('📡 开始获取完整数据集...')
+      const response = await fetch('/src/views/demo/klinechartsource/klinedata.json')
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      this.allData = await response.json()
+      this.allData.sort((a, b) => a.timestamp - b.timestamp)
+
+      console.log('✅ 数据集初始化完成:', {
+        总数据量: this.allData.length,
+        时间范围: {
+          开始: new Date(this.allData[0].timestamp).toLocaleString(),
+          结束: new Date(this.allData[this.allData.length - 1].timestamp).toLocaleString()
+        }
+      })
+
+      // 设置可视范围监听，用于预加载
+      this.setupVisibleRangeListener()
+
+      return true
+    } catch (error) {
+      console.error('❌ 数据初始化失败:', error)
+      return false
+    }
+  }
+
+  // 设置可视范围监听器（用于预加载）
+  private setupVisibleRangeListener() {
+    if (!this.chartInstance) return
+
+    this.chartInstance.subscribeAction('onVisibleRangeChange', (range: any) => {
+      if (!range || this.isPreloading || this.loadingType !== null) return
+
+      const { from, to } = range
+      const currentLoadedCount = this.currentEndIndex - this.currentStartIndex
+
+      // 检查是否接近左边界（历史数据），触发预加载
+      if (from < this.PRELOAD_TRIGGER_DISTANCE && this.currentStartIndex > 0) {
+        this.preloadForward()
+      }
+
+      // 检查是否接近右边界（最新数据），触发预加载
+      if (currentLoadedCount - to < this.PRELOAD_TRIGGER_DISTANCE && this.currentEndIndex < this.allData.length) {
+        this.preloadBackward()
+      }
+    })
+  }
+
+  // 预加载历史数据
+  private preloadForward() {
+    if (this.preloadedForward.length > 0 || this.currentStartIndex <= 0) return
+
+    this.isPreloading = true
+    const preloadSize = Math.min(this.PRELOAD_SIZE, this.currentStartIndex)
+    const preloadStartIndex = this.currentStartIndex - preloadSize
+
+    // 异步预加载
+    setTimeout(() => {
+      this.preloadedForward = this.allData.slice(preloadStartIndex, this.currentStartIndex)
+      console.log(`📦 预加载${this.preloadedForward.length}条历史数据`)
+      this.isPreloading = false
+    }, 100)
+  }
+
+  // 预加载最新数据
+  private preloadBackward() {
+    if (this.preloadedBackward.length > 0 || this.currentEndIndex >= this.allData.length) return
+
+    this.isPreloading = true
+    const remainingCount = this.allData.length - this.currentEndIndex
+    const preloadSize = Math.min(this.PRELOAD_SIZE, remainingCount)
+    const preloadEndIndex = this.currentEndIndex + preloadSize
+
+    // 异步预加载
+    setTimeout(() => {
+      this.preloadedBackward = this.allData.slice(this.currentEndIndex, preloadEndIndex)
+      console.log(`📦 预加载${this.preloadedBackward.length}条最新数据`)
+      this.isPreloading = false
+    }, 100)
+  }
+
+  // DataLoader接口实现
+  getBars = (params: any) => {
+    const { type, timestamp, callback } = params
+
+    // 处理并发请求的策略
+    if (this.loadingType !== null) {
+      // 对于forward和backward请求，如果正在处理相同类型，则保存为待处理
+      if (this.loadingType === type && (type === 'forward' || type === 'backward')) {
+        this.pendingRequest = params // 保存最新的请求
+        return
+      }
+
+      // 如果是init请求正在进行，但又来了forward/backward请求
+      if (this.loadingType === 'init' && (type === 'forward' || type === 'backward')) {
+        this.pendingRequest = params // 保存请求
+        return
+      }
+
+      // 其他情况的重复init请求，忽略
+      if (type === 'init') {
+        return
+      }
+    }
+
+    // 检查是否有预加载的数据可以立即使用
+    const hasPreloadedData =
+      (type === 'forward' && this.preloadedForward.length > 0) ||
+      (type === 'backward' && this.preloadedBackward.length > 0)
+
+    // 如果有预加载数据，减少延迟以提高响应速度
+    const delay = hasPreloadedData ? 10 : 300
+
+    // 标记当前加载类型
+    this.loadingType = type
+    this.lastRequestTime = Date.now()
+
+    // 模拟异步加载延迟（预加载数据时延迟更短）
+    setTimeout(() => {
+      try {
+        switch (type) {
+          case 'init':
+            this.handleInitLoad(callback)
+            break
+
+          case 'forward':
+            this.handleForwardLoad(timestamp, callback)
+            break
+
+          case 'backward':
+            this.handleBackwardLoad(timestamp, callback)
+            break
+
+          default:
+            callback([], false)
+        }
+      } finally {
+        this.loadingType = null
+
+        // 处理待处理的请求
+        if (this.pendingRequest) {
+          const pending = this.pendingRequest
+          this.pendingRequest = null
+          // 延迟一点执行，避免太快
+          setTimeout(() => {
+            this.getBars(pending)
+          }, 50)
+        }
+      }
+    }, delay) // 根据是否有预加载数据调整延迟
+  }
+
+  // 处理初始加载
+  private handleInitLoad(callback: Function) {
+    // 如果已经有加载过的数据（比如缩放导致的重新init），返回现有数据
+    if (this.loadedData.length > 0) {
+      callback(this.loadedData, {
+        forward: this.currentStartIndex > 0,
+        backward: this.currentEndIndex < this.allData.length
+      })
+      return
+    }
+
+    const totalCount = this.allData.length
+    const loadSize = Math.min(this.INIT_LOAD_SIZE, totalCount)
+
+    // 从最新数据开始加载
+    this.currentStartIndex = Math.max(0, totalCount - loadSize)
+    this.currentEndIndex = totalCount
+
+    this.loadedData = this.allData.slice(this.currentStartIndex, this.currentEndIndex)
+
+    console.log(`✅ 初始加载完成: ${this.loadedData.length}条数据`)
+
+    // 显示加载状态
+    success.value = `初始加载完成：${this.loadedData.length}/${totalCount}条数据`
+
+    // 更新数据加载信息
+    dataLoadingInfo.value.currentlyLoaded = this.loadedData.length
+    dataLoadingInfo.value.lastLoadType = 'init'
+    dataLoadingInfo.value.lastLoadTime = new Date().toLocaleTimeString()
+
+    callback(this.loadedData, {
+      forward: this.currentStartIndex > 0,  // 还有更早的历史数据
+      backward: false                        // 静态数据，没有更新的数据
+    })
+  }
+
+  // 处理向前加载（加载历史数据）
+  private handleForwardLoad(timestamp: number | null, callback: Function) {
+    if (this.currentStartIndex <= 0) {
+      callback([], { forward: false, backward: false })
+      return
+    }
+
+    let historyData: any[] = []
+    let newStartIndex = this.currentStartIndex
+
+    // 优先使用预加载的数据
+    if (this.preloadedForward.length > 0) {
+      historyData = this.preloadedForward
+      newStartIndex = this.currentStartIndex - historyData.length
+      this.preloadedForward = [] // 清空预加载数据
+      console.log(`⚡ 瞬间加载${historyData.length}条历史数据`)
+    } else {
+      // 没有预加载数据，正常加载
+      const loadSize = Math.min(this.FORWARD_LOAD_SIZE, this.currentStartIndex)
+      newStartIndex = this.currentStartIndex - loadSize
+      historyData = this.allData.slice(newStartIndex, this.currentStartIndex)
+      console.log(`📊 加载${historyData.length}条历史数据`)
+    }
+
+    // 更新索引
+    this.currentStartIndex = newStartIndex
+    this.loadedData = [...historyData, ...this.loadedData]
+
+    // 显示加载状态
+    success.value = `加载历史数据：${historyData.length}条，总计${this.currentEndIndex - this.currentStartIndex}/${this.allData.length}条`
+
+    // 更新数据加载信息
+    dataLoadingInfo.value.currentlyLoaded = this.currentEndIndex - this.currentStartIndex
+    dataLoadingInfo.value.lastLoadType = 'forward'
+    dataLoadingInfo.value.lastLoadTime = new Date().toLocaleTimeString()
+
+    // 立即触发下一次预加载
+    setTimeout(() => this.preloadForward(), 50)
+
+    callback(historyData, {
+      forward: newStartIndex > 0,  // 是否还有更早的数据
+      backward: false
+    })
+  }
+
+  // 处理向后加载（加载最新数据）
+  private handleBackwardLoad(timestamp: number | null, callback: Function) {
+    if (this.currentEndIndex >= this.allData.length) {
+      callback([], { forward: false, backward: false })
+      return
+    }
+
+    let newData: any[] = []
+    let newEndIndex = this.currentEndIndex
+
+    // 优先使用预加载的数据
+    if (this.preloadedBackward.length > 0) {
+      newData = this.preloadedBackward
+      newEndIndex = this.currentEndIndex + newData.length
+      this.preloadedBackward = [] // 清空预加载数据
+      console.log(`⚡ 瞬间加载${newData.length}条最新数据`)
+    } else {
+      // 没有预加载数据，正常加载
+      const remainingCount = this.allData.length - this.currentEndIndex
+      const loadSize = Math.min(this.BACKWARD_LOAD_SIZE, remainingCount)
+      newEndIndex = this.currentEndIndex + loadSize
+      newData = this.allData.slice(this.currentEndIndex, newEndIndex)
+      console.log(`📊 加载${newData.length}条最新数据`)
+    }
+
+    // 更新索引
+    this.currentEndIndex = newEndIndex
+    this.loadedData = [...this.loadedData, ...newData]
+
+    // 显示加载状态
+    success.value = `加载最新数据：${newData.length}条，总计${this.currentEndIndex - this.currentStartIndex}/${this.allData.length}条`
+
+    // 更新数据加载信息
+    dataLoadingInfo.value.currentlyLoaded = this.currentEndIndex - this.currentStartIndex
+    dataLoadingInfo.value.lastLoadType = 'backward'
+    dataLoadingInfo.value.lastLoadTime = new Date().toLocaleTimeString()
+
+    // 立即触发下一次预加载
+    setTimeout(() => this.preloadBackward(), 50)
+
+    callback(newData, {
+      forward: false,
+      backward: newEndIndex < this.allData.length  // 是否还有更新的数据
+    })
+  }
+
+  // 获取加载统计信息
+  getLoadingStats() {
+    return {
+      总数据量: this.allData.length,
+      已加载: this.currentEndIndex - this.currentStartIndex,
+      加载范围: `[${this.currentStartIndex}, ${this.currentEndIndex})`,
+      进度: `${((this.currentEndIndex - this.currentStartIndex) / this.allData.length * 100).toFixed(1)}%`
+    }
+  }
+}
+
+// 全局变量存储加载器实例
+let dataLoaderInstance: SmartPaginationLoader | null = null
+
 // 简化数据存储
 let officialData = [];
 
@@ -313,7 +782,7 @@ const generateTestData = () => {
   return data.sort((a, b) => a.timestamp - b.timestamp);
 };
 
-// 简化的数据加载 - 使用本地JSON数据一次性加载
+// 使用智能分页加载器加载数据
 const loadData = async () => {
   if (!chartInstance.value) {
     error.value = '请先初始化图表';
@@ -321,68 +790,25 @@ const loadData = async () => {
   }
 
   try {
-    // 获取本地数据
-    officialData = await fetchOfficialKlineData();
-    console.log('🎯 本地数据获取完成:', {
-      数量: officialData.length,
-      时间范围: {
-        从: new Date(officialData[0].timestamp).toLocaleString(),
-        到: new Date(officialData[officialData.length - 1].timestamp).toLocaleString()
-      }
-    });
+    console.log('🚀 开始设置智能分页加载器...');
 
-    // 创建简化的DataLoader - 只加载一次本地数据
-    const dataLoader = {
-      getBars: (params) => {
-        console.log('🔄 DataLoader.getBars 被调用, type:', params.type);
+    // 创建智能分页加载器实例
+    dataLoaderInstance = new SmartPaginationLoader(chartInstance.value);
 
-        let responseData = [];
-        let hasMore = false; // 简化：不支持动态加载
+    // 初始化数据
+    const initSuccess = await dataLoaderInstance.initialize();
+    if (!initSuccess) {
+      throw new Error('智能分页加载器初始化失败');
+    }
 
-        switch (params.type) {
-          case 'init':
-            console.log('🎯 [INIT] 加载本地数据...');
-            responseData = officialData;
-            console.log('✅ [INIT] 加载完成，数据量:', responseData.length);
-            break;
+    // 设置数据加载器到图表
+    chartInstance.value.setDataLoader(dataLoaderInstance);
 
-          case 'forward':
-          case 'backward':
-          case 'update':
-            console.log(`⚠️ [${params.type}] 已禁用动态加载功能`);
-            responseData = [];
-            break;
+    // 更新总数据信息
+    dataLoadingInfo.value.totalData = dataLoaderInstance.getLoadingStats().总数据量;
 
-          default:
-            console.log('❓ [DEFAULT] 返回本地数据');
-            responseData = officialData;
-        }
-
-        // 调用回调函数
-        setTimeout(() => {
-          params.callback(responseData, hasMore);
-          console.log('🎊 数据回调完成!', {
-            返回数据量: responseData.length,
-            是否还有更多: hasMore,
-            回调时间: new Date().toLocaleTimeString()
-          });
-
-          // 更新状态信息
-          dataLoadingInfo.value = {
-            totalData: officialData.length,
-            currentlyLoaded: officialData.length,
-            lastLoadType: params.type,
-            lastLoadTime: new Date().toLocaleTimeString()
-          };
-        }, 100);
-      }
-    };
-
-    // 设置数据加载器
-    chartInstance.value.setDataLoader(dataLoader);
-
-    success.value = `✅ 数据加载完成！使用本地数据，总计: ${officialData.length} 条`;
-    console.log('🎉 简化数据加载器设置成功，数据量:', officialData.length);
+    success.value = `✅ 智能分页加载器设置完成！`;
+    console.log('🎉 智能分页加载器设置成功');
 
     // 初始化完成后，根据开关状态自动创建成交量指标
     setTimeout(() => {
@@ -390,6 +816,9 @@ const loadData = async () => {
         console.log('检测到成交量开关默认开启，自动创建成交量指标');
         toggleVolume(true);
       }
+      
+      // 启用响应式监听
+      setupResponsive();
     }, 500);
 
   } catch (err) {
@@ -400,6 +829,9 @@ const loadData = async () => {
 
 // 清理
 onUnmounted(() => {
+  // 清理响应式监听
+  cleanupResponsive();
+
   // 停止自动更新
   if (updateTimer) {
     clearInterval(updateTimer);
@@ -414,6 +846,118 @@ onUnmounted(() => {
     }
   }
 });
+
+// ===== 响应式处理函数 =====
+
+// 设置响应式监听
+const setupResponsive = () => {
+  if (!chartInstance.value) return;
+
+  const container = document.getElementById('k-line-chart-container');
+  if (!container) return;
+
+  // 记录上次容器尺寸，避免重复resize
+  let lastWidth = container.clientWidth;
+  let lastHeight = container.clientHeight;
+
+  // 防抖的resize处理函数，增加尺寸检查
+  const handleResize = debounce(() => {
+    if (!chartInstance.value || !container) return;
+
+    const currentWidth = container.clientWidth;
+    const currentHeight = container.clientHeight;
+
+    // 只有在尺寸真正变化时才执行resize
+    if (currentWidth !== lastWidth || currentHeight !== lastHeight) {
+      console.log(`📏 容器尺寸变化: ${lastWidth}x${lastHeight} -> ${currentWidth}x${currentHeight}`);
+      lastWidth = currentWidth;
+      lastHeight = currentHeight;
+
+      // 确保容器有有效尺寸再执行resize
+      if (currentWidth > 0 && currentHeight > 0) {
+        chartInstance.value.resize();
+      }
+    }
+  }, 300); // 增加防抖时间
+
+  // 1. 监听容器大小变化（ResizeObserver）
+  if (window.ResizeObserver && !resizeObserver) {
+    resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === container) {
+          // 检查是否真的需要resize
+          const { width, height } = entry.contentRect;
+          if (width > 0 && height > 0) {
+            handleResize();
+          }
+        }
+      }
+    });
+    resizeObserver.observe(container);
+    console.log('✅ 已启用ResizeObserver监听容器大小变化');
+  }
+
+  // 2. 监听窗口大小变化（window resize）
+  if (!windowResizeHandler) {
+    windowResizeHandler = handleResize;
+    window.addEventListener('resize', windowResizeHandler);
+    console.log('✅ 已启用window resize监听');
+  }
+};
+
+// 清理响应式监听
+const cleanupResponsive = () => {
+  // 清理ResizeObserver
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+    console.log('🧹 已清理ResizeObserver');
+  }
+
+  // 清理window resize监听
+  if (windowResizeHandler) {
+    window.removeEventListener('resize', windowResizeHandler);
+    windowResizeHandler = null;
+    console.log('🧹 已清理window resize监听');
+  }
+};
+
+// 防抖函数 - 优化版本，支持立即执行和取消
+const debounce = (func: Function, wait: number, immediate = false) => {
+  let timeout: NodeJS.Timeout | null = null;
+  let lastArgs: any[];
+
+  const debounced = function executedFunction(...args: any[]) {
+    lastArgs = args;
+
+    const later = () => {
+      timeout = null;
+      if (!immediate) func.apply(null, lastArgs);
+    };
+
+    const callNow = immediate && !timeout;
+
+    if (timeout) {
+      clearTimeout(timeout);
+    }
+
+    timeout = setTimeout(later, wait);
+
+    if (callNow) {
+      func.apply(null, args);
+    }
+  };
+
+  // 添加取消方法
+  debounced.cancel = () => {
+    if (timeout) {
+      clearTimeout(timeout);
+      timeout = null;
+    }
+  };
+
+  return debounced;
+};
 
 // 调试图表状态
 const debugChart = () => {
@@ -460,6 +1004,200 @@ const debugChart = () => {
 };
 
 // ===== 控制面板功能函数 =====
+
+// 指标控制函数
+const toggleIndicator = (indicatorName: string, enabled: boolean) => {
+  if (!chartInstance.value) {
+    error.value = '图表未初始化，无法设置指标';
+    return;
+  }
+
+  try {
+    if (enabled) {
+      // 创建指标
+      createIndicator(indicatorName);
+      console.log(`✅ 已创建${indicatorName}指标`);
+      success.value = `${indicatorName}指标已开启`;
+    } else {
+      // 移除指标
+      removeIndicator(indicatorName);
+      console.log(`❌ 已移除${indicatorName}指标`);
+      success.value = `${indicatorName}指标已关闭`;
+    }
+  } catch (err) {
+    error.value = `指标${indicatorName}操作失败: ${err}`;
+    console.error(`指标操作失败:`, err);
+  }
+};
+
+// 创建指标
+const createIndicator = (indicatorName: string) => {
+  const config = indicatorConfigs.value[indicatorName];
+
+  switch (indicatorName) {
+    case 'MA':
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      chartInstance.value.createIndicator({
+        name: 'MA',
+        calcParams: config.periods,
+        styles: {
+          lines: [
+            { color: '#FF6600' }, // MA5 橙色
+            { color: '#9932CC' }, // MA10 紫色
+            { color: '#32CD32' }, // MA20 绿色
+            { color: '#1E90FF' }  // MA30 蓝色
+          ]
+        }
+      }, false, { id: 'candle_pane' });
+      break;
+
+    case 'EMA':
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      chartInstance.value.createIndicator({
+        name: 'EMA',
+        calcParams: config.periods,
+        styles: {
+          lines: [
+            { color: '#FF4500' }, // EMA12 红橙色
+            { color: '#4169E1' }  // EMA26 皇室蓝
+          ]
+        }
+      }, false, { id: 'candle_pane' });
+      break;
+
+    case 'BOLL':
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      chartInstance.value.createIndicator({
+        name: 'BOLL',
+        calcParams: [config.period, config.standardDeviation],
+        styles: {
+          lines: [
+            { color: '#FF69B4' }, // 上轨 粉色
+            { color: '#32CD32' }, // 中轨 绿色
+            { color: '#FF69B4' }  // 下轨 粉色
+          ]
+        }
+      }, false, { id: 'candle_pane' });
+      break;
+
+    case 'SAR':
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      chartInstance.value.createIndicator({
+        name: 'SAR',
+        calcParams: [config.startAf, config.step, config.maxAf]
+      }, false, { id: 'candle_pane' });
+      break;
+
+    case 'MACD':
+      // 副图指标：指定paneOptions创建新面板
+      chartInstance.value.createIndicator({
+        name: 'MACD',
+        calcParams: [config.fast, config.slow, config.signal],
+        paneOptions: {
+          id: 'macd_pane',
+          height: 120,
+          minHeight: 50,
+          dragEnabled: true
+        }
+      });
+      break;
+
+    case 'RSI':
+      // 副图指标：指定paneOptions创建新面板
+      chartInstance.value.createIndicator({
+        name: 'RSI',
+        calcParams: [config.period],
+        paneOptions: {
+          id: 'rsi_pane',
+          height: 100,
+          minHeight: 50,
+          dragEnabled: true
+        }
+      });
+      break;
+
+    case 'KDJ':
+      // 副图指标：指定paneOptions创建新面板
+      chartInstance.value.createIndicator({
+        name: 'KDJ',
+        calcParams: [config.kPeriod, config.dPeriod, config.jPeriod],
+        paneOptions: {
+          id: 'kdj_pane',
+          height: 100,
+          minHeight: 50,
+          dragEnabled: true
+        }
+      });
+      break;
+
+    case 'WR':
+      // 副图指标：指定paneOptions创建新面板
+      chartInstance.value.createIndicator({
+        name: 'WR',
+        calcParams: [config.period],
+        paneOptions: {
+          id: 'wr_pane',
+          height: 100,
+          minHeight: 50,
+          dragEnabled: true
+        }
+      });
+      break;
+
+    case 'CCI':
+      // 副图指标：指定paneOptions创建新面板
+      chartInstance.value.createIndicator({
+        name: 'CCI',
+        calcParams: [config.period],
+        paneOptions: {
+          id: 'cci_pane',
+          height: 100,
+          minHeight: 50,
+          dragEnabled: true
+        }
+      });
+      break;
+
+    case 'DMI':
+      // 副图指标：指定paneOptions创建新面板
+      chartInstance.value.createIndicator({
+        name: 'DMI',
+        calcParams: [config.period],
+        paneOptions: {
+          id: 'dmi_pane',
+          height: 100,
+          minHeight: 50,
+          dragEnabled: true
+        }
+      });
+      break;
+
+    case 'VWAP':
+      // 自定义主图指标：指定 id: 'candle_pane' 显示在主K线窗口
+      chartInstance.value.createIndicator({
+        name: 'VWAP'
+        // VWAP 不需要 calcParams
+      }, false, { id: 'candle_pane' });
+      break;
+  }
+};
+
+// 移除指标
+const removeIndicator = (indicatorName: string) => {
+  // 获取所有指标
+  const indicators = chartInstance.value.getIndicators();
+  console.log('当前所有指标:', indicators);
+
+  // 找到要移除的指标
+  const targetIndicators = indicators.filter(ind => ind.name === indicatorName);
+  console.log(`找到的${indicatorName}指标:`, targetIndicators);
+
+  // 移除找到的所有同名指标
+  targetIndicators.forEach(ind => {
+    chartInstance.value.removeIndicator(ind.paneId, ind.name);
+    console.log(`移除指标: ${ind.name} from pane ${ind.paneId}`);
+  });
+};
 
 // 切换自动更新
 const toggleAutoUpdate = (value: boolean) => {
@@ -886,5 +1624,78 @@ onMounted(() => {
 
 .control-panel :deep(.n-select) {
   width: 100%;
+}
+
+/* 指标控制面板样式 */
+.indicators-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.indicator-category {
+  padding: 10px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.category-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.indicators-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.indicator-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 6px;
+  border: 1px solid #e9ecef;
+  transition: all 0.2s ease;
+}
+
+.indicator-item:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: #adb5bd;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.indicator-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #495057;
+  margin: 0 4px;
+  min-width: 35px;
+  text-align: center;
+}
+
+.indicator-desc {
+  font-size: 10px;
+  color: #6c757d;
+  margin-top: 2px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* 开关尺寸优化 */
+.indicators-grid :deep(.n-switch) {
+  --n-rail-height: 18px;
+  --n-rail-width: 32px;
+  --n-button-width: 14px;
+  --n-button-height: 14px;
 }
 </style>

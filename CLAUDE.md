@@ -9,7 +9,7 @@ EasyOK 是一个现代化的加密货币交易和资金管理系统，基于 Ruo
 ## 开发命令
 
 **环境要求：**
-- Node.js >= 20.19.0  
+- Node.js >= 20.19.0
 - pnpm >= 10.5.0（必须使用，不支持 npm）
 
 **核心命令：**
@@ -21,7 +21,7 @@ pnpm dev:prod         # 生产环境启动
 
 # 构建
 pnpm build            # 生产构建
-pnpm build:dev        # 开发构建  
+pnpm build:dev        # 开发构建
 pnpm build:test       # 测试环境构建
 
 # 代码质量
@@ -40,7 +40,7 @@ pnpm commit:zh        # 中文提交助手
 ### Monorepo 结构
 使用 pnpm workspaces，包含以下 `/packages/` 包：
 - `@sa/axios` - HTTP 客户端实现
-- `@sa/hooks` - 可复用的 Vue 组合函数  
+- `@sa/hooks` - 可复用的 Vue 组合函数
 - `@sa/materials` - UI 组件和素材
 - `@sa/utils` - 实用工具函数
 - `@sa/scripts` - 构建和开发脚本
@@ -67,7 +67,7 @@ pnpm commit:zh        # 中文提交助手
 - 自动重连和订阅管理
 - 基于组件的订阅跟踪
 
-**K线图表** (`src/components/KLineChart/`)：
+**K线图表** (`src/components/KLineChart/`)（改为使用klinechart-source）：
 - 基于 klinecharts 10.0.0-alpha8 构建
 - 实时数据流集成
 - 可配置主题和周期
@@ -82,7 +82,7 @@ pnpm commit:zh        # 中文提交助手
 
 Pinia stores 遵循一致的模式：
 - `app` - 应用全局设置
-- `auth` - 认证和用户数据  
+- `auth` - 认证和用户数据
 - `theme` - UI 主题和布局配置
 - `kline` - K线图设置和状态
 - `dict` - 数据字典缓存
@@ -107,7 +107,8 @@ Pinia stores 遵循一致的模式：
 - 主题感知和持久化设置
 
 **业务组件** (`src/components/`)：
-- `KLineChart` - 高级交易图表组件
+- `KLineChart` - 高级交易图表组件（弃用）
+- `klinechart-source` - K线图表（以源码方式导入本项目进行使用）
 - `websocket-debug-panel` - WebSocket 连接调试
 - 交易特定输入的自定义表单控件
 
@@ -132,7 +133,7 @@ unsubscribeOkxByComponent('ComponentName');
 ```typescript
 import { fetchExchangeInstruments } from '@/service/api';
 
-const { data, loading, error } = useRequest(() => 
+const { data, loading, error } = useRequest(() =>
   fetchExchangeInstruments({ exchange: 'okx' })
 );
 ```
@@ -148,7 +149,7 @@ klineStore.setSelectedPeriod('1h');
 ## 配置文件
 
 - `vite.config.ts` - Vite 配置和代理设置
-- `tsconfig.json` - TypeScript 配置  
+- `tsconfig.json` - TypeScript 配置
 - `uno.config.ts` - UnoCSS 配置
 - `eslint.config.js` - ESLint 规则
 - `pnpm-workspace.yaml` - Monorepo 工作空间定义
@@ -322,12 +323,12 @@ And present the layout in ASCII wireframe format, here are the guidelines of goo
 
 ### 2. Theme design
 Output type: Tool call
-Think through what are the colors, fonts, spacing, etc. 
+Think through what are the colors, fonts, spacing, etc.
 You HAVE TO use generateTheme tool to generate the theme, do NOT just output XML type text for tool-call, that is not allowed
 
 ### 3. Animation design
 Output type: Just text
-Think through what are the animations, transitions, etc. 
+Think through what are the animations, transitions, etc.
 
 ### 4. Generate html file for each UI component and then combine them together to form a single html file
 Output type: Tool call
@@ -483,7 +484,7 @@ aiMsg: 600ms bounce [Y+15→0, S0.95→1] +200ms
 typing: 1400ms ∞ [Y±8, α0.4→1] stagger+200ms
 status: 300ms ease-out [α0.6→1, S1→1.05→1]
 
-## Interface Transitions  
+## Interface Transitions
 sidebar: 350ms ease-out [X-280→0, α0→1]
 overlay: 300ms [α0→1, blur0→4px]
 input: 200ms [S1→1.01, shadow+ring] focus
@@ -706,12 +707,12 @@ And present the layout in ASCII wireframe format, here are the guidelines of goo
 
 ### 2. Theme design
 Output type: Tool call
-Think through what are the colors, fonts, spacing, etc. 
+Think through what are the colors, fonts, spacing, etc.
 You HAVE TO use generateTheme tool to generate the theme, do NOT just output XML type text for tool-call, that is not allowed
 
 ### 3. Animation design
 Output type: Just text
-Think through what are the animations, transitions, etc. 
+Think through what are the animations, transitions, etc.
 
 ### 4. Generate html file for each UI component and then combine them together to form a single html file
 Output type: Tool call
@@ -867,7 +868,7 @@ aiMsg: 600ms bounce [Y+15→0, S0.95→1] +200ms
 typing: 1400ms ∞ [Y±8, α0.4→1] stagger+200ms
 status: 300ms ease-out [α0.6→1, S1→1.05→1]
 
-## Interface Transitions  
+## Interface Transitions
 sidebar: 350ms ease-out [X-280→0, α0→1]
 overlay: 300ms [α0→1, blur0→4px]
 input: 200ms [S1→1.01, shadow+ring] focus
@@ -1090,12 +1091,12 @@ And present the layout in ASCII wireframe format, here are the guidelines of goo
 
 ### 2. Theme design
 Output type: Tool call
-Think through what are the colors, fonts, spacing, etc. 
+Think through what are the colors, fonts, spacing, etc.
 You HAVE TO use generateTheme tool to generate the theme, do NOT just output XML type text for tool-call, that is not allowed
 
 ### 3. Animation design
 Output type: Just text
-Think through what are the animations, transitions, etc. 
+Think through what are the animations, transitions, etc.
 
 ### 4. Generate html file for each UI component and then combine them together to form a single html file
 Output type: Tool call
@@ -1251,7 +1252,7 @@ aiMsg: 600ms bounce [Y+15→0, S0.95→1] +200ms
 typing: 1400ms ∞ [Y±8, α0.4→1] stagger+200ms
 status: 300ms ease-out [α0.6→1, S1→1.05→1]
 
-## Interface Transitions  
+## Interface Transitions
 sidebar: 350ms ease-out [X-280→0, α0→1]
 overlay: 300ms [α0→1, blur0→4px]
 input: 200ms [S1→1.01, shadow+ring] focus
