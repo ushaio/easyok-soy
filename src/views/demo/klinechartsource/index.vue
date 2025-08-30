@@ -49,24 +49,10 @@
               </div>
               <div 
                 class="tab-switch-item"
-                :class="{ 'tab-switch-item--active': currentTab === 'trend' }"
-                @click="currentTab = 'trend'"
+                :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
+                @click="currentTab = 'sub'"
               >
-                趋势指标
-              </div>
-              <div 
-                class="tab-switch-item"
-                :class="{ 'tab-switch-item--active': currentTab === 'oscillator' }"
-                @click="currentTab = 'oscillator'"
-              >
-                震荡指标
-              </div>
-              <div 
-                class="tab-switch-item"
-                :class="{ 'tab-switch-item--active': currentTab === 'volume' }"
-                @click="currentTab = 'volume'"
-              >
-                量价指标
+                副图指标
               </div>
             </div>
 
@@ -85,36 +71,10 @@
                 </div>
               </div>
               
-              <!-- 趋势指标 -->
-              <div v-show="currentTab === 'trend'" class="indicator-group">
+              <!-- 副图指标 -->
+              <div v-show="currentTab === 'sub'" class="indicator-group">
                 <div 
-                  v-for="indicatorName in trendIndicators" 
-                  :key="indicatorName"
-                  class="indicator-tab"
-                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
-                >
-                  <span class="indicator-tab-text">{{ indicatorName }}</span>
-                </div>
-              </div>
-              
-              <!-- 震荡指标 -->
-              <div v-show="currentTab === 'oscillator'" class="indicator-group">
-                <div 
-                  v-for="indicatorName in oscillatorIndicators" 
-                  :key="indicatorName"
-                  class="indicator-tab"
-                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
-                >
-                  <span class="indicator-tab-text">{{ indicatorName }}</span>
-                </div>
-              </div>
-              
-              <!-- 量价指标 -->
-              <div v-show="currentTab === 'volume'" class="indicator-group">
-                <div 
-                  v-for="indicatorName in volumeIndicators" 
+                  v-for="indicatorName in subChartIndicators" 
                   :key="indicatorName"
                   class="indicator-tab"
                   :class="{ 'indicator-tab--active': indicators[indicatorName] }"
@@ -369,13 +329,8 @@ const mainChartIndicators = ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'V
 // 分页切换状态
 const currentTab = ref('main');  // 当前选中的指标分页
 
-// 副图指标智能分类
-const trendIndicators = ['MACD', 'DMI', 'DMA', 'TRIX', 'BIAS'];  // 趋势指标
-const oscillatorIndicators = ['RSI', 'KDJ', 'WR', 'CCI', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR'];  // 震荡指标  
-const volumeIndicators = ['VOL', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];  // 量价指标
-
-// 所有副图指标（用于限制逻辑）
-const subChartIndicators = [...trendIndicators, ...oscillatorIndicators, ...volumeIndicators];
+// 副图指标（合并所有副图指标为一个数组）
+const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];  // 副图指标
 
 // 初始化图表
 const initChart = async () => {
@@ -2053,10 +2008,12 @@ onMounted(() => {
 
 .indicator-tabs-container {
   display: flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 12px;
+  align-items: flex-start; /* 修改为顶部对齐，适应多行 */
+  min-height: 36px; /* 最小高度 */
+  max-height: 72px; /* 最大高度，支持2行显示 */
+  padding: 6px 12px; /* 调整padding */
   overflow-x: auto;
+  overflow-y: hidden; /* 隐藏垂直滚动条 */
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -2069,6 +2026,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 2px;
+  flex-wrap: wrap; /* 允许换行 */
+  justify-content: flex-start; /* 左对齐 */
 }
 
 .indicator-separator {
@@ -2149,7 +2108,7 @@ onMounted(() => {
   flex: 1;
   background: #f9f9f9;
   border-radius: 0;
-  height: calc(100% - 108px); /* 减去顶部时间tab(40px)和底部指标tab(68px=32+36) */
+  height: calc(100% - 140px); /* 调整高度，为可能的多行指标预留空间(32+最多72+36=140) */
 }
 
 .control-panel {
