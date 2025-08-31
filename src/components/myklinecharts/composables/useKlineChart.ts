@@ -179,8 +179,17 @@ export function useKlineChart(containerId: string, config?: Partial<ChartConfig>
       turnover: item.turnover
     }));
     
-    // 应用数据到图表
-    chartInstance.value.applyNewData(formattedData);
+    // 创建数据加载器 - 使用 getBars 方法（根据 index copy.vue 的实现）
+    const dataLoader = {
+      getBars: (params: any) => {
+        // params.callback 是回调函数，用于返回数据
+        // 第二个参数表示是否还有更多数据
+        params.callback(formattedData, false);
+      }
+    };
+    
+    // 设置数据加载器到图表
+    chartInstance.value.setDataLoader(dataLoader);
   };
 
   /**
@@ -189,18 +198,15 @@ export function useKlineChart(containerId: string, config?: Partial<ChartConfig>
   const appendData = (data: KLineData | KLineData[]) => {
     if (!chartInstance.value) return;
     
+    // 获取现有数据
+    const existingData = chartInstance.value.getDataList() || [];
     const dataArray = Array.isArray(data) ? data : [data];
-    const formattedData = dataArray.map(item => ({
-      timestamp: item.timestamp,
-      open: item.open,
-      high: item.high,
-      low: item.low,
-      close: item.close,
-      volume: item.volume,
-      turnover: item.turnover
-    }));
     
-    chartInstance.value.updateData(formattedData);
+    // 合并数据
+    const allData = [...existingData, ...dataArray];
+    
+    // 使用updateData更新所有数据
+    updateData(allData);
   };
 
   /**
@@ -208,7 +214,15 @@ export function useKlineChart(containerId: string, config?: Partial<ChartConfig>
    */
   const clearChart = () => {
     if (!chartInstance.value) return;
-    chartInstance.value.clearData();
+    
+    // 设置空数据加载器
+    const emptyDataLoader = {
+      getBars: (params: any) => {
+        params.callback([], false);
+      }
+    };
+    
+    chartInstance.value.setDataLoader(emptyDataLoader);
   };
 
   /**

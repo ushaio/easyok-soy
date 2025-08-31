@@ -2,6 +2,7 @@
 
 ## 现状分析
 
+正确实现了k线功能的源代码参考（禁止修改）：E:\work\easyok\easyok-soy\src\views\demo\klinechartsource\index copy.vue
 当前 `index.vue` 文件有3014行代码，包含以下主要功能模块：
 
 ### 1. 核心功能模块
@@ -131,17 +132,17 @@ interface MyKlineChartsProps {
   symbol: string;           // 交易对
   period: string;          // 时间周期
   height?: number;         // 图表高度
-  
+
   // 功能开关
   showHeader?: boolean;    // 显示头部信息
   showPeriodTabs?: boolean; // 显示周期切换
   showIndicators?: boolean; // 显示指标面板
-  
+
   // 数据源
   dataSource?: 'websocket' | 'api' | 'custom';
   wsUrl?: string;
   apiUrl?: string;
-  
+
   // 主题
   theme?: 'light' | 'dark' | 'auto';
 }
@@ -164,12 +165,12 @@ interface MyKlineChartsExposed {
   updateData: (data: any[]) => void;
   clearChart: () => void;
   exportImage: () => Promise<Blob>;
-  
+
   // 指标操作
   addIndicator: (name: string, pane?: string) => void;
   removeIndicator: (name: string) => void;
   updateIndicator: (name: string, options: any) => void;
-  
+
   // 配置操作
   updateConfig: (config: Partial<ChartConfig>) => void;
   getConfig: () => ChartConfig;
