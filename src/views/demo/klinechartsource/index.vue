@@ -92,7 +92,7 @@
       </n-card>
 
       <!-- 图表控制卡片（右侧） -->
-      <n-card title="图表控制" class="control-panel-card">
+      <n-card title="数据设置" class="control-panel-card">
             <!-- 自动更新数据 -->
             <div class="control-section">
               <h4>数据更新</h4>
@@ -119,22 +119,6 @@
                 size="small"
                 placeholder="选择交易对"
               />
-            </div>
-
-            <!-- 操作按钮 -->
-            <div class="control-section">
-              <h4>操作</h4>
-              <n-space vertical size="small">
-                <n-button @click="resetZoom" size="small" type="info">
-                  重置缩放
-                </n-button>
-                <n-button @click="scrollToLatest" size="small" type="success">
-                  滚动到最新
-                </n-button>
-                <n-button @click="exportChart" size="small" type="warning">
-                  导出图片
-                </n-button>
-              </n-space>
             </div>
       </n-card>
     </div>
