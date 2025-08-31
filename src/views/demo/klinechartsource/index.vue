@@ -344,37 +344,26 @@ const symbolOptions = [
 const chartActionOptions = computed(() => [
   {
     label: '图表类型',
+    key: 'chartType-parent',
     icon: () => h('i', { class: 'icon-tabler-chart-bar text-5' }),
     children: [
       {
-        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
-          h('span', '蜡烛图'),
-          chartType.value === 'candle' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
-        ]),
+        label: '蜡烛图',
         key: 'chartType-candle',
         icon: () => h('i', { class: 'icon-tabler-chart-candle text-5' })
       },
       {
-        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
-          h('span', '面积图'),
-          chartType.value === 'area' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
-        ]),
+        label: '面积图',
         key: 'chartType-area',
         icon: () => h('i', { class: 'icon-tabler-chart-area text-5' })
       },
       {
-        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
-          h('span', '线形图'),
-          chartType.value === 'line' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
-        ]),
+        label: '线形图',
         key: 'chartType-line',
         icon: () => h('i', { class: 'icon-tabler-chart-line text-5' })
       },
       {
-        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
-          h('span', 'OHLC图'),
-          chartType.value === 'ohlc' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
-        ]),
+        label: 'OHLC图',
         key: 'chartType-ohlc',
         icon: () => h('i', { class: 'icon-tabler-chart-dots text-5' })
       }
@@ -423,6 +412,11 @@ const chartActionOptions = computed(() => [
 
 // 处理图表操作
 const handleChartAction = (key: string) => {
+  // 忽略父级菜单项点击
+  if (key === 'chartType-parent') {
+    return;
+  }
+  
   // 处理图表类型切换
   if (key.startsWith('chartType-')) {
     const chartType = key.replace('chartType-', '');
