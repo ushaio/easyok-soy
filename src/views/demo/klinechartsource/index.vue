@@ -20,8 +20,15 @@
 
             <!-- 图表操作按钮 - 放置在周期切换右侧 -->
             <div class="period-actions">
-              <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click" placement="bottom-end">
-                <div class="chart-menu-trigger">
+              <n-dropdown 
+                :options="chartActionOptions" 
+                @select="handleChartAction" 
+                trigger="manual" 
+                :show="showDropdown"
+                @update:show="updateDropdownShow"
+                placement="bottom-end"
+              >
+                <div class="chart-menu-trigger" @click="toggleDropdown">
                   <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
                 </div>
               </n-dropdown>
@@ -215,6 +222,9 @@ const chartType = ref('candle');
 const selectedPeriod = ref('1d');
 const showGrid = ref(true);
 const showCrosshair = ref(true);
+
+// 下拉菜单状态
+const showDropdown = ref(false);
 
 // 交易对信息
 const currentSymbol = ref('BTC-USDT'); // 当前交易对
@@ -417,12 +427,23 @@ const chartActionOptions = computed(() => [
   }
 ]);
 
+// 下拉菜单控制方法
+const toggleDropdown = () => {
+  showDropdown.value = !showDropdown.value;
+};
+
+const updateDropdownShow = (show: boolean) => {
+  showDropdown.value = show;
+};
+
 // 处理图表操作
 const handleChartAction = (key: string) => {
   // 处理图表类型切换
   if (key.startsWith('chartType-')) {
     const chartType = key.replace('chartType-', '');
     changeChartType(chartType);
+    // 关闭下拉菜单
+    showDropdown.value = false;
     return;
   }
 
@@ -448,6 +469,9 @@ const handleChartAction = (key: string) => {
     default:
       console.warn('未知的图表操作:', key);
   }
+  
+  // 执行操作后关闭下拉菜单
+  showDropdown.value = false;
 };
 
 // 指标分组
