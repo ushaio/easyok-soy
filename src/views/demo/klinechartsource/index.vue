@@ -3,7 +3,43 @@
     <!-- 顶部两个卡片：K线图和控制面板 -->
     <div class="top-layout">
       <!-- K线图表卡片（左侧） -->
-      <n-card :title="`${currentSymbol} K线图`" class="kline-chart-card">
+      <n-card class="kline-chart-card">
+        <!-- 交易对信息头部 -->
+        <div class="trading-info-header">
+          <!-- 交易对和基础信息 -->
+          <div class="symbol-info">
+            <div class="symbol-name">{{ currentSymbol }}</div>
+            <div class="symbol-description">永续合约</div>
+          </div>
+          
+          <!-- 价格信息 -->
+          <div class="price-info">
+            <div class="current-price">
+              <span class="price-value">{{ formatPrice(currentPrice) }}</span>
+              <span class="price-currency">USDT</span>
+            </div>
+            <div class="price-change" :class="priceChangeClass">
+              <span class="change-percent">{{ formatPercent(priceChangePercent) }}</span>
+              <span class="change-value">{{ formatPriceChange(priceChange) }}</span>
+            </div>
+          </div>
+          
+          <!-- 24h统计信息 -->
+          <div class="stats-info">
+            <div class="stat-item">
+              <span class="stat-label">24h最高</span>
+              <span class="stat-value">{{ formatPrice(high24h) }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">24h最低</span>
+              <span class="stat-value">{{ formatPrice(low24h) }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">24h成交量</span>
+              <span class="stat-value">{{ formatVolume(volume24h) }}</span>
+            </div>
+          </div>
+        </div>
           <!-- 时间周期tab切换 -->
           <div class="period-tabs">
             <div class="period-tabs-container">
@@ -192,6 +228,48 @@ const showCrosshair = ref(true);
 
 // 交易对信息
 const currentSymbol = ref('BTC-USDT'); // 当前交易对
+
+// 交易数据信息
+const currentPrice = ref(43250.50);      // 当前价格
+const priceChange = ref(1325.40);        // 24h价格变化
+const priceChangePercent = ref(3.17);    // 24h涨跌幅百分比
+const high24h = ref(44180.00);           // 24h最高价
+const low24h = ref(41900.25);            // 24h最低价
+const volume24h = ref(125480000);        // 24h成交量
+
+// 价格变化样式计算
+const priceChangeClass = computed(() => {
+  return priceChange.value >= 0 ? 'price-up' : 'price-down';
+});
+
+// 格式化函数
+const formatPrice = (price: number): string => {
+  return price.toLocaleString('en-US', { 
+    minimumFractionDigits: 2, 
+    maximumFractionDigits: 2 
+  });
+};
+
+const formatPercent = (percent: number): string => {
+  const sign = percent >= 0 ? '+' : '';
+  return `${sign}${percent.toFixed(2)}%`;
+};
+
+const formatPriceChange = (change: number): string => {
+  const sign = change >= 0 ? '+' : '';
+  return `${sign}${change.toFixed(2)}`;
+};
+
+const formatVolume = (volume: number): string => {
+  if (volume >= 1e9) {
+    return `${(volume / 1e9).toFixed(2)}B`;
+  } else if (volume >= 1e6) {
+    return `${(volume / 1e6).toFixed(2)}M`;
+  } else if (volume >= 1e3) {
+    return `${(volume / 1e3).toFixed(2)}K`;
+  }
+  return volume.toFixed(2);
+};
 
 // 指标显示开关
 const indicators = ref({
@@ -2198,6 +2276,154 @@ onMounted(async () => {
   gap: 16px;
   align-items: flex-start;
   margin-bottom: 16px;
+}
+
+/* 交易信息头部样式 */
+.trading-info-header {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 16px 20px 12px 20px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  background: var(--card-color, #ffffff);
+}
+
+/* 交易对信息 */
+.symbol-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.symbol-name {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-color-1, #1f2937);
+  line-height: 1.2;
+}
+
+.symbol-description {
+  font-size: 12px;
+  color: var(--text-color-3, #6b7280);
+  font-weight: 500;
+}
+
+/* 价格信息 */
+.price-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+}
+
+.current-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.price-value {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text-color-1, #1f2937);
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+}
+
+.price-currency {
+  font-size: 16px;
+  color: var(--text-color-2, #4b5563);
+  font-weight: 500;
+}
+
+.price-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+  font-weight: 600;
+}
+
+.price-change.price-up {
+  color: #059669;
+}
+
+.price-change.price-down {
+  color: #dc2626;
+}
+
+.change-percent {
+  font-size: 16px;
+}
+
+.change-value {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* 统计信息 */
+.stats-info {
+  display: flex;
+  gap: 24px;
+  flex: 1;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 80px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-color-3, #6b7280);
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 14px;
+  color: var(--text-color-1, #1f2937);
+  font-weight: 600;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+}
+
+/* 响应式布局 */
+@media (max-width: 1024px) {
+  .trading-info-header {
+    gap: 20px;
+    padding: 12px 16px 8px 16px;
+  }
+  
+  .symbol-name {
+    font-size: 20px;
+  }
+  
+  .price-value {
+    font-size: 24px;
+  }
+  
+  .stats-info {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .trading-info-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 12px 8px 12px;
+  }
+  
+  .price-info,
+  .stats-info {
+    width: 100%;
+  }
+  
+  .stats-info {
+    justify-content: space-between;
+  }
 }
 
 /* K线图表卡片样式 */
