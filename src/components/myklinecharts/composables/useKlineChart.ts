@@ -4,13 +4,12 @@
 
 import { ref, onMounted, onUnmounted, shallowRef } from 'vue';
 import { init, dispose } from '@/components/klinechart-source';
-import type { Chart } from '@/components/klinechart-source';
 import type { KLineData, ChartConfig } from '../types';
 import { DEFAULT_CONFIG, MOCK_DATA_CONFIG } from '../constants';
 
 export function useKlineChart(containerId: string, config?: Partial<ChartConfig>) {
-  // 图表实例
-  const chartInstance = shallowRef<Chart | null>(null);
+  // 图表实例 - 使用 any 类型，因为 klinechart-source 没有导出 Chart 类型
+  const chartInstance = shallowRef<any>(null);
   
   // 加载状态
   const loading = ref(false);
