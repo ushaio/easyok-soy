@@ -23,7 +23,7 @@
               <n-dropdown 
                 :options="chartActionOptions" 
                 @select="handleChartAction" 
-                trigger="hover" 
+                trigger="click" 
                 placement="bottom-end"
               >
                 <div class="chart-menu-trigger">
@@ -344,7 +344,6 @@ const symbolOptions = [
 const chartActionOptions = computed(() => [
   {
     label: '图表类型',
-    key: 'chartType',
     icon: () => h('i', { class: 'icon-tabler-chart-bar text-5' }),
     children: [
       {
