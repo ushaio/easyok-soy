@@ -40,7 +40,7 @@
             </div>
           </div>
         </div>
-          <!-- 时间周期tab切换 -->
+          <!-- 时间周期tab切换和图表操作按钮 -->
           <div class="period-tabs">
             <div class="period-tabs-container">
               <div
