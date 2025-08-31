@@ -282,7 +282,8 @@ const STORAGE_KEYS = {
   INDICATORS: 'kline_indicators',
   CURRENT_TAB: 'kline_currentTab',
   SHOW_GRID: 'kline_showGrid',
-  SHOW_CROSSHAIR: 'kline_showCrosshair'
+  SHOW_CROSSHAIR: 'kline_showCrosshair',
+  ACTIVE_SUB_INDICATORS: 'kline_activeSubIndicators'
 };
 
 // 保存数据到localStorage
@@ -329,8 +330,80 @@ const initializePersistentState = () => {
   // 恢复网格和十字线设置
   showGrid.value = loadFromStorage(STORAGE_KEYS.SHOW_GRID, true);
   showCrosshair.value = loadFromStorage(STORAGE_KEYS.SHOW_CROSSHAIR, true);
+  
+  // 恢复活跃的副图指标列表
+  activeSubIndicators.value = loadFromStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, []);
 
   console.log('✅ K线图设置已从本地存储恢复');
+};
+
+// 恢复图表样式设置(在图表初始化后调用)
+const restoreChartSettings = () => {
+  if (!chartInstance.value) return;
+  
+  try {
+    // 恢复图表类型
+    const savedChartType = chartType.value;
+    if (savedChartType && savedChartType !== 'candle') {
+      changeChartType(savedChartType);
+      console.log(`🎨 恢复图表类型: ${savedChartType}`);
+    }
+    
+    // 恢复网格和十字线设置
+    if (!showGrid.value) {
+      toggleGrid(false);
+      console.log('📊 恢复网格隐藏状态');
+    }
+    
+    if (!showCrosshair.value) {
+      toggleCrosshair(false);
+      console.log('✚ 恢复十字线隐藏状态');
+    }
+    
+    console.log('✅ 图表样式设置已恢复');
+  } catch (error) {
+    console.warn('恢复图表样式设置失败:', error);
+  }
+};
+
+// 恢复指标状态(在图表初始化后调用)
+const restoreIndicators = () => {
+  if (!chartInstance.value) return;
+  
+  try {
+    const activeIndicators = Object.keys(indicators.value).filter(key => indicators.value[key]);
+    
+    if (activeIndicators.length > 0) {
+      console.log(`🔧 开始恢复 ${activeIndicators.length} 个指标...`);
+      
+      // 延迟恢复指标，确保图表完全初始化
+      setTimeout(() => {
+        activeIndicators.forEach(indicatorName => {
+          try {
+            createIndicator(indicatorName);
+            
+            // 如果是副图指标，确保activeSubIndicators正确更新
+            const isSubIndicator = subChartIndicators.includes(indicatorName);
+            if (isSubIndicator && !activeSubIndicators.value.includes(indicatorName)) {
+              activeSubIndicators.value.push(indicatorName);
+            }
+            
+            console.log(`✅ 已恢复指标: ${indicatorName}`);
+          } catch (error) {
+            console.warn(`恢复指标 ${indicatorName} 失败:`, error);
+            // 如果恢复失败，重置该指标状态
+            indicators.value[indicatorName] = false;
+          }
+        });
+        
+        // 保存更新后的状态
+        saveToStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, activeSubIndicators.value);
+        console.log('✅ 指标状态恢复完成');
+      }, 500);
+    }
+  } catch (error) {
+    console.warn('恢复指标状态失败:', error);
+  }
 };
 
 // 自动更新定时器
@@ -648,8 +721,12 @@ const initChart = async () => {
     chartInstance.value = chart;
     success.value = '图表初始化成功！';
 
-    // 图表初始化完成后的处理
-    // 注意：指标状态恢复功能暂时移除
+    // 图表初始化完成后恢复用户设置
+    // 延迟执行确保图表完全初始化
+    setTimeout(() => {
+      restoreChartSettings();
+      restoreIndicators();
+    }, 100);
 
     // 自动加载测试数据
     setTimeout(() => loadData(), 100);
@@ -1337,6 +1414,7 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
         // 保存指标状态更新
         saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
+        saveToStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, activeSubIndicators.value);
 
         success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
       }
@@ -1371,6 +1449,7 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
     // 保存指标状态到localStorage
     saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
+    saveToStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, activeSubIndicators.value);
 
   } catch (err) {
     error.value = `指标${indicatorName}操作失败: ${err}`;
