@@ -20,10 +20,10 @@
 
             <!-- 图表操作按钮 - 放置在周期切换右侧 -->
             <div class="period-actions">
-              <n-dropdown 
-                :options="chartActionOptions" 
-                @select="handleChartAction" 
-                trigger="hover" 
+              <n-dropdown
+                :options="chartActionOptions"
+                @select="handleChartAction"
+                trigger="hover"
                 placement="bottom-end"
               >
                 <div class="chart-menu-trigger" @click.stop>
@@ -402,14 +402,14 @@ const handleChartAction = (key: string) => {
   if (key === 'chartType-parent' || key === 'style-parent') {
     return;
   }
-  
+
   // 处理图表类型切换
   if (key.startsWith('chartType-')) {
     const chartType = key.replace('chartType-', '');
     changeChartType(chartType);
     return;
   }
-  
+
   // 处理样式设置切换
   if (key.startsWith('style-')) {
     const styleType = key.replace('style-', '');
@@ -2041,7 +2041,9 @@ onMounted(async () => {
 .kline-chart-card {
   flex: 1;
   min-width: 0;
-  height: 640px;
+  height: 100vh; /* 使用视窗高度 */
+  min-height: 600px; /* 设置最小高度确保可用性 */
+  max-height: calc(100vh - 100px); /* 预留顶部和底部空间 */
 }
 
 .kline-chart-card :deep(.n-card__content) {
@@ -2055,7 +2057,9 @@ onMounted(async () => {
 .control-panel-card {
   width: 280px;
   flex-shrink: 0;
-  height: 640px;
+  height: 100vh; /* 与K线图卡片保持一致 */
+  min-height: 600px;
+  max-height: calc(100vh - 100px);
 }
 
 .control-panel-card :deep(.n-card__content) {
@@ -2500,7 +2504,9 @@ onMounted(async () => {
   }
 
   .kline-chart-card {
-    height: 500px;
+    height: calc(100vh - 200px); /* 移动端适配，预留更多空间给控制面板 */
+    min-height: 400px;
+    max-height: calc(100vh - 150px);
   }
 
   /* 移动端图表操作按钮优化 */
