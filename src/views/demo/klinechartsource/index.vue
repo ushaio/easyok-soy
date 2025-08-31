@@ -23,10 +23,10 @@
               <n-dropdown 
                 :options="chartActionOptions" 
                 @select="handleChartAction" 
-                trigger="click" 
+                trigger="hover" 
                 placement="bottom-end"
               >
-                <div class="chart-menu-trigger">
+                <div class="chart-menu-trigger" @click.stop>
                   <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
                 </div>
               </n-dropdown>
