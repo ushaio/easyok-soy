@@ -340,39 +340,39 @@ const chartActionOptions = computed(() => [
   {
     label: '图表类型',
     key: 'chartType',
-    icon: () => h('i', { class: 'icon-tabler-chart-bar text-16' }),
+    icon: () => h('i', { class: 'icon-tabler-chart-bar text-5' }),
     children: [
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', '蜡烛图'),
-          chartType.value === 'candle' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
+          chartType.value === 'candle' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
         ]),
         key: 'chartType-candle',
-        icon: () => h('i', { class: 'icon-tabler-chart-candle text-16' })
+        icon: () => h('i', { class: 'icon-tabler-chart-candle text-5' })
       },
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', '面积图'),
-          chartType.value === 'area' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
+          chartType.value === 'area' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
         ]),
         key: 'chartType-area',
-        icon: () => h('i', { class: 'icon-tabler-chart-area text-16' })
+        icon: () => h('i', { class: 'icon-tabler-chart-area text-5' })
       },
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', '线形图'),
-          chartType.value === 'line' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
+          chartType.value === 'line' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
         ]),
         key: 'chartType-line',
-        icon: () => h('i', { class: 'icon-tabler-chart-line text-16' })
+        icon: () => h('i', { class: 'icon-tabler-chart-line text-5' })
       },
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', 'OHLC图'),
-          chartType.value === 'ohlc' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
+          chartType.value === 'ohlc' ? h('i', { class: 'icon-tabler-check text-5 text-blue-500' }) : null
         ]),
         key: 'chartType-ohlc',
-        icon: () => h('i', { class: 'icon-tabler-chart-dots text-16' })
+        icon: () => h('i', { class: 'icon-tabler-chart-dots text-5' })
       }
     ]
   },
@@ -382,12 +382,12 @@ const chartActionOptions = computed(() => [
   {
     label: '初始化图表',
     key: 'initChart',
-    icon: () => h('i', { class: 'icon-tabler-reload text-16' })
+    icon: () => h('i', { class: 'icon-tabler-reload text-5' })
   },
   {
     label: '加载数据',
     key: 'loadData',
-    icon: () => h('i', { class: 'icon-tabler-refresh text-16' })
+    icon: () => h('i', { class: 'icon-tabler-refresh text-5' })
   },
   {
     type: 'divider'
@@ -395,17 +395,17 @@ const chartActionOptions = computed(() => [
   {
     label: '调试信息',
     key: 'debug',
-    icon: () => h('i', { class: 'icon-tabler-bug text-16' })
+    icon: () => h('i', { class: 'icon-tabler-bug text-5' })
   },
   {
     label: '重置缩放',
     key: 'resetZoom',
-    icon: () => h('i', { class: 'icon-tabler-zoom-reset text-16' })
+    icon: () => h('i', { class: 'icon-tabler-zoom-reset text-5' })
   },
   {
     label: '滚动到最新',
     key: 'scrollToLatest',
-    icon: () => h('i', { class: 'icon-tabler-player-skip-forward text-16' })
+    icon: () => h('i', { class: 'icon-tabler-player-skip-forward text-5' })
   },
   {
     type: 'divider'
@@ -413,7 +413,7 @@ const chartActionOptions = computed(() => [
   {
     label: '导出图片',
     key: 'exportChart',
-    icon: () => h('i', { class: 'icon-tabler-download text-16' })
+    icon: () => h('i', { class: 'icon-tabler-download text-5' })
   }
 ]);
 
@@ -425,7 +425,7 @@ const handleChartAction = (key: string) => {
     changeChartType(chartType);
     return;
   }
-  
+
   switch (key) {
     case 'initChart':
       initChart();
