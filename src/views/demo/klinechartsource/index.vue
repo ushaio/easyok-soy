@@ -348,22 +348,22 @@ const chartActionOptions = computed(() => [
     icon: () => h('i', { class: 'icon-tabler-chart-bar text-5' }),
     children: [
       {
-        label: '蜡烛图',
+        label: `蜡烛图${chartType.value === 'candle' ? ' ✓' : ''}`,
         key: 'chartType-candle',
         icon: () => h('i', { class: 'icon-tabler-chart-candle text-5' })
       },
       {
-        label: '面积图',
+        label: `面积图${chartType.value === 'area' ? ' ✓' : ''}`,
         key: 'chartType-area',
         icon: () => h('i', { class: 'icon-tabler-chart-area text-5' })
       },
       {
-        label: '线形图',
+        label: `线形图${chartType.value === 'line' ? ' ✓' : ''}`,
         key: 'chartType-line',
         icon: () => h('i', { class: 'icon-tabler-chart-line text-5' })
       },
       {
-        label: 'OHLC图',
+        label: `OHLC图${chartType.value === 'ohlc' ? ' ✓' : ''}`,
         key: 'chartType-ohlc',
         icon: () => h('i', { class: 'icon-tabler-chart-dots text-5' })
       }
