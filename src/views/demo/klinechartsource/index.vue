@@ -22,7 +22,7 @@
             <div class="period-actions">
               <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click" placement="bottom-end">
                 <div class="chart-menu-trigger">
-                  <div class="icon-carbon-chevron-down chart-menu-arrow"></div>
+                  <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
                 </div>
               </n-dropdown>
             </div>
@@ -345,7 +345,7 @@ const chartActionOptions = computed(() => [
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', '蜡烛图'),
-          chartType.value === 'candle' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+          chartType.value === 'candle' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
         ]),
         key: 'chartType-candle',
         icon: () => h('i', { class: 'icon-tabler-chart-candle text-16' })
@@ -353,7 +353,7 @@ const chartActionOptions = computed(() => [
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', '面积图'),
-          chartType.value === 'area' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+          chartType.value === 'area' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
         ]),
         key: 'chartType-area',
         icon: () => h('i', { class: 'icon-tabler-chart-area text-16' })
@@ -361,7 +361,7 @@ const chartActionOptions = computed(() => [
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', '线形图'),
-          chartType.value === 'line' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+          chartType.value === 'line' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
         ]),
         key: 'chartType-line',
         icon: () => h('i', { class: 'icon-tabler-chart-line text-16' })
@@ -369,7 +369,7 @@ const chartActionOptions = computed(() => [
       {
         label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
           h('span', 'OHLC图'),
-          chartType.value === 'ohlc' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+          chartType.value === 'ohlc' ? h('i', { class: 'icon-tabler-check text-12 text-blue-500' }) : null
         ]),
         key: 'chartType-ohlc',
         icon: () => h('i', { class: 'icon-tabler-chart-dots text-16' })
