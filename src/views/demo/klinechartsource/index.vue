@@ -119,6 +119,13 @@ import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, 
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
+// 导入工具类格式化函数
+import { 
+  formatPrice, 
+  formatPercent, 
+  formatPriceChange, 
+  formatVolume 
+} from '@/utils/myKLineChartsUtils';
 // 导入组件
 import TradingInfoHeader from './modules/TradingInfoHeader.vue';
 import PeriodTabs from './modules/PeriodTabs.vue';
@@ -166,34 +173,7 @@ const priceChangeClass = computed(() => {
   return priceChange.value >= 0 ? 'price-up' : 'price-down';
 });
 
-// 格式化函数
-const formatPrice = (price: number): string => {
-  return price.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-};
-
-const formatPercent = (percent: number): string => {
-  const sign = percent >= 0 ? '+' : '';
-  return `${sign}${percent.toFixed(2)}%`;
-};
-
-const formatPriceChange = (change: number): string => {
-  const sign = change >= 0 ? '+' : '';
-  return `${sign}${change.toFixed(2)}`;
-};
-
-const formatVolume = (volume: number): string => {
-  if (volume >= 1e9) {
-    return `${(volume / 1e9).toFixed(2)}B`;
-  } else if (volume >= 1e6) {
-    return `${(volume / 1e6).toFixed(2)}M`;
-  } else if (volume >= 1e3) {
-    return `${(volume / 1e3).toFixed(2)}K`;
-  }
-  return volume.toFixed(2);
-};
+// 格式化函数已从工具类导入
 
 // 指标显示开关
 const indicators = ref({
