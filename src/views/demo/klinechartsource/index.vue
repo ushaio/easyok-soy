@@ -22,7 +22,7 @@
             <div class="period-actions">
               <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click" placement="bottom-end">
                 <div class="chart-menu-trigger">
-                  <div class="i-carbon-chevron-down chart-menu-arrow"></div>
+                  <div class="i-carbon:chevron-down chart-menu-arrow"></div>
                 </div>
               </n-dropdown>
             </div>
