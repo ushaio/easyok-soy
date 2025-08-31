@@ -1,4 +1,4 @@
-﻿﻿﻿<template>
+﻿<template>
   <div class="p-4">
     <!-- 顶部两个卡片：K线图和控制面板 -->
     <div class="top-layout">
