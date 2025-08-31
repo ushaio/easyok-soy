@@ -187,7 +187,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, h } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
 import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber, NDropdown } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
@@ -336,29 +336,41 @@ const symbolOptions = [
 ];
 
 // 图表操作下拉菜单选项
-const chartActionOptions = [
+const chartActionOptions = computed(() => [
   {
     label: '图表类型',
     key: 'chartType',
     icon: () => h('i', { class: 'icon-tabler-chart-bar text-16' }),
     children: [
       {
-        label: '蜡烛图',
+        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
+          h('span', '蜡烛图'),
+          chartType.value === 'candle' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+        ]),
         key: 'chartType-candle',
         icon: () => h('i', { class: 'icon-tabler-chart-candle text-16' })
       },
       {
-        label: '面积图',
+        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
+          h('span', '面积图'),
+          chartType.value === 'area' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+        ]),
         key: 'chartType-area',
         icon: () => h('i', { class: 'icon-tabler-chart-area text-16' })
       },
       {
-        label: '线形图',
+        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
+          h('span', '线形图'),
+          chartType.value === 'line' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+        ]),
         key: 'chartType-line',
         icon: () => h('i', { class: 'icon-tabler-chart-line text-16' })
       },
       {
-        label: 'OHLC图',
+        label: () => h('div', { class: 'flex items-center justify-between w-full' }, [
+          h('span', 'OHLC图'),
+          chartType.value === 'ohlc' ? h('i', { class: 'icon-tabler-check text-14 text-blue-500' }) : null
+        ]),
         key: 'chartType-ohlc',
         icon: () => h('i', { class: 'icon-tabler-chart-dots text-16' })
       }
@@ -403,7 +415,7 @@ const chartActionOptions = [
     key: 'exportChart',
     icon: () => h('i', { class: 'icon-tabler-download text-16' })
   }
-];
+]);
 
 // 处理图表操作
 const handleChartAction = (key: string) => {
@@ -2095,7 +2107,7 @@ onMounted(async () => {
 
 /* 三角形箭头样式 */
 .chart-menu-arrow {
-  font-size: 14px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.8);
   transition: all 0.2s ease;
 }
@@ -2504,7 +2516,7 @@ onMounted(async () => {
   }
 
   .chart-menu-arrow {
-    font-size: 12px;
+    font-size: 10px;
   }
 
   .chart-wrapper {
