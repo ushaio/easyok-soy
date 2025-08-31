@@ -1,47 +1,130 @@
-﻿<template>
+﻿﻿﻿<template>
   <div class="p-4">
     <!-- 顶部两个卡片：K线图和控制面板 -->
     <div class="top-layout">
       <!-- K线图表卡片（左侧） -->
       <n-card class="kline-chart-card">
-        <!-- 交易对信息头部组件 -->
-        <TradingInfoHeader
-          :current-symbol="currentSymbol"
-          :current-price="currentPrice"
-          :price-change-percent="priceChangePercent"
-          :price-change="priceChange"
-          :high24h="high24h"
-          :low24h="low24h"
-          :volume24h="volume24h"
-        />
-          <!-- 时间周期tab切换和图表操作按钮组件 -->
-          <PeriodTabs
-            :selected-period="selectedPeriod"
-            :period-options="periodOptions"
-            :chart-action-options="chartActionOptions"
-            @change-period="changePeriod"
-            @chart-action="handleChartAction"
-          />
-          <!-- K线图表组件 -->
-          <KlineChart
-            ref="klineChartRef"
-            :chart-data="chartData"
-            :symbol="currentSymbol"
-            :period="selectedPeriod"
-            :indicators="indicators"
-            @chart-ready="onChartReady"
-            @chart-error="onChartError"
-          />
+        <!-- 交易对信息头部 -->
+        <div class="trading-info-header">
+          <!-- 交易对和基础信息 -->
+          <div class="symbol-info">
+            <div class="symbol-name">{{ currentSymbol }}</div>
+            <div class="symbol-tag">永续</div>
+          </div>
 
-          <!-- 指标开关tab组件 -->
-          <IndicatorTabs
-            :current-tab="currentTab"
-            :indicators="indicators"
-            :main-chart-indicators="mainChartIndicators"
-            :sub-chart-indicators="subChartIndicators"
-            @switch-tab="switchTab"
-            @toggle-indicator="toggleIndicator"
-          />
+          <!-- 价格信息 -->
+          <div class="price-info">
+            <div class="current-price">
+              <span class="price-value">{{ formatPrice(currentPrice) }}</span>
+              <span class="price-currency">USDT</span>
+            </div>
+            <div class="price-change" :class="priceChangeClass">
+              <span class="change-percent">{{ formatPercent(priceChangePercent) }}</span>
+              <span class="change-value">{{ formatPriceChange(priceChange) }}</span>
+            </div>
+          </div>
+
+          <!-- 24h统计信息 -->
+          <div class="stats-info">
+            <div class="stat-item">
+              <span class="stat-label">24h最高</span>
+              <span class="stat-value">{{ formatPrice(high24h) }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">24h最低</span>
+              <span class="stat-value">{{ formatPrice(low24h) }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">24h成交量</span>
+              <span class="stat-value">{{ formatVolume(volume24h) }}</span>
+            </div>
+          </div>
+        </div>
+          <!-- 时间周期tab切换和图表操作按钮 -->
+          <div class="period-tabs">
+            <div class="period-tabs-container">
+              <div
+                v-for="period in periodOptions"
+                :key="period.value"
+                class="period-tab"
+                :class="{ 'period-tab--active': selectedPeriod === period.value }"
+                @click="changePeriod(period.value)"
+              >
+                <span class="period-tab-text">{{ period.label }}</span>
+              </div>
+            </div>
+
+            <!-- 图表操作按钮 - 放置在周期切换右侧 -->
+            <div class="period-actions">
+              <n-dropdown
+                :options="chartActionOptions"
+                @select="handleChartAction"
+                trigger="hover"
+                placement="bottom-end"
+              >
+                <div class="chart-menu-trigger" @click.stop>
+                  <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
+                </div>
+              </n-dropdown>
+            </div>
+          </div>
+          <!-- K线图表 -->
+          <div class="chart-wrapper">
+            <!-- 图表容器 -->
+            <div id="k-line-chart-container" class="chart-content"></div>
+          </div>
+
+          <!-- 指标开关tab -->
+          <div class="indicator-tabs">
+            <!-- 分页切换 -->
+            <div class="tab-switcher">
+              <div
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'main' }"
+                @click="switchTab('main')"
+              >
+                主图指标
+              </div>
+              <div
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
+                @click="switchTab('sub')"
+              >
+                副图指标
+              </div>
+            </div>
+
+            <!-- 指标内容区 -->
+            <div class="indicator-tabs-container">
+              <!-- 主图指标 -->
+              <div v-show="currentTab === 'main'" class="indicator-group">
+                <div
+                  v-for="indicatorName in mainChartIndicators"
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+
+              <!-- 副图指标 -->
+              <div v-show="currentTab === 'sub'" class="indicator-group">
+                <div
+                  v-for="indicatorName in subChartIndicators"
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
       </n-card>
 
       <!-- 图表控制卡片（右侧） -->
@@ -115,22 +198,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
+import { formatPrice, formatPercent, formatPriceChange, formatVolume, getIndicatorChineseName, STORAGE_KEYS, saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
 import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber, NDropdown } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
-// 导入工具类格式化函数
-import { 
-  formatPrice, 
-  formatPercent, 
-  formatPriceChange, 
-  formatVolume 
-} from '@/utils/myKLineChartsUtils';
-// 导入组件
-import TradingInfoHeader from './modules/TradingInfoHeader.vue';
-import PeriodTabs from './modules/PeriodTabs.vue';
-import KlineChart from './modules/KlineChart.vue';
-import IndicatorTabs from './modules/IndicatorTabs.vue';
 
 // 页面标题
 defineOptions({
@@ -139,8 +211,6 @@ defineOptions({
 
 // 响应式数据
 const chartInstance = ref<any>(null);
-const klineChartRef = ref<any>(null);
-const chartData = ref<any[]>([]);
 const loading = ref(false);
 const error = ref('');
 const success = ref('');
@@ -173,7 +243,6 @@ const priceChangeClass = computed(() => {
   return priceChange.value >= 0 ? 'price-up' : 'price-down';
 });
 
-// 格式化函数已从工具类导入
 
 // 指标显示开关
 const indicators = ref({
@@ -257,38 +326,6 @@ const dataLoadingInfo = ref({
   lastLoadTime: ''
 });
 
-// ===== 持久化工具函数 =====
-const STORAGE_KEYS = {
-  SELECTED_PERIOD: 'kline_selectedPeriod',
-  CHART_TYPE: 'kline_chartType',
-  INDICATORS: 'kline_indicators',
-  CURRENT_TAB: 'kline_currentTab',
-  SHOW_GRID: 'kline_showGrid',
-  SHOW_CROSSHAIR: 'kline_showCrosshair',
-  ACTIVE_SUB_INDICATORS: 'kline_activeSubIndicators'
-};
-
-// 保存数据到localStorage
-const saveToStorage = (key: string, value: any) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.warn(`保存${key}到localStorage失败:`, error);
-  }
-};
-
-// 从localStorage读取数据
-const loadFromStorage = <T>(key: string, defaultValue: T): T => {
-  try {
-    const stored = localStorage.getItem(key);
-    if (stored !== null) {
-      return JSON.parse(stored);
-    }
-  } catch (error) {
-    console.warn(`从localStorage读取${key}失败:`, error);
-  }
-  return defaultValue;
-};
 
 // 初始化持久化状态
 const initializePersistentState = () => {
@@ -570,45 +607,6 @@ const currentTab = ref('main');  // 当前选中的指标分页
 // 副图指标（合并所有副图指标为一个数组）
 const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];  // 副图指标
 
-// 指标中文名称映射表
-const indicatorNames = {
-  // 主图指标
-  'MA': '移动平均线',
-  'EMA': '指数移动平均线',
-  'SMA': '简单移动平均线',
-  'BOLL': '布林带',
-  'SAR': '抛物线转向',
-  'AVP': '平均价格线',
-  'BBI': '多空指标',
-  'VWAP': '成交量加权平均价',
-
-  // 副图指标
-  'VOL': '成交量',
-  'MACD': '平滑异同移动平均',
-  'RSI': '相对强弱指标',
-  'KDJ': '随机指标',
-  'WR': '威廉指标',
-  'CCI': '顺势指标',
-  'DMI': '动向指标',
-  'BIAS': '乖离率',
-  'BRAR': '人气指标',
-  'PSY': '心理线',
-  'MTM': '动量指标',
-  'ROC': '变动率指标',
-  'CR': '带状能量线',
-  'DMA': '平行线差指标',
-  'TRIX': '三重指数平滑平均',
-  'OBV': '累积能量线',
-  'VR': '成交量变异率',
-  'EMV': '简易波动指标',
-  'PVT': '价量趋势',
-  'AO': '振荡器'
-} as const;
-
-// 获取指标中文名称的辅助函数
-const getIndicatorChineseName = (indicatorCode: string): string => {
-  return indicatorNames[indicatorCode as keyof typeof indicatorNames] || indicatorCode;
-};
 
 // 更新交易对
 const updateSymbol = (newSymbol: string) => {
@@ -2099,18 +2097,6 @@ const toggleCrosshair = (show: boolean) => {
 const switchTab = (tab: 'main' | 'sub') => {
   currentTab.value = tab;
   saveToStorage(STORAGE_KEYS.CURRENT_TAB, tab);
-};
-
-// 处理图表准备好事件
-const onChartReady = (chart: any) => {
-  chartInstance.value = chart;
-  console.log('图表组件已准备好');
-};
-
-// 处理图表错误事件
-const onChartError = (err: any) => {
-  error.value = `图表初始化失败: ${err}`;
-  console.error('图表错误:', err);
 };
 
 // 重置缩放
