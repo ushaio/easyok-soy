@@ -1,4 +1,4 @@
-﻿<template>
+﻿﻿<template>
   <div class="p-4">
     <!-- 顶部两个卡片：K线图和控制面板 -->
     <div class="top-layout">
@@ -198,11 +198,20 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
-import { formatPrice, formatPercent, formatPriceChange, formatVolume, getIndicatorChineseName, STORAGE_KEYS, saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
 import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber, NDropdown } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
+import {
+  formatPrice,
+  formatPercent,
+  formatPriceChange,
+  formatVolume,
+  saveToStorage,
+  loadFromStorage,
+  debounce,
+  generateTestData
+} from '@/utils/myKLineChartsUtil';
 
 // 页面标题
 defineOptions({
@@ -243,6 +252,34 @@ const priceChangeClass = computed(() => {
   return priceChange.value >= 0 ? 'price-up' : 'price-down';
 });
 
+// 格式化函数
+const formatPrice = (price: number): string => {
+  return price.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+};
+
+const formatPercent = (percent: number): string => {
+  const sign = percent >= 0 ? '+' : '';
+  return `${sign}${percent.toFixed(2)}%`;
+};
+
+const formatPriceChange = (change: number): string => {
+  const sign = change >= 0 ? '+' : '';
+  return `${sign}${change.toFixed(2)}`;
+};
+
+const formatVolume = (volume: number): string => {
+  if (volume >= 1e9) {
+    return `${(volume / 1e9).toFixed(2)}B`;
+  } else if (volume >= 1e6) {
+    return `${(volume / 1e6).toFixed(2)}M`;
+  } else if (volume >= 1e3) {
+    return `${(volume / 1e3).toFixed(2)}K`;
+  }
+  return volume.toFixed(2);
+};
 
 // 指标显示开关
 const indicators = ref({
@@ -326,6 +363,38 @@ const dataLoadingInfo = ref({
   lastLoadTime: ''
 });
 
+// ===== 持久化工具函数 =====
+const STORAGE_KEYS = {
+  SELECTED_PERIOD: 'kline_selectedPeriod',
+  CHART_TYPE: 'kline_chartType',
+  INDICATORS: 'kline_indicators',
+  CURRENT_TAB: 'kline_currentTab',
+  SHOW_GRID: 'kline_showGrid',
+  SHOW_CROSSHAIR: 'kline_showCrosshair',
+  ACTIVE_SUB_INDICATORS: 'kline_activeSubIndicators'
+};
+
+// 保存数据到localStorage
+const saveToStorage = (key: string, value: any) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn(`保存${key}到localStorage失败:`, error);
+  }
+};
+
+// 从localStorage读取数据
+const loadFromStorage = <T>(key: string, defaultValue: T): T => {
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored !== null) {
+      return JSON.parse(stored);
+    }
+  } catch (error) {
+    console.warn(`从localStorage读取${key}失败:`, error);
+  }
+  return defaultValue;
+};
 
 // 初始化持久化状态
 const initializePersistentState = () => {
@@ -607,6 +676,45 @@ const currentTab = ref('main');  // 当前选中的指标分页
 // 副图指标（合并所有副图指标为一个数组）
 const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];  // 副图指标
 
+// 指标中文名称映射表
+const indicatorNames = {
+  // 主图指标
+  'MA': '移动平均线',
+  'EMA': '指数移动平均线',
+  'SMA': '简单移动平均线',
+  'BOLL': '布林带',
+  'SAR': '抛物线转向',
+  'AVP': '平均价格线',
+  'BBI': '多空指标',
+  'VWAP': '成交量加权平均价',
+
+  // 副图指标
+  'VOL': '成交量',
+  'MACD': '平滑异同移动平均',
+  'RSI': '相对强弱指标',
+  'KDJ': '随机指标',
+  'WR': '威廉指标',
+  'CCI': '顺势指标',
+  'DMI': '动向指标',
+  'BIAS': '乖离率',
+  'BRAR': '人气指标',
+  'PSY': '心理线',
+  'MTM': '动量指标',
+  'ROC': '变动率指标',
+  'CR': '带状能量线',
+  'DMA': '平行线差指标',
+  'TRIX': '三重指数平滑平均',
+  'OBV': '累积能量线',
+  'VR': '成交量变异率',
+  'EMV': '简易波动指标',
+  'PVT': '价量趋势',
+  'AO': '振荡器'
+} as const;
+
+// 获取指标中文名称的辅助函数
+const getIndicatorChineseName = (indicatorCode: string): string => {
+  return indicatorNames[indicatorCode as keyof typeof indicatorNames] || indicatorCode;
+};
 
 // 更新交易对
 const updateSymbol = (newSymbol: string) => {
