@@ -1,11 +1,9 @@
 <template>
   <div class="p-4">
-    <n-card :title="`${currentSymbol} K线图`">
-      <!-- 图表和控制面板 -->
-      <div class="chart-layout">
-        <!-- K线图表卡片 -->
-        <div class="kline-chart-area">
-          <n-card title="K线图表" size="small">
+    <!-- 顶部两个卡片：K线图和控制面板 -->
+    <div class="top-layout">
+      <!-- K线图表卡片（左侧） -->
+      <n-card :title="`${currentSymbol} K线图`" class="kline-chart-card">
           <!-- 时间周期tab切换 -->
           <div class="period-tabs">
             <div class="period-tabs-container">
@@ -24,7 +22,7 @@
             <div class="period-actions">
               <n-dropdown :options="chartActionOptions" @select="handleChartAction" trigger="click" placement="bottom-end">
                 <div class="chart-menu-trigger">
-                  <i class="i-tabler-chevron-down chart-menu-arrow"></i>
+                  <div class="i-carbon-chevron-down chart-menu-arrow"></div>
                 </div>
               </n-dropdown>
             </div>
@@ -86,12 +84,10 @@
               </div>
             </div>
           </div>
-          </n-card>
-        </div>
+      </n-card>
 
-        <!-- 右侧控制面板 -->
-        <div class="control-panel">
-          <n-card title="图表控制" size="small">
+      <!-- 图表控制卡片（右侧） -->
+      <n-card title="图表控制" class="control-panel-card">
             <!-- 自动更新数据 -->
             <div class="control-section">
               <h4>数据更新</h4>
@@ -163,13 +159,11 @@
                 </n-button>
               </n-space>
             </div>
-          </n-card>
-        </div>
-      </div>
+      </n-card>
+    </div>
 
-      <!-- 状态信息卡片 - 底部独立一行 -->
-      <div class="mt-4">
-        <n-card title="状态信息" size="small">
+    <!-- 状态信息卡片（底部） -->
+    <n-card title="状态信息" class="status-info-card">
           <n-space vertical>
             <n-alert v-if="error" type="error" :title="error" />
             <n-alert v-if="success" type="success" :title="success" />
@@ -200,9 +194,7 @@
                 ✅ 所有数据已加载完成！
               </div>
             </div>
-          </n-space>
-        </n-card>
-      </div>
+        </n-space>
     </n-card>
   </div>
 </template>
@@ -2001,35 +1993,43 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.chart-layout {
+/* 顶部布局：K线图表（左）和控制面板（右） */
+.top-layout {
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  height: 640px; /* 为tab留出空间 */
+  margin-bottom: 16px;
 }
 
-/* K线图表模块区域样式 */
-.kline-chart-area {
+/* K线图表卡片样式 */
+.kline-chart-card {
   flex: 1;
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  height: 100%;
-  gap: 8px; /* 卡片间距 */
+  height: 640px;
 }
 
-/* K线图表卡片内部样式 */
-.kline-chart-area :deep(.n-card) {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.kline-chart-area :deep(.n-card__content) {
-  flex: 1;
+.kline-chart-card :deep(.n-card__content) {
+  height: calc(100% - 40px);
   display: flex;
   flex-direction: column;
   padding: 12px;
+}
+
+/* 图表控制卡片样式 */
+.control-panel-card {
+  width: 280px;
+  flex-shrink: 0;
+  height: 640px;
+}
+
+.control-panel-card :deep(.n-card__content) {
+  height: calc(100% - 40px);
+  overflow-y: auto;
+}
+
+/* 状态信息卡片样式 */
+.status-info-card {
+  width: 100%;
 }
 
 /* 图表包装器样式 - 带相对定位用于按钮定位 */
@@ -2432,11 +2432,6 @@ onMounted(async () => {
   border-radius: 0;
 }
 
-.control-panel {
-  width: 280px;
-  flex-shrink: 0;
-  /* 不允许收缩 */
-}
 
 .control-section {
   margin-bottom: 16px;
@@ -2457,16 +2452,18 @@ onMounted(async () => {
 
 /* 响应式设计 */
 @media (max-width: 1200px) {
-  .chart-layout {
+  .top-layout {
     flex-direction: column;
-    height: auto;
+    align-items: stretch;
   }
 
-  .control-panel {
+  .control-panel-card {
     width: 100%;
+    height: auto;
+    order: -1; /* 控制面板在移动端显示在上方 */
   }
 
-  .kline-chart-area {
+  .kline-chart-card {
     height: 500px;
   }
 
@@ -2532,31 +2529,31 @@ onMounted(async () => {
 }
 
 /* 控制面板内部组件样式调整 */
-.control-panel :deep(.n-card-header) {
+.control-panel-card :deep(.n-card-header) {
   padding: 12px 16px;
 }
 
-.control-panel :deep(.n-card__content) {
+.control-panel-card :deep(.n-card__content) {
   padding: 16px;
 }
 
-.control-panel :deep(.n-radio-group) {
+.control-panel-card :deep(.n-radio-group) {
   width: 100%;
 }
 
-.control-panel :deep(.n-radio) {
+.control-panel-card :deep(.n-radio) {
   margin-bottom: 8px;
 }
 
-.control-panel :deep(.n-button) {
+.control-panel-card :deep(.n-button) {
   width: 100%;
 }
 
-.control-panel :deep(.n-input-number) {
+.control-panel-card :deep(.n-input-number) {
   width: 100%;
 }
 
-.control-panel :deep(.n-select) {
+.control-panel-card :deep(.n-select) {
   width: 100%;
 }
 </style>
