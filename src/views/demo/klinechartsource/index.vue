@@ -202,16 +202,6 @@ import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, 
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
-import {
-  formatPrice,
-  formatPercent,
-  formatPriceChange,
-  formatVolume,
-  saveToStorage,
-  loadFromStorage,
-  debounce,
-  generateTestData
-} from '@/utils/myKLineChartsUtil';
 
 // 页面标题
 defineOptions({
