@@ -9,7 +9,7 @@
           <!-- 交易对和基础信息 -->
           <div class="symbol-info">
             <div class="symbol-name">{{ currentSymbol }}</div>
-            <div class="symbol-description">永续合约</div>
+            <div class="symbol-tag">永续</div>
           </div>
           
           <!-- 价格信息 -->
@@ -2290,6 +2290,7 @@ onMounted(async () => {
 
 /* 交易对信息 */
 .symbol-info {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2301,12 +2302,23 @@ onMounted(async () => {
   font-weight: 700;
   color: var(--text-color-1, #1f2937);
   line-height: 1.2;
+  padding-right: 36px; /* 为右上角tag预留空间 */
 }
 
-.symbol-description {
-  font-size: 12px;
-  color: var(--text-color-3, #6b7280);
-  font-weight: 500;
+.symbol-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
+  z-index: 1;
 }
 
 /* 价格信息 */
@@ -2414,6 +2426,18 @@ onMounted(async () => {
     align-items: flex-start;
     gap: 12px;
     padding: 12px 12px 8px 12px;
+  }
+  
+  .symbol-name {
+    font-size: 20px;
+    padding-right: 32px;
+  }
+  
+  .symbol-tag {
+    font-size: 9px;
+    padding: 2px 5px;
+    top: -2px;
+    right: -4px;
   }
   
   .price-info,
