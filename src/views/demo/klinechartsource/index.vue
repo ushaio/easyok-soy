@@ -45,14 +45,14 @@
               <div
                 class="tab-switch-item"
                 :class="{ 'tab-switch-item--active': currentTab === 'main' }"
-                @click="currentTab = 'main'"
+                @click="switchTab('main')"
               >
                 主图指标
               </div>
               <div
                 class="tab-switch-item"
                 :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
-                @click="currentTab = 'sub'"
+                @click="switchTab('sub')"
               >
                 副图指标
               </div>
@@ -274,6 +274,64 @@ const dataLoadingInfo = ref({
   lastLoadType: '',
   lastLoadTime: ''
 });
+
+// ===== 持久化工具函数 =====
+const STORAGE_KEYS = {
+  SELECTED_PERIOD: 'kline_selectedPeriod',
+  CHART_TYPE: 'kline_chartType',
+  INDICATORS: 'kline_indicators',
+  CURRENT_TAB: 'kline_currentTab',
+  SHOW_GRID: 'kline_showGrid',
+  SHOW_CROSSHAIR: 'kline_showCrosshair'
+};
+
+// 保存数据到localStorage
+const saveToStorage = (key: string, value: any) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn(`保存${key}到localStorage失败:`, error);
+  }
+};
+
+// 从localStorage读取数据
+const loadFromStorage = <T>(key: string, defaultValue: T): T => {
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored !== null) {
+      return JSON.parse(stored);
+    }
+  } catch (error) {
+    console.warn(`从localStorage读取${key}失败:`, error);
+  }
+  return defaultValue;
+};
+
+// 初始化持久化状态
+const initializePersistentState = () => {
+  // 恢复时间周期
+  selectedPeriod.value = loadFromStorage(STORAGE_KEYS.SELECTED_PERIOD, '1d');
+
+  // 恢复图表类型
+  chartType.value = loadFromStorage(STORAGE_KEYS.CHART_TYPE, 'candle');
+
+  // 恢复指标状态
+  const savedIndicators = loadFromStorage(STORAGE_KEYS.INDICATORS, {});
+  Object.keys(indicators.value).forEach(key => {
+    if (savedIndicators.hasOwnProperty(key)) {
+      indicators.value[key] = savedIndicators[key];
+    }
+  });
+
+  // 恢复当前标签页
+  currentTab.value = loadFromStorage(STORAGE_KEYS.CURRENT_TAB, 'main');
+
+  // 恢复网格和十字线设置
+  showGrid.value = loadFromStorage(STORAGE_KEYS.SHOW_GRID, true);
+  showCrosshair.value = loadFromStorage(STORAGE_KEYS.SHOW_CROSSHAIR, true);
+
+  console.log('✅ K线图设置已从本地存储恢复');
+};
 
 // 自动更新定时器
 let updateTimer: NodeJS.Timeout | null = null;
@@ -1277,6 +1335,9 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
         indicators.value[oldestIndicator] = false;
         activeSubIndicators.value.shift(); // 移除第一个
 
+        // 保存指标状态更新
+        saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
+
         success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
       }
 
@@ -1307,6 +1368,9 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
+
+    // 保存指标状态到localStorage
+    saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
 
   } catch (err) {
     error.value = `指标${indicatorName}操作失败: ${err}`;
@@ -1860,6 +1924,10 @@ const changeChartType = (type: string) => {
     chartInstance.value.setStyles(newStyles);
     // 更新当前选中的图表类型状态
     chartType.value = type;
+
+    // 保存图表类型到localStorage
+    saveToStorage(STORAGE_KEYS.CHART_TYPE, type);
+
     success.value = `图表类型已切换为: ${type}`;
 
     // 强制刷新图表显示
@@ -1882,6 +1950,9 @@ const changePeriod = async (periodValue: string) => {
   try {
     // 立即更新tab状态，提供即时的视觉反馈
     selectedPeriod.value = periodValue;
+
+    // 保存到localStorage
+    saveToStorage(STORAGE_KEYS.SELECTED_PERIOD, periodValue);
 
     const periodConfig = periodOptions.find(p => p.value === periodValue);
     if (periodConfig) {
@@ -1932,6 +2003,8 @@ const toggleGrid = (show: boolean) => {
     };
 
     chartInstance.value.setStyles(newStyles);
+    showGrid.value = show;
+    saveToStorage(STORAGE_KEYS.SHOW_GRID, show);
     success.value = `网格已${show ? '显示' : '隐藏'}`;
   } catch (err) {
     error.value = `切换网格失败: ${err}`;
@@ -1953,10 +2026,18 @@ const toggleCrosshair = (show: boolean) => {
     };
 
     chartInstance.value.setStyles(newStyles);
+    showCrosshair.value = show;
+    saveToStorage(STORAGE_KEYS.SHOW_CROSSHAIR, show);
     success.value = `十字线已${show ? '显示' : '隐藏'}`;
   } catch (err) {
     error.value = `切换十字线失败: ${err}`;
   }
+};
+
+// 切换指标标签页
+const switchTab = (tab: 'main' | 'sub') => {
+  currentTab.value = tab;
+  saveToStorage(STORAGE_KEYS.CURRENT_TAB, tab);
 };
 
 // 重置缩放
@@ -2006,6 +2087,9 @@ const exportChart = () => {
 
 // 页面加载时自动初始化
 onMounted(async () => {
+  // 首先初始化持久化状态
+  initializePersistentState();
+
   // 使用nextTick确保DOM完全渲染
   await nextTick();
 
