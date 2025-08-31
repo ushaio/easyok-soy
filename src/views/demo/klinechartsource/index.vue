@@ -121,21 +121,6 @@
               />
             </div>
 
-            <!-- 样式设置 -->
-            <div class="control-section">
-              <h4>样式设置</h4>
-              <n-space vertical size="small">
-                <n-switch v-model:value="showGrid" @update:value="toggleGrid">
-                  <template #checked>显示网格</template>
-                  <template #unchecked>隐藏网格</template>
-                </n-switch>
-                <n-switch v-model:value="showCrosshair" @update:value="toggleCrosshair">
-                  <template #checked>显示十字线</template>
-                  <template #unchecked>隐藏十字线</template>
-                </n-switch>
-              </n-space>
-            </div>
-
             <!-- 操作按钮 -->
             <div class="control-section">
               <h4>操作</h4>
@@ -370,6 +355,23 @@ const chartActionOptions = computed(() => [
     ]
   },
   {
+    label: '样式设置',
+    key: 'style-parent',
+    icon: () => h('i', { class: 'icon-tabler-settings text-5' }),
+    children: [
+      {
+        label: `显示网格${showGrid.value ? ' ✓' : ''}`,
+        key: 'style-grid',
+        icon: () => h('i', { class: 'icon-tabler-grid text-5' })
+      },
+      {
+        label: `显示十字线${showCrosshair.value ? ' ✓' : ''}`,
+        key: 'style-crosshair',
+        icon: () => h('i', { class: 'icon-tabler-crosshair text-5' })
+      }
+    ]
+  },
+  {
     type: 'divider'
   },
   {
@@ -413,7 +415,7 @@ const chartActionOptions = computed(() => [
 // 处理图表操作
 const handleChartAction = (key: string) => {
   // 忽略父级菜单项点击
-  if (key === 'chartType-parent') {
+  if (key === 'chartType-parent' || key === 'style-parent') {
     return;
   }
   
@@ -421,6 +423,20 @@ const handleChartAction = (key: string) => {
   if (key.startsWith('chartType-')) {
     const chartType = key.replace('chartType-', '');
     changeChartType(chartType);
+    return;
+  }
+  
+  // 处理样式设置切换
+  if (key.startsWith('style-')) {
+    const styleType = key.replace('style-', '');
+    switch (styleType) {
+      case 'grid':
+        toggleGrid(!showGrid.value);
+        break;
+      case 'crosshair':
+        toggleCrosshair(!showCrosshair.value);
+        break;
+    }
     return;
   }
 
