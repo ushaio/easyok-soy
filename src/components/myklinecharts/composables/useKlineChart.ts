@@ -81,11 +81,45 @@ export function useKlineChart(containerId: string, config?: Partial<ChartConfig>
         throw new Error(`Container element with id "${containerId}" not found`);
       }
       
-      // 创建图表实例
-      chartInstance.value = init(container);
+      // 创建图表实例 - 添加初始化配置（根据 index copy.vue）
+      chartInstance.value = init(container, {
+        locale: 'zh-CN',
+        timezone: 'Asia/Shanghai',
+        styles: {
+          grid: {
+            show: true,
+            horizontal: {
+              show: true,
+              size: 1,
+              color: '#e5e5e5',
+              style: 'dashed'
+            },
+            vertical: {
+              show: true,
+              size: 1,
+              color: '#e5e5e5',
+              style: 'dashed'
+            }
+          }
+        }
+      });
       
       if (!chartInstance.value) {
         throw new Error('Failed to initialize chart');
+      }
+      
+      // 创建默认的VOL指标（成交量指标）
+      try {
+        chartInstance.value.createIndicator({
+          name: 'VOL',
+          calcParams: [5, 10, 20]
+        }, false, {
+          height: 80,
+          minHeight: 50,
+          dragEnabled: true
+        });
+      } catch (err) {
+        console.warn('Failed to create VOL indicator:', err);
       }
       
       // 设置图表样式
@@ -182,9 +216,16 @@ export function useKlineChart(containerId: string, config?: Partial<ChartConfig>
     // 创建数据加载器 - 使用 getBars 方法（根据 index copy.vue 的实现）
     const dataLoader = {
       getBars: (params: any) => {
-        // params.callback 是回调函数，用于返回数据
-        // 第二个参数表示是否还有更多数据
-        params.callback(formattedData, false);
+        const { type, callback } = params;
+        
+        // 根据不同的加载类型处理
+        if (type === 'init') {
+          // 初始加载，返回所有数据
+          callback(formattedData, false);
+        } else {
+          // 其他类型（forward/backward），暂时返回空
+          callback([], false);
+        }
       }
     };
     

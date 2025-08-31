@@ -156,6 +156,9 @@ defineExpose<MyKlineChartsExposed>({
 .myklinecharts-container {
   position: relative;
   width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   background: var(--n-color);
   border-radius: var(--n-border-radius);
 }
@@ -179,7 +182,15 @@ defineExpose<MyKlineChartsExposed>({
 }
 
 .chart-container {
+  flex: 1;
   width: 100%;
+  min-height: 400px;
   position: relative;
+  background: #fafafa;
+}
+
+/* 暗色主题适配 */
+:global(.dark) .chart-container {
+  background: #1a1a1a;
 }
 </style>
