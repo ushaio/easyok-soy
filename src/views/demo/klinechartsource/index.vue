@@ -353,12 +353,12 @@ const chartActionOptions = [
   {
     label: '初始化图表',
     key: 'initChart',
-    icon: () => h('i', { class: 'i-tabler-chart-line text-16' })
+    icon: () => h('i', { class: 'icon-tabler-chart-line text-16' })
   },
   {
     label: '加载数据',
     key: 'loadData',
-    icon: () => h('i', { class: 'i-tabler-refresh text-16' })
+    icon: () => h('i', { class: 'icon-tabler-refresh text-16' })
   },
   {
     type: 'divider'
@@ -366,17 +366,17 @@ const chartActionOptions = [
   {
     label: '调试信息',
     key: 'debug',
-    icon: () => h('i', { class: 'i-tabler-bug text-16' })
+    icon: () => h('i', { class: 'icon-tabler-bug text-16' })
   },
   {
     label: '重置缩放',
     key: 'resetZoom',
-    icon: () => h('i', { class: 'i-tabler-zoom-reset text-16' })
+    icon: () => h('i', { class: 'icon-tabler-zoom-reset text-16' })
   },
   {
     label: '滚动到最新',
     key: 'scrollToLatest',
-    icon: () => h('i', { class: 'i-tabler-player-skip-forward text-16' })
+    icon: () => h('i', { class: 'icon-tabler-player-skip-forward text-16' })
   },
   {
     type: 'divider'
@@ -384,7 +384,7 @@ const chartActionOptions = [
   {
     label: '导出图片',
     key: 'exportChart',
-    icon: () => h('i', { class: 'i-tabler-download text-16' })
+    icon: () => h('i', { class: 'icon-tabler-download text-16' })
   }
 ];
 
