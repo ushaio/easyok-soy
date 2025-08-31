@@ -116,19 +116,6 @@
               />
             </div>
 
-            <!-- 图表类型切换 -->
-            <div class="control-section">
-              <h4>图表类型</h4>
-              <n-radio-group v-model:value="chartType" @update:value="changeChartType">
-                <n-space direction="vertical">
-                  <n-radio value="candle">蜡烛图</n-radio>
-                  <n-radio value="area">面积图</n-radio>
-                  <n-radio value="line">线形图</n-radio>
-                  <n-radio value="ohlc">OHLC图</n-radio>
-                </n-space>
-              </n-radio-group>
-            </div>
-
             <!-- 样式设置 -->
             <div class="control-section">
               <h4>样式设置</h4>
@@ -351,9 +338,39 @@ const symbolOptions = [
 // 图表操作下拉菜单选项
 const chartActionOptions = [
   {
+    label: '图表类型',
+    key: 'chartType',
+    icon: () => h('i', { class: 'icon-tabler-chart-bar text-16' }),
+    children: [
+      {
+        label: '蜡烛图',
+        key: 'chartType-candle',
+        icon: () => h('i', { class: 'icon-tabler-chart-candle text-16' })
+      },
+      {
+        label: '面积图',
+        key: 'chartType-area',
+        icon: () => h('i', { class: 'icon-tabler-chart-area text-16' })
+      },
+      {
+        label: '线形图',
+        key: 'chartType-line',
+        icon: () => h('i', { class: 'icon-tabler-chart-line text-16' })
+      },
+      {
+        label: 'OHLC图',
+        key: 'chartType-ohlc',
+        icon: () => h('i', { class: 'icon-tabler-chart-dots text-16' })
+      }
+    ]
+  },
+  {
+    type: 'divider'
+  },
+  {
     label: '初始化图表',
     key: 'initChart',
-    icon: () => h('i', { class: 'icon-tabler-chart-line text-16' })
+    icon: () => h('i', { class: 'icon-tabler-reload text-16' })
   },
   {
     label: '加载数据',
@@ -390,6 +407,13 @@ const chartActionOptions = [
 
 // 处理图表操作
 const handleChartAction = (key: string) => {
+  // 处理图表类型切换
+  if (key.startsWith('chartType-')) {
+    const chartType = key.replace('chartType-', '');
+    changeChartType(chartType);
+    return;
+  }
+  
   switch (key) {
     case 'initChart':
       initChart();
@@ -1824,6 +1848,8 @@ const changeChartType = (type: string) => {
     }
 
     chartInstance.value.setStyles(newStyles);
+    // 更新当前选中的图表类型状态
+    chartType.value = type;
     success.value = `图表类型已切换为: ${type}`;
 
     // 强制刷新图表显示
