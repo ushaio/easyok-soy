@@ -99,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { NCard } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators } from '@/components/klinechart-source';
 import TradingInfoHeader from './TradingInfoHeader.vue';
@@ -233,6 +233,10 @@ const smartLoaderRef = ref<any>(null);
 const periodSelectorRef = ref<any>(null);
 const indicatorPanelRef = ref<any>(null);
 
+// 窗口大小监听
+const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200);
+const windowHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 800);
+
 // 状态数据
 const loading = ref(false);
 const error = ref('');
@@ -361,6 +365,11 @@ const onChartReady = (chart: any) => {
   console.log('📈 MyKLineChart 图表组件就绪');
   chartInstance.value = chart;
   dataLoaderInstance = smartLoaderRef.value?.getDataLoader();
+  
+  // 图表初始化完成后立即调用一次resize确保布局正确
+  setTimeout(() => {
+    resizeChart();
+  }, 200);
   
   success.value = 'K线图初始化成功！';
   emit('chart-ready', chart);
@@ -498,6 +507,29 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 };
 
 // ===== 图表操作函数 =====
+
+// 窗口大小变化处理
+const handleWindowResize = () => {
+  windowWidth.value = window.innerWidth;
+  windowHeight.value = window.innerHeight;
+  
+  // 延迟调用resize确保布局更新完成
+  setTimeout(() => {
+    if (klineChartRef.value) {
+      klineChartRef.value.resize();
+      console.log('🔄 K线图响应窗口大小变化:', windowWidth.value + 'x' + windowHeight.value);
+    }
+  }, 100);
+};
+
+// 手动调用图表resize
+const resizeChart = () => {
+  if (klineChartRef.value) {
+    klineChartRef.value.resize();
+    console.log('🔧 手动调用K线图大小调整');
+  }
+};
+
 const changeChartType = (type: string) => {
   if (!klineChartRef.value) return;
 
@@ -603,6 +635,7 @@ defineExpose({
   resetZoom,
   scrollToLatest,
   exportChart,
+  resizeChart, // 新增手动resize方法
   
   // 指标操作  
   toggleIndicator,
@@ -625,12 +658,24 @@ defineExpose({
 onMounted(() => {
   console.log('🚀 MyKLineChart 统一组件开始初始化...');
   
+  // 添加窗口大小变化监听
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', handleWindowResize);
+    console.log('📊 已添加窗口resize监听');
+  }
+  
   // 所有子组件会自动初始化，无需页面级干预
   console.log('✅ MyKLineChart 统一组件初始化完成，等待子组件就绪');
 });
 
 onUnmounted(() => {
   console.log('🧹 MyKLineChart 统一组件已卸载');
+  
+  // 移除窗口大小变化监听
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', handleWindowResize);
+    console.log('🚫 已移除窗口resize监听');
+  }
 });
 
 // ===== 监听Props变化 =====
