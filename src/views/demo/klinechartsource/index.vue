@@ -1,45 +1,73 @@
-﻿﻿<script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
-import { NCard, NButton, NSwitch, NRadioGroup, NRadio, NDropdown } from 'naive-ui';
-import { init, dispose, version, getSupportedIndicators } from '@/components/klinechart-source';
+<!--
+  K线图源码演示页面 - 使用MyKLineChart统一组件
+  展示完整的K线图功能，包括：
+  - 交易对信息展示
+  - 时间周期选择和图表操作
+  - K线图表核心功能
+  - 技术指标管理
+  - 智能分页数据加载
+  - 状态信息展示
+-->
+<template>
+  <div class="kline-source-demo">
+    <!-- MyKLineChart 统一组件 -->
+    <MyKLineChart 
+      ref="myKLineChartRef"
+      :symbol="currentSymbol"
+      :current-price="currentPrice"
+      :price-change="priceChange"
+      :price-change-percent="priceChangePercent"
+      :high24h="high24h"
+      :low24h="low24h" 
+      :volume24h="volume24h"
+      :initial-period="selectedPeriod"
+      :initial-chart-type="chartType"
+      :show-grid="showGrid"
+      :show-crosshair="showCrosshair"
+      :theme="darkMode ? 'dark' : 'light'"
+      :width="'100%'"
+      :height="'600px'"
+      :show-status-panel="true"
+      :enabled-indicators="indicators"
+      :enable-auto-update="autoUpdate"
+      :auto-update-interval="updateInterval"
+      :enable-persistence="true"
+      :period-options="periodOptions"
+      :chart-action-options="chartActionOptions"
+      @chart-ready="onChartReady"
+      @chart-error="onChartError"
+      @chart-destroyed="onChartDestroyed"
+      @data-loaded="onDataLoaded"
+      @loading-status="onLoadingStatus"
+      @loading-error="onLoadingError"
+      @period-changed="onPeriodChanged"
+      @chart-type-changed="onChartTypeChanged"
+      @indicator-toggled="onIndicatorToggled"
+      @success="onSuccess"
+      @error="onError"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { version } from '@/components/klinechart-source';
 import { useThemeStore } from '@/store/modules/theme';
-import TradingInfoHeader from '@/components/myklinecharts/TradingInfoHeader.vue';
-import PeriodSelector from '@/components/myklinecharts/PeriodSelector.vue';
-import IndicatorPanel from '@/components/myklinecharts/IndicatorPanel.vue';
-import StatusPanel from '@/components/myklinecharts/StatusPanel.vue';
-import KLineChart from '@/components/myklinecharts/KLineChart.vue';
-import SmartPaginationLoader from '@/components/myklinecharts/SmartPaginationLoader.vue';
-import {
-  formatPrice,
-  formatPercent,
-  formatPriceChange,
-  formatVolume,
-  saveToStorage,
-  loadFromStorage,
-  debounce,
-  getIndicatorChineseName
-} from '@/utils/myKLineChartsUtil';
+import MyKLineChart from '@/components/myklinecharts/index.vue';
 
 // 页面标题
 defineOptions({
   name: 'KLineChartSourceDemo'
 });
 
-// 响应式数据
-const chartInstance = ref<any>(null);
-const klineChartRef = ref<any>(null);
-const smartLoaderRef = ref<any>(null);
-const periodSelectorRef = ref<any>(null);
-const indicatorPanelRef = ref<any>(null);
-const loading = ref(false);
-const error = ref('');
-const success = ref('');
-
 // 主题store
 const themeStore = useThemeStore();
 const { darkMode } = themeStore;
 
-// 控制面板数据
+// ===== 响应式数据 =====
+const myKLineChartRef = ref<any>(null);
+
+// 基础配置
 const autoUpdate = ref(false);
 const updateInterval = ref(3000);
 const chartType = ref('candle_solid');
@@ -48,197 +76,23 @@ const showGrid = ref(true);
 const showCrosshair = ref(true);
 
 // 交易对信息
-const currentSymbol = ref('BTC-USDT'); // 当前交易对
+const currentSymbol = ref('BTC-USDT');
+const currentPrice = ref(43250.50);
+const priceChange = ref(1325.40);
+const priceChangePercent = ref(3.17);
+const high24h = ref(44180.00);
+const low24h = ref(41900.25);
+const volume24h = ref(125480000);
 
-// 交易数据信息
-const currentPrice = ref(43250.50);      // 当前价格
-const priceChange = ref(1325.40);        // 24h价格变化
-const priceChangePercent = ref(3.17);    // 24h涨跌幅百分比
-const high24h = ref(44180.00);           // 24h最高价
-const low24h = ref(41900.25);            // 24h最低价
-const volume24h = ref(125480000);        // 24h成交量
-
-// 指标显示开关
+// 指标状态
 const indicators = ref({
   // 主图指标
-  MA: false,        // 移动平均线
-  EMA: false,       // 指数移动平均线
-  SMA: false,       // 平滑移动平均
-  BOLL: false,      // 布林带
-  SAR: false,       // 抛物线指标
-  AVP: false,       // 平均价格线
-  BBI: false,       // 多空指标
-  VWAP: false,      // 成交量加权平均价
-
-  // 副图指标
-  VOL: false,       // 成交量
-  MACD: false,      // MACD
-  RSI: false,       // RSI
-  KDJ: false,       // KDJ
-  WR: false,        // 威廉指标
-  CCI: false,       // 顺势指标
-  DMI: false,       // 动向指标
-  BIAS: false,      // 乖离率
-  BRAR: false,      // 人气指标
-  PSY: false,       // 心理线
-  MTM: false,       // 动量指标
-  ROC: false,       // 变动率指标
-  CR: false,        // 带状能量线
-  DMA: false,       // 平行线差指标
-  TRIX: false,      // 三重指数平滑平均
-  OBV: false,       // 累积能量线
-  VR: false,        // 成交量变异率
-  EMV: false,       // 简易波动指标
-  PVT: false,       // 价量趋势
-  AO: false         // 振荡器
+  MA: false, EMA: false, SMA: false, BOLL: false, SAR: false, AVP: false, BBI: false, VWAP: false,
+  // 副图指标  
+  VOL: false, MACD: false, RSI: false, KDJ: false, WR: false, CCI: false, DMI: false, BIAS: false,
+  BRAR: false, PSY: false, MTM: false, ROC: false, CR: false, DMA: false, TRIX: false, OBV: false,
+  VR: false, EMV: false, PVT: false, AO: false
 });
-
-// 指标配置
-const indicatorConfigs = ref({
-  // 主图指标配置
-  MA: { periods: [5, 10, 20, 30] },
-  EMA: { periods: [12, 26] },
-  SMA: { period: 12, multiplier: 2 },
-  BOLL: { period: 20, standardDeviation: 2 },
-  SAR: { startAf: 2, step: 2, maxAf: 20 },
-  AVP: {},
-  BBI: { periods: [3, 6, 12, 24] },
-  VWAP: {},
-
-  // 副图指标配置
-  VOL: { periods: [5, 10, 20] },
-  MACD: { fast: 12, slow: 26, signal: 9 },
-  RSI: { period: 14 },
-  KDJ: { kPeriod: 9, dPeriod: 3, jPeriod: 3 },
-  WR: { period: 14 },
-  CCI: { period: 20 },
-  DMI: { period: 14 },
-  BIAS: { periods: [6, 12, 24] },
-  BRAR: { period: 26 },
-  PSY: { period: 12, maperiod: 6 },
-  MTM: { period: 12, maperiod: 6 },
-  ROC: { period: 12, maperiod: 6 },
-  CR: { period: 26, periods: [10, 20, 40, 60] },
-  DMA: { fastPeriod: 10, slowPeriod: 50, maPeriod: 10 },
-  TRIX: { period: 12, maPeriod: 9 },
-  OBV: { period: 30 },
-  VR: { period: 26, maPeriod: 6 },
-  EMV: { period: 14, maPeriod: 9 },
-  PVT: {},
-  AO: { fastPeriod: 5, slowPeriod: 34 }
-});
-
-// 副图指标限制管理
-const maxSubIndicators = 3;  // 最大副图指标数量
-const activeSubIndicators = ref<string[]>([]);  // 当前激活的副图指标顺序
-
-// 数据加载状态
-const dataLoadingInfo = ref({
-  totalData: 0,
-  currentlyLoaded: 0,
-  lastLoadType: '',
-  lastLoadTime: ''
-});
-
-// 保存数据到localStorage
-/* moved to utils
-const saveToStorage = (key: string, value: any) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.warn(`保存${key}到localStorage失败:`, error);
-  }
-};
-
-// 从localStorage读取数据
-const loadFromStorage = <T>(key: string, defaultValue: T): T => {
-  try {
-    const stored = localStorage.getItem(key);
-    if (stored !== null) {
-      return JSON.parse(stored);
-    }
-  } catch (error) {
-    console.warn(`从localStorage读取${key}失败:`, error);
-  }
-  return defaultValue;
-};
-*/
-
-// 恢复图表样式设置(在图表初始化后调用)
-const restoreChartSettings = () => {
-  if (!chartInstance.value) return;
-
-  try {
-    // 恢复图表类型
-    const savedChartType = chartType.value;
-    if (savedChartType && savedChartType !== 'candle_solid') {
-      changeChartType(savedChartType);
-      console.log(`🎨 恢复图表类型: ${savedChartType}`);
-    }
-
-    // 恢复网格和十字线设置
-    if (!showGrid.value) {
-      toggleGrid(false);
-      console.log('📊 恢复网格隐藏状态');
-    }
-
-    if (!showCrosshair.value) {
-      toggleCrosshair(false);
-      console.log('✚ 恢复十字线隐藏状态');
-    }
-
-    console.log('✅ 图表样式设置已恢复');
-  } catch (error) {
-    console.warn('恢复图表样式设置失败:', error);
-  }
-};
-
-// 恢复指标状态(在图表初始化后调用)
-const restoreIndicators = () => {
-  if (!chartInstance.value) return;
-
-  try {
-    const activeIndicators = Object.keys(indicators.value).filter(key => indicators.value[key]);
-
-    if (activeIndicators.length > 0) {
-      console.log(`🔧 开始恢复 ${activeIndicators.length} 个指标...`);
-
-      // 延迟恢复指标，确保图表完全初始化
-      setTimeout(() => {
-        activeIndicators.forEach(indicatorName => {
-          try {
-            createIndicator(indicatorName);
-
-            // 如果是副图指标，确保activeSubIndicators正确更新
-            const isSubIndicator = subChartIndicators.includes(indicatorName);
-            if (isSubIndicator && !activeSubIndicators.value.includes(indicatorName)) {
-              activeSubIndicators.value.push(indicatorName);
-            }
-
-            console.log(`✅ 已恢复指标: ${indicatorName}`);
-          } catch (error) {
-            console.warn(`恢复指标 ${indicatorName} 失败:`, error);
-            // 如果恢复失败，重置该指标状态
-            indicators.value[indicatorName] = false;
-          }
-        });
-
-        // 保存更新后的状态
-        // 持久化由IndicatorPanel组件自动处理
-        console.log('✅ 指标状态恢复完成');
-      }, 500);
-    }
-  } catch (error) {
-    console.warn('恢复指标状态失败:', error);
-  }
-};
-
-// 自动更新定时器
-let updateTimer: NodeJS.Timeout | null = null;
-
-// 响应式处理
-let resizeObserver: ResizeObserver | null = null;
-let windowResizeHandler: (() => void) | null = null;
 
 // 时间周期选项
 const periodOptions = [
@@ -253,1548 +107,145 @@ const periodOptions = [
   { label: '1月', value: '1M', type: 'month', span: 1 }
 ];
 
-// 交易对选项
-const symbolOptions = [
-  { label: 'BTC-USDT', value: 'BTC-USDT' },
-  { label: 'ETH-USDT', value: 'ETH-USDT' },
-  { label: 'BNB-USDT', value: 'BNB-USDT' },
-  { label: 'ADA-USDT', value: 'ADA-USDT' },
-  { label: 'SOL-USDT', value: 'SOL-USDT' },
-  { label: 'XRP-USDT', value: 'XRP-USDT' },
-  { label: 'DOGE-USDT', value: 'DOGE-USDT' },
-  { label: 'AVAX-USDT', value: 'AVAX-USDT' },
-  { label: 'MATIC-USDT', value: 'MATIC-USDT' },
-  { label: 'DOT-USDT', value: 'DOT-USDT' }
-];
-
-// 图表操作下拉菜单选项
+// 图表操作选项
 const chartActionOptions = computed(() => [
   {
     label: '图表类型',
     key: 'chartType-parent',
-    icon: () => h('i', { class: 'icon-tabler-chart-bar text-5' }),
     children: [
-      {
-        label: `实心蜡烛图${chartType.value === 'candle_solid' ? ' ✓' : ''}`,
-        key: 'chartType-candle_solid',
-        icon: () => h('i', { class: 'icon-tabler-chart-candle text-5' })
-      },
-      {
-        label: `空心蜡烛图${chartType.value === 'candle_stroke' ? ' ✓' : ''}`,
-        key: 'chartType-candle_stroke',
-        icon: () => h('i', { class: 'icon-tabler-chart-candle text-5' })
-      },
-      {
-        label: `涨空心蜡烛图${chartType.value === 'candle_up_stroke' ? ' ✓' : ''}`,
-        key: 'chartType-candle_up_stroke',
-        icon: () => h('i', { class: 'icon-tabler-chart-candle text-5' })
-      },
-      {
-        label: `跌空心蜡烛图${chartType.value === 'candle_down_stroke' ? ' ✓' : ''}`,
-        key: 'chartType-candle_down_stroke',
-        icon: () => h('i', { class: 'icon-tabler-chart-candle text-5' })
-      },
-      {
-        label: `面积图${chartType.value === 'area' ? ' ✓' : ''}`,
-        key: 'chartType-area',
-        icon: () => h('i', { class: 'icon-tabler-chart-area text-5' })
-      },
-      {
-        label: `OHLC图${chartType.value === 'ohlc' ? ' ✓' : ''}`,
-        key: 'chartType-ohlc',
-        icon: () => h('i', { class: 'icon-tabler-chart-dots text-5' })
-      }
+      { label: `实心蜡烛图${chartType.value === 'candle_solid' ? ' ✓' : ''}`, key: 'chartType-candle_solid' },
+      { label: `空心蜡烛图${chartType.value === 'candle_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_stroke' },
+      { label: `涨空心蜡烛图${chartType.value === 'candle_up_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_up_stroke' },
+      { label: `跌空心蜡烛图${chartType.value === 'candle_down_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_down_stroke' },
+      { label: `面积图${chartType.value === 'area' ? ' ✓' : ''}`, key: 'chartType-area' },
+      { label: `OHLC图${chartType.value === 'ohlc' ? ' ✓' : ''}`, key: 'chartType-ohlc' }
     ]
   },
   {
     label: '样式设置',
     key: 'style-parent',
-    icon: () => h('i', { class: 'icon-tabler-settings text-5' }),
     children: [
-      {
-        label: `显示网格${showGrid.value ? ' ✓' : ''}`,
-        key: 'style-grid',
-        icon: () => h('i', { class: 'icon-tabler-grid text-5' })
-      },
-      {
-        label: `显示十字线${showCrosshair.value ? ' ✓' : ''}`,
-        key: 'style-crosshair',
-        icon: () => h('i', { class: 'icon-tabler-crosshair text-5' })
-      }
+      { label: `显示网格${showGrid.value ? ' ✓' : ''}`, key: 'style-grid' },
+      { label: `显示十字线${showCrosshair.value ? ' ✓' : ''}`, key: 'style-crosshair' }
     ]
   },
   {
     label: '数据更新',
     key: 'update-parent',
-    icon: () => h('i', { class: 'icon-tabler-refresh text-5' }),
     children: [
-      {
-        label: `自动更新${autoUpdate.value ? ' ✓' : ''}`,
-        key: 'update-auto',
-        icon: () => h('i', { class: autoUpdate.value ? 'icon-tabler-player-play text-5' : 'icon-tabler-player-pause text-5' })
-      },
-      {
-        label: '手动更新',
-        key: 'update-manual',
-        icon: () => h('i', { class: 'icon-tabler-refresh-dot text-5' })
-      }
+      { label: `自动更新${autoUpdate.value ? ' ✓' : ''}`, key: 'update-auto' },
+      { label: '手动更新', key: 'update-manual' }
     ]
   },
-  {
-    type: 'divider'
-  },
-  {
-    label: '重新加载图表',
-    key: 'reload',
-    icon: () => h('i', { class: 'icon-tabler-reload text-5' })
-  },
-  {
-    type: 'divider'
-  },
-  {
-    label: '调试信息',
-    key: 'debug',
-    icon: () => h('i', { class: 'icon-tabler-bug text-5' })
-  },
-  {
-    label: '重置缩放',
-    key: 'resetZoom',
-    icon: () => h('i', { class: 'icon-tabler-zoom-reset text-5' })
-  },
-  {
-    label: '滚动到最新',
-    key: 'scrollToLatest',
-    icon: () => h('i', { class: 'icon-tabler-player-skip-forward text-5' })
-  },
-  {
-    type: 'divider'
-  },
-  {
-    label: '导出图片',
-    key: 'exportChart',
-    icon: () => h('i', { class: 'icon-tabler-download text-5' })
-  }
+  { type: 'divider' },
+  { label: '重新加载图表', key: 'reload' },
+  { label: '调试信息', key: 'debug' },
+  { label: '重置缩放', key: 'resetZoom' },
+  { label: '滚动到最新', key: 'scrollToLatest' },
+  { type: 'divider' },
+  { label: '导出图片', key: 'exportChart' }
 ]);
 
-// 处理图表操作
-const handleChartAction = (key: string) => {
-  // 忽略父级菜单项点击
-  if (key === 'chartType-parent' || key === 'style-parent' || key === 'update-parent') {
-    return;
-  }
+// ===== 事件处理函数 =====
 
-  // 处理图表类型切换
-  if (key.startsWith('chartType-')) {
-    const chartType = key.replace('chartType-', '');
-    changeChartType(chartType);
-    return;
-  }
-
-  // 处理样式设置切换
-  if (key.startsWith('style-')) {
-    const styleType = key.replace('style-', '');
-    switch (styleType) {
-      case 'grid':
-        toggleGrid(!showGrid.value);
-        break;
-      case 'crosshair':
-        toggleCrosshair(!showCrosshair.value);
-        break;
-    }
-    return;
-  }
-
-  // 处理数据更新操作
-  if (key.startsWith('update-')) {
-    const updateType = key.replace('update-', '');
-    switch (updateType) {
-      case 'auto':
-        toggleAutoUpdate(!autoUpdate.value);
-        break;
-      case 'manual':
-        manualUpdate();
-        break;
-    }
-    return;
-  }
-
-  switch (key) {
-    case 'reload':
-      // 重新加载组件，让各组件重新自动初始化
-      if (klineChartRef.value) {
-        klineChartRef.value.initChart();
-        success.value = '图表重新加载完成';
-      }
-      break;
-    case 'debug':
-      debugChart();
-      break;
-    case 'resetZoom':
-      resetZoom();
-      break;
-    case 'scrollToLatest':
-      scrollToLatest();
-      break;
-    case 'exportChart':
-      exportChart();
-      break;
-    default:
-      console.warn('未知的图表操作:', key);
-  }
+// 图表事件
+const onChartReady = (chartInstance: any) => {
+  console.log('📈 K线图表组件就绪', chartInstance);
 };
 
-// 指标分组
-const mainChartIndicators = ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'VWAP'];  // 主图指标
-
-// 分页切换状态
-const currentTab = ref('main');  // 当前选中的指标分页
-
-// 副图指标（合并所有副图指标为一个数组）
-const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];  // 副图指标
-
-// 指标中文名称映射表
-const indicatorNames = {
-  // 主图指标
-  'MA': '移动平均线',
-  'EMA': '指数移动平均线',
-  'SMA': '简单移动平均线',
-  'BOLL': '布林带',
-  'SAR': '抛物线转向',
-  'AVP': '平均价格线',
-  'BBI': '多空指标',
-  'VWAP': '成交量加权平均价',
-
-  // 副图指标
-  'VOL': '成交量',
-  'MACD': '平滑异同移动平均',
-  'RSI': '相对强弱指标',
-  'KDJ': '随机指标',
-  'WR': '威廉指标',
-  'CCI': '顺势指标',
-  'DMI': '动向指标',
-  'BIAS': '乖离率',
-  'BRAR': '人气指标',
-  'PSY': '心理线',
-  'MTM': '动量指标',
-  'ROC': '变动率指标',
-  'CR': '带状能量线',
-  'DMA': '平行线差指标',
-  'TRIX': '三重指数平滑平均',
-  'OBV': '累积能量线',
-  'VR': '成交量变异率',
-  'EMV': '简易波动指标',
-  'PVT': '价量趋势',
-  'AO': '振荡器'
-} as const;
-
-// 获取指标中文名称的辅助函数
-/* moved to utils
-const getIndicatorChineseName = (indicatorCode: string): string => {
-  return indicatorNames[indicatorCode as keyof typeof indicatorNames] || indicatorCode;
-};
-*/
-
-// 获取本地K线数据
-const fetchOfficialKlineData = async () => {
-  try {
-    console.log('📡 开始加载本地K线数据...');
-    const response = await fetch('/src/views/demo/klinechartsource/klinedata.json');
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    console.log('✅ 本地数据加载成功，数据量:', data.length);
-    console.log('📊 本地数据示例:', data.slice(0, 3));
-
-    // 数据格式验证并排序
-    data.sort((a, b) => a.timestamp - b.timestamp);
-
-    console.log('🔄 数据处理完成，时间范围:', {
-      最早: new Date(data[0].timestamp).toLocaleString(),
-      最晚: new Date(data[data.length - 1].timestamp).toLocaleString(),
-      总条数: data.length
-    });
-
-    return data;
-  } catch (error) {
-    console.error('❌ 获取本地数据失败:', error);
-    console.log('🔄 回退到模拟数据...');
-    return generateTestData();
-  }
-};
-
-// 全局变量存储加载器实例
-let dataLoaderInstance: any | null = null
-
-// 生成测试数据（回退方案）
-const generateTestData = () => {
-  const data = [];
-  const startTime = Date.now() - 100 * 24 * 60 * 60 * 1000; // 100天前开始
-  let price = 50000;
-
-  for (let i = 0; i < 100; i++) {
-    const timestamp = startTime + i * 24 * 60 * 60 * 1000;
-
-    const change = (Math.random() - 0.5) * 2000;
-    price += change;
-
-    const open = price;
-    const variation = Math.random() * 1000;
-    const high = open + variation;
-    const low = open - variation;
-    const close = low + Math.random() * (high - low);
-    const volume = Math.random() * 10000000;
-
-    data.push({
-      timestamp: Math.floor(timestamp),
-      open: Number(open.toFixed(2)),
-      high: Number(Math.max(high, open, close).toFixed(2)),
-      low: Number(Math.min(low, open, close).toFixed(2)),
-      close: Number(close.toFixed(2)),
-      volume: Math.floor(volume)
-    });
-
-    price = close;
-  }
-
-  return data.sort((a, b) => a.timestamp - b.timestamp);
-};
-
-// KLineChart组件事件处理
-const onChartReady = (chart: any) => {
-  console.log('📈 K线图表组件就绪');
-  chartInstance.value = chart;
-
-  // 设置数据加载器现在由SmartPaginationLoader自动处理
-  console.log('📈 图表实例已设置，等待SmartPaginationLoader自动初始化数据加载器...');
-
-  // 恢复用户设置
-  setTimeout(() => {
-    restoreChartSettings();
-    restoreIndicators();
-  }, 100);
-
-  // 启用响应式监听
-  setupResponsive();
-
-  success.value = '图表初始化成功！';
-};
-
-const onChartError = (errorMsg: string) => {
-  console.error('📉 K线图表出错:', errorMsg);
-  error.value = errorMsg;
-  chartInstance.value = null;
+const onChartError = (error: string) => {
+  console.error('📉 K线图表出错:', error);
 };
 
 const onChartDestroyed = () => {
   console.log('🗑️ K线图表已销毁');
-  chartInstance.value = null;
 };
 
-const onChartRetry = () => {
-  console.log('🔄 重试初始化K线图表');
-  error.value = '';
-  loading.value = false;
-  // 图表重新初始化后，SmartPaginationLoader会自动重新加载数据
-  console.log('等待组件自动重新初始化...');
+// 数据事件
+const onDataLoaded = (data: any[]) => {
+  console.log('📊 数据加载完成:', data.length);
 };
 
-// SmartPaginationLoader组件事件处理
 const onLoadingStatus = (status: string) => {
-  success.value = status;
+  console.log('⏳ 加载状态:', status);
 };
 
-const onLoadingInfo = (info: any) => {
-  dataLoadingInfo.value = { ...dataLoadingInfo.value, ...info };
+const onLoadingError = (error: string) => {
+  console.error('❌ 数据加载错误:', error);
 };
 
-const onLoadingError = (errorMsg: string) => {
-  error.value = errorMsg;
-};
-
-// 持久化相关事件处理
-const onPeriodLoaded = (period: string) => {
+// 交互事件
+const onPeriodChanged = (period: string) => {
+  console.log('📅 时间周期变化:', period);
   selectedPeriod.value = period;
-  console.log(`📅 从存储加载时间周期: ${period}`);
 };
 
-const onIndicatorsLoaded = (savedIndicators: any) => {
-  Object.keys(indicators.value).forEach(key => {
-    if (savedIndicators.hasOwnProperty(key)) {
-      indicators.value[key] = savedIndicators[key];
-    }
-  });
-  console.log('📊 从存储加载指标状态:', savedIndicators);
+const onChartTypeChanged = (type: string) => {
+  console.log('🎨 图表类型变化:', type);
+  chartType.value = type;
 };
 
-const onTabLoaded = (tab: 'main' | 'sub') => {
-  currentTab.value = tab;
-  console.log(`🏷️ 从存储加载标签页: ${tab}`);
+const onIndicatorToggled = (indicatorName: string, enabled: boolean) => {
+  console.log('📊 指标切换:', indicatorName, enabled);
+  indicators.value[indicatorName] = enabled;
 };
 
-const onSubIndicatorsLoaded = (subIndicators: string[]) => {
-  activeSubIndicators.value = subIndicators;
-  console.log('📈 从存储加载副图指标:', subIndicators);
+// 状态事件
+const onSuccess = (message: string) => {
+  console.log('✅ 成功:', message);
 };
 
-// 清理
-onUnmounted(() => {
-  // 清理响应式监听
-  cleanupResponsive();
+const onError = (error: string) => {
+  console.error('❌ 错误:', error);
+};
 
-  // 停止自动更新
-  if (updateTimer) {
-    clearInterval(updateTimer);
-    updateTimer = null;
-  }
-
-  // 销毁图表
-  if (chartInstance.value) {
-    const container = document.getElementById('k-line-chart-container');
-    if (container) {
-      dispose(container);
-    }
-  }
+// ===== 对外暴露的方法（供调试使用） =====
+defineExpose({
+  // MyKLineChart组件实例
+  getMyKLineChart: () => myKLineChartRef.value,
+  
+  // 获取图表实例
+  getChartInstance: () => myKLineChartRef.value?.getChartInstance(),
+  
+  // 获取加载统计
+  getLoadingStats: () => myKLineChartRef.value?.getLoadingStats(),
+  
+  // 图表操作
+  changeChartType: (type: string) => myKLineChartRef.value?.changeChartType(type),
+  changePeriod: (period: string) => myKLineChartRef.value?.changePeriod(period),
+  resetZoom: () => myKLineChartRef.value?.resetZoom(),
+  exportChart: () => myKLineChartRef.value?.exportChart(),
+  
+  // 当前状态
+  getCurrentPeriod: () => myKLineChartRef.value?.getCurrentPeriod(),
+  getCurrentChartType: () => myKLineChartRef.value?.getCurrentChartType(),
+  getIndicators: () => myKLineChartRef.value?.getIndicators()
 });
 
-// ===== 响应式处理函数 =====
-
-// 设置响应式监听
-const setupResponsive = () => {
-  if (!chartInstance.value) return;
-
-  const container = document.getElementById('k-line-chart-container');
-  if (!container) return;
-
-  // 记录上次容器尺寸，避免重复resize
-  let lastWidth = container.clientWidth;
-  let lastHeight = container.clientHeight;
-
-  // 初始布局检查 - 确保图表有正确的初始尺寸
-  if (lastWidth > 0 && lastHeight > 0) {
-    console.log(`🔧 初始容器尺寸: ${lastWidth}x${lastHeight}`);
-    // 立即进行一次resize确保布局正确
-    setTimeout(() => {
-      if (chartInstance.value) {
-        chartInstance.value.resize();
-        console.log('✅ 完成初始布局调整');
-      }
-    }, 50);
-  }
-
-  // 防抖的resize处理函数，减少防抖时间以提高响应性
-  const handleResize = debounce(() => {
-    if (!chartInstance.value || !container) return;
-
-    const currentWidth = container.clientWidth;
-    const currentHeight = container.clientHeight;
-
-    // 只有在尺寸真正变化时才执行resize
-    if (currentWidth !== lastWidth || currentHeight !== lastHeight) {
-      console.log(`📏 容器尺寸变化: ${lastWidth}x${lastHeight} -> ${currentWidth}x${currentHeight}`);
-      lastWidth = currentWidth;
-      lastHeight = currentHeight;
-
-      // 确保容器有有效尺寸再执行resize
-      if (currentWidth > 0 && currentHeight > 0) {
-        chartInstance.value.resize();
-      }
-    }
-  }, 150); // 减少防抖时间，提高响应性
-
-  // 1. 监听容器大小变化（ResizeObserver）
-  if (window.ResizeObserver && !resizeObserver) {
-    resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === container) {
-          // 检查是否真的需要resize
-          const { width, height } = entry.contentRect;
-          if (width > 0 && height > 0) {
-            handleResize();
-          }
-        }
-      }
-    });
-    resizeObserver.observe(container);
-    console.log('✅ 已启用ResizeObserver监听容器大小变化');
-  }
-
-  // 2. 监听窗口大小变化（window resize）
-  if (!windowResizeHandler) {
-    windowResizeHandler = handleResize;
-    window.addEventListener('resize', windowResizeHandler);
-    console.log('✅ 已启用window resize监听');
-  }
-};
-
-// 清理响应式监听
-const cleanupResponsive = () => {
-  // 清理ResizeObserver
-  if (resizeObserver) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
-    console.log('🧹 已清理ResizeObserver');
-  }
-
-  // 清理window resize监听
-  if (windowResizeHandler) {
-    window.removeEventListener('resize', windowResizeHandler);
-    windowResizeHandler = null;
-    console.log('🧹 已清理window resize监听');
-  }
-};
-
-// 防抖函数 - 优化版本，支持立即执行和取消
-const debounceLocal = (func: Function, wait: number, immediate = false) => {
-  let timeout: NodeJS.Timeout | null = null;
-  let lastArgs: any[];
-
-  const debounced = function executedFunction(...args: any[]) {
-    lastArgs = args;
-
-    const later = () => {
-      timeout = null;
-      if (!immediate) func.apply(null, lastArgs);
-    };
-
-    const callNow = immediate && !timeout;
-
-    if (timeout) {
-      clearTimeout(timeout);
-    }
-
-    timeout = setTimeout(later, wait);
-
-    if (callNow) {
-      func.apply(null, args);
-    }
-  };
-
-  // 添加取消方法
-  debounced.cancel = () => {
-    if (timeout) {
-      clearTimeout(timeout);
-      timeout = null;
-    }
-  };
-
-  return debounced;
-};
-
-// 调试图表状态
-const debugChart = () => {
-  if (!chartInstance.value) {
-    error.value = '图表未初始化';
-    return;
-  }
-
-  try {
-    console.log('=== 图表调试信息 ===');
-
-    // 获取数据列表
-    const dataList = chartInstance.value.getDataList();
-    console.log('图表数据列表长度:', dataList?.length || 0);
-    console.log('前3个数据点:', dataList?.slice(0, 3));
-
-    // 获取可视范围
-    const visibleRange = chartInstance.value.getVisibleRange();
-    console.log('可视范围:', visibleRange);
-
-    // 获取样式
-    const styles = chartInstance.value.getStyles();
-    console.log('当前样式配置:', {
-      candle: styles?.candle,
-      grid: styles?.grid
-    });
-
-    // 获取Symbol和Period
-    const symbol = chartInstance.value.getSymbol();
-    const period = chartInstance.value.getPeriod();
-    console.log('Symbol:', symbol);
-    console.log('Period:', period);
-
-    // 获取图表尺寸
-    const size = chartInstance.value.getSize();
-    console.log('图表尺寸:', size);
-
-    success.value = '调试信息已输出到控制台，请查看F12开发者工具';
-
-  } catch (err) {
-    error.value = `调试失败: ${err}`;
-    console.error('调试失败:', err);
-  }
-};
-
-// ===== 控制面板功能函数 =====
-
-// 指标控制函数
-const toggleIndicator = (indicatorName: string, enabled: boolean) => {
-  if (!chartInstance.value) {
-    error.value = '图表未初始化，无法设置指标';
-    return;
-  }
-
-  try {
-    if (enabled) {
-      // 检查副图指标数量限制
-      const isSubIndicator = subChartIndicators.includes(indicatorName);
-
-      if (isSubIndicator && activeSubIndicators.value.length >= maxSubIndicators) {
-        // 超出限制，关闭最早的副图指标
-        const oldestIndicator = activeSubIndicators.value[0];
-        console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
-
-        // 关闭最早的指标
-        removeIndicator(oldestIndicator);
-        indicators.value[oldestIndicator] = false;
-        activeSubIndicators.value.shift(); // 移除第一个
-
-        // 指标状态持久化由IndicatorPanel组件自动处理
-        if (indicatorPanelRef.value) {
-          indicatorPanelRef.value.saveIndicators(indicators.value);
-          indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
-        }
-
-        success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
-      }
-
-      // 创建指标
-      createIndicator(indicatorName);
-      indicators.value[indicatorName] = true;
-
-      // 如果是副图指标，添加到激活列表
-      if (isSubIndicator) {
-        activeSubIndicators.value.push(indicatorName);
-      }
-
-      console.log(`✅ 已创建${indicatorName}指标`);
-      success.value = `${indicatorName}指标已开启`;
-    } else {
-      // 移除指标
-      removeIndicator(indicatorName);
-      indicators.value[indicatorName] = false;
-
-      // 如果是副图指标，从激活列表中移除
-      if (subChartIndicators.includes(indicatorName)) {
-        const index = activeSubIndicators.value.indexOf(indicatorName);
-        if (index > -1) {
-          activeSubIndicators.value.splice(index, 1);
-        }
-      }
-
-      console.log(`❌ 已移除${indicatorName}指标`);
-      success.value = `${indicatorName}指标已关闭`;
-    }
-
-    // 指标状态持久化由IndicatorPanel组件自动处理
-    if (indicatorPanelRef.value) {
-      indicatorPanelRef.value.saveIndicators(indicators.value);
-      indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
-    }
-
-  } catch (err) {
-    error.value = `指标${indicatorName}操作失败: ${err}`;
-    console.error(`指标操作失败:`, err);
-  }
-};
-
-// 创建指标
-const createIndicator = (indicatorName: string) => {
-  const config = indicatorConfigs.value[indicatorName];
-
-  switch (indicatorName) {
-    case 'MA':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
-      chartInstance.value.createIndicator({
-        name: 'MA',
-        calcParams: config.periods,
-        styles: {
-          lines: [
-            { color: '#FF6600' }, // MA5 橙色
-            { color: '#9932CC' }, // MA10 紫色
-            { color: '#32CD32' }, // MA20 绿色
-            { color: '#1E90FF' }  // MA30 蓝色
-          ]
-        }
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'EMA':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
-      chartInstance.value.createIndicator({
-        name: 'EMA',
-        calcParams: config.periods,
-        styles: {
-          lines: [
-            { color: '#FF4500' }, // EMA12 红橙色
-            { color: '#4169E1' }  // EMA26 皇室蓝
-          ]
-        }
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'BOLL':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
-      chartInstance.value.createIndicator({
-        name: 'BOLL',
-        calcParams: [config.period, config.standardDeviation],
-        styles: {
-          lines: [
-            { color: '#FF69B4' }, // 上轨 粉色
-            { color: '#32CD32' }, // 中轨 绿色
-            { color: '#FF69B4' }  // 下轨 粉色
-          ]
-        }
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'SAR':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
-      chartInstance.value.createIndicator({
-        name: 'SAR',
-        calcParams: [config.startAf, config.step, config.maxAf]
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'MACD':
-      // 副图指标：让系统自动分配paneId避免冲突
-      chartInstance.value.createIndicator({
-        name: 'MACD',
-        calcParams: [config.fast, config.slow, config.signal]
-      }, false, {
-        height: 120,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'RSI':
-      // 副图指标：让系统自动分配paneId避免冲突
-      chartInstance.value.createIndicator({
-        name: 'RSI',
-        calcParams: [config.period]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'KDJ':
-      // 副图指标：让系统自动分配paneId避免冲突
-      chartInstance.value.createIndicator({
-        name: 'KDJ',
-        calcParams: [config.kPeriod, config.dPeriod, config.jPeriod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'WR':
-      // 副图指标：让系统自动分配paneId避免冲突
-      chartInstance.value.createIndicator({
-        name: 'WR',
-        calcParams: [config.period]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'CCI':
-      // 副图指标：让系统自动分配paneId避免冲突
-      chartInstance.value.createIndicator({
-        name: 'CCI',
-        calcParams: [config.period]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'DMI':
-      // 副图指标：让系统自动分配paneId避免冲突
-      chartInstance.value.createIndicator({
-        name: 'DMI',
-        calcParams: [config.period]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'VWAP':
-      // 自定义主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
-      chartInstance.value.createIndicator({
-        name: 'VWAP'
-        // VWAP 不需要 calcParams
-      }, true, { id: 'candle_pane' });
-      break;
-
-    // === 新增主图指标 ===
-    case 'SMA':
-      chartInstance.value.createIndicator({
-        name: 'SMA',
-        calcParams: [config.period, config.multiplier]
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'AVP':
-      chartInstance.value.createIndicator({
-        name: 'AVP'
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'BBI':
-      chartInstance.value.createIndicator({
-        name: 'BBI',
-        calcParams: config.periods
-      }, true, { id: 'candle_pane' });
-      break;
-
-    // === 新增副图指标 ===
-    case 'VOL':
-      chartInstance.value.createIndicator({
-        name: 'VOL',
-        calcParams: config.periods
-      }, false, {
-        height: 120,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'BIAS':
-      chartInstance.value.createIndicator({
-        name: 'BIAS',
-        calcParams: config.periods
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'BRAR':
-      chartInstance.value.createIndicator({
-        name: 'BRAR',
-        calcParams: [config.period]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'PSY':
-      chartInstance.value.createIndicator({
-        name: 'PSY',
-        calcParams: [config.period, config.maperiod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'MTM':
-      chartInstance.value.createIndicator({
-        name: 'MTM',
-        calcParams: [config.period, config.maperiod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'ROC':
-      chartInstance.value.createIndicator({
-        name: 'ROC',
-        calcParams: [config.period, config.maperiod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'CR':
-      chartInstance.value.createIndicator({
-        name: 'CR',
-        calcParams: [config.period, ...config.periods]
-      }, false, {
-        height: 120,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'DMA':
-      chartInstance.value.createIndicator({
-        name: 'DMA',
-        calcParams: [config.fastPeriod, config.slowPeriod, config.maPeriod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'TRIX':
-      chartInstance.value.createIndicator({
-        name: 'TRIX',
-        calcParams: [config.period, config.maPeriod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'OBV':
-      chartInstance.value.createIndicator({
-        name: 'OBV',
-        calcParams: [config.period]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'VR':
-      chartInstance.value.createIndicator({
-        name: 'VR',
-        calcParams: [config.period, config.maPeriod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'EMV':
-      chartInstance.value.createIndicator({
-        name: 'EMV',
-        calcParams: [config.period, config.maPeriod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'PVT':
-      chartInstance.value.createIndicator({
-        name: 'PVT'
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    case 'AO':
-      chartInstance.value.createIndicator({
-        name: 'AO',
-        calcParams: [config.fastPeriod, config.slowPeriod]
-      }, false, {
-        height: 100,
-        minHeight: 50,
-        dragEnabled: true
-      });
-      break;
-
-    default:
-      console.warn(`未知指标: ${indicatorName}`);
-      error.value = `不支持的指标: ${indicatorName}`;
-      return;
-  }
-};
-
-// 移除指标
-const removeIndicator = (indicatorName: string) => {
-  // 获取所有指标
-  const indicators = chartInstance.value.getIndicators();
-  console.log('当前所有指标:', indicators);
-
-  // 找到要移除的指标
-  const targetIndicators = indicators.filter(ind => ind.name === indicatorName);
-  console.log(`找到的${indicatorName}指标:`, targetIndicators);
-
-  // 移除找到的所有同名指标
-  targetIndicators.forEach(ind => {
-    chartInstance.value.removeIndicator({ paneId: ind.paneId, name: ind.name });
-    console.log(`移除指标: ${ind.name} from pane ${ind.paneId}`);
-  });
-};
-
-// 切换自动更新
-const toggleAutoUpdate = (value: boolean) => {
-  if (value) {
-    startAutoUpdate();
-  } else {
-    stopAutoUpdate();
-  }
-};
-
-// 开始自动更新
-const startAutoUpdate = () => {
-  if (updateTimer) {
-    clearInterval(updateTimer);
-  }
-
-  updateTimer = setInterval(() => {
-    if (chartInstance.value) {
-      manualUpdate();
-    }
-  }, updateInterval.value);
-
-  success.value = `自动更新已开启，间隔: ${updateInterval.value}ms`;
-};
-
-// 停止自动更新
-const stopAutoUpdate = () => {
-  if (updateTimer) {
-    clearInterval(updateTimer);
-    updateTimer = null;
-  }
-  success.value = '自动更新已关闭';
-};
-
-// 手动更新数据
-const manualUpdate = () => {
-  if (!chartInstance.value) return;
-
-  try {
-    const existingData = chartInstance.value.getDataList();
-    if (existingData && existingData.length > 0) {
-      const lastData = existingData[existingData.length - 1];
-
-      // 获取当前时间周期设置
-      const currentPeriod = chartInstance.value.getPeriod();
-
-      // 根据周期计算时间间隔（毫秒）
-      let timeSpan = 24 * 60 * 60 * 1000; // 默认1天
-      switch (currentPeriod?.type) {
-        case 'minute':
-          timeSpan = (currentPeriod.span || 1) * 60 * 1000;
-          break;
-        case 'hour':
-          timeSpan = (currentPeriod.span || 1) * 60 * 60 * 1000;
-          break;
-        case 'day':
-          timeSpan = (currentPeriod.span || 1) * 24 * 60 * 60 * 1000;
-          break;
-        case 'week':
-          timeSpan = (currentPeriod.span || 1) * 7 * 24 * 60 * 60 * 1000;
-          break;
-        case 'month':
-          timeSpan = (currentPeriod.span || 1) * 30 * 24 * 60 * 60 * 1000;
-          break;
-      }
-
-      // 检查是否需要更新现有K线还是创建新K线
-      const currentTime = Date.now();
-      const lastDataTime = lastData.timestamp;
-      const shouldCreateNew = (currentTime - lastDataTime) >= timeSpan;
-
-      let updatedData = [...existingData];
-
-      if (shouldCreateNew) {
-        // 创建新的K线数据
-        const newTimestamp = lastDataTime + timeSpan;
-        let price = lastData.close;
-        const change = (Math.random() - 0.5) * 1000;
-        price += change;
-
-        const open = price;
-        const variation = Math.random() * 500;
-        const high = open + variation;
-        const low = open - variation;
-        const close = low + Math.random() * (high - low);
-        const volume = Math.random() * 5000000;
-
-        const newData = {
-          timestamp: Math.floor(newTimestamp),
-          open: Number(open.toFixed(2)),
-          high: Number(Math.max(high, open, close).toFixed(2)),
-          low: Number(Math.min(low, open, close).toFixed(2)),
-          close: Number(close.toFixed(2)),
-          volume: Math.floor(volume)
-        };
-
-        updatedData.push(newData);
-        success.value = `新增K线数据，总计${updatedData.length}个`;
-      } else {
-        // 更新当前K线的价格（模拟实时价格变动）
-        const currentCandle = { ...lastData };
-        const priceChange = (Math.random() - 0.5) * 200; // 较小的价格波动
-        const newPrice = Math.max(0, currentCandle.close + priceChange);
-
-        // 更新当前K线的high/low/close
-        currentCandle.close = Number(newPrice.toFixed(2));
-        currentCandle.high = Number(Math.max(currentCandle.high, newPrice).toFixed(2));
-        currentCandle.low = Number(Math.min(currentCandle.low, newPrice).toFixed(2));
-        currentCandle.volume += Math.floor(Math.random() * 100000); // 增加成交量
-
-        updatedData[updatedData.length - 1] = currentCandle;
-        success.value = `更新当前K线价格: ${newPrice.toFixed(2)}`;
-      }
-
-      // 重新设置数据加载器
-      const dataLoader = {
-        getBars: (params) => {
-          params.callback(updatedData, false);
-        }
-      };
-
-      chartInstance.value.setDataLoader(dataLoader);
-    }
-  } catch (err) {
-    error.value = `更新数据失败: ${err}`;
-  }
-};
-
-// 更改图表类型（直接使用klinecharts原生类型）
-const changeChartType = (type: string) => {
-  if (!klineChartRef.value) return;
-
-  try {
-    // 调用KLineChart组件的方法，组件内部会自动处理持久化
-    klineChartRef.value.updateChartType(type);
-
-    // 更新当前选中的图表类型状态
-    chartType.value = type;
-
-    success.value = `图表类型已切换为: ${type}`;
-
-    // 强制刷新图表显示
-    setTimeout(() => {
-      if (chartInstance.value) {
-        chartInstance.value.resize();
-      }
-    }, 100);
-
-  } catch (err) {
-    error.value = `切换图表类型失败: ${err}`;
-    console.error('图表类型切换错误:', err);
-  }
-};
-
-// 更改时间周期
-const changePeriod = async (periodValue: string) => {
-  if (!chartInstance.value) return;
-
-  try {
-    // 立即更新tab状态，提供即时的视觉反馈
-    selectedPeriod.value = periodValue;
-    // 持久化由PeriodSelector组件自动处理
-
-    const periodConfig = periodOptions.find(p => p.value === periodValue);
-    if (periodConfig) {
-      // 设置新的周期配置
-      chartInstance.value.setPeriod({
-        type: periodConfig.type,
-        span: periodConfig.span
-      });
-
-      // 重新初始化数据加载器以使用适合的数据源
-      if (dataLoaderInstance && smartLoaderRef.value) {
-        console.log(`🔄 时间周期切换到 ${periodConfig.label}，重新加载数据...`);
-
-        // 重新初始化数据源
-        smartLoaderRef.value.resetLoader();
-        const initSuccess = await smartLoaderRef.value.initializeLoader(periodValue);
-        if (initSuccess) {
-          // 重新设置数据加载器
-          chartInstance.value.setDataLoader(dataLoaderInstance);
-          success.value = `时间周期已切换为: ${periodConfig.label}，数据已重新加载`;
-        } else {
-          error.value = `切换到 ${periodConfig.label} 时数据加载失败`;
-          return;
-        }
-      } else {
-        success.value = `时间周期已切换为: ${periodConfig.label}`;
-      }
-    }
-  } catch (err) {
-    error.value = `切换时间周期失败: ${err}`;
-    console.error('时间周期切换错误:', err);
-  }
-};
-
-// 切换网格显示
-const toggleGrid = (show: boolean) => {
-  if (!klineChartRef.value) return;
-
-  try {
-    // 调用KLineChart组件的方法，组件内部会自动处理持久化
-    klineChartRef.value.updateGrid(show);
-
-    showGrid.value = show;
-    success.value = `网格已${show ? '显示' : '隐藏'}`;
-  } catch (err) {
-    error.value = `切换网格失败: ${err}`;
-  }
-};
-
-// 切换十字线显示
-const toggleCrosshair = (show: boolean) => {
-  if (!klineChartRef.value) return;
-
-  try {
-    // 调用KLineChart组件的方法，组件内部会自动处理持久化
-    klineChartRef.value.updateCrosshair(show);
-
-    showCrosshair.value = show;
-    success.value = `十字线已${show ? '显示' : '隐藏'}`;
-  } catch (err) {
-    error.value = `切换十字线失败: ${err}`;
-  }
-};
-
-// 切换指标标签页
-const switchTab = (tab: 'main' | 'sub') => {
-  currentTab.value = tab;
-  // 持久化由IndicatorPanel组件自动处理
-};
-
-// 重置缩放
-const resetZoom = () => {
-  if (!chartInstance.value) return;
-
-  try {
-    chartInstance.value.zoomAtCoordinate(1.0);
-    success.value = '缩放已重置';
-  } catch (err) {
-    error.value = `重置缩放失败: ${err}`;
-  }
-};
-
-// 滚动到最新数据
-const scrollToLatest = () => {
-  if (!chartInstance.value) return;
-
-  try {
-    chartInstance.value.scrollToRealTime();
-    success.value = '已滚动到最新数据';
-  } catch (err) {
-    error.value = `滚动失败: ${err}`;
-  }
-};
-
-// 导出图表
-const exportChart = () => {
-  if (!chartInstance.value) return;
-
-  try {
-    const url = chartInstance.value.getConvertPictureUrl(true, 'png', '#ffffff');
-
-    // 创建下载链接
-    const link = document.createElement('a');
-    link.download = `kline-chart-${Date.now()}.png`;
-    link.href = url;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    success.value = '图表已导出为PNG格式';
-  } catch (err) {
-    error.value = `导出图表失败: ${err}`;
-  }
-};
-
-// 页面加载时自动初始化
-onMounted(async () => {
-  console.log('🚀 K线图演示页面开始初始化...');
-
-  // 组件的初始化现在由各自的组件自动处理：
-  // - KLineChart 会自动初始化图表、注册指标、应用持久化样式
-  // - SmartPaginationLoader 会监听图表实例变化并自动初始化数据加载
-  // - 其他组件会自动加载各自的持久化状态
-
-  // 页面级别只需要设置响应式监听（延迟执行，等待图表初始化完成）
-  setTimeout(() => {
-    setupResponsive();
-    console.log('✅ K线图演示页面初始化完成');
-  }, 100);
-});
-
+// 在控制台输出一些调试信息
+console.log('🚀 K线图源码演示页面已加载');
+console.log('📋 支持的图表操作:', chartActionOptions.value);
+console.log('📊 klinecharts版本:', version);
 </script>
 
-<template>
-  <div class="p-4">
-    <!-- 智能分页加载器组件（逻辑服务） -->
-    <SmartPaginationLoader ref="smartLoaderRef" :chart-instance="chartInstance" :period="selectedPeriod"
-      @loading-status="onLoadingStatus" @loading-info="onLoadingInfo" @loading-error="onLoadingError" />
-
-    <!-- 顶部两个卡片：K线图和控制面板 -->
-    <div class="top-layout">
-      <!-- K线图表卡片（左侧） -->
-      <n-card class="kline-chart-card">
-        <!-- 交易对信息头部 -->
-        <TradingInfoHeader :current-symbol="currentSymbol" :current-price="currentPrice" :price-change="priceChange"
-          :price-change-percent="priceChangePercent" :high24h="high24h" :low24h="low24h" :volume24h="volume24h" />
-        <!-- 时间周期tab切换和图表操作按钮 -->
-        <PeriodSelector ref="periodSelectorRef" :selected-period="selectedPeriod" :period-options="periodOptions"
-          :chart-action-options="chartActionOptions" @period-change="changePeriod" @chart-action="handleChartAction"
-          @period-loaded="onPeriodLoaded" />
-        <!-- K线图表 -->
-        <KLineChart ref="klineChartRef" :symbol="currentSymbol"
-          :period="{ type: periodOptions.find(p => p.value === selectedPeriod)?.type || 'day', span: periodOptions.find(p => p.value === selectedPeriod)?.span || 1 }"
-          :chart-type="chartType" :show-grid="showGrid" :show-crosshair="showCrosshair"
-          :data-loader="dataLoaderInstance" :loading="loading" :error="error" :theme="darkMode ? 'dark' : 'light'"
-          @chart-ready="onChartReady" @chart-error="onChartError" @chart-destroyed="onChartDestroyed"
-          @retry="onChartRetry" />
-
-        <!-- 指标开关tab -->
-        <IndicatorPanel ref="indicatorPanelRef" :current-tab="currentTab" :indicators="indicators"
-          :main-chart-indicators="mainChartIndicators" :sub-chart-indicators="subChartIndicators"
-          @tab-switch="switchTab" @indicator-toggle="toggleIndicator" @indicators-loaded="onIndicatorsLoaded"
-          @tab-loaded="onTabLoaded" @sub-indicators-loaded="onSubIndicatorsLoaded" />
-      </n-card>
-
-    </div>
-
-    <!-- 状态信息卡片（底部） -->
-    <StatusPanel :error="error" :success="success" :chart-instance="chartInstance" :version="version"
-      :data-loading-info="dataLoadingInfo" />
-  </div>
-</template>
-
-
 <style scoped>
-/* 顶部布局：K线图表（左）和控制面板（右） */
-.top-layout {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  margin-bottom: 16px;
-}
-
-/* K线图表卡片样式 */
-.kline-chart-card {
-  flex: 1;
-  min-width: 0;
+.kline-source-demo {
+  padding: 20px;
   height: 100vh;
-  /* 使用视窗高度 */
-  min-height: 600px;
-  /* 设置最小高度确保可用性 */
-  max-height: calc(100vh - 100px);
-  /* 预留顶部和底部空间 */
-}
-
-.kline-chart-card :deep(.n-card__content) {
-  height: calc(100% - 40px);
+  background: var(--bg-color, #f5f5f5);
   display: flex;
   flex-direction: column;
-  padding: 12px;
-}
-
-/* 图表包装器样式已移至ChartContainer组件 */
-
-/* 图表操作按钮区域 - 已移除，现在在period-actions中 */
-
-/* 下拉菜单触发器 - 位于周期切换右侧 */
-.chart-menu-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.chart-menu-trigger:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-1px);
-}
-
-/* 三角形箭头样式 */
-.chart-menu-arrow {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
-  transition: all 0.2s ease;
-}
-
-.chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(255, 255, 255, 1);
-  transform: scale(1.1);
 }
 
 /* 暗色主题适配 */
-:global(.dark) .chart-menu-trigger {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.15);
+:global(.dark) .kline-source-demo {
+  background: #1a1a1a;
 }
 
-:global(.dark) .chart-menu-trigger:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-:global(.dark) .chart-menu-arrow {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-:global(.dark) .chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(255, 255, 255, 1);
-}
-
-/* 亮色主题适配 */
-:global(.light) .chart-menu-trigger {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.15);
-}
-
-:global(.light) .chart-menu-trigger:hover {
-  background: rgba(0, 0, 0, 0.15);
-  border-color: rgba(0, 0, 0, 0.25);
-}
-
-:global(.light) .chart-menu-arrow {
-  color: rgba(0, 0, 0, 0.6);
-}
-
-:global(.light) .chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(0, 0, 0, 0.8);
-}
-
-/* 保留chart-container作为兼容 */
-.chart-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  height: 100%;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  overflow: hidden;
-  /* 允许flex收缩 */
-}
-
-/* 时间周期tab样式 - 交易所风格 + 夜间模式适配 */
-.period-tabs {
-  background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%));
-  border-bottom: 1px solid var(--border-color-2, #3a3a3a);
-  padding: 0;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-:global(.dark) .period-tabs {
-  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-bottom: 1px solid #3a3a3a;
-}
-
-:global(.light) .period-tabs {
-  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
-  border-bottom: 1px solid #dee2e6;
-}
-
-.period-tabs-container {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* Firefox */
-  -ms-overflow-style: none;
-  /* IE/Edge */
-  flex: 1;
-  /* 让周期选择容器占据剩余空间 */
-}
-
-/* 周期操作按钮区域 */
-.period-actions {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  flex-shrink: 0;
-  /* 不允许收缩 */
-}
-
-.period-tabs-container::-webkit-scrollbar {
-  display: none;
-  /* Chrome/Safari */
-}
-
-.period-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  height: 28px;
-  margin: 0 2px;
-  padding: 0 12px;
-  background: transparent;
-  border: none;
-  /* 移除边框，避免白色边框问题 */
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
-  white-space: nowrap;
-}
-
-.period-tab:hover {
-  background: rgba(255, 255, 255, 0.1);
-  /* 移除hover时的边框 */
-}
-
-.period-tab--active {
-  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
-  color: #ffffff;
-  box-shadow: 0 2px 4px rgba(24, 144, 255, 0.3);
-  /* 移除激活状态的边框 */
-}
-
-.period-tab--active:hover {
-  background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(24, 144, 255, 0.4);
-}
-
-.period-tab-text {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-color-3, #d9d9d9);
-  letter-spacing: 0.5px;
-}
-
-:global(.dark) .period-tab-text {
-  color: #d9d9d9;
-}
-
-:global(.light) .period-tab-text {
-  color: #6c757d;
-}
-
-.period-tab--active .period-tab-text {
-  color: var(--text-color-1, #ffffff);
-  font-weight: 600;
-}
-
-:global(.dark) .period-tab--active .period-tab-text {
-  color: #ffffff;
-}
-
-:global(.light) .period-tab--active .period-tab-text {
-  color: #495057;
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .kline-source-demo {
+    padding: 10px;
+  }
 }
 </style>
