@@ -8,6 +8,7 @@ import TradingInfoHeader from '@/components/myklinecharts/TradingInfoHeader.vue'
 import PeriodSelector from '@/components/myklinecharts/PeriodSelector.vue';
 import IndicatorPanel from '@/components/myklinecharts/IndicatorPanel.vue';
 import StatusPanel from '@/components/myklinecharts/StatusPanel.vue';
+import KLineChart from '@/components/myklinecharts/KLineChart.vue';
 import {
   formatPrice,
   formatPercent,
@@ -26,6 +27,7 @@ defineOptions({
 
 // 响应式数据
 const chartInstance = ref<any>(null);
+const klineChartRef = ref<any>(null);
 const loading = ref(false);
 const error = ref('');
 const success = ref('');
@@ -515,97 +517,23 @@ const getIndicatorChineseName = (indicatorCode: string): string => {
 };
 */
 
-// 初始化图表
+// 初始化数据加载器（图表初始化由KLineChart组件处理）
 const initChart = async () => {
   loading.value = true;
   error.value = '';
   success.value = '';
 
   try {
-    // 先注册自定义指标（全局注册，在创建图表前）
+    // 注册自定义指标（全局注册）
     registerIndicator(vwap);
     console.log('✅ 已注册自定义指标 VWAP');
 
-    const container = document.getElementById('k-line-chart-container');
-    if (!container) {
-      throw new Error('找不到图表容器');
-    }
-
-    // 设置容器尺寸 - 让容器自适应父级高度
-    container.style.width = '100%';
-    container.style.height = '100%';
-
-    // 清理旧图表
-    if (chartInstance.value) {
-      dispose(container);
-    }
-
-    // 初始化新图表
-    const chart = init(container, {
-      locale: 'zh-CN',
-      timezone: 'Asia/Shanghai',
-      styles: {
-        grid: {
-          show: true,
-          horizontal: {
-            show: true,
-            size: 1,
-            color: '#e5e5e5',
-            style: 'dashed'
-          },
-          vertical: {
-            show: true,
-            size: 1,
-            color: '#e5e5e5',
-            style: 'dashed'
-          }
-        }
-      }
-    });
-
-    if (!chart) {
-      throw new Error('图表初始化失败');
-    }
-
-    // 设置Symbol信息（必需）
-    chart.setSymbol({
-      ticker: currentSymbol.value,
-      pricePrecision: 2,
-      volumePrecision: 0
-    });
-
-    // 设置Period信息（使用保存的周期值）
-    const savedPeriodConfig = periodOptions.find(p => p.value === selectedPeriod.value);
-    if (savedPeriodConfig) {
-      chart.setPeriod({
-        type: savedPeriodConfig.type,
-        span: savedPeriodConfig.span
-      });
-      console.log(`🔄 使用保存的时间周期: ${savedPeriodConfig.label}`);
-    } else {
-      // 默认值
-      chart.setPeriod({
-        type: 'day',
-        span: 1
-      });
-    }
-
-    chartInstance.value = chart;
-    success.value = '图表初始化成功！';
-
-    // 图表初始化完成后恢复用户设置
-    // 延迟执行确保图表完全初始化
-    setTimeout(() => {
-      restoreChartSettings();
-      restoreIndicators();
-    }, 100);
-
-    // 自动加载测试数据
-    setTimeout(() => loadData(), 100);
-
+    // 自动加载数据
+    await loadData();
+    
   } catch (err) {
     error.value = `初始化失败: ${err}`;
-    console.error('图表初始化失败:', err);
+    console.error('初始化失败:', err);
   } finally {
     loading.value = false;
   }
@@ -1070,6 +998,47 @@ const loadData = async () => {
     error.value = `数据加载失败: ${err}`;
     console.error('数据加载失败:', err);
   }
+};
+
+// KLineChart组件事件处理
+const onChartReady = (chart: any) => {
+  console.log('📈 K线图表组件就绪');
+  chartInstance.value = chart;
+  
+  // 设置数据加载器
+  if (dataLoaderInstance) {
+    chart.setDataLoader(dataLoaderInstance);
+  }
+  
+  // 恢复用户设置
+  setTimeout(() => {
+    restoreChartSettings();
+    restoreIndicators();
+  }, 100);
+  
+  // 启用响应式监听
+  setupResponsive();
+  
+  success.value = '图表初始化成功！';
+};
+
+const onChartError = (errorMsg: string) => {
+  console.error('📉 K线图表出错:', errorMsg);
+  error.value = errorMsg;
+  chartInstance.value = null;
+};
+
+const onChartDestroyed = () => {
+  console.log('🗑️ K线图表已销毁');
+  chartInstance.value = null;
+};
+
+const onChartRetry = () => {
+  console.log('🔄 重试初始化K线图表');
+  error.value = '';
+  loading.value = false;
+  // 重新加载数据
+  setTimeout(() => loadData(), 100);
 };
 
 // 清理
@@ -2081,10 +2050,22 @@ onMounted(async () => {
           @chart-action="handleChartAction"
         />
         <!-- K线图表 -->
-        <div class="chart-wrapper">
-          <!-- 图表容器 -->
-          <div id="k-line-chart-container" class="chart-content"></div>
-        </div>
+        <KLineChart
+          ref="klineChartRef"
+          :symbol="currentSymbol"
+          :period="{ type: periodOptions.find(p => p.value === selectedPeriod)?.type || 'day', span: periodOptions.find(p => p.value === selectedPeriod)?.span || 1 }"
+          :chart-type="chartType"
+          :show-grid="showGrid"
+          :show-crosshair="showCrosshair"
+          :data-loader="dataLoaderInstance"
+          :loading="loading"
+          :error="error"
+          :theme="darkMode ? 'dark' : 'light'"
+          @chart-ready="onChartReady"
+          @chart-error="onChartError"
+          @chart-destroyed="onChartDestroyed"
+          @retry="onChartRetry"
+        />
 
         <!-- 指标开关tab -->
         <IndicatorPanel
@@ -2139,18 +2120,7 @@ onMounted(async () => {
   padding: 12px;
 }
 
-/* 图表包装器样式 - 带相对定位用于按钮定位 */
-.chart-wrapper {
-  flex: 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 400px;
-  background: #fafafa;
-  border: 1px solid var(--border-color-2, #e0e0e0);
-  border-radius: 6px;
-  overflow: hidden;
-}
+/* 图表包装器样式已移至ChartContainer组件 */
 
 /* 图表操作按钮区域 - 已移除，现在在period-actions中 */
 
