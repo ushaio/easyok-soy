@@ -95,6 +95,7 @@ declare module 'vue' {
     'IconSimpleIcons:gitee': typeof import('~icons/simple-icons/gitee')['default']
     IconUilSearch: typeof import('~icons/uil/search')['default']
     JsonPreview: typeof import('./../components/custom/json-preview.vue')['default']
+    KLineChart: typeof import('./../components/KLineChart/index.vue')['default']
     KLineChartVue: typeof import('./../components/myklinechart/KLineChartVue.vue')['default']
     KLineDemo: typeof import('./../components/myklinechart/examples/KLineDemo.vue')['default']
     LangSwitch: typeof import('./../components/common/lang-switch.vue')['default']
