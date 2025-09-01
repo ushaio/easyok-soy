@@ -1,8 +1,7 @@
 ﻿﻿<script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
 import { NCard, NButton, NSwitch, NRadioGroup, NRadio, NDropdown } from 'naive-ui';
-import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
-import vwap from '@/components/klinechart-source/extension/indicator/vwap';
+import { init, dispose, version, getSupportedIndicators } from '@/components/klinechart-source';
 import { useThemeStore } from '@/store/modules/theme';
 import TradingInfoHeader from '@/components/myklinecharts/TradingInfoHeader.vue';
 import PeriodSelector from '@/components/myklinecharts/PeriodSelector.vue';
@@ -345,8 +344,8 @@ const chartActionOptions = computed(() => [
     type: 'divider'
   },
   {
-    label: '初始化图表',
-    key: 'initChart',
+    label: '重新加载图表',
+    key: 'reload',
     icon: () => h('i', { class: 'icon-tabler-reload text-5' })
   },
   {
@@ -420,8 +419,12 @@ const handleChartAction = (key: string) => {
   }
 
   switch (key) {
-    case 'initChart':
-      initChart();
+    case 'reload':
+      // 重新加载组件，让各组件重新自动初始化
+      if (klineChartRef.value) {
+        klineChartRef.value.initChart();
+        success.value = '图表重新加载完成';
+      }
       break;
     case 'debug':
       debugChart();
@@ -491,28 +494,6 @@ const getIndicatorChineseName = (indicatorCode: string): string => {
 };
 */
 
-// 初始化数据加载器（图表初始化由KLineChart组件处理）
-const initChart = async () => {
-  loading.value = true;
-  error.value = '';
-  success.value = '';
-
-  try {
-    // 注册自定义指标（全局注册）
-    registerIndicator(vwap);
-    console.log('✅ 已注册自定义指标 VWAP');
-
-    // 自动加载数据
-    await loadData();
-
-  } catch (err) {
-    error.value = `初始化失败: ${err}`;
-    console.error('初始化失败:', err);
-  } finally {
-    loading.value = false;
-  }
-};
-
 // 获取本地K线数据
 const fetchOfficialKlineData = async () => {
   try {
@@ -579,67 +560,13 @@ const generateTestData = () => {
   return data.sort((a, b) => a.timestamp - b.timestamp);
 };
 
-// 使用智能分页加载器加载数据
-const loadData = async () => {
-  if (!chartInstance.value) {
-    error.value = '请先初始化图表';
-    return;
-  }
-
-  if (!smartLoaderRef.value) {
-    error.value = '智能加载器组件未就绪';
-    return;
-  }
-
-  try {
-    console.log('🚀 开始设置智能分页加载器...');
-
-    // 创建智能分页加载器实例
-    dataLoaderInstance = smartLoaderRef.value.createLoader(chartInstance.value);
-
-    if (!dataLoaderInstance) {
-      throw new Error('智能分页加载器实例创建失败');
-    }
-
-    // 初始化数据 - 传递当前选中的周期
-    const initSuccess = await smartLoaderRef.value.initializeLoader(selectedPeriod.value);
-    if (!initSuccess) {
-      throw new Error('智能分页加载器初始化失败');
-    }
-
-    // 设置数据加载器到图表
-    chartInstance.value.setDataLoader(dataLoaderInstance);
-
-    // 更新总数据信息
-    const stats = smartLoaderRef.value.getLoadingStats();
-    if (stats) {
-      dataLoadingInfo.value.totalData = stats.总数据量;
-    }
-
-    success.value = `✅ 智能分页加载器设置完成！`;
-    console.log('🎉 智能分页加载器设置成功');
-
-    // 立即启用响应式监听，不延迟
-    setupResponsive();
-
-  } catch (err) {
-    error.value = `数据加载失败: ${err}`;
-    console.error('数据加载失败:', err);
-  }
-};
-
 // KLineChart组件事件处理
 const onChartReady = (chart: any) => {
   console.log('📈 K线图表组件就绪');
   chartInstance.value = chart;
 
-  // 设置数据加载器（如果已创建）
-  if (dataLoaderInstance) {
-    chart.setDataLoader(dataLoaderInstance);
-  } else {
-    // 如果数据加载器未创建，则立即创建并初始化
-    loadData();
-  }
+  // 设置数据加载器现在由SmartPaginationLoader自动处理
+  console.log('📈 图表实例已设置，等待SmartPaginationLoader自动初始化数据加载器...');
 
   // 恢复用户设置
   setTimeout(() => {
@@ -668,8 +595,8 @@ const onChartRetry = () => {
   console.log('🔄 重试初始化K线图表');
   error.value = '';
   loading.value = false;
-  // 重新加载数据
-  setTimeout(() => loadData(), 100);
+  // 图表重新初始化后，SmartPaginationLoader会自动重新加载数据
+  console.log('等待组件自动重新初始化...');
 };
 
 // SmartPaginationLoader组件事件处理
@@ -1510,7 +1437,7 @@ const toggleGrid = (show: boolean) => {
   try {
     // 调用KLineChart组件的方法，组件内部会自动处理持久化
     klineChartRef.value.updateGrid(show);
-    
+
     showGrid.value = show;
     success.value = `网格已${show ? '显示' : '隐藏'}`;
   } catch (err) {
@@ -1525,7 +1452,7 @@ const toggleCrosshair = (show: boolean) => {
   try {
     // 调用KLineChart组件的方法，组件内部会自动处理持久化
     klineChartRef.value.updateCrosshair(show);
-    
+
     showCrosshair.value = show;
     success.value = `十字线已${show ? '显示' : '隐藏'}`;
   } catch (err) {
@@ -1586,26 +1513,18 @@ const exportChart = () => {
 
 // 页面加载时自动初始化
 onMounted(async () => {
-  // 持久化状态现在由各个组件自动处理
+  console.log('🚀 K线图演示页面开始初始化...');
 
-  // 使用nextTick确保DOM完全渲染
-  await nextTick();
+  // 组件的初始化现在由各自的组件自动处理：
+  // - KLineChart 会自动初始化图表、注册指标、应用持久化样式
+  // - SmartPaginationLoader 会监听图表实例变化并自动初始化数据加载
+  // - 其他组件会自动加载各自的持久化状态
 
-  // 额外等待一下确保CSS布局完成
-  setTimeout(async () => {
-    await initChart();
-
-    // 初始化完成后立即进行一次resize确保布局正确
-    setTimeout(() => {
-      if (chartInstance.value) {
-        const container = document.getElementById('k-line-chart-container');
-        if (container && container.clientWidth > 0 && container.clientHeight > 0) {
-          console.log(`🔧 初始化后立即调整图表尺寸: ${container.clientWidth}x${container.clientHeight}`);
-          chartInstance.value.resize();
-        }
-      }
-    }, 100);
-  }, 200);
+  // 页面级别只需要设置响应式监听（延迟执行，等待图表初始化完成）
+  setTimeout(() => {
+    setupResponsive();
+    console.log('✅ K线图演示页面初始化完成');
+  }, 100);
 });
 
 </script>
@@ -1613,14 +1532,8 @@ onMounted(async () => {
 <template>
   <div class="p-4">
     <!-- 智能分页加载器组件（逻辑服务） -->
-    <SmartPaginationLoader
-      ref="smartLoaderRef"
-      :chart-instance="chartInstance"
-      :period="selectedPeriod"
-      @loading-status="onLoadingStatus"
-      @loading-info="onLoadingInfo"
-      @loading-error="onLoadingError"
-    />
+    <SmartPaginationLoader ref="smartLoaderRef" :chart-instance="chartInstance" :period="selectedPeriod"
+      @loading-status="onLoadingStatus" @loading-info="onLoadingInfo" @loading-error="onLoadingError" />
 
     <!-- 顶部两个卡片：K线图和控制面板 -->
     <div class="top-layout">
@@ -1630,58 +1543,29 @@ onMounted(async () => {
         <TradingInfoHeader :current-symbol="currentSymbol" :current-price="currentPrice" :price-change="priceChange"
           :price-change-percent="priceChangePercent" :high24h="high24h" :low24h="low24h" :volume24h="volume24h" />
         <!-- 时间周期tab切换和图表操作按钮 -->
-        <PeriodSelector
-          ref="periodSelectorRef"
-          :selected-period="selectedPeriod"
-          :period-options="periodOptions"
-          :chart-action-options="chartActionOptions"
-          @period-change="changePeriod"
-          @chart-action="handleChartAction"
-          @period-loaded="onPeriodLoaded"
-        />
+        <PeriodSelector ref="periodSelectorRef" :selected-period="selectedPeriod" :period-options="periodOptions"
+          :chart-action-options="chartActionOptions" @period-change="changePeriod" @chart-action="handleChartAction"
+          @period-loaded="onPeriodLoaded" />
         <!-- K线图表 -->
-        <KLineChart
-          ref="klineChartRef"
-          :symbol="currentSymbol"
+        <KLineChart ref="klineChartRef" :symbol="currentSymbol"
           :period="{ type: periodOptions.find(p => p.value === selectedPeriod)?.type || 'day', span: periodOptions.find(p => p.value === selectedPeriod)?.span || 1 }"
-          :chart-type="chartType"
-          :show-grid="showGrid"
-          :show-crosshair="showCrosshair"
-          :data-loader="dataLoaderInstance"
-          :loading="loading"
-          :error="error"
-          :theme="darkMode ? 'dark' : 'light'"
-          @chart-ready="onChartReady"
-          @chart-error="onChartError"
-          @chart-destroyed="onChartDestroyed"
-          @retry="onChartRetry"
-        />
+          :chart-type="chartType" :show-grid="showGrid" :show-crosshair="showCrosshair"
+          :data-loader="dataLoaderInstance" :loading="loading" :error="error" :theme="darkMode ? 'dark' : 'light'"
+          @chart-ready="onChartReady" @chart-error="onChartError" @chart-destroyed="onChartDestroyed"
+          @retry="onChartRetry" />
 
         <!-- 指标开关tab -->
-        <IndicatorPanel
-          ref="indicatorPanelRef"
-          :current-tab="currentTab"
-          :indicators="indicators"
-          :main-chart-indicators="mainChartIndicators"
-          :sub-chart-indicators="subChartIndicators"
-          @tab-switch="switchTab"
-          @indicator-toggle="toggleIndicator"
-          @indicators-loaded="onIndicatorsLoaded"
-          @tab-loaded="onTabLoaded"
-          @sub-indicators-loaded="onSubIndicatorsLoaded"
-        />
+        <IndicatorPanel ref="indicatorPanelRef" :current-tab="currentTab" :indicators="indicators"
+          :main-chart-indicators="mainChartIndicators" :sub-chart-indicators="subChartIndicators"
+          @tab-switch="switchTab" @indicator-toggle="toggleIndicator" @indicators-loaded="onIndicatorsLoaded"
+          @tab-loaded="onTabLoaded" @sub-indicators-loaded="onSubIndicatorsLoaded" />
       </n-card>
 
     </div>
 
     <!-- 状态信息卡片（底部） -->
-    <StatusPanel
-      :error="error"
-      :success="success"
-      :chart-instance="chartInstance"
-      :version="version"
-      :data-loading-info="dataLoadingInfo"
-    />
+    <StatusPanel :error="error" :success="success" :chart-instance="chartInstance" :version="version"
+      :data-loading-info="dataLoadingInfo" />
   </div>
 </template>
 

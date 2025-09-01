@@ -393,32 +393,47 @@ defineExpose({
 
 // 生命周期
 onMounted(async () => {
+  console.log('🚀 K线图组件开始初始化...');
+  
+  // 使用nextTick确保DOM完全渲染
   await nextTick();
   
   // 在初始化图表之前，先加载持久化的样式设置
   const persistedStyles = loadPersistedStyles();
   if (persistedStyles) {
-    // 如果有持久化数据，使用持久化数据覆盖默认值
     console.log('🎨 加载持久化样式设置:', persistedStyles);
-    // 注意：这里暂时不直接修改props，而是在图表初始化后应用
   }
   
-  await initChart();
-  
-  // 图表初始化完成后，应用持久化的样式设置
-  if (persistedStyles && chartInstance.value) {
+  // 额外等待确保CSS布局完成
+  setTimeout(async () => {
+    await initChart();
+    
+    // 图表初始化完成后，应用持久化的样式设置
+    if (persistedStyles && chartInstance.value) {
+      setTimeout(() => {
+        if (persistedStyles.chartType !== props.chartType) {
+          updateChartType(persistedStyles.chartType);
+        }
+        if (persistedStyles.showGrid !== props.showGrid) {
+          updateGrid(persistedStyles.showGrid);
+        }
+        if (persistedStyles.showCrosshair !== props.showCrosshair) {
+          updateCrosshair(persistedStyles.showCrosshair);
+        }
+      }, 100);
+    }
+    
+    // 初始化完成后立即进行一次resize确保布局正确
     setTimeout(() => {
-      if (persistedStyles.chartType !== props.chartType) {
-        updateChartType(persistedStyles.chartType);
+      if (chartInstance.value) {
+        const container = document.getElementById(props.containerId);
+        if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+          console.log(`🔧 K线图初始化后调整尺寸: ${container.clientWidth}x${container.clientHeight}`);
+          chartInstance.value.resize();
+        }
       }
-      if (persistedStyles.showGrid !== props.showGrid) {
-        updateGrid(persistedStyles.showGrid);
-      }
-      if (persistedStyles.showCrosshair !== props.showCrosshair) {
-        updateCrosshair(persistedStyles.showCrosshair);
-      }
-    }, 100);
-  }
+    }, 200);
+  }, 100);
 });
 
 onUnmounted(() => {

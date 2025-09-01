@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onUnmounted } from 'vue';
+import { ref, computed, onUnmounted, watch, nextTick } from 'vue';
 
 // 定义组件名
 defineOptions({
@@ -447,6 +447,58 @@ const getDataLoader = () => {
   return loaderInstance.value;
 };
 
+// 自动初始化功能
+const autoInitialize = async () => {
+  if (props.chartInstance && props.period) {
+    console.log('🚀 SmartPaginationLoader 自动初始化开始...');
+    try {
+      // 等待一个tick确保图表完全准备好
+      await nextTick();
+      
+      // 创建加载器实例
+      const loader = createLoader(props.chartInstance);
+      if (!loader) {
+        throw new Error('创建加载器实例失败');
+      }
+      
+      // 初始化数据
+      const initSuccess = await initializeLoader(props.period);
+      if (!initSuccess) {
+        throw new Error('初始化数据失败');
+      }
+      
+      // 设置数据加载器到图表
+      props.chartInstance.setDataLoader(loader);
+      
+      console.log('✅ SmartPaginationLoader 自动初始化完成');
+      emit('loading-status', '智能分页加载器自动初始化完成');
+      
+    } catch (err) {
+      console.error('❌ SmartPaginationLoader 自动初始化失败:', err);
+      emit('loading-error', `自动初始化失败: ${err}`);
+    }
+  }
+};
+
+// 监听chartInstance变化，自动初始化
+watch(() => props.chartInstance, async (newChartInstance) => {
+  if (newChartInstance) {
+    // 延迟一下确保图表完全就绪
+    setTimeout(() => {
+      autoInitialize();
+    }, 300);
+  }
+}, { immediate: false });
+
+// 监听period变化，重新初始化
+watch(() => props.period, async (newPeriod) => {
+  if (props.chartInstance && newPeriod && loaderInstance.value) {
+    console.log(`🔄 时间周期变化为 ${newPeriod}，重新初始化数据...`);
+    resetLoader();
+    await autoInitialize();
+  }
+});
+
 // 暴露方法给父组件
 defineExpose({
   createLoader,
@@ -454,7 +506,8 @@ defineExpose({
   resetLoader,
   getLoadingStats,
   getDataLoader,
-  loaderInstance: computed(() => loaderInstance.value)
+  loaderInstance: computed(() => loaderInstance.value),
+  autoInitialize  // 暴露手动触发初始化的方法
 });
 
 // 组件销毁时清理
