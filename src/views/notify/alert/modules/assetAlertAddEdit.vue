@@ -420,27 +420,33 @@ defineExpose({
                 </NButton>
               </div>
             </template>
-            
+
             <div class="asset-stats">
               <div class="stat-item primary">
                 <div class="stat-label">总资产价值</div>
-                <div class="stat-value">{{ totalAssetValue }} <span class="unit">USDT</span></div>
+                <div class="stat-value">
+                  {{ totalAssetValue }}
+                  <span class="unit">USDT</span>
+                </div>
               </div>
-              
+
               <div class="stat-divider"></div>
-              
+
               <div class="stat-item">
                 <div class="stat-label">24h变化</div>
                 <div class="stat-value" :class="assetChangeRate >= 0 ? 'positive' : 'negative'">
                   {{ assetChangeRate >= 0 ? '+' : '' }}{{ assetChangeRate }}%
                 </div>
               </div>
-              
+
               <div class="stat-divider"></div>
-              
+
               <div class="stat-item">
                 <div class="stat-label">可用余额</div>
-                <div class="stat-value">{{ availableBalance }} <span class="unit">USDT</span></div>
+                <div class="stat-value">
+                  {{ availableBalance }}
+                  <span class="unit">USDT</span>
+                </div>
               </div>
             </div>
           </NCard>
@@ -453,12 +459,12 @@ defineExpose({
               <template #header>
                 <span>预警配置</span>
               </template>
-              
+
               <NGrid :x-gap="16" :y-gap="16" :cols="2" responsive="screen" item-responsive>
                 <NFormItemGi :span="2" label="预警名称" path="alertName">
-                  <NInput 
-                    v-model:value="model.alertName" 
-                    placeholder="输入预警名称，如：BTC跌破50000USDT预警" 
+                  <NInput
+                    v-model:value="model.alertName"
+                    placeholder="输入预警名称，如：BTC跌破50000USDT预警"
                     clearable
                   />
                 </NFormItemGi>
@@ -484,38 +490,24 @@ defineExpose({
 
                 <!-- 动态条件配置区域 -->
                 <template v-if="model.alertType">
-                  <NFormItemGi 
-                    v-if="showConditionSelect" 
-                    :span="1" 
-                    :label="conditionLabel" 
-                    path="condition"
-                  >
-                    <NSelect 
-                      v-model:value="model.condition" 
-                      placeholder="选择条件" 
-                      :options="currentConditionOptions" 
+                  <NFormItemGi v-if="showConditionSelect" :span="1" :label="conditionLabel" path="condition">
+                    <NSelect
+                      v-model:value="model.condition"
+                      placeholder="选择条件"
+                      :options="currentConditionOptions"
                     />
                   </NFormItemGi>
 
-                  <NFormItemGi 
-                    v-if="showCurrencySelect" 
-                    :span="1" 
-                    label="币种" 
-                    path="currency"
-                  >
-                    <NSelect 
-                      v-model:value="model.currency" 
-                      placeholder="选择币种" 
-                      :options="currencyOptions" 
-                      filterable 
+                  <NFormItemGi v-if="showCurrencySelect" :span="1" label="币种" path="currency">
+                    <NSelect
+                      v-model:value="model.currency"
+                      placeholder="选择币种"
+                      :options="currencyOptions"
+                      filterable
                     />
                   </NFormItemGi>
 
-                  <NFormItemGi 
-                    :span="showCurrencySelect ? 2 : 1" 
-                    :label="thresholdLabel" 
-                    path="threshold"
-                  >
+                  <NFormItemGi :span="showCurrencySelect ? 2 : 1" :label="thresholdLabel" path="threshold">
                     <NInputNumber
                       v-model:value="model.threshold"
                       :placeholder="thresholdPlaceholder"
@@ -560,14 +552,15 @@ defineExpose({
             </template>
             <div class="alert-preview">
               <NText class="preview-text">
-                当 <NText type="primary">{{ getAlertTypeText() }}</NText>
-                <template v-if="model.currency"> 
+                当
+                <NText type="primary">{{ getAlertTypeText() }}</NText>
+                <template v-if="model.currency">
                   <NText type="warning">{{ model.currency }}</NText>
                 </template>
                 <NText type="info">{{ getConditionText() }}</NText>
-                <NText type="error" style="font-weight: 600;">{{ model.threshold }}{{ thresholdUnit }}</NText>
-                时，将通过 
-                <NText type="success">{{ getNotifyTypesText() }}</NText> 
+                <NText type="error" style="font-weight: 600">{{ model.threshold }}{{ thresholdUnit }}</NText>
+                时，将通过
+                <NText type="success">{{ getNotifyTypesText() }}</NText>
                 向您发送预警通知。
               </NText>
             </div>
@@ -709,12 +702,12 @@ defineExpose({
     flex-direction: column;
     gap: 12px;
   }
-  
+
   .stat-divider {
     width: 100%;
     height: 1px;
   }
-  
+
   .stat-item {
     text-align: left;
   }

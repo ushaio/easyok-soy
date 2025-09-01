@@ -111,7 +111,7 @@ const handleNavigate = (path: string) => {
   .function-text {
     font-size: 12px;
   }
-  
+
   .function-card {
     min-height: 70px;
   }

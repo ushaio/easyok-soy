@@ -1,6 +1,19 @@
 <script setup lang="tsx">
-import { h, ref, computed, onMounted, onUnmounted } from 'vue';
-import { NButton, NTag, NSpace, NInput, NTabs, NTabPane, NBadge, NSpin, NCard, NSelect, NModal, NDataTable } from 'naive-ui';
+import { computed, h, onMounted, onUnmounted, ref } from 'vue';
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDataTable,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
 import {
   fetchCollectExchangeInstrument,
   fetchGetExchangeInstrumentCollectList,
@@ -158,9 +171,14 @@ const {
             }
           },
           {
-            default: () => h('span', {
-              class: isFavorite ? 'text-yellow-500' : 'text-gray-400'
-            }, isFavorite ? '★' : '☆')
+            default: () =>
+              h(
+                'span',
+                {
+                  class: isFavorite ? 'text-yellow-500' : 'text-gray-400'
+                },
+                isFavorite ? '★' : '☆'
+              )
           }
         );
       }
@@ -171,20 +189,25 @@ const {
       minWidth: 160,
       fixed: 'left',
       render: (row: any) => {
-        return h('div', {
-          class: 'flex items-center gap-2 cursor-pointer hover:text-primary transition-colors',
-          onClick: () => handleViewDetails(row)
-        }, [
-          h('img', {
-            style: 'width: 20px; height: 20px',
-            src: `https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/${(row.baseCurrency || '').toLowerCase()}.png`,
-            alt: row.baseCurrency,
-            onError: (e: any) => {
-              e.target.src = 'https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/generic.png';
-            }
-          }),
-          h('span', { class: 'font-semibold' }, row.instId)
-        ]);
+        return h(
+          'div',
+          {
+            class: 'flex items-center gap-2 cursor-pointer hover:text-primary transition-colors',
+            onClick: () => handleViewDetails(row)
+          },
+          [
+            h('img', {
+              style: 'width: 20px; height: 20px',
+              src: `https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/${(row.baseCurrency || '').toLowerCase()}.png`,
+              alt: row.baseCurrency,
+              onError: (e: any) => {
+                e.target.src =
+                  'https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/generic.png';
+              }
+            }),
+            h('span', { class: 'font-semibold' }, row.instId)
+          ]
+        );
       }
     },
     {
@@ -195,13 +218,17 @@ const {
       sortable: true,
       render: (row: any) => {
         const animClass = priceAnimations.value[row.instId];
-        return h('div', {
-          class: [
-            'font-mono font-semibold text-base transition-all duration-300',
-            animClass === 'up' ? 'text-green-500' : '',
-            animClass === 'down' ? 'text-red-500' : ''
-          ]
-        }, row.lastPrice || '--');
+        return h(
+          'div',
+          {
+            class: [
+              'font-mono font-semibold text-base transition-all duration-300',
+              animClass === 'up' ? 'text-green-500' : '',
+              animClass === 'down' ? 'text-red-500' : ''
+            ]
+          },
+          row.lastPrice || '--'
+        );
       }
     },
     {
@@ -215,12 +242,13 @@ const {
         const changePercent = row.priceChangePercent24h || 0;
         const isPositive = change >= 0;
 
-        return h('span', {
-          class: [
-            'font-semibold',
-            isPositive ? 'text-green-500' : 'text-red-500'
-          ]
-        }, `${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`);
+        return h(
+          'span',
+          {
+            class: ['font-semibold', isPositive ? 'text-green-500' : 'text-red-500']
+          },
+          `${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`
+        );
       }
     },
     {
@@ -448,22 +476,32 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopPriceUpdate();
-})
+});
 </script>
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
     <!-- 主体内容 -->
-    <NCard :bordered="false" size="small" class="card-wrapper flex-1-hidden">
+    <NCard :bordered="false" size="small" class="flex-1-hidden card-wrapper">
       <!-- 顶部操作栏 -->
       <div class="market-header">
         <div class="header-left">
-          <NSelect v-model:value="selectedExchange" :options="exchangeOptions" size="small"
-            style="width: 120px; margin-right: 16px;" @update:value="handleExchangeChange" />
+          <NSelect
+            v-model:value="selectedExchange"
+            :options="exchangeOptions"
+            size="small"
+            style="width: 120px; margin-right: 16px"
+            @update:value="handleExchangeChange"
+          />
 
           <!-- 市场类型 -->
-          <NTabs v-model:value="activeMarket" type="segment" size="small" style="margin-right: 16px;"
-            @update:value="handleMarketChange">
+          <NTabs
+            v-model:value="activeMarket"
+            type="segment"
+            size="small"
+            style="margin-right: 16px"
+            @update:value="handleMarketChange"
+          >
             <NTabPane v-for="market in marketTypes" :key="market.key" :name="market.key" :tab="market.label">
               <template #tab>
                 <span class="tab-label">
@@ -475,8 +513,13 @@ onUnmounted(() => {
           </NTabs>
 
           <!-- 计价货币 -->
-          <NTabs v-model:value="activeQuoteCurrency" type="segment" size="small" style="margin-right: 16px;"
-            @update:value="handleQuoteCurrencyChange">
+          <NTabs
+            v-model:value="activeQuoteCurrency"
+            type="segment"
+            size="small"
+            style="margin-right: 16px"
+            @update:value="handleQuoteCurrencyChange"
+          >
             <NTabPane v-for="quote in quoteCurrencyTypes" :key="quote.key" :name="quote.key" :tab="quote.label">
               <template #tab>
                 <span class="tab-label">
@@ -502,15 +545,24 @@ onUnmounted(() => {
 
         <div class="market-controls">
           <NSpace align="center" size="small">
-            <NInput v-model:value="searchValue" placeholder="搜索交易对" size="small" clearable style="width: 200px;"
-              @update:value="handleSearch">
+            <NInput
+              v-model:value="searchValue"
+              placeholder="搜索交易对"
+              size="small"
+              clearable
+              style="width: 200px"
+              @update:value="handleSearch"
+            >
               <template #prefix>
                 <icon-ic-round-search />
               </template>
             </NInput>
 
-            <NButton size="small" :type="isRealTimeUpdate ? 'primary' : 'default'"
-              @click="isRealTimeUpdate = !isRealTimeUpdate">
+            <NButton
+              size="small"
+              :type="isRealTimeUpdate ? 'primary' : 'default'"
+              @click="isRealTimeUpdate = !isRealTimeUpdate"
+            >
               <template #icon>
                 <icon-ic-round-refresh :class="{ 'animate-spin': isRealTimeUpdate }" />
               </template>
@@ -521,22 +573,38 @@ onUnmounted(() => {
       </div>
 
       <!-- 数据表格 -->
-      <NDataTable :columns="columns" :data="data" size="small" :scroll-x="1200" :loading="loading" remote
-        :row-key="row => row.instId" :pagination="mobilePagination" :row-class-name="() => 'market-row'"
-        class="modern-table" />
+      <NDataTable
+        :columns="columns"
+        :data="data"
+        size="small"
+        :scroll-x="1200"
+        :loading="loading"
+        remote
+        :row-key="row => row.instId"
+        :pagination="mobilePagination"
+        :row-class-name="() => 'market-row'"
+        class="modern-table"
+      />
     </NCard>
 
     <!-- K线弹窗 -->
-    <NModal v-model:show="showKlineModal" :mask-closable="true" preset="card" :title="currentInstrument"
-      style="width: 90vw; height: 80vh;" :segmented="false" @mask-click="showKlineModal = false">
+    <NModal
+      v-model:show="showKlineModal"
+      :mask-closable="true"
+      preset="card"
+      :title="currentInstrument"
+      style="width: 90vw; height: 80vh"
+      :segmented="false"
+      @mask-click="showKlineModal = false"
+    >
       <div class="kline-container">
         <!-- 这里预留K线组件的空间 -->
         <div class="kline-placeholder">
           <div class="placeholder-content">
-            <icon-ic-round-show-chart class="text-6xl text-gray-400 mb-4" />
-            <h3 class="text-xl text-gray-600 mb-2">K线图组件</h3>
+            <icon-ic-round-show-chart class="mb-4 text-6xl text-gray-400" />
+            <h3 class="mb-2 text-xl text-gray-600">K线图组件</h3>
             <p class="text-gray-500">交易对：{{ currentInstrument }}</p>
-            <p class="text-sm text-gray-400 mt-4">这里将显示K线图表组件</p>
+            <p class="mt-4 text-sm text-gray-400">这里将显示K线图表组件</p>
           </div>
         </div>
       </div>

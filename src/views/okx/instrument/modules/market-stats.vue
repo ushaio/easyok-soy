@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NStatistic, NGrid, NGridItem, NSpace, NProgress, NSkeleton } from 'naive-ui';
-import { IconArrowUp, IconArrowDown, IconUsers, IconCoin, IconChartLine, IconClock } from '@tabler/icons-vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NCard, NGrid, NGridItem, NProgress, NSkeleton, NSpace, NStatistic } from 'naive-ui';
+import { IconArrowDown, IconArrowUp, IconChartLine, IconClock, IconCoin, IconUsers } from '@tabler/icons-vue';
 
 defineOptions({
   name: 'MarketStats'
@@ -58,28 +58,25 @@ function updateStats() {
   // 更新市值
   marketStats.value.totalMarketCap *= 1 + (Math.random() - 0.5) * 0.002;
   marketStats.value.marketCapChange += (Math.random() - 0.5) * 0.5;
-  
+
   // 更新成交量
   marketStats.value.totalVolume24h *= 1 + (Math.random() - 0.5) * 0.003;
   marketStats.value.volumeChange += (Math.random() - 0.5) * 0.3;
-  
+
   // 更新活跃用户和交易数
   marketStats.value.activeTraders += Math.floor((Math.random() - 0.5) * 1000);
   marketStats.value.totalTrades24h += Math.floor((Math.random() - 0.5) * 10000);
-  
+
   // 更新恐惧贪婪指数
-  marketStats.value.fearGreedIndex = Math.max(0, Math.min(100, 
-    marketStats.value.fearGreedIndex + (Math.random() - 0.5) * 5
-  ));
-  
+  marketStats.value.fearGreedIndex = Math.max(
+    0,
+    Math.min(100, marketStats.value.fearGreedIndex + (Math.random() - 0.5) * 5)
+  );
+
   // 更新BTC和ETH占比
   const btcChange = (Math.random() - 0.5) * 0.2;
-  marketStats.value.btcDominance = Math.max(45, Math.min(60, 
-    marketStats.value.btcDominance + btcChange
-  ));
-  marketStats.value.ethDominance = Math.max(14, Math.min(20, 
-    marketStats.value.ethDominance - btcChange * 0.3
-  ));
+  marketStats.value.btcDominance = Math.max(45, Math.min(60, marketStats.value.btcDominance + btcChange));
+  marketStats.value.ethDominance = Math.max(14, Math.min(20, marketStats.value.ethDominance - btcChange * 0.3));
 }
 
 // 获取当前时间
@@ -115,14 +112,9 @@ onUnmounted(() => {
               <IconCoin :size="20" class="stat-icon" />
               <span class="stat-label">总市值</span>
             </div>
-            <div class="stat-value">
-              ${{ formatLargeNumber(marketStats.totalMarketCap) }}
-            </div>
-            <div :class="['stat-change', marketStats.marketCapChange >= 0 ? 'positive' : 'negative']">
-              <component 
-                :is="marketStats.marketCapChange >= 0 ? IconArrowUp : IconArrowDown" 
-                :size="14"
-              />
+            <div class="stat-value">${{ formatLargeNumber(marketStats.totalMarketCap) }}</div>
+            <div class="stat-change" :class="[marketStats.marketCapChange >= 0 ? 'positive' : 'negative']">
+              <component :is="marketStats.marketCapChange >= 0 ? IconArrowUp : IconArrowDown" :size="14" />
               <span>{{ Math.abs(marketStats.marketCapChange).toFixed(2) }}%</span>
             </div>
           </div>
@@ -137,14 +129,9 @@ onUnmounted(() => {
               <IconChartLine :size="20" class="stat-icon" />
               <span class="stat-label">24h成交量</span>
             </div>
-            <div class="stat-value">
-              ${{ formatLargeNumber(marketStats.totalVolume24h) }}
-            </div>
-            <div :class="['stat-change', marketStats.volumeChange >= 0 ? 'positive' : 'negative']">
-              <component 
-                :is="marketStats.volumeChange >= 0 ? IconArrowUp : IconArrowDown" 
-                :size="14"
-              />
+            <div class="stat-value">${{ formatLargeNumber(marketStats.totalVolume24h) }}</div>
+            <div class="stat-change" :class="[marketStats.volumeChange >= 0 ? 'positive' : 'negative']">
+              <component :is="marketStats.volumeChange >= 0 ? IconArrowUp : IconArrowDown" :size="14" />
               <span>{{ Math.abs(marketStats.volumeChange).toFixed(2) }}%</span>
             </div>
           </div>
@@ -160,17 +147,17 @@ onUnmounted(() => {
             </div>
             <div class="dominance-stats">
               <div class="dominance-item">
-                <img 
-                  src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/32/color/btc.png" 
+                <img
+                  src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/32/color/btc.png"
                   alt="BTC"
-                >
+                />
                 <span class="dominance-value">{{ marketStats.btcDominance.toFixed(1) }}%</span>
               </div>
               <div class="dominance-item">
-                <img 
-                  src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/32/color/eth.png" 
+                <img
+                  src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/32/color/eth.png"
                   alt="ETH"
-                >
+                />
                 <span class="dominance-value">{{ marketStats.ethDominance.toFixed(1) }}%</span>
               </div>
             </div>
@@ -346,11 +333,11 @@ onUnmounted(() => {
   .n-grid-item {
     grid-column: span 24 !important;
   }
-  
+
   .stat-value {
     font-size: 20px;
   }
-  
+
   .index-value {
     font-size: 28px;
   }

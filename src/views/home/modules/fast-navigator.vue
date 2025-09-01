@@ -165,11 +165,11 @@ function navigateTo(path: string) {
     height: 100px;
     padding: 16px 12px;
   }
-  
+
   .nav-title {
     font-size: 13px;
   }
-  
+
   .nav-desc {
     font-size: 11px;
   }

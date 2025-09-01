@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue';
-import { NCard, NSpace, NButton, NSelect, NDivider, NAlert, NSwitch } from 'naive-ui';
-import { KLineChartVue, type KLineData, type ChartConfig, type CrosshairInfo, type DragType, type Point } from '@/components/myklinechart';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { NAlert, NButton, NCard, NDivider, NSelect, NSpace, NSwitch } from 'naive-ui';
+import {
+  type ChartConfig,
+  type CrosshairInfo,
+  type DragType,
+  KLineChartVue,
+  type KLineData,
+  type Point
+} from '@/components/myklinechart';
 
 // 页面标题
 defineOptions({
@@ -157,11 +164,9 @@ const toggleRealtime = (enabled: boolean) => {
     realtimeTimer = setInterval(() => {
       addRealtimeData();
     }, 3000);
-  } else {
-    if (realtimeTimer) {
-      clearInterval(realtimeTimer);
-      realtimeTimer = null;
-    }
+  } else if (realtimeTimer) {
+    clearInterval(realtimeTimer);
+    realtimeTimer = null;
   }
 };
 
@@ -338,34 +343,13 @@ onBeforeUnmount(() => {
         <div class="control-section">
           <h4 class="section-title">📈 数据管理</h4>
           <NSpace wrap>
-            <NButton
-              type="primary"
-              @click="loadSampleData(200)"
-              :loading="loading"
-              size="medium"
-            >
+            <NButton type="primary" :loading="loading" size="medium" @click="loadSampleData(200)">
               {{ loading ? '加载中...' : '加载示例数据 (200条)' }}
             </NButton>
-            <NButton
-              @click="loadSampleData(500)"
-              :loading="loading"
-              size="medium"
-            >
-              加载大数据集 (500条)
-            </NButton>
-            <NButton
-              @click="addRealtimeData"
-              :disabled="klineData.length === 0"
-              size="medium"
-            >
-              添加实时数据
-            </NButton>
+            <NButton :loading="loading" size="medium" @click="loadSampleData(500)">加载大数据集 (500条)</NButton>
+            <NButton :disabled="klineData.length === 0" size="medium" @click="addRealtimeData">添加实时数据</NButton>
             <div class="realtime-control">
-              <NSwitch
-                v-model:value="isRealtime"
-                @update:value="toggleRealtime"
-                :disabled="klineData.length === 0"
-              />
+              <NSwitch v-model:value="isRealtime" :disabled="klineData.length === 0" @update:value="toggleRealtime" />
               <span>实时更新</span>
             </div>
           </NSpace>
@@ -377,14 +361,8 @@ onBeforeUnmount(() => {
           <NSpace wrap align="center">
             <div class="control-item">
               <span class="control-label">主题:</span>
-              <NSelect
-                v-model:value="currentTheme"
-                :options="themeOptions"
-                style="width: 140px"
-                size="medium"
-              />
+              <NSelect v-model:value="currentTheme" :options="themeOptions" style="width: 140px" size="medium" />
             </div>
-
 
             <div class="control-item">
               <span class="control-label">显示成交量:</span>
@@ -402,25 +380,14 @@ onBeforeUnmount(() => {
         <div class="control-section">
           <h4 class="section-title">🔧 视图操作</h4>
           <NSpace wrap>
-            <NButton @click="zoomIn" :disabled="!klineData.length" size="medium">
-              🔍 放大
-            </NButton>
-            <NButton @click="zoomOut" :disabled="!klineData.length" size="medium">
-              🔎 缩小
-            </NButton>
-            <NButton @click="resetView" :disabled="!klineData.length" size="medium">
-              🎯 重置视图
-            </NButton>
+            <NButton :disabled="!klineData.length" size="medium" @click="zoomIn">🔍 放大</NButton>
+            <NButton :disabled="!klineData.length" size="medium" @click="zoomOut">🔎 缩小</NButton>
+            <NButton :disabled="!klineData.length" size="medium" @click="resetView">🎯 重置视图</NButton>
             <NDivider vertical />
-            <NButton @click="exportChart" :disabled="!klineData.length" size="medium" type="success">
+            <NButton :disabled="!klineData.length" size="medium" type="success" @click="exportChart">
               💾 导出图片
             </NButton>
-            <NButton
-              @click="klineData = []"
-              :disabled="!klineData.length"
-              size="medium"
-              type="error"
-            >
+            <NButton :disabled="!klineData.length" size="medium" type="error" @click="klineData = []">
               🗑️ 清空数据
             </NButton>
           </NSpace>
@@ -429,27 +396,29 @@ onBeforeUnmount(() => {
     </NCard>
 
     <!-- 实时数据面板 -->
-    <NCard
-      v-if="currentStats"
-      title="💹 实时行情"
-      class="realtime-card"
-      :bordered="false"
-    >
+    <NCard v-if="currentStats" title="💹 实时行情" class="realtime-card" :bordered="false">
       <div class="realtime-info">
         <div class="price-main">
           <div class="symbol-name">BTC/USDT</div>
-          <div class="current-price" :class="{
-            'price-up': currentStats.isUp,
-            'price-down': currentStats.isDown
-          }">
+          <div
+            class="current-price"
+            :class="{
+              'price-up': currentStats.isUp,
+              'price-down': currentStats.isDown
+            }"
+          >
             {{ currentStats.latest.close.toFixed(2) }}
           </div>
-          <div class="price-change" :class="{
-            'change-up': currentStats.isUp,
-            'change-down': currentStats.isDown
-          }">
-            {{ currentStats.change >= 0 ? '+' : '' }}{{ currentStats.change.toFixed(2) }}
-            ({{ currentStats.changePercent >= 0 ? '+' : '' }}{{ currentStats.changePercent.toFixed(2) }}%)
+          <div
+            class="price-change"
+            :class="{
+              'change-up': currentStats.isUp,
+              'change-down': currentStats.isDown
+            }"
+          >
+            {{ currentStats.change >= 0 ? '+' : '' }}{{ currentStats.change.toFixed(2) }} ({{
+              currentStats.changePercent >= 0 ? '+' : ''
+            }}{{ currentStats.changePercent.toFixed(2) }}%)
           </div>
         </div>
 
@@ -481,7 +450,7 @@ onBeforeUnmount(() => {
             <span class="stat-label">更新时间:</span>
             <span class="stat-value">{{ new Date(currentStats.latest.timestamp).toLocaleTimeString() }}</span>
           </div>
-          <div class="stat-item" v-if="isRealtime">
+          <div v-if="isRealtime" class="stat-item">
             <span class="live-indicator">● LIVE</span>
           </div>
         </div>
@@ -500,20 +469,16 @@ onBeforeUnmount(() => {
       </template>
 
       <!-- 拖动操作说明 -->
-      <NAlert
-        v-if="klineData.length > 0"
-        type="info"
-        style="margin-bottom: 16px;"
-        :show-icon="false"
-      >
-        <div style="font-size: 13px; line-height: 1.6;">
+      <NAlert v-if="klineData.length > 0" type="info" style="margin-bottom: 16px" :show-icon="false">
+        <div style="font-size: 13px; line-height: 1.6">
           <strong>🚀 专业拖动体验 + 右击菜单：</strong>
-          <br />• <strong>右击菜单</strong>：在图表上右击打开功能菜单（重置视图、导出图片、复制价格、切换显示选项）
-          <span style="margin-left: 8px;">
-            在图表区域任意拖动 |
-            向右拖动 → 查看新数据，向左拖动 ← 查看历史数据 |
-            向下拖动 ↓ 查看高价格，向上拖动 ↑ 查看低价格 |
-            支持惯性滑动和边界弹性，类似TradingView体验
+          <br />
+          •
+          <strong>右击菜单</strong>
+          ：在图表上右击打开功能菜单（重置视图、导出图片、复制价格、切换显示选项）
+          <span style="margin-left: 8px">
+            在图表区域任意拖动 | 向右拖动 → 查看新数据，向左拖动 ← 查看历史数据 | 向下拖动 ↓ 查看高价格，向上拖动 ↑
+            查看低价格 | 支持惯性滑动和边界弹性，类似TradingView体验
           </span>
         </div>
       </NAlert>
@@ -527,6 +492,7 @@ onBeforeUnmount(() => {
           :loading="loading"
           :error="error"
           :auto-resize="true"
+          class="kline-chart"
           @crosshair-change="handleCrosshairChange"
           @chart-click="handleChartClick"
           @chart-double-click="handleChartDoubleClick"
@@ -536,7 +502,6 @@ onBeforeUnmount(() => {
           @drag-end="handleDragEnd"
           @chart-zoom="handleChartZoom"
           @chart-move="handleChartMove"
-          class="kline-chart"
         />
       </div>
     </NCard>
@@ -545,16 +510,13 @@ onBeforeUnmount(() => {
     <NCard v-if="currentDragInfo" title="🔄 拖动状态" class="drag-info-card" :bordered="false">
       <div class="drag-info">
         <NSpace>
-          <span class="drag-type">
-            类型: {{ getDragTypeText(currentDragInfo.type) }}
-          </span>
+          <span class="drag-type">类型: {{ getDragTypeText(currentDragInfo.type) }}</span>
           <span class="drag-delta">
-            偏移: X={{ (currentDragInfo.currentPoint.x - currentDragInfo.startPoint.x).toFixed(0) }}px,
-            Y={{ (currentDragInfo.currentPoint.y - currentDragInfo.startPoint.y).toFixed(0) }}px
+            偏移: X={{ (currentDragInfo.currentPoint.x - currentDragInfo.startPoint.x).toFixed(0) }}px, Y={{
+              (currentDragInfo.currentPoint.y - currentDragInfo.startPoint.y).toFixed(0)
+            }}px
           </span>
-          <span class="drag-duration">
-            持续: {{ ((Date.now() - currentDragInfo.startTime) / 1000).toFixed(1) }}s
-          </span>
+          <span class="drag-duration">持续: {{ ((Date.now() - currentDragInfo.startTime) / 1000).toFixed(1) }}s</span>
         </NSpace>
       </div>
     </NCard>
@@ -565,41 +527,89 @@ onBeforeUnmount(() => {
         <div class="info-section">
           <h4>🖱️ 交互操作</h4>
           <ul>
-            <li><strong>鼠标移动</strong> - 显示十字线和数据详情</li>
-            <li><strong>图表区域拖拽</strong> - 同时支持水平和垂直平移（grab光标）</li>
-            <li><strong>X轴区域拖拽</strong> - 水平平移查看历史数据（ew-resize光标）</li>
-            <li><strong>Y轴区域拖拽</strong> - 垂直平移调整价格显示范围（ns-resize光标）</li>
-            <li><strong>鼠标滚轮</strong> - 放大缩小图表时间周期</li>
-            <li><strong>双击图表</strong> - 快速重置到默认视图</li>
-            <li><strong>右键点击</strong> - 显示上下文菜单（开发中）</li>
+            <li>
+              <strong>鼠标移动</strong>
+              - 显示十字线和数据详情
+            </li>
+            <li>
+              <strong>图表区域拖拽</strong>
+              - 同时支持水平和垂直平移（grab光标）
+            </li>
+            <li>
+              <strong>X轴区域拖拽</strong>
+              - 水平平移查看历史数据（ew-resize光标）
+            </li>
+            <li>
+              <strong>Y轴区域拖拽</strong>
+              - 垂直平移调整价格显示范围（ns-resize光标）
+            </li>
+            <li>
+              <strong>鼠标滚轮</strong>
+              - 放大缩小图表时间周期
+            </li>
+            <li>
+              <strong>双击图表</strong>
+              - 快速重置到默认视图
+            </li>
+            <li>
+              <strong>右键点击</strong>
+              - 显示上下文菜单（开发中）
+            </li>
           </ul>
         </div>
 
         <div class="info-section">
           <h4>⌨️ 键盘快捷键</h4>
           <ul>
-            <li><strong>← →</strong> - 左右移动图表</li>
-            <li><strong>↑ ↓</strong> - 放大缩小图表</li>
-            <li><strong>Home</strong> - 跳转到数据开始位置</li>
-            <li><strong>End</strong> - 跳转到数据最新位置</li>
+            <li>
+              <strong>← →</strong>
+              - 左右移动图表
+            </li>
+            <li>
+              <strong>↑ ↓</strong>
+              - 放大缩小图表
+            </li>
+            <li>
+              <strong>Home</strong>
+              - 跳转到数据开始位置
+            </li>
+            <li>
+              <strong>End</strong>
+              - 跳转到数据最新位置
+            </li>
           </ul>
         </div>
 
         <div class="info-section">
           <h4>🎯 专业特性</h4>
           <ul>
-            <li><strong>高性能渲染</strong> - 基于Canvas，支持大数据量流畅显示</li>
-            <li><strong>多主题支持</strong> - 5种内置专业主题，适配各种使用场景</li>
-            <li><strong>实时数据</strong> - 支持动态数据更新和实时行情显示</li>
-            <li><strong>完整功能</strong> - 包含K线、成交量、十字线等专业功能</li>
-            <li><strong>响应式设计</strong> - 自适应容器大小，支持移动端</li>
+            <li>
+              <strong>高性能渲染</strong>
+              - 基于Canvas，支持大数据量流畅显示
+            </li>
+            <li>
+              <strong>多主题支持</strong>
+              - 5种内置专业主题，适配各种使用场景
+            </li>
+            <li>
+              <strong>实时数据</strong>
+              - 支持动态数据更新和实时行情显示
+            </li>
+            <li>
+              <strong>完整功能</strong>
+              - 包含K线、成交量、十字线等专业功能
+            </li>
+            <li>
+              <strong>响应式设计</strong>
+              - 自适应容器大小，支持移动端
+            </li>
           </ul>
         </div>
       </div>
     </NCard>
 
     <!-- 错误提示 -->
-    <NAlert v-if="error" type="error" :title="error" style="margin-top: 16px;" closable />
+    <NAlert v-if="error" type="error" :title="error" style="margin-top: 16px" closable />
   </div>
 </template>
 
@@ -786,12 +796,14 @@ onBeforeUnmount(() => {
   font-family: 'Monaco', 'Menlo', monospace;
 }
 
-.price-up, .change-up {
+.price-up,
+.change-up {
   color: #059669;
   background: rgba(5, 150, 105, 0.1);
 }
 
-.price-down, .change-down {
+.price-down,
+.change-down {
   color: #dc2626;
   background: rgba(220, 38, 38, 0.1);
 }
@@ -868,8 +880,13 @@ onBeforeUnmount(() => {
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 /* 图表容器样式 */

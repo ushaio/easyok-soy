@@ -18,10 +18,10 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
   <NSpace vertical :size="16">
     <!-- 欢迎横幅（可选开启） -->
     <!-- <HeaderBanner /> -->
-    
+
     <!-- 数据卡片（暂时隐藏） -->
     <!-- <CardData /> -->
-    
+
     <!-- 主要内容区域 -->
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
       <!-- 快捷访问区域 -->
@@ -38,14 +38,12 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
           <FastNavigator />
         </NCard>
       </NGi>
-      
+
       <!-- 公告区域 -->
       <NGi span="24 s:24 m:12">
         <NCard :bordered="false" class="card-wrapper" title="公告中心">
           <template #header-extra>
-            <NButton text type="primary" size="small">
-              更多
-            </NButton>
+            <NButton text type="primary" size="small">更多</NButton>
           </template>
           <ProjectNews />
         </NCard>
@@ -67,7 +65,7 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
       </NGi>
     </NGrid>
     -->
-    
+
     <!-- 
     <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>
       <NGi span="24 s:24 m:10">

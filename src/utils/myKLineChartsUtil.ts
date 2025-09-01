@@ -47,11 +47,7 @@ export const loadFromStorage = <T>(key: string, defaultValue: T): T => {
 };
 
 // Debounce utility with cancel support
-export function debounce<F extends (...args: any[]) => void>(
-  func: F,
-  wait: number,
-  immediate = false
-) {
+export function debounce<F extends (...args: any[]) => void>(func: F, wait: number, immediate = false) {
   let timeout: ReturnType<typeof setTimeout> | null = null;
   let lastArgs: Parameters<F> | [] = [];
 
@@ -126,11 +122,7 @@ export interface MockDataOptions {
 }
 
 export const generateMockData = (count: number, options: MockDataOptions = {}): any[] => {
-  const {
-    basePrice = 43000,
-    volatility = 0.02,
-    trend = 'random'
-  } = options;
+  const { basePrice = 43000, volatility = 0.02, trend = 'random' } = options;
 
   const data = [];
   let currentPrice = basePrice;
@@ -139,10 +131,10 @@ export const generateMockData = (count: number, options: MockDataOptions = {}): 
 
   for (let i = 0; i < count; i++) {
     const timestamp = now - (count - 1 - i) * intervalMs;
-    
+
     // 计算价格变化
     let priceChange = (Math.random() - 0.5) * 2 * volatility * currentPrice;
-    
+
     // 根据趋势调整
     if (trend === 'up') {
       priceChange += volatility * currentPrice * 0.3;

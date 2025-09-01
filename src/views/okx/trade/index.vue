@@ -172,18 +172,18 @@ const positions = ref([]);
 // 实时行情深度数据
 const buyOrders = ref([
   { price: 67890.12, size: 0.5432 },
-  { price: 67888.50, size: 1.2345 },
-  { price: 67887.20, size: 0.8765 },
-  { price: 67885.80, size: 2.1098 },
-  { price: 67884.30, size: 0.6543 }
+  { price: 67888.5, size: 1.2345 },
+  { price: 67887.2, size: 0.8765 },
+  { price: 67885.8, size: 2.1098 },
+  { price: 67884.3, size: 0.6543 }
 ]);
 
 const sellOrders = ref([
-  { price: 67895.40, size: 0.7654 },
-  { price: 67896.80, size: 1.4321 },
-  { price: 67898.20, size: 0.9876 },
-  { price: 67900.50, size: 1.8765 },
-  { price: 67902.10, size: 0.5432 }
+  { price: 67895.4, size: 0.7654 },
+  { price: 67896.8, size: 1.4321 },
+  { price: 67898.2, size: 0.9876 },
+  { price: 67900.5, size: 1.8765 },
+  { price: 67902.1, size: 0.5432 }
 ]);
 
 // AI交易建议数据
@@ -242,9 +242,8 @@ const marketSentiment = computed(() => {
     return { type: 'info', label: '温和看涨' };
   } else if (changePercent > -2) {
     return { type: 'warning', label: '温和看跌' };
-  } else {
-    return { type: 'error', label: '强势看跌' };
   }
+  return { type: 'error', label: '强势看跌' };
 });
 
 // 获取交易类型标签
@@ -747,9 +746,7 @@ function refreshAISuggestion() {
                 <div class="current-price-value" :style="{ color: priceChangeColor }">
                   {{ formatNumber(marketData.lastPrice, 2) }}
                 </div>
-                <div class="price-spread">
-                  价差: {{ formatNumber(Math.abs(bestAsk - bestBid), 2) }}
-                </div>
+                <div class="price-spread">价差: {{ formatNumber(Math.abs(bestAsk - bestBid), 2) }}</div>
               </div>
 
               <div class="depth-section buy-orders">
@@ -792,7 +789,15 @@ function refreshAISuggestion() {
               <div class="suggestion-content">
                 <div class="main-suggestion">
                   <div class="suggestion-action" :class="aiSuggestion.action">
-                    <NIcon :component="aiSuggestion.action === 'buy' ? RiseOutlined : aiSuggestion.action === 'sell' ? FallOutlined : InfoCircleOutlined" />
+                    <NIcon
+                      :component="
+                        aiSuggestion.action === 'buy'
+                          ? RiseOutlined
+                          : aiSuggestion.action === 'sell'
+                            ? FallOutlined
+                            : InfoCircleOutlined
+                      "
+                    />
                     <span class="action-text">{{ aiSuggestion.actionText }}</span>
                   </div>
                   <div class="suggestion-reason">{{ aiSuggestion.reason }}</div>
@@ -805,7 +810,16 @@ function refreshAISuggestion() {
                   </div>
                   <div class="detail-item">
                     <span class="detail-label">风险等级</span>
-                    <NTag :type="aiSuggestion.riskLevel === '低' ? 'success' : aiSuggestion.riskLevel === '中' ? 'warning' : 'error'" size="small">
+                    <NTag
+                      :type="
+                        aiSuggestion.riskLevel === '低'
+                          ? 'success'
+                          : aiSuggestion.riskLevel === '中'
+                            ? 'warning'
+                            : 'error'
+                      "
+                      size="small"
+                    >
                       {{ aiSuggestion.riskLevel }}
                     </NTag>
                   </div>

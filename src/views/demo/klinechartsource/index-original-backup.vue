@@ -1,202 +1,4 @@
-﻿﻿<template>
-  <div class="p-4">
-    <!-- 顶部两个卡片：K线图和控制面板 -->
-    <div class="top-layout">
-      <!-- K线图表卡片（左侧） -->
-      <n-card class="kline-chart-card">
-        <!-- 交易对信息头部 -->
-        <div class="trading-info-header">
-          <!-- 交易对和基础信息 -->
-          <div class="symbol-info">
-            <div class="symbol-name">{{ currentSymbol }}</div>
-            <div class="symbol-tag">永续</div>
-          </div>
-
-          <!-- 价格信息 -->
-          <div class="price-info">
-            <div class="current-price">
-              <span class="price-value">{{ formatPrice(currentPrice) }}</span>
-              <span class="price-currency">USDT</span>
-            </div>
-            <div class="price-change" :class="priceChangeClass">
-              <span class="change-percent">{{ formatPercent(priceChangePercent) }}</span>
-              <span class="change-value">{{ formatPriceChange(priceChange) }}</span>
-            </div>
-          </div>
-
-          <!-- 24h统计信息 -->
-          <div class="stats-info">
-            <div class="stat-item">
-              <span class="stat-label">24h最高</span>
-              <span class="stat-value">{{ formatPrice(high24h) }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">24h最低</span>
-              <span class="stat-value">{{ formatPrice(low24h) }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">24h成交量</span>
-              <span class="stat-value">{{ formatVolume(volume24h) }}</span>
-            </div>
-          </div>
-        </div>
-          <!-- 时间周期tab切换和图表操作按钮 -->
-          <div class="period-tabs">
-            <div class="period-tabs-container">
-              <div
-                v-for="period in periodOptions"
-                :key="period.value"
-                class="period-tab"
-                :class="{ 'period-tab--active': selectedPeriod === period.value }"
-                @click="changePeriod(period.value)"
-              >
-                <span class="period-tab-text">{{ period.label }}</span>
-              </div>
-            </div>
-
-            <!-- 图表操作按钮 - 放置在周期切换右侧 -->
-            <div class="period-actions">
-              <n-dropdown
-                :options="chartActionOptions"
-                @select="handleChartAction"
-                trigger="hover"
-                placement="bottom-end"
-              >
-                <div class="chart-menu-trigger" @click.stop>
-                  <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
-                </div>
-              </n-dropdown>
-            </div>
-          </div>
-          <!-- K线图表 -->
-          <div class="chart-wrapper">
-            <!-- 图表容器 -->
-            <div id="k-line-chart-container" class="chart-content"></div>
-          </div>
-
-          <!-- 指标开关tab -->
-          <div class="indicator-tabs">
-            <!-- 分页切换 -->
-            <div class="tab-switcher">
-              <div
-                class="tab-switch-item"
-                :class="{ 'tab-switch-item--active': currentTab === 'main' }"
-                @click="switchTab('main')"
-              >
-                主图指标
-              </div>
-              <div
-                class="tab-switch-item"
-                :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
-                @click="switchTab('sub')"
-              >
-                副图指标
-              </div>
-            </div>
-
-            <!-- 指标内容区 -->
-            <div class="indicator-tabs-container">
-              <!-- 主图指标 -->
-              <div v-show="currentTab === 'main'" class="indicator-group">
-                <div
-                  v-for="indicatorName in mainChartIndicators"
-                  :key="indicatorName"
-                  class="indicator-tab"
-                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
-                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
-                >
-                  <span class="indicator-tab-text">{{ indicatorName }}</span>
-                </div>
-              </div>
-
-              <!-- 副图指标 -->
-              <div v-show="currentTab === 'sub'" class="indicator-group">
-                <div
-                  v-for="indicatorName in subChartIndicators"
-                  :key="indicatorName"
-                  class="indicator-tab"
-                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
-                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
-                >
-                  <span class="indicator-tab-text">{{ indicatorName }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-      </n-card>
-
-      <!-- 图表控制卡片（右侧） -->
-      <n-card title="数据设置" class="control-panel-card">
-            <!-- 自动更新数据 -->
-            <div class="control-section">
-              <h4>数据更新</h4>
-              <n-space vertical size="small">
-                <n-switch v-model:value="autoUpdate" @update:value="toggleAutoUpdate">
-                  <template #checked>自动更新开启</template>
-                  <template #unchecked>自动更新关闭</template>
-                </n-switch>
-                <n-input-number v-model:value="updateInterval" :min="1000" :max="10000" :step="1000" size="small"
-                  placeholder="更新间隔(ms)" />
-                <n-button @click="manualUpdate" size="small" type="primary">
-                  手动更新
-                </n-button>
-              </n-space>
-            </div>
-
-            <!-- 交易对选择 -->
-            <div class="control-section">
-              <h4>交易对</h4>
-              <n-select
-                v-model:value="currentSymbol"
-                @update:value="updateSymbol"
-                :options="symbolOptions"
-                size="small"
-                placeholder="选择交易对"
-              />
-            </div>
-      </n-card>
-    </div>
-
-    <!-- 状态信息卡片（底部） -->
-    <n-card title="状态信息" class="status-info-card">
-          <n-space vertical>
-            <n-alert v-if="error" type="error" :title="error" />
-            <n-alert v-if="success" type="success" :title="success" />
-            <div class="text-sm text-gray-500">
-              图表状态: {{ chartInstance ? '已初始化' : '未初始化' }} |
-              版本: {{ version }}
-            </div>
-            <!-- 数据加载状态信息 -->
-            <div v-if="dataLoadingInfo.totalData > 0" class="text-sm text-blue-600 bg-blue-50 p-3 rounded">
-              <div><strong>📊 智能分页加载状态:</strong></div>
-              <div>总数据量: {{ dataLoadingInfo.totalData }} 条</div>
-              <div>当前已加载: {{ dataLoadingInfo.currentlyLoaded }} 条</div>
-              <div>加载进度: {{ ((dataLoadingInfo.currentlyLoaded / dataLoadingInfo.totalData) * 100).toFixed(1) }}%</div>
-              <div>最后操作: {{ dataLoadingInfo.lastLoadType }}</div>
-              <div>最后更新: {{ dataLoadingInfo.lastLoadTime }}</div>
-              <div class="mt-2 p-2 bg-yellow-50 rounded text-xs text-gray-700">
-                <div><strong>💡 使用说明:</strong></div>
-                <div>• 初始加载200条最新数据</div>
-                <div>• 向左滚动加载历史数据（每次100条）</div>
-                <div>• 向右滚动加载最新数据（每次50条）</div>
-                <div>• 数据会在滚动到边界时自动加载</div>
-              </div>
-              <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData"
-                   class="mt-2 text-orange-600 font-semibold">
-                ⚠️ 还有 {{ dataLoadingInfo.totalData - dataLoadingInfo.currentlyLoaded }} 条数据未加载，请滚动查看
-              </div>
-              <div v-else class="mt-2 text-green-600 font-semibold">
-                ✅ 所有数据已加载完成！
-              </div>
-            </div>
-        </n-space>
-    </n-card>
-  </div>
-</template>
-
-<script setup lang="ts">
+script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
 import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber, NDropdown } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
@@ -2263,747 +2065,825 @@ onMounted(async () => {
 
 </script>
 
-<style scoped>
-/* 顶部布局：K线图表（左）和控制面板（右） */
-.top-layout {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  margin-bottom: 16px;
-}
-
-/* 交易信息头部样式 */
-.trading-info-header {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  padding: 16px 20px 12px 20px;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
-  background: var(--card-color, #ffffff);
-}
-
-/* 交易对信息 */
-.symbol-info {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 120px;
-}
-
-.symbol-name {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-color-1, #1f2937);
-  line-height: 1.2;
-  padding-right: 36px; /* 为右上角tag预留空间 */
-}
-
-.symbol-tag {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-  color: white;
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
-  z-index: 1;
-}
-
-/* 价格信息 */
-.price-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 160px;
-}
-
-.current-price {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.price-value {
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--text-color-1, #1f2937);
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
-}
-
-.price-currency {
-  font-size: 16px;
-  color: var(--text-color-2, #4b5563);
-  font-weight: 500;
-}
-
-.price-change {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
-  font-weight: 600;
-}
-
-.price-change.price-up {
-  color: #059669;
-}
-
-.price-change.price-down {
-  color: #dc2626;
-}
-
-.change-percent {
-  font-size: 16px;
-}
-
-.change-value {
-  font-size: 14px;
-  opacity: 0.8;
-}
-
-/* 统计信息 */
-.stats-info {
-  display: flex;
-  gap: 24px;
-  flex: 1;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 80px;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: var(--text-color-3, #6b7280);
-  font-weight: 500;
-}
-
-.stat-value {
-  font-size: 14px;
-  color: var(--text-color-1, #1f2937);
-  font-weight: 600;
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
-}
-
-/* 响应式布局 */
-@media (max-width: 1024px) {
-  .trading-info-header {
-    gap: 20px;
-    padding: 12px 16px 8px 16px;
-  }
-
-  .symbol-name {
-    font-size: 20px;
-  }
-
-  .price-value {
-    font-size: 24px;
-  }
-
-  .stats-info {
-    gap: 16px;
-  }
-}
-
-@media (max-width: 768px) {
-  .trading-info-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 12px 8px 12px;
-  }
-
-  .symbol-name {
-    font-size: 20px;
-    padding-right: 32px;
-  }
-
-  .symbol-tag {
-    font-size: 9px;
-    padding: 2px 5px;
-    top: -2px;
-    right: -4px;
-  }
-
-  .price-info,
-  .stats-info {
-    width: 100%;
-  }
-
-  .stats-info {
-    justify-content: space-between;
-  }
-}
-
-/* K线图表卡片样式 */
-.kline-chart-card {
-  flex: 1;
-  min-width: 0;
-  height: 100vh; /* 使用视窗高度 */
-  min-height: 600px; /* 设置最小高度确保可用性 */
-  max-height: calc(100vh - 100px); /* 预留顶部和底部空间 */
-}
-
-.kline-chart-card :deep(.n-card__content) {
-  height: calc(100% - 40px);
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-}
-
-/* 图表控制卡片样式 */
-.control-panel-card {
-  width: 280px;
-  flex-shrink: 0;
-  height: 100vh; /* 与K线图卡片保持一致 */
-  min-height: 600px;
-  max-height: calc(100vh - 100px);
-}
-
-.control-panel-card :deep(.n-card__content) {
-  height: calc(100% - 40px);
-  overflow-y: auto;
-}
-
-/* 状态信息卡片样式 */
-.status-info-card {
-  width: 100%;
-}
-
-/* 图表包装器样式 - 带相对定位用于按钮定位 */
-.chart-wrapper {
-  flex: 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 400px;
-  background: #fafafa;
-  border: 1px solid var(--border-color-2, #e0e0e0);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-/* 图表操作按钮区域 - 已移除，现在在period-actions中 */
-
-/* 下拉菜单触发器 - 位于周期切换右侧 */
-.chart-menu-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.chart-menu-trigger:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-1px);
-}
-
-/* 三角形箭头样式 */
-.chart-menu-arrow {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
-  transition: all 0.2s ease;
-}
-
-.chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(255, 255, 255, 1);
-  transform: scale(1.1);
-}
-
-/* 暗色主题适配 */
-:global(.dark) .chart-menu-trigger {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.15);
-}
-
-:global(.dark) .chart-menu-trigger:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-:global(.dark) .chart-menu-arrow {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-:global(.dark) .chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(255, 255, 255, 1);
-}
-
-/* 亮色主题适配 */
-:global(.light) .chart-menu-trigger {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.15);
-}
-
-:global(.light) .chart-menu-trigger:hover {
-  background: rgba(0, 0, 0, 0.15);
-  border-color: rgba(0, 0, 0, 0.25);
-}
-
-:global(.light) .chart-menu-arrow {
-  color: rgba(0, 0, 0, 0.6);
-}
-
-:global(.light) .chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(0, 0, 0, 0.8);
-}
-
-/* 保留chart-container作为兼容 */
-.chart-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  height: 100%;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  overflow: hidden;
-  /* 允许flex收缩 */
-}
-
-/* 时间周期tab样式 - 交易所风格 + 夜间模式适配 */
-.period-tabs {
-  background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%));
-  border-bottom: 1px solid var(--border-color-2, #3a3a3a);
-  padding: 0;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-:global(.dark) .period-tabs {
-  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-bottom: 1px solid #3a3a3a;
-}
-
-:global(.light) .period-tabs {
-  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
-  border-bottom: 1px solid #dee2e6;
-}
-
-.period-tabs-container {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 12px;
-  overflow-x: auto;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE/Edge */
-  flex: 1; /* 让周期选择容器占据剩余空间 */
-}
-
-/* 周期操作按钮区域 */
-.period-actions {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  flex-shrink: 0; /* 不允许收缩 */
-}
-
-.period-tabs-container::-webkit-scrollbar {
-  display: none; /* Chrome/Safari */
-}
-
-.period-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  height: 28px;
-  margin: 0 2px;
-  padding: 0 12px;
-  background: transparent;
-  border: none; /* 移除边框，避免白色边框问题 */
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
-  white-space: nowrap;
-}
-
-.period-tab:hover {
-  background: rgba(255, 255, 255, 0.1);
-  /* 移除hover时的边框 */
-}
-
-.period-tab--active {
-  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
-  color: #ffffff;
-  box-shadow: 0 2px 4px rgba(24, 144, 255, 0.3);
-  /* 移除激活状态的边框 */
-}
-
-.period-tab--active:hover {
-  background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(24, 144, 255, 0.4);
-}
-
-.period-tab-text {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-color-3, #d9d9d9);
-  letter-spacing: 0.5px;
-}
-
-:global(.dark) .period-tab-text {
-  color: #d9d9d9;
-}
-
-:global(.light) .period-tab-text {
-  color: #6c757d;
-}
-
-.period-tab--active .period-tab-text {
-  color: var(--text-color-1, #ffffff);
-  font-weight: 600;
-}
-
-:global(.dark) .period-tab--active .period-tab-text {
-  color: #ffffff;
-}
-
-:global(.light) .period-tab--active .period-tab-text {
-  color: #495057;
-}
-
-/* 指标开关tab样式 - 类似时间周期tab + 夜间模式适配 */
-.indicator-tabs {
-  background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%));
-  border-top: 1px solid var(--border-color-2, #3a3a3a);
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-:global(.dark) .indicator-tabs {
-  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-top: 1px solid #3a3a3a;
-}
-
-:global(.light) .indicator-tabs {
-  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
-  border-top: 1px solid #dee2e6;
-}
-
-/* 分页切换器样式 */
-.tab-switcher {
-  display: flex;
-  align-items: center;
-  height: 32px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--border-color-2, #3a3a3a);
-  background: rgba(0, 0, 0, 0.03);
-}
-
-:global(.dark) .tab-switcher {
-  border-bottom: 1px solid #3a3a3a;
-  background: rgba(0, 0, 0, 0.1);
-}
-
-:global(.light) .tab-switcher {
-  border-bottom: 1px solid #dee2e6;
-  background: rgba(0, 0, 0, 0.02);
-}
-
-.tab-switch-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
-  padding: 0 12px;
-  margin: 0 2px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-color-3, #999);
-  transition: all 0.2s ease;
-  user-select: none;
-}
-
-.tab-switch-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-.tab-switch-item--active {
-  background: rgba(33, 150, 243, 0.2);
-  border-color: rgba(33, 150, 243, 0.4);
-  color: var(--text-color-1, #ffffff);
-  font-weight: 600;
-}
-
-:global(.dark) .tab-switch-item {
-  color: #999;
-}
-
-:global(.light) .tab-switch-item {
-  color: #6c757d;
-}
-
-:global(.dark) .tab-switch-item--active {
-  color: #ffffff;
-}
-
-:global(.light) .tab-switch-item--active {
-  color: #1976d2;
-}
-
-.indicator-tabs-container {
-  display: flex;
-  align-items: flex-start; /* 修改为顶部对齐，适应多行 */
-  min-height: 36px; /* 最小高度 */
-  max-height: 72px; /* 最大高度，支持2行显示 */
-  padding: 6px 12px; /* 调整padding */
-  overflow-x: auto;
-  overflow-y: hidden; /* 隐藏垂直滚动条 */
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.indicator-tabs-container::-webkit-scrollbar {
-  display: none;
-}
-
-.indicator-group {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-wrap: wrap; /* 允许换行 */
-  justify-content: flex-start; /* 左对齐 */
-}
-
-.indicator-separator {
-  margin: 0 8px;
-  color: var(--text-color-3, #666);
-  font-size: 14px;
-  font-weight: 300;
-}
-
-:global(.dark) .indicator-separator {
-  color: #666;
-}
-
-:global(.light) .indicator-separator {
-  color: #adb5bd;
-}
-
-.indicator-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 40px;
-  height: 24px;
-  margin: 0 1px;
-  padding: 0 8px;
-  background: transparent;
-  border: none;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
-  position: relative; /* 为tooltip定位做准备 */
-}
-
-.indicator-tab:hover {
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-1px); /* 轻微上移效果 */
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 添加阴影效果 */
-}
-
-.indicator-tab--active {
-  background: rgba(33, 150, 243, 0.15);
-  box-shadow: 0 0 0 1px rgba(33, 150, 243, 0.3);
-}
-
-.indicator-tab--active:hover {
-  background: rgba(33, 150, 243, 0.2);
-}
-
-.indicator-tab-text {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-color-3, #999);
-  letter-spacing: 0.3px;
-  transition: color 0.2s ease;
-}
-
-:global(.dark) .indicator-tab-text {
-  color: #999;
-}
-
-:global(.light) .indicator-tab-text {
-  color: #6c757d;
-}
-
-.indicator-tab--active .indicator-tab-text {
-  color: var(--text-color-1, #ffffff);
-  font-weight: 600;
-}
-
-:global(.dark) .indicator-tab--active .indicator-tab-text {
-  color: #ffffff;
-}
-
-:global(.light) .indicator-tab--active .indicator-tab-text {
-  color: #495057;
-}
-
-/* K线图表内容区域 */
-.chart-content {
-  flex: 1;
-  width: 100%;
-  height: 100%;
-  background: #fafafa;
-  border-radius: 0;
-}
-
-
-.control-section {
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.control-section:last-child {
-  border-bottom: none;
-}
-
-.control-section h4 {
-  margin: 0 0 12px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #333;
-}
-
-/* 响应式设计 */
-@media (max-width: 1200px) {
-  .top-layout {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .control-panel-card {
-    width: 100%;
-    height: auto;
-    order: -1; /* 控制面板在移动端显示在上方 */
-  }
-
-  .kline-chart-card {
-    height: calc(100vh - 200px); /* 移动端适配，预留更多空间给控制面板 */
-    min-height: 400px;
-    max-height: calc(100vh - 150px);
-  }
-
-  /* 移动端图表操作按钮优化 */
-  .period-actions {
-    padding: 0 8px;
-  }
-
-  .chart-menu-trigger {
-    width: 24px;
-    height: 24px;
-  }
-
-  .chart-menu-arrow {
-    font-size: 10px;
-  }
-
-  .chart-wrapper {
-    min-height: 300px;
-  }
-
-  /* 移动端tab样式优化 */
-  .period-tabs-container {
-    padding: 0 8px;
-  }
-
-  .period-tab {
-    min-width: 40px;
-    padding: 0 8px;
-    margin: 0 1px;
-  }
-
-  .period-tab-text {
-    font-size: 11px;
-  }
-
-  /* 移动端指标tab样式优化 */
-  .tab-switcher {
-    padding: 0 8px;
-    height: 28px;
-  }
-
-  .tab-switch-item {
-    height: 18px;
-    padding: 0 8px;
-    font-size: 10px;
-  }
-
-  .indicator-tabs-container {
-    padding: 0 8px;
-    height: 32px;
-  }
-
-  .indicator-tab {
-    min-width: 32px;
-    padding: 0 6px;
-    height: 20px;
-  }
-
-  .indicator-tab-text {
-    font-size: 10px;
-  }
-}
-
-/* 控制面板内部组件样式调整 */
-.control-panel-card :deep(.n-card-header) {
-  padding: 12px 16px;
-}
-
-.control-panel-card :deep(.n-card__content) {
-  padding: 16px;
-}
-
-.control-panel-card :deep(.n-radio-group) {
-  width: 100%;
-}
-
-.control-panel-card :deep(.n-radio) {
-  margin-bottom: 8px;
-}
-
-.control-panel-card :deep(.n-button) {
-  width: 100%;
-}
-
-.control-panel-card :deep(.n-input-number) {
-  width: 100%;
-}
-
-.control-panel-card :deep(.n-select) {
-  width: 100%;
-}
-</style>
-
+<template>
+  <div class="p-4">
+    <!-- 顶部两个卡片：K线图和控制面板 -->
+    <div class="top-layout">
+      <!-- K线图表卡片（左侧） -->
+      <n-card class="kline-chart-card">
+        <!-- 交易对信息头部 -->
+        <div class="trading-info-header">
+          <!-- 交易对和基础信息 -->
+          <div class="symbol-info">
+            <div class="symbol-name">{{ currentSymbol }}</div>
+            <div class="symbol-tag">永续</div>
+          </div>
+
+          <!-- 价格信息 -->
+          <div class="price-info">
+            <div class="current-price">
+              <span class="price-value">{{ formatPrice(currentPrice) }}</span>
+              <span class="price-currency">USDT</span>
+            </div>
+            <div class="price-change" :class="priceChangeClass">
+              <span class="change-percent">{{ formatPercent(priceChangePercent) }}</span>
+              <span class="change-value">{{ formatPriceChange(priceChange) }}</span>
+            </div>
+          </div>
+
+          <!-- 24h统计信息 -->
+          <div class="stats-info">
+            <div class="stat-item">
+              <span class="stat-label">24h最高</span>
+              <span class="stat-value">{{ formatPrice(high24h) }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">24h最低</span>
+              <span class="stat-value">{{ formatPrice(low24h) }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">24h成交量</span>
+              <span class="stat-value">{{ formatVolume(volume24h) }}</span>
+            </div>
+          </div>
+        </div>
+          <!-- 时间周期tab切换和图表操作按钮 -->
+          <div class="period-tabs">
+            <div class="period-tabs-container">
+              <div
+                v-for="period in periodOptions"
+                :key="period.value"
+                class="period-tab"
+                :class="{ 'period-tab--active': selectedPeriod === period.value }"
+                @click="changePeriod(period.value)"
+              >
+                <span class="period-tab-text">{{ period.label }}</span>
+              </div>
+            </div>
+
+            <!-- 图表操作按钮 - 放置在周期切换右侧 -->
+            <div class="period-actions">
+              <n-dropdown
+                :options="chartActionOptions"
+                @select="handleChartAction"
+                trigger="hover"
+                placement="bottom-end"
+              >
+                <div class="chart-menu-trigger" @click.stop>
+                  <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
+                </div>
+              </n-dropdown>
+            </div>
+          </div>
+          <!-- K线图表 -->
+          <div class="chart-wrapper">
+            <!-- 图表容器 -->
+            <div id="k-line-chart-container" class="chart-content"></div>
+          </div>
+
+          <!-- 指标开关tab -->
+          <div class="indicator-tabs">
+            <!-- 分页切换 -->
+            <div class="tab-switcher">
+              <div
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'main' }"
+                @click="switchTab('main')"
+              >
+                主图指标
+              </div>
+              <div
+                class="tab-switch-item"
+                :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
+                @click="switchTab('sub')"
+              >
+                副图指标
+              </div>
+            </div>
+
+            <!-- 指标内容区 -->
+            <div class="indicator-tabs-container">
+              <!-- 主图指标 -->
+              <div v-show="currentTab === 'main'" class="indicator-group">
+                <div
+                  v-for="indicatorName in mainChartIndicators"
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+
+              <!-- 副图指标 -->
+              <div v-show="currentTab === 'sub'" class="indicator-group">
+                <div
+                  v-for="indicatorName in subChartIndicators"
+                  :key="indicatorName"
+                  class="indicator-tab"
+                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
+                >
+                  <span class="indicator-tab-text">{{ indicatorName }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+      </n-card>
+
+      <!-- 图表控制卡片（右侧） -->
+      <n-card title="数据设置" class="control-panel-card">
+            <!-- 自动更新数据 -->
+            <div class="control-section">
+              <h4>数据更新</h4>
+              <n-space vertical size="small">
+                <n-switch v-model:value="autoUpdate" @update:value="toggleAutoUpdate">
+                  <template #checked>自动更新开启</template>
+                  <template #unchecked>自动更新关闭</template>
+                </n-switch>
+                <n-input-number v-model:value="updateInterval" :min="1000" :max="10000" :step="1000" size="small"
+                  placeholder="更新间隔(ms)" />
+                <n-button @click="manualUpdate" size="small" type="primary">
+                  手动更新
+                </n-button>
+              </n-space>
+            </div>
+
+            <!-- 交易对选择 -->
+            <div class="control-section">
+              <h4>交易对</h4>
+              <n-select
+                v-model:value="currentSymbol"
+                @update:value="updateSymbol"
+                :options="symbolOptions"
+                size="small"
+                placeholder="选择交易对"
+              />
+            </div>
+      </n-card>
+    </div>
+
+    <!-- 状态信息卡片（底部） -->
+    <n-card title="状态信息" class="status-info-card">
+          <n-space vertical>
+            <n-alert v-if="error" type="error" :title="error" />
+            <n-alert v-if="success" type="success" :title="success" />
+            <div class="text-sm text-gray-500">
+              图表状态: {{ chartInstance ? '已初始化' : '未初始化' }} |
+              版本: {{ version }}
+            </div>
+            <!-- 数据加载状态信息 -->
+            <div v-if="dataLoadingInfo.totalData > 0" class="text-sm text-blue-600 bg-blue-50 p-3 rounded">
+              <div><strong>📊 智能分页加载状态:</strong></div>
+              <div>总数据量: {{ dataLoadingInfo.totalData }} 条</div>
+              <div>当前已加载: {{ dataLoadingInfo.currentlyLoaded }} 条</div>
+              <div>加载进度: {{ ((dataLoadingInfo.currentlyLoaded / dataLoadingInfo.totalData) * 100).toFixed(1) }}%</div>
+              <div>最后操作: {{ dataLoadingInfo.lastLoadType }}</div>
+              <div>最后更新: {{ dataLoadingInfo.lastLoadTime }}</div>
+              <div class="mt-2 p-2 bg-yellow-50 rounded text-xs text-gray-700">
+                <div><strong>💡 使用说明:</strong></div>
+                <div>• 初始加载200条最新数据</div>
+                <div>• 向左滚动加载历史数据（每次100条）</div>
+                <div>• 向右滚动加载最新数据（每次50条）</div>
+                <div>• 数据会在滚动到边界时自动加载</div>
+              </div>
+              <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData"
+                   class="mt-2 text-orange-600 font-semibold">
+                ⚠️ 还有 {{ dataLoadingInfo.totalData - dataLoadingInfo.currentlyLoaded }} 条数据未加载，请滚动查看
+              </div>
+              <div v-else class="mt-2 text-green-600 font-semibold">
+                ✅ 所有数据已加载完成！
+              </div>
+            </div>
+        </n-space>
+    </n-card>
+  </div>
+</template>
+<style scoped
+/* 顶部布局：K线图表（左）和控制面板（右） *
+.top-layout 
+  display: flex
+  gap: 16px
+  align-items: flex-start
+  margin-bottom: 16px
+
+/* 交易信息头部样式 *
+.trading-info-header 
+  display: flex
+  align-items: center
+  gap: 32px
+  padding: 16px 20px 12px 20px
+  border-bottom: 1px solid var(--border-color, #e5e7eb)
+  background: var(--card-color, #ffffff)
+
+/* 交易对信息 *
+.symbol-info 
+  position: relative
+  display: flex
+  flex-direction: column
+  gap: 4px
+  min-width: 120px
+
+.symbol-name 
+  font-size: 24px
+  font-weight: 700
+  color: var(--text-color-1, #1f2937)
+  line-height: 1.2
+  padding-right: 36px; /* 为右上角tag预留空间 *
+
+.symbol-tag 
+  position: absolute
+  top: 0
+  right: 0
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8)
+  color: white
+  font-size: 10px
+  font-weight: 600
+  padding: 2px 6px
+  border-radius: 4px
+  text-transform: uppercase
+  letter-spacing: 0.5px
+  box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3)
+  z-index: 1
+
+/* 价格信息 *
+.price-info 
+  display: flex
+  flex-direction: column
+  gap: 4px
+  min-width: 160px
+
+.current-price 
+  display: flex
+  align-items: baseline
+  gap: 8px
+
+.price-value 
+  font-size: 28px
+  font-weight: 600
+  color: var(--text-color-1, #1f2937)
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace
+
+.price-currency 
+  font-size: 16px
+  color: var(--text-color-2, #4b5563)
+  font-weight: 500
+
+.price-change 
+  display: flex
+  align-items: center
+  gap: 8px
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace
+  font-weight: 600
+
+.price-change.price-up 
+  color: #059669
+
+.price-change.price-down 
+  color: #dc2626
+
+.change-percent 
+  font-size: 16px
+
+.change-value 
+  font-size: 14px
+  opacity: 0.8
+
+/* 统计信息 *
+.stats-info 
+  display: flex
+  gap: 24px
+  flex: 1
+
+.stat-item 
+  display: flex
+  flex-direction: column
+  gap: 4px
+  min-width: 80px
+
+.stat-label 
+  font-size: 12px
+  color: var(--text-color-3, #6b7280)
+  font-weight: 500
+
+.stat-value 
+  font-size: 14px
+  color: var(--text-color-1, #1f2937)
+  font-weight: 600
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace
+
+/* 响应式布局 *
+@media (max-width: 1024px) 
+  .trading-info-header 
+    gap: 20px
+    padding: 12px 16px 8px 16px
+  
+  .symbol-name 
+    font-size: 20px
+  
+  .price-value 
+    font-size: 24px
+  
+  .stats-info 
+    gap: 16px
+  
+
+@media (max-width: 768px) 
+  .trading-info-header 
+    flex-direction: column
+    align-items: flex-start
+    gap: 12px
+    padding: 12px 12px 8px 12px
+  
+  .symbol-name 
+    font-size: 20px
+    padding-right: 32px
+  
+  .symbol-tag 
+    font-size: 9px
+    padding: 2px 5px
+    top: -2px
+    right: -4px
+  
+  .price-info
+  .stats-info 
+    width: 100%
+  
+  .stats-info 
+    justify-content: space-between
+  
+
+/* K线图表卡片样式 *
+.kline-chart-card 
+  flex: 1
+  min-width: 0
+  height: 100vh; /* 使用视窗高度 *
+  min-height: 600px; /* 设置最小高度确保可用性 *
+  max-height: calc(100vh - 100px); /* 预留顶部和底部空间 *
+
+.kline-chart-card :deep(.n-card__content) 
+  height: calc(100% - 40px)
+  display: flex
+  flex-direction: column
+  padding: 12px
+
+/* 图表控制卡片样式 *
+.control-panel-card 
+  width: 280px
+  flex-shrink: 0
+  height: 100vh; /* 与K线图卡片保持一致 *
+  min-height: 600px
+  max-height: calc(100vh - 100px)
+
+.control-panel-card :deep(.n-card__content) 
+  height: calc(100% - 40px)
+  overflow-y: auto
+
+/* 状态信息卡片样式 *
+.status-info-card 
+  width: 100%
+
+/* 图表包装器样式 - 带相对定位用于按钮定位 *
+.chart-wrapper 
+  flex: 1
+  position: relative
+  display: flex
+  flex-direction: column
+  min-height: 400px
+  background: #fafafa
+  border: 1px solid var(--border-color-2, #e0e0e0)
+  border-radius: 6px
+  overflow: hidden
+
+/* 图表操作按钮区域 - 已移除，现在在period-actions中 *
+/* 下拉菜单触发器 - 位于周期切换右侧 *
+.chart-menu-trigger 
+  display: flex
+  align-items: center
+  justify-content: center
+  width: 28px
+  height: 28px
+  background: rgba(255, 255, 255, 0.15)
+  border: 1px solid rgba(255, 255, 255, 0.2)
+  border-radius: 4px
+  cursor: pointer
+  transition: all 0.2s ease
+
+.chart-menu-trigger:hover 
+  background: rgba(255, 255, 255, 0.25)
+  border-color: rgba(255, 255, 255, 0.4)
+  transform: translateY(-1px)
+
+/* 三角形箭头样式 *
+.chart-menu-arrow 
+  font-size: 12px
+  color: rgba(255, 255, 255, 0.8)
+  transition: all 0.2s ease
+
+.chart-menu-trigger:hover .chart-menu-arrow 
+  color: rgba(255, 255, 255, 1)
+  transform: scale(1.1)
+
+/* 暗色主题适配 *
+:global(.dark) .chart-menu-trigger 
+  background: rgba(255, 255, 255, 0.1)
+  border-color: rgba(255, 255, 255, 0.15)
+
+:global(.dark) .chart-menu-trigger:hover 
+  background: rgba(255, 255, 255, 0.2)
+  border-color: rgba(255, 255, 255, 0.3)
+
+:global(.dark) .chart-menu-arrow 
+  color: rgba(255, 255, 255, 0.7)
+
+:global(.dark) .chart-menu-trigger:hover .chart-menu-arrow 
+  color: rgba(255, 255, 255, 1)
+
+/* 亮色主题适配 *
+:global(.light) .chart-menu-trigger 
+  background: rgba(0, 0, 0, 0.1)
+  border-color: rgba(0, 0, 0, 0.15)
+
+:global(.light) .chart-menu-trigger:hover 
+  background: rgba(0, 0, 0, 0.15)
+  border-color: rgba(0, 0, 0, 0.25)
+
+:global(.light) .chart-menu-arrow 
+  color: rgba(0, 0, 0, 0.6)
+
+:global(.light) .chart-menu-trigger:hover .chart-menu-arrow 
+  color: rgba(0, 0, 0, 0.8)
+
+/* 保留chart-container作为兼容 *
+.chart-container 
+  flex: 1
+  display: flex
+  flex-direction: column
+  min-width: 0
+  height: 100%
+  border: 1px solid #e0e0e0
+  border-radius: 4px
+  overflow: hidden
+  /* 允许flex收缩 *
+
+/* 时间周期tab样式 - 交易所风格 + 夜间模式适配 *
+.period-tabs 
+  background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%))
+  border-bottom: 1px solid var(--border-color-2, #3a3a3a)
+  padding: 0
+  margin: 0
+  display: flex
+  align-items: center
+  justify-content: space-between
+
+:global(.dark) .period-tabs 
+  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%)
+  border-bottom: 1px solid #3a3a3a
+
+:global(.light) .period-tabs 
+  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%)
+  border-bottom: 1px solid #dee2e6
+
+.period-tabs-container 
+  display: flex
+  align-items: center
+  height: 40px
+  padding: 0 12px
+  overflow-x: auto
+  scrollbar-width: none; /* Firefox *
+  -ms-overflow-style: none; /* IE/Edge *
+  flex: 1; /* 让周期选择容器占据剩余空间 *
+
+/* 周期操作按钮区域 *
+.period-actions 
+  display: flex
+  align-items: center
+  padding: 0 12px
+  flex-shrink: 0; /* 不允许收缩 *
+
+.period-tabs-container::-webkit-scrollbar 
+  display: none; /* Chrome/Safari *
+
+.period-tab 
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  min-width: 48px
+  height: 28px
+  margin: 0 2px
+  padding: 0 12px
+  background: transparent
+  border: none; /* 移除边框，避免白色边框问题 *
+  border-radius: 4px
+  cursor: pointer
+  transition: all 0.2s ease
+  user-select: none
+  white-space: nowrap
+
+.period-tab:hover 
+  background: rgba(255, 255, 255, 0.1)
+  /* 移除hover时的边框 *
+
+.period-tab--active 
+  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%)
+  color: #ffffff
+  box-shadow: 0 2px 4px rgba(24, 144, 255, 0.3)
+  /* 移除激活状态的边框 *
+
+.period-tab--active:hover 
+  background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%)
+  transform: translateY(-1px)
+  box-shadow: 0 4px 8px rgba(24, 144, 255, 0.4)
+
+.period-tab-text 
+  font-size: 12px
+  font-weight: 500
+  color: var(--text-color-3, #d9d9d9)
+  letter-spacing: 0.5px
+
+:global(.dark) .period-tab-text 
+  color: #d9d9d9
+
+:global(.light) .period-tab-text 
+  color: #6c757d
+
+.period-tab--active .period-tab-text 
+  color: var(--text-color-1, #ffffff)
+  font-weight: 600
+
+:global(.dark) .period-tab--active .period-tab-text 
+  color: #ffffff
+
+:global(.light) .period-tab--active .period-tab-text 
+  color: #495057
+
+/* 指标开关tab样式 - 类似时间周期tab + 夜间模式适配 *
+.indicator-tabs 
+  background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%))
+  border-top: 1px solid var(--border-color-2, #3a3a3a)
+  padding: 0
+  margin: 0
+  display: flex
+  flex-direction: column
+
+:global(.dark) .indicator-tabs 
+  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%)
+  border-top: 1px solid #3a3a3a
+
+:global(.light) .indicator-tabs 
+  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%)
+  border-top: 1px solid #dee2e6
+
+/* 分页切换器样式 *
+.tab-switcher 
+  display: flex
+  align-items: center
+  height: 32px
+  padding: 0 12px
+  border-bottom: 1px solid var(--border-color-2, #3a3a3a)
+  background: rgba(0, 0, 0, 0.03)
+
+:global(.dark) .tab-switcher 
+  border-bottom: 1px solid #3a3a3a
+  background: rgba(0, 0, 0, 0.1)
+
+:global(.light) .tab-switcher 
+  border-bottom: 1px solid #dee2e6
+  background: rgba(0, 0, 0, 0.02)
+
+.tab-switch-item 
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  height: 22px
+  padding: 0 12px
+  margin: 0 2px
+  background: transparent
+  border: 1px solid transparent
+  border-radius: 4px
+  cursor: pointer
+  font-size: 11px
+  font-weight: 500
+  color: var(--text-color-3, #999)
+  transition: all 0.2s ease
+  user-select: none
+
+.tab-switch-item:hover 
+  background: rgba(255, 255, 255, 0.05)
+  border-color: rgba(255, 255, 255, 0.1)
+
+.tab-switch-item--active 
+  background: rgba(33, 150, 243, 0.2)
+  border-color: rgba(33, 150, 243, 0.4)
+  color: var(--text-color-1, #ffffff)
+  font-weight: 600
+
+:global(.dark) .tab-switch-item 
+  color: #999
+
+:global(.light) .tab-switch-item 
+  color: #6c757d
+
+:global(.dark) .tab-switch-item--active 
+  color: #ffffff
+
+:global(.light) .tab-switch-item--active 
+  color: #1976d2
+
+.indicator-tabs-container 
+  display: flex
+  align-items: flex-start; /* 修改为顶部对齐，适应多行 *
+  min-height: 36px; /* 最小高度 *
+  max-height: 72px; /* 最大高度，支持2行显示 *
+  padding: 6px 12px; /* 调整padding *
+  overflow-x: auto
+  overflow-y: hidden; /* 隐藏垂直滚动条 *
+  scrollbar-width: none
+  -ms-overflow-style: none
+
+.indicator-tabs-container::-webkit-scrollbar 
+  display: none
+
+.indicator-group 
+  display: flex
+  align-items: center
+  gap: 2px
+  flex-wrap: wrap; /* 允许换行 *
+  justify-content: flex-start; /* 左对齐 *
+
+.indicator-separator 
+  margin: 0 8px
+  color: var(--text-color-3, #666)
+  font-size: 14px
+  font-weight: 300
+
+:global(.dark) .indicator-separator 
+  color: #666
+
+:global(.light) .indicator-separator 
+  color: #adb5bd
+
+.indicator-tab 
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  min-width: 40px
+  height: 24px
+  margin: 0 1px
+  padding: 0 8px
+  background: transparent
+  border: none
+  border-radius: 3px
+  cursor: pointer
+  transition: all 0.2s ease
+  user-select: none
+  position: relative; /* 为tooltip定位做准备 *
+
+.indicator-tab:hover 
+  background: rgba(255, 255, 255, 0.08)
+  transform: translateY(-1px); /* 轻微上移效果 *
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 添加阴影效果 *
+
+.indicator-tab--active 
+  background: rgba(33, 150, 243, 0.15)
+  box-shadow: 0 0 0 1px rgba(33, 150, 243, 0.3)
+
+.indicator-tab--active:hover 
+  background: rgba(33, 150, 243, 0.2)
+
+.indicator-tab-text 
+  font-size: 11px
+  font-weight: 500
+  color: var(--text-color-3, #999)
+  letter-spacing: 0.3px
+  transition: color 0.2s ease
+
+:global(.dark) .indicator-tab-text 
+  color: #999
+
+:global(.light) .indicator-tab-text 
+  color: #6c757d
+
+.indicator-tab--active .indicator-tab-text 
+  color: var(--text-color-1, #ffffff)
+  font-weight: 600
+
+:global(.dark) .indicator-tab--active .indicator-tab-text 
+  color: #ffffff
+
+:global(.light) .indicator-tab--active .indicator-tab-text 
+  color: #495057
+
+/* K线图表内容区域 *
+.chart-content 
+  flex: 1
+  width: 100%
+  height: 100%
+  background: #fafafa
+  border-radius: 0
+
+.control-section 
+  margin-bottom: 16px
+  padding-bottom: 16px
+  border-bottom: 1px solid #f0f0f0
+
+.control-section:last-child 
+  border-bottom: none
+
+.control-section h4 
+  margin: 0 0 12px 0
+  font-size: 14px
+  font-weight: 600
+  color: #333
+
+/* 响应式设计 *
+@media (max-width: 1200px) 
+  .top-layout 
+    flex-direction: column
+    align-items: stretch
+  
+  .control-panel-card 
+    width: 100%
+    height: auto
+    order: -1; /* 控制面板在移动端显示在上方 *
+  
+  .kline-chart-card 
+    height: calc(100vh - 200px); /* 移动端适配，预留更多空间给控制面板 *
+    min-height: 400px
+    max-height: calc(100vh - 150px)
+  
+  /* 移动端图表操作按钮优化 *
+  .period-actions 
+    padding: 0 8px
+  
+  .chart-menu-trigger 
+    width: 24px
+    height: 24px
+  
+  .chart-menu-arrow 
+    font-size: 10px
+  
+  .chart-wrapper 
+    min-height: 300px
+  
+  /* 移动端tab样式优化 *
+  .period-tabs-container 
+    padding: 0 8px
+  
+  .period-tab 
+    min-width: 40px
+    padding: 0 8px
+    margin: 0 1px
+  
+  .period-tab-text 
+    font-size: 11px
+  
+  /* 移动端指标tab样式优化 *
+  .tab-switcher 
+    padding: 0 8px
+    height: 28px
+  
+  .tab-switch-item 
+    height: 18px
+    padding: 0 8px
+    font-size: 10px
+  
+  .indicator-tabs-container 
+    padding: 0 8px
+    height: 32px
+  
+  .indicator-tab 
+    min-width: 32px
+    padding: 0 6px
+    height: 20px
+  
+  .indicator-tab-text 
+    font-size: 10px
+  
+
+/* 控制面板内部组件样式调整 *
+.control-panel-card :deep(.n-card-header) 
+  padding: 12px 16px
+
+.control-panel-card :deep(.n-card__content) 
+  padding: 16px
+
+.control-panel-card :deep(.n-radio-group) 
+  width: 100%
+
+.control-panel-card :deep(.n-radio) 
+  margin-bottom: 8px
+
+.control-panel-card :deep(.n-button) 
+  width: 100%
+
+.control-panel-card :deep(.n-input-number) 
+  width: 100%
+
+.control-panel-card :deep(.n-select) 
+  width: 100%
+
+</style

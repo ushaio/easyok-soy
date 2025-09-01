@@ -20,68 +20,68 @@ interface NewsItem {
 // 所有公告数据
 const allNewses: NewsItem[] = [
   // 系统公告
-  { 
-    id: 1, 
-    content: '系统维护通知：将于今晚22:00-24:00进行系统升级', 
-    time: '2024-08-27 15:30:00', 
+  {
+    id: 1,
+    content: '系统维护通知：将于今晚22:00-24:00进行系统升级',
+    time: '2024-08-27 15:30:00',
     type: 'system',
     priority: 'high'
   },
-  { 
-    id: 2, 
-    content: '安全提醒：请妥善保管账户信息，启用两步验证', 
-    time: '2024-08-26 11:30:20', 
+  {
+    id: 2,
+    content: '安全提醒：请妥善保管账户信息，启用两步验证',
+    time: '2024-08-26 11:30:20',
     type: 'system',
     priority: 'medium'
   },
-  { 
-    id: 3, 
-    content: '新版本发布：v2.1.0 增加了深色模式支持', 
-    time: '2024-08-25 09:15:30', 
+  {
+    id: 3,
+    content: '新版本发布：v2.1.0 增加了深色模式支持',
+    time: '2024-08-25 09:15:30',
     type: 'system',
     priority: 'medium'
   },
-  { 
-    id: 4, 
-    content: '服务器优化完成，访问速度提升30%', 
-    time: '2024-08-24 14:20:15', 
+  {
+    id: 4,
+    content: '服务器优化完成，访问速度提升30%',
+    time: '2024-08-24 14:20:15',
     type: 'system',
     priority: 'low'
   },
-  
+
   // 交易所公告
-  { 
-    id: 5, 
-    content: '新增BTC/USDT永续合约交易，支持1-100倍杠杆', 
-    time: '2024-08-27 14:20:15', 
+  {
+    id: 5,
+    content: '新增BTC/USDT永续合约交易，支持1-100倍杠杆',
+    time: '2024-08-27 14:20:15',
     type: 'exchange',
     priority: 'high'
   },
-  { 
-    id: 6, 
-    content: '资产预警功能上线，支持价格、持仓比例等多种预警类型', 
-    time: '2024-08-26 09:45:30', 
+  {
+    id: 6,
+    content: '资产预警功能上线，支持价格、持仓比例等多种预警类型',
+    time: '2024-08-26 09:45:30',
     type: 'exchange',
     priority: 'high'
   },
-  { 
-    id: 7, 
-    content: '交易手续费优惠活动：VIP用户享受0.02%超低费率', 
-    time: '2024-08-25 16:15:45', 
+  {
+    id: 7,
+    content: '交易手续费优惠活动：VIP用户享受0.02%超低费率',
+    time: '2024-08-25 16:15:45',
     type: 'exchange',
     priority: 'medium'
   },
-  { 
-    id: 8, 
-    content: 'OKX API 连接优化，延迟降低至50ms以内', 
-    time: '2024-08-24 10:30:20', 
+  {
+    id: 8,
+    content: 'OKX API 连接优化，延迟降低至50ms以内',
+    time: '2024-08-24 10:30:20',
     type: 'exchange',
     priority: 'medium'
   },
-  { 
-    id: 9, 
-    content: '新增SOL/USDT、DOGE/USDT 现货交易对', 
-    time: '2024-08-23 13:25:10', 
+  {
+    id: 9,
+    content: '新增SOL/USDT、DOGE/USDT 现货交易对',
+    time: '2024-08-23 13:25:10',
     type: 'exchange',
     priority: 'low'
   }
@@ -107,9 +107,7 @@ const newses = computed<NewsItem[]>(() => {
 
 // 根据公告类型获取图标
 const getNoticeIcon = computed(() => {
-  return activeTab.value === 'system' 
-    ? 'ic:outline-settings' 
-    : 'ic:outline-currency-exchange';
+  return activeTab.value === 'system' ? 'ic:outline-settings' : 'ic:outline-currency-exchange';
 });
 
 // 根据优先级获取样式类
@@ -128,16 +126,15 @@ function formatTime(timeStr: string): string {
   const now = new Date();
   const diff = now.getTime() - date.getTime();
   const hours = Math.floor(diff / (1000 * 60 * 60));
-  
+
   if (hours < 1) {
     const minutes = Math.floor(diff / (1000 * 60));
     return minutes < 1 ? '刚刚' : `${minutes}分钟前`;
   } else if (hours < 24) {
     return `${hours}小时前`;
-  } else {
-    const days = Math.floor(hours / 24);
-    return days === 1 ? '昨天' : `${days}天前`;
   }
+  const days = Math.floor(hours / 24);
+  return days === 1 ? '昨天' : `${days}天前`;
 }
 </script>
 
@@ -304,12 +301,12 @@ function formatTime(timeStr: string): string {
     font-size: 13px;
     -webkit-line-clamp: 1;
   }
-  
+
   .news-icon {
     width: 28px;
     height: 28px;
   }
-  
+
   .priority-badge {
     font-size: 9px;
     padding: 1px 4px;

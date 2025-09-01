@@ -1,13 +1,87 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import KLineChart from '@/components/KLineChart/index.vue';
+
+// 组件状态跟踪
+const chart1Ready = ref(false);
+const chart2Ready = ref(false);
+const chart3Ready = ref(false);
+const customDataStatus = ref('等待加载...');
+
+// 自定义数据源配置
+const customDataSource = {
+  loadData: async (symbol: string, period: string) => {
+    customDataStatus.value = '正在加载自定义数据...';
+
+    // 模拟异步数据加载
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    // 生成自定义模拟数据 (SOL价格范围)
+    const mockData = [];
+    const basePrice = 100; // SOL基础价格
+    let currentPrice = basePrice;
+    const now = Date.now();
+    const intervalMs = 60 * 60 * 1000; // 1小时
+
+    for (let i = 0; i < 500; i++) {
+      const timestamp = now - (500 - 1 - i) * intervalMs;
+      const priceChange = (Math.random() - 0.5) * 2 * 0.03 * currentPrice;
+      const open = currentPrice;
+      const close = open + priceChange;
+      const high = Math.max(open, close) + Math.random() * 0.02 * currentPrice;
+      const low = Math.min(open, close) - Math.random() * 0.02 * currentPrice;
+      const volume = Math.floor(Math.random() * 50000 + 5000);
+
+      mockData.push({
+        timestamp,
+        open: Number(open.toFixed(3)),
+        high: Number(high.toFixed(3)),
+        low: Number(low.toFixed(3)),
+        close: Number(close.toFixed(3)),
+        volume
+      });
+
+      currentPrice = close;
+    }
+
+    customDataStatus.value = `已加载 ${mockData.length} 条数据`;
+    return mockData;
+  },
+  enableRealtime: false
+};
+
+// 事件处理函数
+const onChart1Ready = (chartInstance: any) => {
+  console.log('图表1初始化完成:', chartInstance);
+  chart1Ready.value = true;
+};
+
+const onChart2Ready = (chartInstance: any) => {
+  console.log('图表2初始化完成:', chartInstance);
+  chart2Ready.value = true;
+};
+
+const onChart3Ready = (chartInstance: any) => {
+  console.log('图表3初始化完成:', chartInstance);
+  chart3Ready.value = true;
+};
+
+const onCustomDataLoad = (data: any[]) => {
+  console.log('自定义数据加载完成:', data.length, '条记录');
+  customDataStatus.value = `数据加载完成: ${data.length} 条记录`;
+};
+</script>
+
 <template>
   <div class="simple-kline-demo">
     <h2>K线图组件复用性测试</h2>
-    
+
     <!-- 示例1: 基础K线图 -->
     <div class="demo-section">
       <h3>示例1: 基础K线图 (BTC-USDT)</h3>
       <KLineChart
         :symbol="{ ticker: 'BTC-USDT', pricePrecision: 2 }"
-        :initial-period="'1d'"
+        initial-period="1d"
         :chart-options="{ height: 300 }"
         @ready="onChart1Ready"
       />
@@ -18,7 +92,7 @@
       <h3>示例2: 简化版K线图 (ETH-USDT，无控制)</h3>
       <KLineChart
         :symbol="{ ticker: 'ETH-USDT', pricePrecision: 2 }"
-        :initial-period="'4h'"
+        initial-period="4h"
         :chart-options="{ height: 250 }"
         :show-controls="false"
         @ready="onChart2Ready"
@@ -30,7 +104,7 @@
       <h3>示例3: 自定义数据源 (SOL-USDT)</h3>
       <KLineChart
         :symbol="{ ticker: 'SOL-USDT', pricePrecision: 3 }"
-        :initial-period="'1h'"
+        initial-period="1h"
         :chart-options="{ height: 350 }"
         :data-source="customDataSource"
         :show-chart-actions="false"
@@ -69,80 +143,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref } from 'vue';
-import KLineChart from '@/components/KLineChart/index.vue';
-
-// 组件状态跟踪
-const chart1Ready = ref(false);
-const chart2Ready = ref(false);
-const chart3Ready = ref(false);
-const customDataStatus = ref('等待加载...');
-
-// 自定义数据源配置
-const customDataSource = {
-  loadData: async (symbol: string, period: string) => {
-    customDataStatus.value = '正在加载自定义数据...';
-    
-    // 模拟异步数据加载
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // 生成自定义模拟数据 (SOL价格范围)
-    const mockData = [];
-    const basePrice = 100; // SOL基础价格
-    let currentPrice = basePrice;
-    const now = Date.now();
-    const intervalMs = 60 * 60 * 1000; // 1小时
-    
-    for (let i = 0; i < 500; i++) {
-      const timestamp = now - (500 - 1 - i) * intervalMs;
-      const priceChange = (Math.random() - 0.5) * 2 * 0.03 * currentPrice;
-      const open = currentPrice;
-      const close = open + priceChange;
-      const high = Math.max(open, close) + Math.random() * 0.02 * currentPrice;
-      const low = Math.min(open, close) - Math.random() * 0.02 * currentPrice;
-      const volume = Math.floor(Math.random() * 50000 + 5000);
-
-      mockData.push({
-        timestamp,
-        open: Number(open.toFixed(3)),
-        high: Number(high.toFixed(3)),
-        low: Number(low.toFixed(3)),
-        close: Number(close.toFixed(3)),
-        volume
-      });
-
-      currentPrice = close;
-    }
-    
-    customDataStatus.value = `已加载 ${mockData.length} 条数据`;
-    return mockData;
-  },
-  enableRealtime: false
-};
-
-// 事件处理函数
-const onChart1Ready = (chartInstance: any) => {
-  console.log('图表1初始化完成:', chartInstance);
-  chart1Ready.value = true;
-};
-
-const onChart2Ready = (chartInstance: any) => {
-  console.log('图表2初始化完成:', chartInstance);
-  chart2Ready.value = true;
-};
-
-const onChart3Ready = (chartInstance: any) => {
-  console.log('图表3初始化完成:', chartInstance);
-  chart3Ready.value = true;
-};
-
-const onCustomDataLoad = (data: any[]) => {
-  console.log('自定义数据加载完成:', data.length, '条记录');
-  customDataStatus.value = `数据加载完成: ${data.length} 条记录`;
-};
-</script>
 
 <style scoped>
 .simple-kline-demo {

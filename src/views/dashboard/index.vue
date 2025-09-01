@@ -572,19 +572,21 @@ onUnmounted(() => {
               <span class="account-label">资金账户</span>
               <div class="account-value">
                 <template v-if="isAssetVisible">
-                  <span class="currency-symbol">{{ currencySymbol }}</span>{{ fundingWallet.toFixed(2) }}
+                  <span class="currency-symbol">{{ currencySymbol }}</span>
+                  {{ fundingWallet.toFixed(2) }}
                 </template>
                 <template v-else>******</template>
               </div>
             </div>
-            
+
             <div class="account-divider"></div>
-            
+
             <div class="account-item">
               <span class="account-label">交易账户</span>
               <div class="account-value">
                 <template v-if="isAssetVisible">
-                  <span class="currency-symbol">{{ currencySymbol }}</span>{{ tradingWallet.toFixed(2) }}
+                  <span class="currency-symbol">{{ currencySymbol }}</span>
+                  {{ tradingWallet.toFixed(2) }}
                 </template>
                 <template v-else>******</template>
               </div>
@@ -593,12 +595,13 @@ onUnmounted(() => {
             <!-- 其他账户（如果有余额） -->
             <template v-if="classicWallet > 0 || earnWallet > 0">
               <div class="account-divider"></div>
-              
+
               <div v-if="classicWallet > 0" class="account-item">
                 <span class="account-label">经典账户</span>
                 <div class="account-value">
                   <template v-if="isAssetVisible">
-                    <span class="currency-symbol">{{ currencySymbol }}</span>{{ classicWallet.toFixed(2) }}
+                    <span class="currency-symbol">{{ currencySymbol }}</span>
+                    {{ classicWallet.toFixed(2) }}
                   </template>
                   <template v-else>******</template>
                 </div>
@@ -608,7 +611,8 @@ onUnmounted(() => {
                 <span class="account-label">赚币账户</span>
                 <div class="account-value">
                   <template v-if="isAssetVisible">
-                    <span class="currency-symbol">{{ currencySymbol }}</span>{{ earnWallet.toFixed(2) }}
+                    <span class="currency-symbol">{{ currencySymbol }}</span>
+                    {{ earnWallet.toFixed(2) }}
                   </template>
                   <template v-else>******</template>
                 </div>
@@ -809,13 +813,13 @@ onUnmounted(() => {
     align-items: stretch;
     gap: 12px;
   }
-  
+
   .account-divider {
     width: 100%;
     height: 1px;
     margin: 0;
   }
-  
+
   .account-item {
     padding: 8px 12px;
     background-color: var(--base-color);

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
-import { NCard, NGrid, NGridItem, NStatistic, NSpace, NTag, NSkeleton } from 'naive-ui';
-import { IconTrendingUp, IconTrendingDown, IconActivity, IconCoins } from '@tabler/icons-vue';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { NCard, NGrid, NGridItem, NSkeleton, NSpace, NStatistic, NTag } from 'naive-ui';
+import { IconActivity, IconCoins, IconTrendingDown, IconTrendingUp } from '@tabler/icons-vue';
 
 defineOptions({
   name: 'MarketOverview'
@@ -46,7 +46,7 @@ const hotCoins = ref<HotCoin[]>([
     symbol: 'SOL',
     name: 'Solana',
     price: 98.76,
-    change: 8.90,
+    change: 8.9,
     volume: 6.7,
     icon: 'sol'
   },
@@ -71,12 +71,12 @@ const hotCoins = ref<HotCoin[]>([
 const topGainers = ref<any[]>([
   { symbol: 'PEPE', change: 45.23, price: 0.00000234 },
   { symbol: 'SHIB', change: 32.15, price: 0.00001234 },
-  { symbol: 'FLOKI', change: 28.90, price: 0.00003456 }
+  { symbol: 'FLOKI', change: 28.9, price: 0.00003456 }
 ]);
 
 const topLosers = ref<any[]>([
   { symbol: 'LUNA', change: -23.45, price: 0.000123 },
-  { symbol: 'FTT', change: -18.90, price: 1.234 },
+  { symbol: 'FTT', change: -18.9, price: 1.234 },
   { symbol: 'USTC', change: -15.67, price: 0.0234 }
 ]);
 
@@ -104,20 +104,20 @@ function updateData() {
   // 更新热门币种价格
   hotCoins.value.forEach(coin => {
     const changePercent = (Math.random() - 0.5) * 0.1;
-    coin.price = coin.price * (1 + changePercent / 100);
-    coin.change = coin.change + (Math.random() - 0.5) * 0.5;
-    coin.volume = coin.volume * (1 + (Math.random() - 0.5) * 0.05);
+    coin.price *= 1 + changePercent / 100;
+    coin.change += (Math.random() - 0.5) * 0.5;
+    coin.volume *= 1 + (Math.random() - 0.5) * 0.05;
   });
 
   // 更新涨跌榜
   topGainers.value.forEach(item => {
-    item.change = item.change + (Math.random() - 0.3) * 2;
-    item.price = item.price * (1 + (Math.random() - 0.5) * 0.02);
+    item.change += (Math.random() - 0.3) * 2;
+    item.price *= 1 + (Math.random() - 0.5) * 0.02;
   });
 
   topLosers.value.forEach(item => {
-    item.change = item.change - (Math.random() - 0.3) * 2;
-    item.price = item.price * (1 - (Math.random() - 0.5) * 0.02);
+    item.change -= (Math.random() - 0.3) * 2;
+    item.price *= 1 - (Math.random() - 0.5) * 0.02;
   });
 }
 
@@ -144,22 +144,26 @@ onUnmounted(() => {
         </h3>
         <NTag type="info" size="small">实时</NTag>
       </div>
-      
+
       <div class="hot-coins-grid">
         <div v-for="coin in hotCoins" :key="coin.symbol" class="coin-card">
           <div class="coin-header">
             <div class="coin-info">
-              <img 
+              <img
                 :src="`https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/32/color/${coin.icon}.png`"
                 :alt="coin.symbol"
-                @error="(e: any) => e.target.src = 'https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/32/color/generic.png'"
-              >
+                @error="
+                  (e: any) =>
+                    (e.target.src =
+                      'https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/32/color/generic.png')
+                "
+              />
               <div>
                 <div class="coin-symbol">{{ coin.symbol }}</div>
                 <div class="coin-name">{{ coin.name }}</div>
               </div>
             </div>
-            <div :class="['coin-change', coin.change >= 0 ? 'positive' : 'negative']">
+            <div class="coin-change" :class="[coin.change >= 0 ? 'positive' : 'negative']">
               <component :is="coin.change >= 0 ? IconTrendingUp : IconTrendingDown" :size="16" />
               <span>{{ Math.abs(coin.change).toFixed(2) }}%</span>
             </div>
@@ -183,7 +187,7 @@ onUnmounted(() => {
               <span>涨幅榜</span>
             </div>
           </template>
-          
+
           <div class="rank-list">
             <div v-for="(item, index) in topGainers" :key="item.symbol" class="rank-item">
               <span class="rank-index">{{ index + 1 }}</span>
@@ -193,7 +197,7 @@ onUnmounted(() => {
           </div>
         </NCard>
       </NGridItem>
-      
+
       <NGridItem>
         <NCard :bordered="false" size="small" class="rank-card">
           <template #header>
@@ -202,7 +206,7 @@ onUnmounted(() => {
               <span>跌幅榜</span>
             </div>
           </template>
-          
+
           <div class="rank-list">
             <div v-for="(item, index) in topLosers" :key="item.symbol" class="rank-item">
               <span class="rank-index">{{ index + 1 }}</span>
@@ -410,7 +414,7 @@ onUnmounted(() => {
   .hot-coins-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .gainers-losers-section {
     grid-template-columns: 1fr;
   }
