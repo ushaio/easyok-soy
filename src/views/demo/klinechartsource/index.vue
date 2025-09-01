@@ -5,6 +5,7 @@ import { init, dispose, version, getSupportedIndicators, registerIndicator } fro
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
 import TradingInfoHeader from '@/components/myklinecharts/TradingInfoHeader.vue';
+import PeriodSelector from '@/components/myklinecharts/PeriodSelector.vue';
 import {
   formatPrice,
   formatPercent,
@@ -2067,137 +2068,96 @@ onMounted(async () => {
       <!-- K线图表卡片（左侧） -->
       <n-card class="kline-chart-card">
         <!-- 交易对信息头部 -->
-        <TradingInfoHeader
-          :current-symbol="currentSymbol"
-          :current-price="currentPrice"
-          :price-change="priceChange"
-          :price-change-percent="priceChangePercent"
-          :high24h="high24h"
-          :low24h="low24h"
-          :volume24h="volume24h"
+        <TradingInfoHeader :current-symbol="currentSymbol" :current-price="currentPrice" :price-change="priceChange"
+          :price-change-percent="priceChangePercent" :high24h="high24h" :low24h="low24h" :volume24h="volume24h" />
+        <!-- 时间周期tab切换和图表操作按钮 -->
+        <PeriodSelector
+          :selected-period="selectedPeriod"
+          :period-options="periodOptions"
+          :chart-action-options="chartActionOptions"
+          @period-change="changePeriod"
+          @chart-action="handleChartAction"
         />
-          <!-- 时间周期tab切换和图表操作按钮 -->
-          <div class="period-tabs">
-            <div class="period-tabs-container">
-              <div
-                v-for="period in periodOptions"
-                :key="period.value"
-                class="period-tab"
-                :class="{ 'period-tab--active': selectedPeriod === period.value }"
-                @click="changePeriod(period.value)"
-              >
-                <span class="period-tab-text">{{ period.label }}</span>
-              </div>
-            </div>
+        <!-- K线图表 -->
+        <div class="chart-wrapper">
+          <!-- 图表容器 -->
+          <div id="k-line-chart-container" class="chart-content"></div>
+        </div>
 
-            <!-- 图表操作按钮 - 放置在周期切换右侧 -->
-            <div class="period-actions">
-              <n-dropdown
-                :options="chartActionOptions"
-                @select="handleChartAction"
-                trigger="hover"
-                placement="bottom-end"
-              >
-                <div class="chart-menu-trigger" @click.stop>
-                  <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
-                </div>
-              </n-dropdown>
+        <!-- 指标开关tab -->
+        <div class="indicator-tabs">
+          <!-- 分页切换 -->
+          <div class="tab-switcher">
+            <div class="tab-switch-item" :class="{ 'tab-switch-item--active': currentTab === 'main' }"
+              @click="switchTab('main')">
+              主图指标
+            </div>
+            <div class="tab-switch-item" :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
+              @click="switchTab('sub')">
+              副图指标
             </div>
           </div>
-          <!-- K线图表 -->
-          <div class="chart-wrapper">
-            <!-- 图表容器 -->
-            <div id="k-line-chart-container" class="chart-content"></div>
-          </div>
 
-          <!-- 指标开关tab -->
-          <div class="indicator-tabs">
-            <!-- 分页切换 -->
-            <div class="tab-switcher">
-              <div
-                class="tab-switch-item"
-                :class="{ 'tab-switch-item--active': currentTab === 'main' }"
-                @click="switchTab('main')"
-              >
-                主图指标
-              </div>
-              <div
-                class="tab-switch-item"
-                :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
-                @click="switchTab('sub')"
-              >
-                副图指标
+          <!-- 指标内容区 -->
+          <div class="indicator-tabs-container">
+            <!-- 主图指标 -->
+            <div v-show="currentTab === 'main'" class="indicator-group">
+              <div v-for="indicatorName in mainChartIndicators" :key="indicatorName" class="indicator-tab"
+                :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+                @click="toggleIndicator(indicatorName, !indicators[indicatorName])">
+                <span class="indicator-tab-text">{{ indicatorName }}</span>
               </div>
             </div>
 
-            <!-- 指标内容区 -->
-            <div class="indicator-tabs-container">
-              <!-- 主图指标 -->
-              <div v-show="currentTab === 'main'" class="indicator-group">
-                <div
-                  v-for="indicatorName in mainChartIndicators"
-                  :key="indicatorName"
-                  class="indicator-tab"
-                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
-                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
-                >
-                  <span class="indicator-tab-text">{{ indicatorName }}</span>
-                </div>
-              </div>
-
-              <!-- 副图指标 -->
-              <div v-show="currentTab === 'sub'" class="indicator-group">
-                <div
-                  v-for="indicatorName in subChartIndicators"
-                  :key="indicatorName"
-                  class="indicator-tab"
-                  :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-                  :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
-                  @click="toggleIndicator(indicatorName, !indicators[indicatorName])"
-                >
-                  <span class="indicator-tab-text">{{ indicatorName }}</span>
-                </div>
+            <!-- 副图指标 -->
+            <div v-show="currentTab === 'sub'" class="indicator-group">
+              <div v-for="indicatorName in subChartIndicators" :key="indicatorName" class="indicator-tab"
+                :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+                :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+                @click="toggleIndicator(indicatorName, !indicators[indicatorName])">
+                <span class="indicator-tab-text">{{ indicatorName }}</span>
               </div>
             </div>
           </div>
+        </div>
       </n-card>
 
     </div>
 
     <!-- 状态信息卡片（底部） -->
     <n-card title="状态信息" class="status-info-card">
-          <n-space vertical>
-            <n-alert v-if="error" type="error" :title="error" />
-            <n-alert v-if="success" type="success" :title="success" />
-            <div class="text-sm text-gray-500">
-              图表状态: {{ chartInstance ? '已初始化' : '未初始化' }} |
-              版本: {{ version }}
-            </div>
-            <!-- 数据加载状态信息 -->
-            <div v-if="dataLoadingInfo.totalData > 0" class="text-sm text-blue-600 bg-blue-50 p-3 rounded">
-              <div><strong>📊 智能分页加载状态:</strong></div>
-              <div>总数据量: {{ dataLoadingInfo.totalData }} 条</div>
-              <div>当前已加载: {{ dataLoadingInfo.currentlyLoaded }} 条</div>
-              <div>加载进度: {{ ((dataLoadingInfo.currentlyLoaded / dataLoadingInfo.totalData) * 100).toFixed(1) }}%</div>
-              <div>最后操作: {{ dataLoadingInfo.lastLoadType }}</div>
-              <div>最后更新: {{ dataLoadingInfo.lastLoadTime }}</div>
-              <div class="mt-2 p-2 bg-yellow-50 rounded text-xs text-gray-700">
-                <div><strong>💡 使用说明:</strong></div>
-                <div>• 初始加载200条最新数据</div>
-                <div>• 向左滚动加载历史数据（每次100条）</div>
-                <div>• 向右滚动加载最新数据（每次50条）</div>
-                <div>• 数据会在滚动到边界时自动加载</div>
-              </div>
-              <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData"
-                   class="mt-2 text-orange-600 font-semibold">
-                ⚠️ 还有 {{ dataLoadingInfo.totalData - dataLoadingInfo.currentlyLoaded }} 条数据未加载，请滚动查看
-              </div>
-              <div v-else class="mt-2 text-green-600 font-semibold">
-                ✅ 所有数据已加载完成！
-              </div>
-            </div>
-        </n-space>
+      <n-space vertical>
+        <n-alert v-if="error" type="error" :title="error" />
+        <n-alert v-if="success" type="success" :title="success" />
+        <div class="text-sm text-gray-500">
+          图表状态: {{ chartInstance ? '已初始化' : '未初始化' }} |
+          版本: {{ version }}
+        </div>
+        <!-- 数据加载状态信息 -->
+        <div v-if="dataLoadingInfo.totalData > 0" class="text-sm text-blue-600 bg-blue-50 p-3 rounded">
+          <div><strong>📊 智能分页加载状态:</strong></div>
+          <div>总数据量: {{ dataLoadingInfo.totalData }} 条</div>
+          <div>当前已加载: {{ dataLoadingInfo.currentlyLoaded }} 条</div>
+          <div>加载进度: {{ ((dataLoadingInfo.currentlyLoaded / dataLoadingInfo.totalData) * 100).toFixed(1) }}%</div>
+          <div>最后操作: {{ dataLoadingInfo.lastLoadType }}</div>
+          <div>最后更新: {{ dataLoadingInfo.lastLoadTime }}</div>
+          <div class="mt-2 p-2 bg-yellow-50 rounded text-xs text-gray-700">
+            <div><strong>💡 使用说明:</strong></div>
+            <div>• 初始加载200条最新数据</div>
+            <div>• 向左滚动加载历史数据（每次100条）</div>
+            <div>• 向右滚动加载最新数据（每次50条）</div>
+            <div>• 数据会在滚动到边界时自动加载</div>
+          </div>
+          <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData"
+            class="mt-2 text-orange-600 font-semibold">
+            ⚠️ 还有 {{ dataLoadingInfo.totalData - dataLoadingInfo.currentlyLoaded }} 条数据未加载，请滚动查看
+          </div>
+          <div v-else class="mt-2 text-green-600 font-semibold">
+            ✅ 所有数据已加载完成！
+          </div>
+        </div>
+      </n-space>
     </n-card>
   </div>
 </template>
@@ -2216,9 +2176,12 @@ onMounted(async () => {
 .kline-chart-card {
   flex: 1;
   min-width: 0;
-  height: 100vh; /* 使用视窗高度 */
-  min-height: 600px; /* 设置最小高度确保可用性 */
-  max-height: calc(100vh - 100px); /* 预留顶部和底部空间 */
+  height: 100vh;
+  /* 使用视窗高度 */
+  min-height: 600px;
+  /* 设置最小高度确保可用性 */
+  max-height: calc(100vh - 100px);
+  /* 预留顶部和底部空间 */
 }
 
 .kline-chart-card :deep(.n-card__content) {
@@ -2358,9 +2321,12 @@ onMounted(async () => {
   height: 40px;
   padding: 0 12px;
   overflow-x: auto;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE/Edge */
-  flex: 1; /* 让周期选择容器占据剩余空间 */
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE/Edge */
+  flex: 1;
+  /* 让周期选择容器占据剩余空间 */
 }
 
 /* 周期操作按钮区域 */
@@ -2368,11 +2334,13 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   padding: 0 12px;
-  flex-shrink: 0; /* 不允许收缩 */
+  flex-shrink: 0;
+  /* 不允许收缩 */
 }
 
 .period-tabs-container::-webkit-scrollbar {
-  display: none; /* Chrome/Safari */
+  display: none;
+  /* Chrome/Safari */
 }
 
 .period-tab {
@@ -2384,7 +2352,8 @@ onMounted(async () => {
   margin: 0 2px;
   padding: 0 12px;
   background: transparent;
-  border: none; /* 移除边框，避免白色边框问题 */
+  border: none;
+  /* 移除边框，避免白色边框问题 */
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -2526,12 +2495,17 @@ onMounted(async () => {
 
 .indicator-tabs-container {
   display: flex;
-  align-items: flex-start; /* 修改为顶部对齐，适应多行 */
-  min-height: 36px; /* 最小高度 */
-  max-height: 72px; /* 最大高度，支持2行显示 */
-  padding: 6px 12px; /* 调整padding */
+  align-items: flex-start;
+  /* 修改为顶部对齐，适应多行 */
+  min-height: 36px;
+  /* 最小高度 */
+  max-height: 72px;
+  /* 最大高度，支持2行显示 */
+  padding: 6px 12px;
+  /* 调整padding */
   overflow-x: auto;
-  overflow-y: hidden; /* 隐藏垂直滚动条 */
+  overflow-y: hidden;
+  /* 隐藏垂直滚动条 */
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -2544,8 +2518,10 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 2px;
-  flex-wrap: wrap; /* 允许换行 */
-  justify-content: flex-start; /* 左对齐 */
+  flex-wrap: wrap;
+  /* 允许换行 */
+  justify-content: flex-start;
+  /* 左对齐 */
 }
 
 .indicator-separator {
@@ -2577,13 +2553,16 @@ onMounted(async () => {
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
-  position: relative; /* 为tooltip定位做准备 */
+  position: relative;
+  /* 为tooltip定位做准备 */
 }
 
 .indicator-tab:hover {
   background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-1px); /* 轻微上移效果 */
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 添加阴影效果 */
+  transform: translateY(-1px);
+  /* 轻微上移效果 */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  /* 添加阴影效果 */
 }
 
 .indicator-tab--active {
@@ -2641,7 +2620,8 @@ onMounted(async () => {
   }
 
   .kline-chart-card {
-    height: calc(100vh - 200px); /* 移动端适配 */
+    height: calc(100vh - 200px);
+    /* 移动端适配 */
     min-height: 400px;
     max-height: calc(100vh - 150px);
   }
@@ -2706,5 +2686,4 @@ onMounted(async () => {
     font-size: 10px;
   }
 }
-
 </style>
