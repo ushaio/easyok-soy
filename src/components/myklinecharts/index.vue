@@ -47,39 +47,43 @@
       />
 
       <!-- K线图表核心组件 -->
-      <KLineChart 
-        ref="klineChartRef" 
-        :symbol="currentSymbol"
-        :period="currentPeriod"
-        :chart-type="chartType" 
-        :show-grid="showGrid" 
-        :show-crosshair="showCrosshair"
-        :data-loader="dataLoaderInstance" 
-        :loading="loading" 
-        :error="error" 
-        :theme="theme"
-        :width="chartWidth"
-        :height="chartHeight"
-        class="kline-chart-core"
-        @chart-ready="onChartReady" 
-        @chart-error="onChartError" 
-        @chart-destroyed="onChartDestroyed"
-        @retry="onChartRetry" 
-      />
+      <div class="chart-main-area">
+        <KLineChart 
+          ref="klineChartRef" 
+          :symbol="currentSymbol"
+          :period="currentPeriod"
+          :chart-type="chartType" 
+          :show-grid="showGrid" 
+          :show-crosshair="showCrosshair"
+          :data-loader="dataLoaderInstance" 
+          :loading="loading" 
+          :error="error" 
+          :theme="theme"
+          :width="chartWidth"
+          :height="chartHeight"
+          class="kline-chart-core"
+          @chart-ready="onChartReady" 
+          @chart-error="onChartError" 
+          @chart-destroyed="onChartDestroyed"
+          @retry="onChartRetry" 
+        />
+      </div>
 
       <!-- 技术指标管理面板 -->
-      <IndicatorPanel 
-        ref="indicatorPanelRef" 
-        :current-tab="currentTab" 
-        :indicators="indicators"
-        :main-chart-indicators="mainChartIndicators" 
-        :sub-chart-indicators="subChartIndicators"
-        @tab-switch="switchTab" 
-        @indicator-toggle="toggleIndicator" 
-        @indicators-loaded="onIndicatorsLoaded"
-        @tab-loaded="onTabLoaded" 
-        @sub-indicators-loaded="onSubIndicatorsLoaded" 
-      />
+      <div class="indicator-panel-area">
+        <IndicatorPanel 
+          ref="indicatorPanelRef" 
+          :current-tab="currentTab" 
+          :indicators="indicators"
+          :main-chart-indicators="mainChartIndicators" 
+          :sub-chart-indicators="subChartIndicators"
+          @tab-switch="switchTab" 
+          @indicator-toggle="toggleIndicator" 
+          @indicators-loaded="onIndicatorsLoaded"
+          @tab-loaded="onTabLoaded" 
+          @sub-indicators-loaded="onSubIndicatorsLoaded" 
+        />
+      </div>
     </n-card>
 
     <!-- 状态信息面板（可选显示） -->
@@ -667,11 +671,25 @@ watch(() => props.theme, (newTheme) => {
   padding: 12px;
   gap: 8px;
   overflow: hidden; /* 防止内容溢出 */
+  min-height: 0; /* 允许flex item收缩 */
+}
+
+.chart-main-area {
+  flex: 1; /* 占用大部分空间 */
+  min-height: 400px;
+  overflow: hidden;
+}
+
+.indicator-panel-area {
+  flex-shrink: 0; /* 不允许收缩 */
+  height: 80px; /* 固定高度，确保指标面板有足够空间 */
+  min-height: 80px;
+  overflow: hidden;
 }
 
 .kline-chart-core {
-  flex: 1; /* 占用剩余空间 */
-  min-height: 400px; /* 确保最小高度 */
+  width: 100%;
+  height: 100%; /* 填满chart-main-area */
 }
 
 /* 响应式设计 */

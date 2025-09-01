@@ -1,4 +1,4 @@
-<!--
+﻿﻿<!--
   K线图源码演示页面 - 使用MyKLineChart统一组件
   展示完整的K线图功能，包括：
   - 交易对信息展示
@@ -11,14 +11,14 @@
 <template>
   <div class="kline-source-demo">
     <!-- MyKLineChart 统一组件 -->
-    <MyKLineChart 
+    <MyKLineChart
       ref="myKLineChartRef"
       :symbol="currentSymbol"
       :current-price="currentPrice"
       :price-change="priceChange"
       :price-change-percent="priceChangePercent"
       :high24h="high24h"
-      :low24h="low24h" 
+      :low24h="low24h"
       :volume24h="volume24h"
       :initial-period="selectedPeriod"
       :initial-chart-type="chartType"
@@ -71,7 +71,7 @@ const myKLineChartRef = ref<any>(null);
 const windowHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 600);
 
 const chartHeight = computed(() => {
-  // 基础高度：视窗高度减去页面padding(40px)  
+  // 基础高度：视窗高度减去页面padding(40px)
   const baseHeight = windowHeight.value - 40;
   // StatusPanel大约占用120px高度（包括margins）
   return `${Math.max(baseHeight - 120, 400)}px`; // 确保最小400px
@@ -116,7 +116,7 @@ const volume24h = ref(125480000);
 const indicators = ref({
   // 主图指标
   MA: false, EMA: false, SMA: false, BOLL: false, SAR: false, AVP: false, BBI: false, VWAP: false,
-  // 副图指标  
+  // 副图指标
   VOL: false, MACD: false, RSI: false, KDJ: false, WR: false, CCI: false, DMI: false, BIAS: false,
   BRAR: false, PSY: false, MTM: false, ROC: false, CR: false, DMA: false, TRIX: false, OBV: false,
   VR: false, EMV: false, PVT: false, AO: false
@@ -231,19 +231,19 @@ const onError = (error: string) => {
 defineExpose({
   // MyKLineChart组件实例
   getMyKLineChart: () => myKLineChartRef.value,
-  
+
   // 获取图表实例
   getChartInstance: () => myKLineChartRef.value?.getChartInstance(),
-  
+
   // 获取加载统计
   getLoadingStats: () => myKLineChartRef.value?.getLoadingStats(),
-  
+
   // 图表操作
   changeChartType: (type: string) => myKLineChartRef.value?.changeChartType(type),
   changePeriod: (period: string) => myKLineChartRef.value?.changePeriod(period),
   resetZoom: () => myKLineChartRef.value?.resetZoom(),
   exportChart: () => myKLineChartRef.value?.exportChart(),
-  
+
   // 当前状态
   getCurrentPeriod: () => myKLineChartRef.value?.getCurrentPeriod(),
   getCurrentChartType: () => myKLineChartRef.value?.getCurrentChartType(),
@@ -259,7 +259,7 @@ console.log('📊 klinecharts版本:', version);
 <style scoped>
 .kline-source-demo {
   padding: 20px;
-  height: 100vh;
+  height: 600px;
   background: var(--bg-color, #f5f5f5);
   display: flex;
   flex-direction: column;
@@ -276,7 +276,7 @@ console.log('📊 klinecharts版本:', version);
   .kline-source-demo {
     padding: 10px;
   }
-  
+
   /* 移动端适配高度计算 */
   .kline-source-demo :deep(.my-kline-chart) {
     min-height: calc(100vh - 20px);
