@@ -530,7 +530,7 @@ const initChart = async () => {
 
     // 自动加载数据
     await loadData();
-    
+
   } catch (err) {
     error.value = `初始化失败: ${err}`;
     console.error('初始化失败:', err);
@@ -1004,21 +1004,21 @@ const loadData = async () => {
 const onChartReady = (chart: any) => {
   console.log('📈 K线图表组件就绪');
   chartInstance.value = chart;
-  
+
   // 设置数据加载器
   if (dataLoaderInstance) {
     chart.setDataLoader(dataLoaderInstance);
   }
-  
+
   // 恢复用户设置
   setTimeout(() => {
     restoreChartSettings();
     restoreIndicators();
   }, 100);
-  
+
   // 启用响应式监听
   setupResponsive();
-  
+
   success.value = '图表初始化成功！';
 };
 
