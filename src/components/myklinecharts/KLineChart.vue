@@ -80,7 +80,7 @@ const props = withDefaults(defineProps<Props>(), {
   pricePrecision: 2,
   volumePrecision: 0,
   period: () => ({ type: 'day', span: 1 }),
-  chartType: 'candle',
+  chartType: 'candle_solid',
   showGrid: true,
   showCrosshair: true,
   theme: 'light',
@@ -150,10 +150,8 @@ const initChart = async () => {
           show: props.showCrosshair,
           horizontal: { show: props.showCrosshair },
           vertical: { show: props.showCrosshair }
-        },
-        candle: {
-          type: props.chartType
         }
+        // 注意：不在初始化时设置candle配置，让库使用默认值
       }
     };
 
@@ -180,6 +178,14 @@ const initChart = async () => {
     }
 
     chartInstance.value = chart;
+    
+    // 图表初始化完成后，如果用户指定了非默认的图表类型，则设置它
+    if (props.chartType && props.chartType !== 'candle_solid') {
+      setTimeout(() => {
+        updateChartType(props.chartType);
+      }, 100);
+    }
+    
     emit('chart-ready', chart);
 
     console.log('✅ K线图表初始化成功');

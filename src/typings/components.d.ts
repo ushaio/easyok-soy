@@ -185,6 +185,7 @@ declare module 'vue' {
     RoleSelect: typeof import('./../components/custom/role-select.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SmartPaginationLoader: typeof import('./../components/myklinecharts/SmartPaginationLoader.vue')['default']
     SoybeanAvatar: typeof import('./../components/custom/soybean-avatar.vue')['default']
     StatusPanel: typeof import('./../components/myklinecharts/StatusPanel.vue')['default']
     StatusSwitch: typeof import('./../components/custom/status-switch.vue')['default']
