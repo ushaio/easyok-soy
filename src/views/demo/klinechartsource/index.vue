@@ -30,6 +30,8 @@ defineOptions({
 const chartInstance = ref<any>(null);
 const klineChartRef = ref<any>(null);
 const smartLoaderRef = ref<any>(null);
+const periodSelectorRef = ref<any>(null);
+const indicatorPanelRef = ref<any>(null);
 const loading = ref(false);
 const error = ref('');
 const success = ref('');
@@ -139,17 +141,6 @@ const dataLoadingInfo = ref({
   lastLoadTime: ''
 });
 
-// ===== 持久化工具函数 =====
-const STORAGE_KEYS = {
-  SELECTED_PERIOD: 'kline_selectedPeriod',
-  CHART_TYPE: 'kline_chartType',
-  INDICATORS: 'kline_indicators',
-  CURRENT_TAB: 'kline_currentTab',
-  SHOW_GRID: 'kline_showGrid',
-  SHOW_CROSSHAIR: 'kline_showCrosshair',
-  ACTIVE_SUB_INDICATORS: 'kline_activeSubIndicators'
-};
-
 // 保存数据到localStorage
 /* moved to utils
 const saveToStorage = (key: string, value: any) => {
@@ -173,35 +164,6 @@ const loadFromStorage = <T>(key: string, defaultValue: T): T => {
   return defaultValue;
 };
 */
-
-// 初始化持久化状态
-const initializePersistentState = () => {
-  // 恢复时间周期
-  selectedPeriod.value = loadFromStorage(STORAGE_KEYS.SELECTED_PERIOD, '1d');
-
-  // 恢复图表类型
-  chartType.value = loadFromStorage(STORAGE_KEYS.CHART_TYPE, 'candle_solid');
-
-  // 恢复指标状态
-  const savedIndicators = loadFromStorage(STORAGE_KEYS.INDICATORS, {});
-  Object.keys(indicators.value).forEach(key => {
-    if (savedIndicators.hasOwnProperty(key)) {
-      indicators.value[key] = savedIndicators[key];
-    }
-  });
-
-  // 恢复当前标签页
-  currentTab.value = loadFromStorage(STORAGE_KEYS.CURRENT_TAB, 'main');
-
-  // 恢复网格和十字线设置
-  showGrid.value = loadFromStorage(STORAGE_KEYS.SHOW_GRID, true);
-  showCrosshair.value = loadFromStorage(STORAGE_KEYS.SHOW_CROSSHAIR, true);
-
-  // 恢复活跃的副图指标列表
-  activeSubIndicators.value = loadFromStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, []);
-
-  console.log('✅ K线图设置已从本地存储恢复');
-};
 
 // 恢复图表样式设置(在图表初始化后调用)
 const restoreChartSettings = () => {
@@ -263,7 +225,7 @@ const restoreIndicators = () => {
         });
 
         // 保存更新后的状态
-        saveToStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, activeSubIndicators.value);
+        // 持久化由IndicatorPanel组件自动处理
         console.log('✅ 指标状态恢复完成');
       }, 500);
     }
@@ -583,9 +545,6 @@ const fetchOfficialKlineData = async () => {
 // 全局变量存储加载器实例
 let dataLoaderInstance: any | null = null
 
-// 简化数据存储
-let officialData = [];
-
 // 生成测试数据（回退方案）
 const generateTestData = () => {
   const data = [];
@@ -724,6 +683,31 @@ const onLoadingInfo = (info: any) => {
 
 const onLoadingError = (errorMsg: string) => {
   error.value = errorMsg;
+};
+
+// 持久化相关事件处理
+const onPeriodLoaded = (period: string) => {
+  selectedPeriod.value = period;
+  console.log(`📅 从存储加载时间周期: ${period}`);
+};
+
+const onIndicatorsLoaded = (savedIndicators: any) => {
+  Object.keys(indicators.value).forEach(key => {
+    if (savedIndicators.hasOwnProperty(key)) {
+      indicators.value[key] = savedIndicators[key];
+    }
+  });
+  console.log('📊 从存储加载指标状态:', savedIndicators);
+};
+
+const onTabLoaded = (tab: 'main' | 'sub') => {
+  currentTab.value = tab;
+  console.log(`🏷️ 从存储加载标签页: ${tab}`);
+};
+
+const onSubIndicatorsLoaded = (subIndicators: string[]) => {
+  activeSubIndicators.value = subIndicators;
+  console.log('📈 从存储加载副图指标:', subIndicators);
 };
 
 // 清理
@@ -938,9 +922,11 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
         indicators.value[oldestIndicator] = false;
         activeSubIndicators.value.shift(); // 移除第一个
 
-        // 保存指标状态更新
-        saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
-        saveToStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, activeSubIndicators.value);
+        // 指标状态持久化由IndicatorPanel组件自动处理
+        if (indicatorPanelRef.value) {
+          indicatorPanelRef.value.saveIndicators(indicators.value);
+          indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
+        }
 
         success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
       }
@@ -973,9 +959,11 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
       success.value = `${indicatorName}指标已关闭`;
     }
 
-    // 保存指标状态到localStorage
-    saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
-    saveToStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, activeSubIndicators.value);
+    // 指标状态持久化由IndicatorPanel组件自动处理
+    if (indicatorPanelRef.value) {
+      indicatorPanelRef.value.saveIndicators(indicators.value);
+      indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
+    }
 
   } catch (err) {
     error.value = `指标${indicatorName}操作失败: ${err}`;
@@ -1449,19 +1437,14 @@ const manualUpdate = () => {
 
 // 更改图表类型（直接使用klinecharts原生类型）
 const changeChartType = (type: string) => {
-  if (!chartInstance.value) return;
+  if (!klineChartRef.value) return;
 
   try {
-    // 直接使用klinecharts原生类型，无需复杂映射
-    chartInstance.value.setStyles({
-      candle: { type }
-    });
+    // 调用KLineChart组件的方法，组件内部会自动处理持久化
+    klineChartRef.value.updateChartType(type);
 
     // 更新当前选中的图表类型状态
     chartType.value = type;
-
-    // 保存图表类型到localStorage
-    saveToStorage(STORAGE_KEYS.CHART_TYPE, type);
 
     success.value = `图表类型已切换为: ${type}`;
 
@@ -1485,9 +1468,7 @@ const changePeriod = async (periodValue: string) => {
   try {
     // 立即更新tab状态，提供即时的视觉反馈
     selectedPeriod.value = periodValue;
-
-    // 保存到localStorage
-    saveToStorage(STORAGE_KEYS.SELECTED_PERIOD, periodValue);
+    // 持久化由PeriodSelector组件自动处理
 
     const periodConfig = periodOptions.find(p => p.value === periodValue);
     if (periodConfig) {
@@ -1524,23 +1505,13 @@ const changePeriod = async (periodValue: string) => {
 
 // 切换网格显示
 const toggleGrid = (show: boolean) => {
-  if (!chartInstance.value) return;
+  if (!klineChartRef.value) return;
 
   try {
-    const styles = chartInstance.value.getStyles();
-    const newStyles = {
-      ...styles,
-      grid: {
-        ...styles.grid,
-        show,
-        horizontal: { ...styles.grid.horizontal, show },
-        vertical: { ...styles.grid.vertical, show }
-      }
-    };
-
-    chartInstance.value.setStyles(newStyles);
+    // 调用KLineChart组件的方法，组件内部会自动处理持久化
+    klineChartRef.value.updateGrid(show);
+    
     showGrid.value = show;
-    saveToStorage(STORAGE_KEYS.SHOW_GRID, show);
     success.value = `网格已${show ? '显示' : '隐藏'}`;
   } catch (err) {
     error.value = `切换网格失败: ${err}`;
@@ -1549,21 +1520,13 @@ const toggleGrid = (show: boolean) => {
 
 // 切换十字线显示
 const toggleCrosshair = (show: boolean) => {
-  if (!chartInstance.value) return;
+  if (!klineChartRef.value) return;
 
   try {
-    const styles = chartInstance.value.getStyles();
-    const newStyles = {
-      ...styles,
-      crosshair: {
-        ...styles.crosshair,
-        show
-      }
-    };
-
-    chartInstance.value.setStyles(newStyles);
+    // 调用KLineChart组件的方法，组件内部会自动处理持久化
+    klineChartRef.value.updateCrosshair(show);
+    
     showCrosshair.value = show;
-    saveToStorage(STORAGE_KEYS.SHOW_CROSSHAIR, show);
     success.value = `十字线已${show ? '显示' : '隐藏'}`;
   } catch (err) {
     error.value = `切换十字线失败: ${err}`;
@@ -1573,7 +1536,7 @@ const toggleCrosshair = (show: boolean) => {
 // 切换指标标签页
 const switchTab = (tab: 'main' | 'sub') => {
   currentTab.value = tab;
-  saveToStorage(STORAGE_KEYS.CURRENT_TAB, tab);
+  // 持久化由IndicatorPanel组件自动处理
 };
 
 // 重置缩放
@@ -1623,8 +1586,7 @@ const exportChart = () => {
 
 // 页面加载时自动初始化
 onMounted(async () => {
-  // 首先初始化持久化状态
-  initializePersistentState();
+  // 持久化状态现在由各个组件自动处理
 
   // 使用nextTick确保DOM完全渲染
   await nextTick();
@@ -1651,7 +1613,7 @@ onMounted(async () => {
 <template>
   <div class="p-4">
     <!-- 智能分页加载器组件（逻辑服务） -->
-    <SmartPaginationLoader 
+    <SmartPaginationLoader
       ref="smartLoaderRef"
       :chart-instance="chartInstance"
       :period="selectedPeriod"
@@ -1659,7 +1621,7 @@ onMounted(async () => {
       @loading-info="onLoadingInfo"
       @loading-error="onLoadingError"
     />
-    
+
     <!-- 顶部两个卡片：K线图和控制面板 -->
     <div class="top-layout">
       <!-- K线图表卡片（左侧） -->
@@ -1669,11 +1631,13 @@ onMounted(async () => {
           :price-change-percent="priceChangePercent" :high24h="high24h" :low24h="low24h" :volume24h="volume24h" />
         <!-- 时间周期tab切换和图表操作按钮 -->
         <PeriodSelector
+          ref="periodSelectorRef"
           :selected-period="selectedPeriod"
           :period-options="periodOptions"
           :chart-action-options="chartActionOptions"
           @period-change="changePeriod"
           @chart-action="handleChartAction"
+          @period-loaded="onPeriodLoaded"
         />
         <!-- K线图表 -->
         <KLineChart
@@ -1695,12 +1659,16 @@ onMounted(async () => {
 
         <!-- 指标开关tab -->
         <IndicatorPanel
+          ref="indicatorPanelRef"
           :current-tab="currentTab"
           :indicators="indicators"
           :main-chart-indicators="mainChartIndicators"
           :sub-chart-indicators="subChartIndicators"
           @tab-switch="switchTab"
           @indicator-toggle="toggleIndicator"
+          @indicators-loaded="onIndicatorsLoaded"
+          @tab-loaded="onTabLoaded"
+          @sub-indicators-loaded="onSubIndicatorsLoaded"
         />
       </n-card>
 

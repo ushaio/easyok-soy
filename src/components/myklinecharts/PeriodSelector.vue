@@ -30,7 +30,12 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue';
 import { NDropdown } from 'naive-ui';
+import { saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
+
+// 持久化存储键
+const STORAGE_KEY = 'kline_selectedPeriod';
 
 // 定义类型
 interface PeriodOption {
@@ -53,22 +58,30 @@ interface Props {
   selectedPeriod: string;
   periodOptions: PeriodOption[];
   chartActionOptions: ChartActionOption[];
+  enablePersistence?: boolean; // 是否启用持久化
 }
 
 const props = withDefaults(defineProps<Props>(), {
   selectedPeriod: '1d',
   periodOptions: () => [],
-  chartActionOptions: () => []
+  chartActionOptions: () => [],
+  enablePersistence: true
 });
 
 // 定义 emits
 const emit = defineEmits<{
   'period-change': [period: string];
   'chart-action': [action: string];
+  'period-loaded': [period: string]; // 从存储中加载时间周期时触发
 }>();
 
 // 处理周期变化
 const handlePeriodChange = (periodValue: string) => {
+  // 保存到本地存储（如果启用了持久化）
+  if (props.enablePersistence) {
+    saveToStorage(STORAGE_KEY, periodValue);
+  }
+  
   emit('period-change', periodValue);
 };
 
@@ -76,6 +89,41 @@ const handlePeriodChange = (periodValue: string) => {
 const handleChartAction = (key: string) => {
   emit('chart-action', key);
 };
+
+// 从本地存储加载时间周期
+const loadPersistedPeriod = () => {
+  if (!props.enablePersistence) return;
+  
+  const savedPeriod = loadFromStorage(STORAGE_KEY, '1d');
+  if (savedPeriod && savedPeriod !== props.selectedPeriod) {
+    // 发出加载事件，让父组件处理
+    emit('period-loaded', savedPeriod);
+  }
+};
+
+// 获取当前保存的时间周期
+const getSavedPeriod = () => {
+  return props.enablePersistence ? loadFromStorage(STORAGE_KEY, '1d') : '1d';
+};
+
+// 清除持久化数据
+const clearPersistence = () => {
+  if (props.enablePersistence) {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+};
+
+// 暴露方法
+defineExpose({
+  getSavedPeriod,
+  clearPersistence,
+  loadPersistedPeriod
+});
+
+// 组件初始化时加载持久化数据
+onMounted(() => {
+  loadPersistedPeriod();
+});
 </script>
 
 <style scoped>

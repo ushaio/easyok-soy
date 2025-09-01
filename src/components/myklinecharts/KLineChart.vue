@@ -26,11 +26,19 @@
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { init, dispose, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
+import { saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
 
 // 定义组件名
 defineOptions({
   name: 'KLineChart'
 });
+
+// 持久化存储键
+const STYLE_STORAGE_KEYS = {
+  CHART_TYPE: 'kline_chartType',
+  SHOW_GRID: 'kline_showGrid',
+  SHOW_CROSSHAIR: 'kline_showCrosshair'
+};
 
 // 定义Props接口
 interface Props {
@@ -69,6 +77,9 @@ interface Props {
   
   // 图表配置
   chartOptions?: any;
+  
+  // 持久化配置
+  enableStylePersistence?: boolean; // 是否启用样式持久化
 }
 
 // 定义Props默认值
@@ -88,7 +99,8 @@ const props = withDefaults(defineProps<Props>(), {
   loadingText: '加载中...',
   error: '',
   showRetry: true,
-  chartOptions: () => ({})
+  chartOptions: () => ({}),
+  enableStylePersistence: true
 });
 
 // 定义Events
@@ -101,6 +113,42 @@ const emit = defineEmits<{
   'symbol-changed': [symbol: string];
   'retry': [];
 }>();
+
+//  ===== 样式持久化功能 =====
+
+// 保存图表样式到持久化存储
+const saveStyleToStorage = (key: string, value: any) => {
+  if (props.enableStylePersistence) {
+    saveToStorage(key, value);
+  }
+};
+
+// 从持久化存储加载图表样式
+const loadStyleFromStorage = <T>(key: string, defaultValue: T): T => {
+  return props.enableStylePersistence ? loadFromStorage(key, defaultValue) : defaultValue;
+};
+
+// 加载所有持久化的样式设置
+const loadPersistedStyles = () => {
+  if (!props.enableStylePersistence) return null;
+  
+  return {
+    chartType: loadStyleFromStorage(STYLE_STORAGE_KEYS.CHART_TYPE, props.chartType),
+    showGrid: loadStyleFromStorage(STYLE_STORAGE_KEYS.SHOW_GRID, props.showGrid),
+    showCrosshair: loadStyleFromStorage(STYLE_STORAGE_KEYS.SHOW_CROSSHAIR, props.showCrosshair)
+  };
+};
+
+// 清除样式持久化数据
+const clearStylePersistence = () => {
+  if (props.enableStylePersistence) {
+    Object.values(STYLE_STORAGE_KEYS).forEach(key => {
+      localStorage.removeItem(key);
+    });
+  }
+};
+
+//  ===== 原有功能继续 =====
 
 // 响应式数据
 const chartInstance = ref<any>(null);
@@ -221,6 +269,9 @@ const updateChartType = (type: string) => {
     chartInstance.value.setStyles({
       candle: { type }
     });
+    
+    // 保存到持久化存储
+    saveStyleToStorage(STYLE_STORAGE_KEYS.CHART_TYPE, type);
   }
 };
 
@@ -234,6 +285,9 @@ const updateGrid = (show: boolean) => {
         vertical: { show }
       }
     });
+    
+    // 保存到持久化存储
+    saveStyleToStorage(STYLE_STORAGE_KEYS.SHOW_GRID, show);
   }
 };
 
@@ -247,6 +301,9 @@ const updateCrosshair = (show: boolean) => {
         vertical: { show }
       }
     });
+    
+    // 保存到持久化存储
+    saveStyleToStorage(STYLE_STORAGE_KEYS.SHOW_CROSSHAIR, show);
   }
 };
 
@@ -326,13 +383,42 @@ defineExpose({
   createIndicator,
   removeIndicator,
   resize,
-  getChartImage
+  getChartImage,
+  // 样式持久化相关方法
+  loadPersistedStyles,
+  clearStylePersistence,
+  saveStyleToStorage,
+  loadStyleFromStorage
 });
 
 // 生命周期
 onMounted(async () => {
   await nextTick();
-  initChart();
+  
+  // 在初始化图表之前，先加载持久化的样式设置
+  const persistedStyles = loadPersistedStyles();
+  if (persistedStyles) {
+    // 如果有持久化数据，使用持久化数据覆盖默认值
+    console.log('🎨 加载持久化样式设置:', persistedStyles);
+    // 注意：这里暂时不直接修改props，而是在图表初始化后应用
+  }
+  
+  await initChart();
+  
+  // 图表初始化完成后，应用持久化的样式设置
+  if (persistedStyles && chartInstance.value) {
+    setTimeout(() => {
+      if (persistedStyles.chartType !== props.chartType) {
+        updateChartType(persistedStyles.chartType);
+      }
+      if (persistedStyles.showGrid !== props.showGrid) {
+        updateGrid(persistedStyles.showGrid);
+      }
+      if (persistedStyles.showCrosshair !== props.showCrosshair) {
+        updateCrosshair(persistedStyles.showCrosshair);
+      }
+    }, 100);
+  }
 });
 
 onUnmounted(() => {

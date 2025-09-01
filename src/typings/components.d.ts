@@ -13,6 +13,7 @@ declare module 'vue' {
     BooleanTag: typeof import('./../components/custom/boolean-tag.vue')['default']
     ButtonIcon: typeof import('./../components/custom/button-icon.vue')['default']
     ChartContainer: typeof import('./../components/myklinecharts/ChartContainer.vue')['default']
+    ChartStyleController: typeof import('./../components/myklinecharts/ChartStyleController.vue')['default']
     ContextMenu: typeof import('./../components/myklinechart/components/ContextMenu.vue')['default']
     CountTo: typeof import('./../components/custom/count-to.vue')['default']
     CrosshairPanelDemo: typeof import('./../components/myklinechart/examples/CrosshairPanelDemo.vue')['default']

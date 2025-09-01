@@ -53,7 +53,15 @@
 </template>
 
 <script setup lang="ts">
-import { getIndicatorChineseName } from '@/utils/myKLineChartsUtil';
+import { onMounted } from 'vue';
+import { getIndicatorChineseName, saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
+
+// 持久化存储键
+const STORAGE_KEYS = {
+  INDICATORS: 'kline_indicators',
+  CURRENT_TAB: 'kline_currentTab',
+  ACTIVE_SUB_INDICATORS: 'kline_activeSubIndicators'
+};
 
 // 定义类型
 type TabType = 'main' | 'sub';
@@ -68,30 +76,136 @@ interface Props {
   indicators: IndicatorMap;
   mainChartIndicators: string[];
   subChartIndicators: string[];
+  enablePersistence?: boolean; // 是否启用持久化
+  maxSubIndicators?: number; // 最大副图指标数量
 }
 
 const props = withDefaults(defineProps<Props>(), {
   currentTab: 'main',
   indicators: () => ({}),
   mainChartIndicators: () => [],
-  subChartIndicators: () => []
+  subChartIndicators: () => [],
+  enablePersistence: true,
+  maxSubIndicators: 3
 });
 
 // 定义 emits
 const emit = defineEmits<{
   'tab-switch': [tab: TabType];
   'indicator-toggle': [indicatorName: string, enabled: boolean];
+  'indicators-loaded': [indicators: IndicatorMap]; // 从存储中加载指标时触发
+  'tab-loaded': [tab: TabType]; // 从存储中加载标签页时触发
+  'sub-indicators-loaded': [activeSubIndicators: string[]]; // 从存储中加载副图指标时触发
 }>();
 
 // 处理标签页切换
 const handleTabSwitch = (tab: TabType) => {
+  // 保存到本地存储（如果启用了持久化）
+  if (props.enablePersistence) {
+    saveToStorage(STORAGE_KEYS.CURRENT_TAB, tab);
+  }
+  
   emit('tab-switch', tab);
 };
 
 // 处理指标切换
 const handleIndicatorToggle = (indicatorName: string, enabled: boolean) => {
   emit('indicator-toggle', indicatorName, enabled);
+  
+  // 保存指标状态到本地存储（如果启用了持久化）
+  if (props.enablePersistence) {
+    const updatedIndicators = { ...props.indicators, [indicatorName]: enabled };
+    saveToStorage(STORAGE_KEYS.INDICATORS, updatedIndicators);
+  }
 };
+
+// 保存副图指标列表
+const saveActiveSubIndicators = (activeSubIndicators: string[]) => {
+  if (props.enablePersistence) {
+    saveToStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, activeSubIndicators);
+  }
+};
+
+// 从本地存储加载指标状态
+const loadPersistedIndicators = () => {
+  if (!props.enablePersistence) return;
+  
+  const savedIndicators = loadFromStorage(STORAGE_KEYS.INDICATORS, {});
+  if (Object.keys(savedIndicators).length > 0) {
+    emit('indicators-loaded', savedIndicators);
+  }
+};
+
+// 从本地存储加载当前标签页
+const loadPersistedTab = () => {
+  if (!props.enablePersistence) return;
+  
+  const savedTab = loadFromStorage(STORAGE_KEYS.CURRENT_TAB, 'main') as TabType;
+  if (savedTab && savedTab !== props.currentTab) {
+    emit('tab-loaded', savedTab);
+  }
+};
+
+// 从本地存储加载活跃副图指标
+const loadPersistedSubIndicators = () => {
+  if (!props.enablePersistence) return;
+  
+  const savedSubIndicators = loadFromStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, []);
+  if (savedSubIndicators.length > 0) {
+    emit('sub-indicators-loaded', savedSubIndicators);
+  }
+};
+
+// 获取当前保存的指标状态
+const getSavedIndicators = () => {
+  return props.enablePersistence ? loadFromStorage(STORAGE_KEYS.INDICATORS, {}) : {};
+};
+
+// 获取当前保存的标签页
+const getSavedTab = () => {
+  return props.enablePersistence ? loadFromStorage(STORAGE_KEYS.CURRENT_TAB, 'main') : 'main';
+};
+
+// 获取当前保存的副图指标
+const getSavedSubIndicators = () => {
+  return props.enablePersistence ? loadFromStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, []) : [];
+};
+
+// 清除持久化数据
+const clearPersistence = () => {
+  if (props.enablePersistence) {
+    Object.values(STORAGE_KEYS).forEach(key => {
+      localStorage.removeItem(key);
+    });
+  }
+};
+
+// 批量保存指标状态
+const saveIndicators = (indicators: IndicatorMap) => {
+  if (props.enablePersistence) {
+    saveToStorage(STORAGE_KEYS.INDICATORS, indicators);
+  }
+};
+
+// 暴露方法
+defineExpose({
+  getSavedIndicators,
+  getSavedTab,
+  getSavedSubIndicators,
+  saveActiveSubIndicators,
+  clearPersistence,
+  saveIndicators,
+  loadPersistedIndicators,
+  loadPersistedTab,
+  loadPersistedSubIndicators
+});
+
+// 组件初始化时加载持久化数据
+onMounted(() => {
+  loadPersistedIndicators();
+  loadPersistedTab();
+  loadPersistedSubIndicators();
+});
 </script>
 
 <style scoped>
