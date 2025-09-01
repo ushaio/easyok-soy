@@ -172,7 +172,7 @@ const props = withDefaults(defineProps<Props>(), {
   width: '100%',
   height: '600px',
   showBorder: true,
-  showStatusPanel: false,
+  showStatusPanel: false, // 默认不显示，避免挤压主图表
   symbol: 'BTC-USDT',
   currentPrice: 43250.50,
   priceChange: 1325.40,

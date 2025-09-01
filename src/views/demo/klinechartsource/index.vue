@@ -73,8 +73,8 @@ const windowHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 60
 const chartHeight = computed(() => {
   // 基础高度：视窗高度减去页面padding(40px)
   const baseHeight = windowHeight.value - 40;
-  // StatusPanel大约占用120px高度（包括margins）
-  return `${Math.max(baseHeight - 120, 400)}px`; // 确保最小400px
+  // StatusPanel优化后约占用80px高度（包括margins）
+  return `${Math.max(baseHeight - 80, 400)}px`; // 确保最小400px
 });
 
 // 监听窗口大小变化
