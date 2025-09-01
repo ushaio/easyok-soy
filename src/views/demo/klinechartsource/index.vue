@@ -1,6 +1,6 @@
-script setup lang="ts">
+﻿﻿<script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
-import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NSelect, NInputNumber, NDropdown } from 'naive-ui';
+import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NDropdown } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
@@ -524,21 +524,6 @@ const getIndicatorChineseName = (indicatorCode: string): string => {
   return indicatorNames[indicatorCode as keyof typeof indicatorNames] || indicatorCode;
 };
 */
-
-// 更新交易对
-const updateSymbol = (newSymbol: string) => {
-  currentSymbol.value = newSymbol;
-
-  // 如果图表已初始化，同步更新图表中的Symbol
-  if (chartInstance.value) {
-    chartInstance.value.setSymbol({
-      ticker: newSymbol,
-      pricePrecision: 2,
-      volumePrecision: 0
-    });
-    console.log(`✅ 交易对已更新为: ${newSymbol}`);
-  }
-};
 
 // 初始化图表
 const initChart = async () => {
@@ -2217,36 +2202,6 @@ onMounted(async () => {
           </div>
       </n-card>
 
-      <!-- 图表控制卡片（右侧） -->
-      <n-card title="数据设置" class="control-panel-card">
-            <!-- 自动更新数据 -->
-            <div class="control-section">
-              <h4>数据更新</h4>
-              <n-space vertical size="small">
-                <n-switch v-model:value="autoUpdate" @update:value="toggleAutoUpdate">
-                  <template #checked>自动更新开启</template>
-                  <template #unchecked>自动更新关闭</template>
-                </n-switch>
-                <n-input-number v-model:value="updateInterval" :min="1000" :max="10000" :step="1000" size="small"
-                  placeholder="更新间隔(ms)" />
-                <n-button @click="manualUpdate" size="small" type="primary">
-                  手动更新
-                </n-button>
-              </n-space>
-            </div>
-
-            <!-- 交易对选择 -->
-            <div class="control-section">
-              <h4>交易对</h4>
-              <n-select
-                v-model:value="currentSymbol"
-                @update:value="updateSymbol"
-                :options="symbolOptions"
-                size="small"
-                placeholder="选择交易对"
-              />
-            </div>
-      </n-card>
     </div>
 
     <!-- 状态信息卡片（底部） -->
@@ -2482,20 +2437,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   padding: 12px;
-}
-
-/* 图表控制卡片样式 */
-.control-panel-card {
-  width: 280px;
-  flex-shrink: 0;
-  height: 100vh; /* 与K线图卡片保持一致 */
-  min-height: 600px;
-  max-height: calc(100vh - 100px);
-}
-
-.control-panel-card :deep(.n-card__content) {
-  height: calc(100% - 40px);
-  overflow-y: auto;
 }
 
 /* 状态信息卡片样式 */
@@ -2903,23 +2844,6 @@ onMounted(async () => {
   border-radius: 0;
 }
 
-.control-section {
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.control-section:last-child {
-  border-bottom: none;
-}
-
-.control-section h4 {
-  margin: 0 0 12px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #333;
-}
-
 /* 响应式设计 */
 @media (max-width: 1200px) {
   .top-layout {
@@ -2927,14 +2851,8 @@ onMounted(async () => {
     align-items: stretch;
   }
 
-  .control-panel-card {
-    width: 100%;
-    height: auto;
-    order: -1; /* 控制面板在移动端显示在上方 */
-  }
-
   .kline-chart-card {
-    height: calc(100vh - 200px); /* 移动端适配，预留更多空间给控制面板 */
+    height: calc(100vh - 200px); /* 移动端适配 */
     min-height: 400px;
     max-height: calc(100vh - 150px);
   }
@@ -3000,32 +2918,4 @@ onMounted(async () => {
   }
 }
 
-/* 控制面板内部组件样式调整 */
-.control-panel-card :deep(.n-card-header) {
-  padding: 12px 16px;
-}
-
-.control-panel-card :deep(.n-card__content) {
-  padding: 16px;
-}
-
-.control-panel-card :deep(.n-radio-group) {
-  width: 100%;
-}
-
-.control-panel-card :deep(.n-radio) {
-  margin-bottom: 8px;
-}
-
-.control-panel-card :deep(.n-button) {
-  width: 100%;
-}
-
-.control-panel-card :deep(.n-input-number) {
-  width: 100%;
-}
-
-.control-panel-card :deep(.n-select) {
-  width: 100%;
-}
 </style>
