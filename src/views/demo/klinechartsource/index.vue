@@ -26,7 +26,7 @@
       :show-crosshair="showCrosshair"
       :theme="darkMode ? 'dark' : 'light'"
       :width="'100%'"
-      :height="'600px'"
+      :height="chartHeight"
       :show-status-panel="true"
       :enabled-indicators="indicators"
       :enable-auto-update="autoUpdate"
@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { version } from '@/components/klinechart-source';
 import { useThemeStore } from '@/store/modules/theme';
 import MyKLineChart from '@/components/myklinecharts/index.vue';
@@ -66,6 +66,34 @@ const { darkMode } = themeStore;
 
 // ===== 响应式数据 =====
 const myKLineChartRef = ref<any>(null);
+
+// 动态高度计算 - 考虑StatusPanel的空间
+const windowHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 600);
+
+const chartHeight = computed(() => {
+  // 基础高度：视窗高度减去页面padding(40px)  
+  const baseHeight = windowHeight.value - 40;
+  // StatusPanel大约占用120px高度（包括margins）
+  return `${Math.max(baseHeight - 120, 400)}px`; // 确保最小400px
+});
+
+// 监听窗口大小变化
+const updateWindowHeight = () => {
+  windowHeight.value = window.innerHeight;
+};
+
+onMounted(() => {
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', updateWindowHeight);
+    updateWindowHeight(); // 初始化设置
+  }
+});
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', updateWindowHeight);
+  }
+});
 
 // 基础配置
 const autoUpdate = ref(false);
@@ -235,6 +263,7 @@ console.log('📊 klinecharts版本:', version);
   background: var(--bg-color, #f5f5f5);
   display: flex;
   flex-direction: column;
+  overflow: hidden; /* 防止页面滚动 */
 }
 
 /* 暗色主题适配 */
@@ -246,6 +275,11 @@ console.log('📊 klinecharts版本:', version);
 @media (max-width: 768px) {
   .kline-source-demo {
     padding: 10px;
+  }
+  
+  /* 移动端适配高度计算 */
+  .kline-source-demo :deep(.my-kline-chart) {
+    min-height: calc(100vh - 20px);
   }
 }
 </style>

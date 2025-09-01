@@ -60,6 +60,7 @@
         :theme="theme"
         :width="chartWidth"
         :height="chartHeight"
+        class="kline-chart-core"
         @chart-ready="onChartReady" 
         @chart-error="onChartError" 
         @chart-destroyed="onChartDestroyed"
@@ -656,14 +657,21 @@ watch(() => props.theme, (newTheme) => {
   min-height: 600px;
   display: flex;
   flex-direction: column;
+  overflow: hidden; /* 防止内容溢出 */
 }
 
 .kline-chart-card :deep(.n-card__content) {
-  height: 100%;
+  flex: 1;
   display: flex;
   flex-direction: column;
   padding: 12px;
   gap: 8px;
+  overflow: hidden; /* 防止内容溢出 */
+}
+
+.kline-chart-core {
+  flex: 1; /* 占用剩余空间 */
+  min-height: 400px; /* 确保最小高度 */
 }
 
 /* 响应式设计 */
