@@ -1,12 +1,13 @@
 ﻿﻿<script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick, h, computed } from 'vue';
-import { NCard, NButton, NSpace, NAlert, NSwitch, NRadioGroup, NRadio, NDropdown } from 'naive-ui';
+import { NCard, NButton, NSwitch, NRadioGroup, NRadio, NDropdown } from 'naive-ui';
 import { init, dispose, version, getSupportedIndicators, registerIndicator } from '@/components/klinechart-source';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { useThemeStore } from '@/store/modules/theme';
 import TradingInfoHeader from '@/components/myklinecharts/TradingInfoHeader.vue';
 import PeriodSelector from '@/components/myklinecharts/PeriodSelector.vue';
 import IndicatorPanel from '@/components/myklinecharts/IndicatorPanel.vue';
+import StatusPanel from '@/components/myklinecharts/StatusPanel.vue';
 import {
   formatPrice,
   formatPercent,
@@ -2099,39 +2100,13 @@ onMounted(async () => {
     </div>
 
     <!-- 状态信息卡片（底部） -->
-    <n-card title="状态信息" class="status-info-card">
-      <n-space vertical>
-        <n-alert v-if="error" type="error" :title="error" />
-        <n-alert v-if="success" type="success" :title="success" />
-        <div class="text-sm text-gray-500">
-          图表状态: {{ chartInstance ? '已初始化' : '未初始化' }} |
-          版本: {{ version }}
-        </div>
-        <!-- 数据加载状态信息 -->
-        <div v-if="dataLoadingInfo.totalData > 0" class="text-sm text-blue-600 bg-blue-50 p-3 rounded">
-          <div><strong>📊 智能分页加载状态:</strong></div>
-          <div>总数据量: {{ dataLoadingInfo.totalData }} 条</div>
-          <div>当前已加载: {{ dataLoadingInfo.currentlyLoaded }} 条</div>
-          <div>加载进度: {{ ((dataLoadingInfo.currentlyLoaded / dataLoadingInfo.totalData) * 100).toFixed(1) }}%</div>
-          <div>最后操作: {{ dataLoadingInfo.lastLoadType }}</div>
-          <div>最后更新: {{ dataLoadingInfo.lastLoadTime }}</div>
-          <div class="mt-2 p-2 bg-yellow-50 rounded text-xs text-gray-700">
-            <div><strong>💡 使用说明:</strong></div>
-            <div>• 初始加载200条最新数据</div>
-            <div>• 向左滚动加载历史数据（每次100条）</div>
-            <div>• 向右滚动加载最新数据（每次50条）</div>
-            <div>• 数据会在滚动到边界时自动加载</div>
-          </div>
-          <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData"
-            class="mt-2 text-orange-600 font-semibold">
-            ⚠️ 还有 {{ dataLoadingInfo.totalData - dataLoadingInfo.currentlyLoaded }} 条数据未加载，请滚动查看
-          </div>
-          <div v-else class="mt-2 text-green-600 font-semibold">
-            ✅ 所有数据已加载完成！
-          </div>
-        </div>
-      </n-space>
-    </n-card>
+    <StatusPanel
+      :error="error"
+      :success="success"
+      :chart-instance="chartInstance"
+      :version="version"
+      :data-loading-info="dataLoadingInfo"
+    />
   </div>
 </template>
 
@@ -2162,11 +2137,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   padding: 12px;
-}
-
-/* 状态信息卡片样式 */
-.status-info-card {
-  width: 100%;
 }
 
 /* 图表包装器样式 - 带相对定位用于按钮定位 */
