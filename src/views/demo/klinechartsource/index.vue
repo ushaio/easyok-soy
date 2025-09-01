@@ -259,7 +259,7 @@ console.log('📊 klinecharts版本:', version);
 <style scoped>
 .kline-source-demo {
   padding: 20px;
-  height: 600px;
+  height: 100vh;
   background: var(--bg-color, #f5f5f5);
   display: flex;
   flex-direction: column;
