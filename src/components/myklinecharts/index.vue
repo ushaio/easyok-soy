@@ -383,7 +383,11 @@ const onChartReady = (chart: any) => {
   chartInstance.value = chart;
   dataLoaderInstance = smartLoaderRef.value?.getDataLoader();
   
-  // 移除延迟resize操作，让K线图源码自动管理高度
+  // 图表就绪后，恢复持久化的指标状态
+  setTimeout(() => {
+    restoreIndicatorsFromState();
+  }, 100); // 短暂延迟，确保图表完全就绪
+  
   success.value = 'K线图初始化成功！';
   emit('chart-ready', chart);
   emit('success', 'K线图初始化成功！');
@@ -491,6 +495,14 @@ const onIndicatorsLoaded = (savedIndicators: any) => {
     }
   });
   console.log('📊 从存储加载指标状态:', savedIndicators);
+  
+  // 重要：加载状态后需要实际创建指标（延迟执行，确保图表已就绪）
+  if (chartInstance.value) {
+    restoreIndicatorsFromState();
+  } else {
+    // 如果图表未就绪，等图表就绪后再恢复
+    console.log('⏳ 图表未就绪，等待图表初始化完成后恢复指标');
+  }
 };
 
 const onTabLoaded = (tab: 'main' | 'sub') => {
@@ -501,6 +513,35 @@ const onTabLoaded = (tab: 'main' | 'sub') => {
 const onSubIndicatorsLoaded = (subIndicators: string[]) => {
   activeSubIndicators.value = subIndicators;
   console.log('📈 从存储加载副图指标:', subIndicators);
+};
+
+// 从状态恢复指标（实际创建K线图中的指标）
+const restoreIndicatorsFromState = () => {
+  if (!chartInstance.value) return;
+  
+  console.log('🔄 开始从持久化状态恢复指标...');
+  
+  Object.keys(indicators.value).forEach(indicatorName => {
+    if (indicators.value[indicatorName]) {
+      try {
+        // 静默创建指标，不触发额外的状态更新
+        createIndicatorByName(indicatorName);
+        
+        // 如果是副图指标，添加到激活列表
+        if (isSubIndicator(indicatorName) && !activeSubIndicators.value.includes(indicatorName)) {
+          activeSubIndicators.value.push(indicatorName);
+        }
+        
+        console.log(`✅ 恢复指标: ${indicatorName}`);
+      } catch (err) {
+        console.error(`❌ 恢复指标${indicatorName}失败:`, err);
+        // 恢复失败则重置状态
+        indicators.value[indicatorName] = false;
+      }
+    }
+  });
+  
+  console.log('✅ 指标恢复完成, 当前副图指标:', activeSubIndicators.value);
 };
 
 const switchTab = (tab: 'main' | 'sub') => {
@@ -575,6 +616,11 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
     emit('indicator-toggled', indicatorName, enabled);
     emit('success', success.value);
+    
+    // 保存完整的指标状态到持久化存储
+    if (indicatorPanelRef.value?.saveIndicators) {
+      indicatorPanelRef.value.saveIndicators(indicators.value);
+    }
     
   } catch (err) {
     const errorMsg = `指标${indicatorName}操作失败: ${err}`;

@@ -112,11 +112,8 @@ const handleTabSwitch = (tab: TabType) => {
 const handleIndicatorToggle = (indicatorName: string, enabled: boolean) => {
   emit('indicator-toggle', indicatorName, enabled);
   
-  // 保存指标状态到本地存储（如果启用了持久化）
-  if (props.enablePersistence) {
-    const updatedIndicators = { ...props.indicators, [indicatorName]: enabled };
-    saveToStorage(STORAGE_KEYS.INDICATORS, updatedIndicators);
-  }
+  // 不在这里保存状态，让主组件统一管理持久化
+  // 避免props.indicators更新延迟导致的状态不一致
 };
 
 // 保存副图指标列表
