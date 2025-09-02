@@ -245,4 +245,56 @@ const priceChangeClass = computed(() => {
     justify-content: space-between;
   }
 }
+
+/* 暗色主题适配 */
+:global(.dark) .trading-info-header {
+  border-bottom-color: #3a3a3a;
+  background: #2d2d2d;
+}
+
+:global(.dark) .symbol-name {
+  color: #ffffff;
+}
+
+:global(.dark) .price-value {
+  color: #ffffff;
+}
+
+:global(.dark) .price-currency {
+  color: #cccccc;
+}
+
+:global(.dark) .stat-label {
+  color: #999999;
+}
+
+:global(.dark) .stat-value {
+  color: #ffffff;
+}
+
+/* 亮色主题确保默认值 */
+:global(.light) .trading-info-header {
+  border-bottom-color: #e5e7eb;
+  background: #ffffff;
+}
+
+:global(.light) .symbol-name {
+  color: #1f2937;
+}
+
+:global(.light) .price-value {
+  color: #1f2937;
+}
+
+:global(.light) .price-currency {
+  color: #4b5563;
+}
+
+:global(.light) .stat-label {
+  color: #6b7280;
+}
+
+:global(.light) .stat-value {
+  color: #1f2937;
+}
 </style>

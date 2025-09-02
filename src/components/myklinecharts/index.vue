@@ -916,6 +916,12 @@ const handleThemeChange = (newTheme: string) => {
     emit('theme-change', newTheme);
     console.log(`🎨 已发出theme-change事件: ${newTheme}`);
     
+    // 设置全局主题类
+    const body = document.body;
+    body.classList.remove('light', 'dark');
+    body.classList.add(newTheme);
+    console.log(`🎨 已设置全局主题类: ${newTheme}`);
+    
     // 直接更新K线图组件的主题
     if (klineChartRef.value && klineChartRef.value.updateTheme) {
       console.log(`🎨 调用KLineChart.updateTheme: ${newTheme}`);
@@ -1016,6 +1022,13 @@ defineExpose({
 onMounted(() => {
   console.log('🚀 MyKLineChart 统一组件开始初始化...');
   
+  // 设置初始主题类
+  const body = document.body;
+  const initialTheme = props.theme || 'light';
+  body.classList.remove('light', 'dark');
+  body.classList.add(initialTheme);
+  console.log(`🎨 设置初始全局主题类: ${initialTheme}`);
+  
   // 添加窗口大小变化监听
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', handleWindowResize);
@@ -1028,6 +1041,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   console.log('🧹 MyKLineChart 统一组件已卸载');
+  
+  // 清理主题类（可选，如果其他组件也需要使用全局主题类则保留）
+  // const body = document.body;
+  // body.classList.remove('light', 'dark');
   
   // 移除窗口大小变化监听
   if (typeof window !== 'undefined') {
