@@ -34,13 +34,20 @@
     </div>
 
     <!-- 配置弹窗 -->
-    <n-modal v-model:show="showConfigModal" preset="card" title="图表配置" style="width: 600px;">
+    <n-modal 
+      v-model:show="showConfigModal" 
+      preset="card" 
+      title="图表配置" 
+      style="width: 720px;"
+      :mask-closable="true"
+      :closable="true"
+    >
       <div class="config-form">
         <!-- 图表类型配置 -->
         <div class="config-group">
           <div class="config-group-title">图表类型</div>
           <n-radio-group v-model:value="chartTypeConfig" @update:value="handleChartTypeChange">
-            <div class="radio-options">
+            <div class="radio-options-horizontal">
               <n-radio value="candle_solid">
                 <span class="radio-label">蜡烛图</span>
               </n-radio>
@@ -63,7 +70,7 @@
         <!-- 显示设置 -->
         <div class="config-group">
           <div class="config-group-title">显示设置</div>
-          <div class="checkbox-options">
+          <div class="checkbox-options-horizontal">
             <n-checkbox v-model:checked="gridConfig" @update:checked="handleGridChange">
               <span class="checkbox-label">显示网格线</span>
             </n-checkbox>
@@ -83,7 +90,7 @@
         <div class="config-group">
           <div class="config-group-title">主题设置</div>
           <n-radio-group v-model:value="themeConfig" @update:value="handleThemeChange">
-            <div class="radio-options">
+            <div class="radio-options-horizontal">
               <n-radio value="dark">
                 <span class="radio-label">暗色主题</span>
               </n-radio>
@@ -97,10 +104,7 @@
       
       <template #footer>
         <div class="config-modal-footer">
-          <n-space>
-            <n-button @click="handleResetConfig">重置配置</n-button>
-            <n-button type="primary" @click="showConfigModal = false">确定</n-button>
-          </n-space>
+          <n-button @click="handleResetConfig">重置配置</n-button>
         </div>
       </template>
     </n-modal>
@@ -482,10 +486,24 @@ onMounted(() => {
   gap: 8px;
 }
 
+.radio-options-horizontal {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
 .checkbox-options {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.checkbox-options-horizontal {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .radio-label,
