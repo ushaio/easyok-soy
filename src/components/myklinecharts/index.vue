@@ -883,13 +883,12 @@ watch(() => props.theme, (newTheme) => {
 
 .kline-chart-card {
   flex: 1;
-  min-height: 800px; /* 增加最小高度，确保时间轴不被遮挡 */
-  height: 100vh; /* 使用视窗高度，参考demo设置 */
+  min-height: 800px; /* 保持总体最小高度 */
+  height: 100vh; /* 使用视窗高度 */
   max-height: calc(100vh - 50px); /* 减少预留空间，增加可用高度 */
   display: flex;
   flex-direction: column;
   overflow: hidden; /* 防止内容溢出 */
-  position: relative; /* 为绝对定位的指标面板提供定位上下文 */
 }
 
 .kline-chart-card :deep(.n-card__content) {
@@ -903,27 +902,21 @@ watch(() => props.theme, (newTheme) => {
 }
 
 .chart-main-area {
-  /* 使用flex: 1自动占用剩余空间 */
+  /* 使用flex: 1自动占用剩余空间，不额外预留 */
   flex: 1;
-  min-height: 600px; /* 大幅增加最小高度，确保时间轴有足够空间 */
+  min-height: 0; /* 允许收缩到内容需要的最小高度 */
   overflow: hidden;
-  /* 关键：为指标面板预留底部空间，确保时间轴不被遮挡 */
-  margin-bottom: 80px; /* 为指标面板预留固定空间 */
-  box-sizing: border-box;
+  /* 移除margin-bottom，让K线图自然占满剩余区域 */
 }
 
 .indicator-panel-area {
-  /* 使用绝对定位，固定在卡片底部 */
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 80px; /* 固定高度，与预留空间一致 */
-  z-index: 500; /* 确保在最上层 */
+  /* 使用flex布局，固定在底部 */
+  flex-shrink: 0; /* 不允许收缩 */
+  height: 80px; /* 固定高度 */
+  overflow: visible; /* 防止内容被裁剪 */
   background: var(--bg-color, #ffffff);
   border-top: 1px solid var(--border-color, #e0e0e0);
-  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1);
-  overflow: visible; /* 防止内容被裁剪 */
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .kline-chart-core {
