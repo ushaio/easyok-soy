@@ -305,18 +305,10 @@ const indicatorPanelHeight = computed(() => {
   return baseHeight + extraHeight;
 });
 
-// 动态计算主图表高度（修复高度分配逻辑）
+// 动态计算主图表高度（使用更安全的flex布局）
 const dynamicChartHeight = computed(() => {
-  const subIndicatorCount = activeSubIndicators.value.length;
-  if (subIndicatorCount === 0) {
-    return '100%'; // 无副图时使用全部高度
-  }
-  
-  // 每个副图指标占用100px + 分隔线4px
-  const subChartTotalHeight = subIndicatorCount * (SUB_PANE_CONFIG.height + SUB_PANE_CONFIG.gap.bottom);
-  
-  // 简化逻辑：直接减去副图高度，确保主图有足够空间
-  return `calc(100% - ${subChartTotalHeight}px)`;
+  // 不再使用calc计算，改用flex布局自动分配
+  return 'auto';
 });
 
 // 数据加载信息
@@ -966,11 +958,11 @@ watch(() => props.theme, (newTheme) => {
 }
 
 .chart-main-area {
-  /* 移除flex: 1，避免与动态高度冲突 */
-  min-height: 500px; /* 增加最小高度 */
+  /* 使用flex: 1自动占用剩余空间 */
+  flex: 1;
+  min-height: 500px; /* 保持最小高度 */
   overflow: hidden;
-  /* 使用计算的动态高度 */
-  height: v-bind(dynamicChartHeight);
+  /* 移除动态高度，使用flex自动分配 */
 }
 
 .indicator-panel-area {
@@ -979,13 +971,26 @@ watch(() => props.theme, (newTheme) => {
   height: v-bind('`${indicatorPanelHeight}px`');
   min-height: 80px;
   overflow: visible; /* 改为visible，防止内容被裁剪 */
-  z-index: 10; /* 确保指标面板在副图之上 */
+  z-index: 100; /* 提高z-index确保在最上层 */
   position: relative; /* 为z-index提供定位上下文 */
+  background: var(--bg-color, #ffffff); /* 添加背景色防止透明 */
+  border-top: 1px solid var(--border-color, #e0e0e0); /* 添加边框分隔 */
 }
 
 .kline-chart-core {
   width: 100%;
   height: 100%; /* 填满chart-main-area */
+}
+
+/* 暗色主题适配 */
+:global(.dark) .indicator-panel-area {
+  background: #1a1a1a !important;
+  border-top-color: #3a3a3a !important;
+}
+
+:global(.light) .indicator-panel-area {
+  background: #ffffff !important;
+  border-top-color: #e0e0e0 !important;
 }
 
 /* 响应式设计 */
