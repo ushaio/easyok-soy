@@ -25,6 +25,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { init, dispose, registerIndicator } from '@/components/klinechart-source';
+import { getStyles } from '@/components/klinechart-source/extension/styles';
 import vwap from '@/components/klinechart-source/extension/indicator/vwap';
 import { saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
 
@@ -307,6 +308,20 @@ const updateCrosshair = (show: boolean) => {
   }
 };
 
+// 更新主题
+const updateTheme = (theme: 'light' | 'dark') => {
+  if (chartInstance.value) {
+    // 获取源码内置的主题样式
+    const themeStyles = getStyles(theme);
+    if (themeStyles) {
+      chartInstance.value.setStyles(themeStyles);
+      console.log(`🎨 K线图主题已切换为: ${theme}`);
+    } else {
+      console.warn(`⚠️ 未找到主题: ${theme}`);
+    }
+  }
+};
+
 // 创建指标
 const createIndicator = (name: string, params?: any, isSubChart?: boolean) => {
   if (chartInstance.value) {
@@ -380,6 +395,7 @@ defineExpose({
   updateChartType,
   updateGrid,
   updateCrosshair,
+  updateTheme,
   createIndicator,
   removeIndicator,
   resize,
@@ -434,6 +450,13 @@ onMounted(async () => {
       }
     }, 200);
   }, 100);
+});
+
+// 监听主题变化
+watch(() => props.theme, (newTheme) => {
+  if (newTheme) {
+    updateTheme(newTheme);
+  }
 });
 
 onUnmounted(() => {

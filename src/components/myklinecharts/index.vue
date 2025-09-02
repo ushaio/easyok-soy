@@ -909,10 +909,9 @@ const handleThemeChange = (newTheme: string) => {
     // 发出主题变更事件，由父组件处理实际的主题切换
     emit('theme-change', newTheme);
     
-    // 如果有K线图实例，可以尝试更新图表主题
-    if (klineChartRef.value && chartInstance.value) {
-      // 需要根据KLineChart组件的API来更新主题
-      // klineChartRef.value.updateTheme(newTheme);
+    // 直接更新K线图组件的主题
+    if (klineChartRef.value && klineChartRef.value.updateTheme) {
+      klineChartRef.value.updateTheme(newTheme);
     }
     
     success.value = `主题已切换为${newTheme === 'dark' ? '暗色' : '亮色'}`;
