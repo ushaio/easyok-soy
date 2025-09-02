@@ -907,6 +907,8 @@ watch(() => props.theme, (newTheme) => {
   min-height: 600px; /* 大幅增加最小高度，确保时间轴有足够空间 */
   overflow: hidden;
   /* 移除动态高度和padding，让K线图源码自动管理空间分配 */
+  position: relative; /* 确保定位上下文 */
+  z-index: 1; /* 设置较低层级，确保不会覆盖指标面板 */
 }
 
 .indicator-panel-area {
@@ -915,9 +917,14 @@ watch(() => props.theme, (newTheme) => {
   height: 80px; /* 固定高度，与FIXED_INDICATOR_PANEL_HEIGHT一致 */
   min-height: 80px;
   overflow: visible; /* 防止内容被裁剪 */
-  /* 移除z-index和positioning，使用标准流布局 */
+  /* 使用sticky定位确保始终可见 */
+  position: -webkit-sticky; /* Safari兼容 */
+  position: sticky;
+  bottom: 0; /* 粘贴到容器底部 */
+  z-index: 500; /* 较高层级，确保覆盖图表元素 */
   background: var(--bg-color, #ffffff);
   border-top: 1px solid var(--border-color, #e0e0e0);
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1); /* 增强阴影，提升视觉层次 */
 }
 
 .kline-chart-core {
