@@ -290,26 +290,9 @@ const subChartIndicators = getSubChartIndicators();
 // 副图指标管理
 const currentTab = ref<'main' | 'sub'>('main');
 const maxSubIndicators = SUB_INDICATOR_LIMITS.max;
-const activeSubIndicators = ref<string[]>([]);
 
-// 动态计算指标面板高度
-const indicatorPanelHeight = computed(() => {
-  const baseHeight = 80; // 指标tab基础高度
-  const subIndicatorCount = activeSubIndicators.value.length;
-  if (subIndicatorCount === 0) {
-    return baseHeight;
-  }
-  
-  // 副图指标只需要很少的额外高度，因为它们在独立的图表窗格中
-  const extraHeight = Math.min(subIndicatorCount * 10, 30); // 减少额外高度
-  return baseHeight + extraHeight;
-});
-
-// 动态计算主图表高度（使用更安全的flex布局）
-const dynamicChartHeight = computed(() => {
-  // 不再使用calc计算，改用flex布局自动分配
-  return 'auto';
-});
+// 固定指标面板高度，不再动态计算，参考demo实现
+const FIXED_INDICATOR_PANEL_HEIGHT = 80; // 固定高度，让K线图源码自动管理副图高度
 
 // 数据加载信息
 const dataLoadingInfo = ref({
@@ -399,18 +382,7 @@ const onChartReady = (chart: any) => {
   chartInstance.value = chart;
   dataLoaderInstance = smartLoaderRef.value?.getDataLoader();
   
-  // 图表初始化完成后延迟调用resize，并添加监控日志
-  setTimeout(() => {
-    console.log('🔧 即将执行初始化resize，当前指标面板高度:', indicatorPanelHeight.value + 'px');
-    console.log('🔧 当前副图指标数量:', activeSubIndicators.value.length);
-    resizeChart();
-    
-    // 再次检查布局状态
-    setTimeout(() => {
-      console.log('✅ resize完成后检查 - 指标面板高度:', indicatorPanelHeight.value + 'px');
-    }, 100);
-  }, 200);
-  
+  // 移除延迟resize操作，让K线图源码自动管理高度
   success.value = 'K线图初始化成功！';
   emit('chart-ready', chart);
   emit('success', 'K线图初始化成功！');
@@ -526,8 +498,8 @@ const onTabLoaded = (tab: 'main' | 'sub') => {
 };
 
 const onSubIndicatorsLoaded = (subIndicators: string[]) => {
-  activeSubIndicators.value = subIndicators;
   console.log('📈 从存储加载副图指标:', subIndicators);
+  // 移除activeSubIndicators的管理，让K线图源码自动处理副图高度
 };
 
 const switchTab = (tab: 'main' | 'sub') => {
@@ -543,61 +515,21 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
   try {
     if (enabled) {
-      // 检查副图指标数量限制
-      const isSubChart = isSubIndicator(indicatorName);
-
-      if (isSubChart && activeSubIndicators.value.length >= maxSubIndicators) {
-        // 超出限制，关闭最早的副图指标
-        const oldestIndicator = activeSubIndicators.value[0];
-        console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
-
-        // 关闭最早的指标
-        removeIndicatorByName(oldestIndicator);
-        indicators.value[oldestIndicator] = false;
-        activeSubIndicators.value.shift(); // 移除第一个
-
-        success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
-      }
-
-      // 创建指标
+      // 直接创建指标，让K线图源码自动管理副图高度
       createIndicatorByName(indicatorName);
       indicators.value[indicatorName] = true;
-
-      // 如果是副图指标，添加到激活列表
-      if (isSubChart) {
-        activeSubIndicators.value.push(indicatorName);
-      }
-
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicatorByName(indicatorName);
       indicators.value[indicatorName] = false;
-
-      // 如果是副图指标，从激活列表中移除
-      if (isSubIndicator(indicatorName)) {
-        const index = activeSubIndicators.value.indexOf(indicatorName);
-        if (index > -1) {
-          activeSubIndicators.value.splice(index, 1);
-        }
-      }
-
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
 
     emit('indicator-toggled', indicatorName, enabled);
     emit('success', success.value);
-    
-    // 副图指标变化时，延迟触发布局更新
-    if (isSubIndicator(indicatorName)) {
-      nextTick(() => {
-        setTimeout(() => {
-          triggerLayoutUpdate();
-        }, 200); // 给图表创建/销毁留出时间
-      });
-    }
     
   } catch (err) {
     const errorMsg = `指标${indicatorName}操作失败: ${err}`;
@@ -608,6 +540,18 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 };
 
 // ===== 指标操作辅助函数 =====
+
+// 获取副图指标的高度（参考demo配置）
+const getSubIndicatorHeight = (indicatorName: string): number => {
+  switch (indicatorName) {
+    case 'VOL':
+    case 'MACD':
+    case 'CR':
+      return 120; // 需要更多空间的指标
+    default:
+      return 100; // 标准高度
+  }
+};
 
 // 创建指标（使用配置文件）
 const createIndicatorByName = (indicatorName: string) => {
@@ -719,7 +663,11 @@ const createIndicatorByName = (indicatorName: string) => {
       indicatorParams.styles = config.styles;
     }
 
-    chartInstance.value.createIndicator(indicatorParams, false, SUB_PANE_CONFIG);
+    chartInstance.value.createIndicator(indicatorParams, false, {
+      height: getSubIndicatorHeight(indicatorName),
+      minHeight: 50,
+      dragEnabled: true
+    });
   }
 };
 
@@ -742,32 +690,19 @@ const removeIndicatorByName = (indicatorName: string) => {
 
 // ===== 图表操作函数 =====
 
-// 窗口大小变化处理
+// 窗口大小变化处理（简化版，移除延迟计算）
 const handleWindowResize = () => {
   windowWidth.value = window.innerWidth;
   windowHeight.value = window.innerHeight;
   
-  // 延迟调用resize确保布局更新完成
-  setTimeout(() => {
-    if (klineChartRef.value) {
-      klineChartRef.value.resize();
-      console.log('🔄 K线图响应窗口大小变化:', windowWidth.value + 'x' + windowHeight.value);
-      console.log('🔄 当前副图指标数量:', activeSubIndicators.value.length);
-      console.log('🔄 动态指标面板高度:', indicatorPanelHeight.value + 'px');
-    }
-  }, 100);
-};
-
-// 触发布局更新
-const triggerLayoutUpdate = () => {
+  // 直接调用resize，无延迟
   if (klineChartRef.value) {
-    // 调用图表resize方法，确保布局正确
     klineChartRef.value.resize();
-    console.log('🔄 副图指标变化，触发布局更新');
+    console.log('🔄 K线图响应窗口大小变化:', windowWidth.value + 'x' + windowHeight.value);
   }
 };
 
-// 手动调用图表resize
+// 手动调用图表resize（保留用于外部API）
 const resizeChart = () => {
   if (klineChartRef.value) {
     klineChartRef.value.resize();
@@ -948,7 +883,9 @@ watch(() => props.theme, (newTheme) => {
 
 .kline-chart-card {
   flex: 1;
-  min-height: 700px; /* 增加最小高度 */
+  min-height: 700px; /* 固定最小高度 */
+  height: 100vh; /* 使用视窗高度，参考demo设置 */
+  max-height: calc(100vh - 100px); /* 预留顶部和底部空间 */
   display: flex;
   flex-direction: column;
   overflow: hidden; /* 防止内容溢出 */
@@ -967,44 +904,25 @@ watch(() => props.theme, (newTheme) => {
 .chart-main-area {
   /* 使用flex: 1自动占用剩余空间 */
   flex: 1;
-  min-height: 500px; /* 保持最小高度 */
+  min-height: 400px; /* 参考demo的最小高度 */
   overflow: hidden;
-  /* 移除动态高度，使用flex自动分配 */
-  /* 为指标面板预留空间，防止内容延伸到面板下方 */
-  padding-bottom: v-bind('`${indicatorPanelHeight}px`');
-  box-sizing: border-box;
+  /* 移除动态高度和padding，让K线图源码自动管理空间分配 */
 }
 
 .indicator-panel-area {
   flex-shrink: 0; /* 不允许收缩 */
-  /* 使用动态计算的高度 */
-  height: v-bind('`${indicatorPanelHeight}px`');
+  /* 使用固定高度，参考demo实现 */
+  height: 80px; /* 固定高度，与FIXED_INDICATOR_PANEL_HEIGHT一致 */
   min-height: 80px;
-  overflow: visible; /* 改为visible，防止内容被裁剪 */
-  z-index: 1000; /* 大幅提高z-index */
-  position: sticky; /* 使用sticky定位确保始终可见 */
-  bottom: 0; /* 粘贴到底部 */
-  background: var(--bg-color, #ffffff) !important; /* 强制背景色 */
-  border-top: 2px solid var(--border-color, #e0e0e0) !important; /* 加粗边框 */
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1); /* 添加阴影增强层次感 */
+  overflow: visible; /* 防止内容被裁剪 */
+  /* 移除z-index和positioning，使用标准流布局 */
+  background: var(--bg-color, #ffffff);
+  border-top: 1px solid var(--border-color, #e0e0e0);
 }
 
 .kline-chart-core {
   width: 100%;
   height: 100%; /* 填满chart-main-area */
-}
-
-/* 暗色主题适配 */
-:global(.dark) .indicator-panel-area {
-  background: #1a1a1a !important;
-  border-top-color: #3a3a3a !important;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.3) !important; /* 暗色主题阴影 */
-}
-
-:global(.light) .indicator-panel-area {
-  background: #ffffff !important;
-  border-top-color: #e0e0e0 !important;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1) !important; /* 亮色主题阴影 */
 }
 
 /* 响应式设计 */
