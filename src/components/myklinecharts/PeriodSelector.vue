@@ -15,27 +15,117 @@
 
     <!-- 图表操作按钮 - 放置在周期切换右侧 -->
     <div class="period-actions">
+      <!-- 配置弹窗按钮 -->
+      <div class="config-btn" @click="showConfigModal = true">
+        <div class="icon-carbon-settings config-icon"></div>
+      </div>
+      
+      <!-- 操作下拉菜单 -->
       <n-dropdown
-        :options="chartActionOptions"
-        @select="handleChartAction"
-        trigger="hover"
+        :options="operationMenuOptions"
+        @select="handleOperationAction"
+        trigger="click"
         placement="bottom-end"
       >
-        <div class="chart-menu-trigger" @click.stop>
-          <div class="icon-carbon-chevron-down chart-menu-arrow" style="font-size: 12px;"></div>
+        <div class="operation-menu-trigger">
+          <div class="icon-carbon-chevron-down menu-arrow"></div>
         </div>
       </n-dropdown>
     </div>
+
+    <!-- 配置弹窗 -->
+    <n-modal v-model:show="showConfigModal" preset="card" title="图表配置" style="width: 600px;">
+      <div class="config-form">
+        <!-- 图表类型配置 -->
+        <div class="config-group">
+          <div class="config-group-title">图表类型</div>
+          <n-radio-group v-model:value="chartTypeConfig" @update:value="handleChartTypeChange">
+            <div class="radio-options">
+              <n-radio value="candle_solid">
+                <span class="radio-label">蜡烛图</span>
+              </n-radio>
+              <n-radio value="candle_stroke">
+                <span class="radio-label">空心蜡烛图</span>
+              </n-radio>
+              <n-radio value="candle_up_stroke">
+                <span class="radio-label">美国线</span>
+              </n-radio>
+              <n-radio value="ohlc">
+                <span class="radio-label">OHLC柱状图</span>
+              </n-radio>
+              <n-radio value="area">
+                <span class="radio-label">面积图</span>
+              </n-radio>
+            </div>
+          </n-radio-group>
+        </div>
+
+        <!-- 显示设置 -->
+        <div class="config-group">
+          <div class="config-group-title">显示设置</div>
+          <div class="checkbox-options">
+            <n-checkbox v-model:checked="gridConfig" @update:checked="handleGridChange">
+              <span class="checkbox-label">显示网格线</span>
+            </n-checkbox>
+            <n-checkbox v-model:checked="crosshairConfig" @update:checked="handleCrosshairChange">
+              <span class="checkbox-label">显示十字线</span>
+            </n-checkbox>
+            <n-checkbox v-model:checked="yAxisConfig" @update:checked="handleYAxisChange">
+              <span class="checkbox-label">显示右侧价格轴</span>
+            </n-checkbox>
+            <n-checkbox v-model:checked="xAxisConfig" @update:checked="handleXAxisChange">
+              <span class="checkbox-label">显示底部时间轴</span>
+            </n-checkbox>
+          </div>
+        </div>
+
+        <!-- 主题设置 -->
+        <div class="config-group">
+          <div class="config-group-title">主题设置</div>
+          <n-radio-group v-model:value="themeConfig" @update:value="handleThemeChange">
+            <div class="radio-options">
+              <n-radio value="dark">
+                <span class="radio-label">暗色主题</span>
+              </n-radio>
+              <n-radio value="light">
+                <span class="radio-label">亮色主题</span>
+              </n-radio>
+            </div>
+          </n-radio-group>
+        </div>
+      </div>
+      
+      <template #footer>
+        <div class="config-modal-footer">
+          <n-space>
+            <n-button @click="handleResetConfig">重置配置</n-button>
+            <n-button type="primary" @click="showConfigModal = false">确定</n-button>
+          </n-space>
+        </div>
+      </template>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
-import { NDropdown } from 'naive-ui';
+import { ref, computed, onMounted, h } from 'vue';
+import { NDropdown, NModal, NButton, NRadioGroup, NRadio, NCheckbox, NSpace } from 'naive-ui';
 import { saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
+
+// 响应式数据
+const showConfigModal = ref(false);
+
+// 配置项状态
+const chartTypeConfig = ref('candle_solid');
+const gridConfig = ref(true);
+const crosshairConfig = ref(true);
+const yAxisConfig = ref(true);
+const xAxisConfig = ref(true);
+const themeConfig = ref('dark');
 
 // 持久化存储键
 const STORAGE_KEY = 'kline_selectedPeriod';
+const CONFIG_STORAGE_KEY = 'kline_chartConfig';
 
 // 定义类型
 interface PeriodOption {
@@ -73,6 +163,7 @@ const emit = defineEmits<{
   'period-change': [period: string];
   'chart-action': [action: string];
   'period-loaded': [period: string]; // 从存储中加载时间周期时触发
+  'config-loaded': [config: any]; // 从存储中加载配置时触发
 }>();
 
 // 处理周期变化
@@ -85,9 +176,120 @@ const handlePeriodChange = (periodValue: string) => {
   emit('period-change', periodValue);
 };
 
-// 处理图表操作
-const handleChartAction = (key: string) => {
+// 操作菜单选项（非样式相关的按钮）
+const operationMenuOptions = computed(() => [
+  {
+    label: '重置缩放',
+    key: 'resetZoom',
+    icon: () => h('div', { class: 'icon-carbon-zoom-reset' })
+  },
+  {
+    label: '滚动到最新',
+    key: 'scrollToLatest', 
+    icon: () => h('div', { class: 'icon-carbon-arrow-right' })
+  },
+  {
+    label: '导出图表',
+    key: 'exportChart',
+    icon: () => h('div', { class: 'icon-carbon-download' })
+  }
+]);
+
+// 处理操作菜单选择
+const handleOperationAction = (key: string) => {
   emit('chart-action', key);
+};
+
+// 配置项处理函数
+const handleChartTypeChange = (value: string) => {
+  chartTypeConfig.value = value;
+  emit('chart-action', `changeChartType:${value}`);
+  saveConfigToStorage();
+};
+
+const handleGridChange = (value: boolean) => {
+  gridConfig.value = value;
+  emit('chart-action', `toggleGrid:${value}`);
+  saveConfigToStorage();
+};
+
+const handleCrosshairChange = (value: boolean) => {
+  crosshairConfig.value = value;
+  emit('chart-action', `toggleCrosshair:${value}`);
+  saveConfigToStorage();
+};
+
+const handleYAxisChange = (value: boolean) => {
+  yAxisConfig.value = value;
+  emit('chart-action', `toggleYAxis:${value}`);
+  saveConfigToStorage();
+};
+
+const handleXAxisChange = (value: boolean) => {
+  xAxisConfig.value = value;
+  emit('chart-action', `toggleXAxis:${value}`);
+  saveConfigToStorage();
+};
+
+const handleThemeChange = (value: string) => {
+  themeConfig.value = value;
+  emit('chart-action', `changeTheme:${value}`);
+  saveConfigToStorage();
+};
+
+// 重置配置
+const handleResetConfig = () => {
+  chartTypeConfig.value = 'candle_solid';
+  gridConfig.value = true;
+  crosshairConfig.value = true;
+  yAxisConfig.value = true;
+  xAxisConfig.value = true;
+  themeConfig.value = 'dark';
+  
+  // 触发所有重置事件
+  emit('chart-action', 'resetAllConfig');
+  saveConfigToStorage();
+};
+
+// 配置项持久化保存
+const saveConfigToStorage = () => {
+  if (props.enablePersistence) {
+    const config = {
+      chartType: chartTypeConfig.value,
+      grid: gridConfig.value,
+      crosshair: crosshairConfig.value,
+      yAxis: yAxisConfig.value,
+      xAxis: xAxisConfig.value,
+      theme: themeConfig.value
+    };
+    saveToStorage(CONFIG_STORAGE_KEY, config);
+  }
+};
+
+// 从本地存储加载配置
+const loadPersistedConfig = () => {
+  if (!props.enablePersistence) return;
+  
+  const savedConfig = loadFromStorage(CONFIG_STORAGE_KEY, {
+    chartType: 'candle_solid',
+    grid: true,
+    crosshair: true,
+    yAxis: true,
+    xAxis: true,
+    theme: 'dark'
+  });
+  
+  if (savedConfig) {
+    chartTypeConfig.value = savedConfig.chartType;
+    gridConfig.value = savedConfig.grid;
+    crosshairConfig.value = savedConfig.crosshair;
+    yAxisConfig.value = savedConfig.yAxis;
+    xAxisConfig.value = savedConfig.xAxis;
+    themeConfig.value = savedConfig.theme;
+    
+    // 发出配置加载事件
+    emit('config-loaded', savedConfig);
+  }
 };
 
 // 从本地存储加载时间周期
@@ -110,19 +312,28 @@ const getSavedPeriod = () => {
 const clearPersistence = () => {
   if (props.enablePersistence) {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CONFIG_STORAGE_KEY);
   }
+};
+
+// 获取当前保存的配置
+const getSavedConfig = () => {
+  return props.enablePersistence ? loadFromStorage(CONFIG_STORAGE_KEY, {}) : {};
 };
 
 // 暴露方法
 defineExpose({
   getSavedPeriod,
   clearPersistence,
-  loadPersistedPeriod
+  loadPersistedPeriod,
+  loadPersistedConfig,
+  getSavedConfig
 });
 
 // 组件初始化时加载持久化数据
 onMounted(() => {
   loadPersistedPeriod();
+  loadPersistedConfig();
 });
 </script>
 
@@ -168,7 +379,135 @@ onMounted(() => {
   align-items: center;
   padding: 0 12px;
   flex-shrink: 0;
-  /* 不允许收缩 */
+  gap: 8px; /* 按钮间距 */
+}
+
+/* 配置按钮样式 */
+.config-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.config-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.config-icon {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  transition: all 0.2s ease;
+}
+
+.config-btn:hover .config-icon {
+  color: rgba(255, 255, 255, 1);
+  transform: scale(1.1);
+}
+
+/* 操作菜单触发器样式 */
+.operation-menu-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.operation-menu-trigger:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.menu-arrow {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  transition: all 0.2s ease;
+}
+
+.operation-menu-trigger:hover .menu-arrow {
+  color: rgba(255, 255, 255, 1);
+  transform: scale(1.1);
+}
+
+/* 配置弹窗样式 */
+.config-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.config-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.config-group-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-color-1, #333);
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color-2, #e0e0e0);
+}
+
+:global(.dark) .config-group-title {
+  color: #ffffff;
+  border-bottom-color: #3a3a3a;
+}
+
+:global(.light) .config-group-title {
+  color: #333333;
+  border-bottom-color: #e0e0e0;
+}
+
+.radio-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkbox-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.radio-label,
+.checkbox-label {
+  font-size: 14px;
+  color: var(--text-color-2, #666);
+  margin-left: 8px;
+}
+
+:global(.dark) .radio-label,
+:global(.dark) .checkbox-label {
+  color: #cccccc;
+}
+
+:global(.light) .radio-label,
+:global(.light) .checkbox-label {
+  color: #666666;
+}
+
+.config-modal-footer {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .period-tabs-container::-webkit-scrollbar {
@@ -240,89 +579,22 @@ onMounted(() => {
   color: #495057;
 }
 
-/* 下拉菜单触发器 - 位于周期切换右侧 */
-.chart-menu-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.chart-menu-trigger:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-1px);
-}
-
-/* 三角形箭头样式 */
-.chart-menu-arrow {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
-  transition: all 0.2s ease;
-}
-
-.chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(255, 255, 255, 1);
-  transform: scale(1.1);
-}
-
-/* 暗色主题适配 */
-:global(.dark) .chart-menu-trigger {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.15);
-}
-
-:global(.dark) .chart-menu-trigger:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-:global(.dark) .chart-menu-arrow {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-:global(.dark) .chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(255, 255, 255, 1);
-}
-
-/* 亮色主题适配 */
-:global(.light) .chart-menu-trigger {
-  background: rgba(0, 0, 0, 0.1);
-  border-color: rgba(0, 0, 0, 0.15);
-}
-
-:global(.light) .chart-menu-trigger:hover {
-  background: rgba(0, 0, 0, 0.15);
-  border-color: rgba(0, 0, 0, 0.25);
-}
-
-:global(.light) .chart-menu-arrow {
-  color: rgba(0, 0, 0, 0.6);
-}
-
-:global(.light) .chart-menu-trigger:hover .chart-menu-arrow {
-  color: rgba(0, 0, 0, 0.8);
-}
-
 /* 响应式设计 */
 @media (max-width: 768px) {
   /* 移动端图表操作按钮优化 */
   .period-actions {
     padding: 0 8px;
+    gap: 6px;
   }
 
-  .chart-menu-trigger {
+  .config-btn,
+  .operation-menu-trigger {
     width: 24px;
     height: 24px;
   }
 
-  .chart-menu-arrow {
+  .config-icon,
+  .menu-arrow {
     font-size: 10px;
   }
 
