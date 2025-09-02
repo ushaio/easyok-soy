@@ -273,6 +273,41 @@ const indicators = ref({
 const mainChartIndicators = ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'VWAP'];
 const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];
 
+// 指标配置参数（参考demo初版实现）
+const indicatorConfigs = ref({
+  // 主图指标配置
+  MA: { periods: [5, 10, 20, 30] },
+  EMA: { periods: [5, 10, 20, 30] }, 
+  SMA: { periods: [5, 10, 20, 30] },
+  BOLL: { period: 20, standardDeviation: 2 },
+  SAR: { step: 0.02, max: 0.2 },
+  AVP: { period: 14 },
+  BBI: { periods: [3, 6, 12, 24] },
+  VWAP: { period: 14 },
+  
+  // 副图指标配置
+  VOL: { periods: [5, 10, 20] },
+  MACD: { fast: 12, slow: 26, signal: 9 },
+  RSI: { period: 14 },
+  KDJ: { kPeriod: 14, dPeriod: 3, jPeriod: 3 },
+  WR: { period: 14 },
+  CCI: { period: 14 },
+  DMI: { period: 14 },
+  BIAS: { periods: [6, 12, 24] },
+  BRAR: { period: 26 },
+  PSY: { period: 12 },
+  MTM: { period: 12 },
+  ROC: { period: 12 },
+  CR: { period: 26 },
+  DMA: { short: 10, long: 50, mid: 10 },
+  TRIX: { period: 12, signalPeriod: 9 },
+  OBV: {},
+  VR: { period: 24 },
+  EMV: { period: 14 },
+  PVT: {},
+  AO: { shortPeriod: 5, longPeriod: 34 }
+});
+
 // 副图指标管理
 const currentTab = ref<'main' | 'sub'>('main');
 const maxSubIndicators = 3;
@@ -495,15 +530,220 @@ const switchTab = (tab: 'main' | 'sub') => {
 };
 
 const toggleIndicator = (indicatorName: string, enabled: boolean) => {
-  indicators.value[indicatorName] = enabled;
-  emit('indicator-toggled', indicatorName, enabled);
-  
-  if (enabled) {
-    success.value = `${indicatorName}指标已开启`;
-  } else {
-    success.value = `${indicatorName}指标已关闭`;
+  if (!chartInstance.value) {
+    error.value = '图表未初始化，无法操作指标';
+    emit('error', error.value);
+    return;
   }
-  emit('success', success.value);
+
+  try {
+    if (enabled) {
+      // 检查副图指标数量限制
+      const isSubIndicator = subChartIndicators.includes(indicatorName);
+
+      if (isSubIndicator && activeSubIndicators.value.length >= maxSubIndicators) {
+        // 超出限制，关闭最早的副图指标
+        const oldestIndicator = activeSubIndicators.value[0];
+        console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
+
+        // 关闭最早的指标
+        removeIndicatorByName(oldestIndicator);
+        indicators.value[oldestIndicator] = false;
+        activeSubIndicators.value.shift(); // 移除第一个
+
+        success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
+      }
+
+      // 创建指标
+      createIndicatorByName(indicatorName);
+      indicators.value[indicatorName] = true;
+
+      // 如果是副图指标，添加到激活列表
+      if (isSubIndicator) {
+        activeSubIndicators.value.push(indicatorName);
+      }
+
+      console.log(`✅ 已创建${indicatorName}指标`);
+      success.value = `${indicatorName}指标已开启`;
+    } else {
+      // 移除指标
+      removeIndicatorByName(indicatorName);
+      indicators.value[indicatorName] = false;
+
+      // 如果是副图指标，从激活列表中移除
+      if (subChartIndicators.includes(indicatorName)) {
+        const index = activeSubIndicators.value.indexOf(indicatorName);
+        if (index > -1) {
+          activeSubIndicators.value.splice(index, 1);
+        }
+      }
+
+      console.log(`❌ 已移除${indicatorName}指标`);
+      success.value = `${indicatorName}指标已关闭`;
+    }
+
+    emit('indicator-toggled', indicatorName, enabled);
+    emit('success', success.value);
+    
+  } catch (err) {
+    const errorMsg = `指标${indicatorName}操作失败: ${err}`;
+    error.value = errorMsg;
+    emit('error', errorMsg);
+    console.error('📊 指标操作失败:', err);
+  }
+};
+
+// ===== 指标操作辅助函数 =====
+
+// 创建指标（基于demo初版实现）
+const createIndicatorByName = (indicatorName: string) => {
+  const config = indicatorConfigs.value[indicatorName];
+
+  switch (indicatorName) {
+    case 'MA':
+      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
+      chartInstance.value.createIndicator({
+        name: 'MA',
+        calcParams: config.periods,
+        styles: {
+          lines: [
+            { color: '#FF6600' }, // MA5 橙色
+            { color: '#9932CC' }, // MA10 紫色  
+            { color: '#32CD32' }, // MA20 绿色
+            { color: '#1E90FF' }  // MA30 蓝色
+          ]
+        }
+      }, true, { id: 'candle_pane' });
+      break;
+
+    case 'EMA':
+      chartInstance.value.createIndicator({
+        name: 'EMA',
+        calcParams: config.periods,
+        styles: {
+          lines: [
+            { color: '#FF6600' },
+            { color: '#9932CC' },
+            { color: '#32CD32' },
+            { color: '#1E90FF' }
+          ]
+        }
+      }, true, { id: 'candle_pane' });
+      break;
+
+    case 'SMA':
+      chartInstance.value.createIndicator({
+        name: 'SMA',
+        calcParams: config.periods,
+        styles: {
+          lines: [
+            { color: '#FF6600' },
+            { color: '#9932CC' },
+            { color: '#32CD32' },
+            { color: '#1E90FF' }
+          ]
+        }
+      }, true, { id: 'candle_pane' });
+      break;
+
+    case 'BOLL':
+      chartInstance.value.createIndicator({
+        name: 'BOLL',
+        calcParams: [config.period, config.standardDeviation]
+      }, true, { id: 'candle_pane' });
+      break;
+
+    case 'SAR':
+      chartInstance.value.createIndicator({
+        name: 'SAR',
+        calcParams: [config.step, config.max]
+      }, true, { id: 'candle_pane' });
+      break;
+
+    case 'VWAP':
+      chartInstance.value.createIndicator({
+        name: 'VWAP',
+        calcParams: [config.period]
+      }, true, { id: 'candle_pane' });
+      break;
+
+    // === 副图指标 ===
+    case 'VOL':
+      chartInstance.value.createIndicator({
+        name: 'VOL',
+        calcParams: config.periods
+      }, false, {
+        height: 120,
+        gap: { bottom: 4 }
+      });
+      break;
+
+    case 'MACD':
+      chartInstance.value.createIndicator({
+        name: 'MACD',
+        calcParams: [config.fast, config.slow, config.signal]
+      }, false, {
+        height: 120,
+        gap: { bottom: 4 }
+      });
+      break;
+
+    case 'RSI':
+      chartInstance.value.createIndicator({
+        name: 'RSI',
+        calcParams: [config.period]
+      }, false, {
+        height: 120,
+        gap: { bottom: 4 }
+      });
+      break;
+
+    case 'KDJ':
+      chartInstance.value.createIndicator({
+        name: 'KDJ',
+        calcParams: [config.kPeriod, config.dPeriod, config.jPeriod]
+      }, false, {
+        height: 120,
+        gap: { bottom: 4 }
+      });
+      break;
+
+    // 其他副图指标使用默认配置
+    default:
+      if (subChartIndicators.includes(indicatorName)) {
+        chartInstance.value.createIndicator({
+          name: indicatorName,
+          calcParams: Object.values(config)
+        }, false, {
+          height: 120,
+          gap: { bottom: 4 }
+        });
+      } else {
+        // 其他主图指标
+        chartInstance.value.createIndicator({
+          name: indicatorName,
+          calcParams: Object.values(config)
+        }, true, { id: 'candle_pane' });
+      }
+      break;
+  }
+};
+
+// 移除指标（基于demo初版实现）
+const removeIndicatorByName = (indicatorName: string) => {
+  // 获取所有指标
+  const indicators = chartInstance.value.getIndicators();
+  console.log('当前所有指标:', indicators);
+  
+  // 找到要移除的指标
+  const targetIndicators = indicators.filter(ind => ind.name === indicatorName);
+  console.log(`找到的${indicatorName}指标:`, targetIndicators);
+  
+  // 移除找到的所有同名指标
+  targetIndicators.forEach(ind => {
+    const removed = chartInstance.value.removeIndicator({ name: indicatorName, paneId: ind.paneId });
+    console.log(`移除指标${indicatorName}(paneId: ${ind.paneId})`, removed ? '成功' : '失败');
+  });
 };
 
 // ===== 图表操作函数 =====
