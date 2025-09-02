@@ -292,6 +292,38 @@ const currentTab = ref<'main' | 'sub'>('main');
 const maxSubIndicators = SUB_INDICATOR_LIMITS.max;
 const activeSubIndicators = ref<string[]>([]);
 
+// 动态计算指标面板高度
+const indicatorPanelHeight = computed(() => {
+  const baseHeight = 80; // 指标tab基础高度
+  const subIndicatorCount = activeSubIndicators.value.length;
+  if (subIndicatorCount === 0) {
+    return baseHeight;
+  }
+  
+  // 每个副图指标需要额外的高度空间
+  // 考虑到副图指标窗格会占用图表区域，指标面板本身不需要太多额外高度
+  // 但需要确保指标tab不会被副图遮挡
+  const extraHeight = Math.min(subIndicatorCount * 20, 60); // 最多额外60px
+  return baseHeight + extraHeight;
+});
+
+// 动态计算主图表高度（考虑副图指标占用的空间）
+const dynamicChartHeight = computed(() => {
+  const subIndicatorCount = activeSubIndicators.value.length;
+  if (subIndicatorCount === 0) {
+    return '100%'; // 无副图时使用全部高度
+  }
+  
+  // 每个副图指标占用100px + 分隔线4px
+  const subChartTotalHeight = subIndicatorCount * (SUB_PANE_CONFIG.height + SUB_PANE_CONFIG.gap.bottom);
+  
+  // 主图至少保留400px高度
+  const minMainHeight = 400;
+  const maxSubHeight = Math.max(subChartTotalHeight, minMainHeight * 0.5); // 副图最多占主图一半空间
+  
+  return `calc(100% - ${Math.min(subChartTotalHeight, maxSubHeight)}px)`;
+});
+
 // 数据加载信息
 const dataLoadingInfo = ref({
   totalData: 0,
@@ -564,6 +596,15 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
     emit('indicator-toggled', indicatorName, enabled);
     emit('success', success.value);
     
+    // 副图指标变化时，延迟触发布局更新
+    if (isSubIndicator(indicatorName)) {
+      nextTick(() => {
+        setTimeout(() => {
+          triggerLayoutUpdate();
+        }, 200); // 给图表创建/销毁留出时间
+      });
+    }
+    
   } catch (err) {
     const errorMsg = `指标${indicatorName}操作失败: ${err}`;
     error.value = errorMsg;
@@ -717,8 +758,19 @@ const handleWindowResize = () => {
     if (klineChartRef.value) {
       klineChartRef.value.resize();
       console.log('🔄 K线图响应窗口大小变化:', windowWidth.value + 'x' + windowHeight.value);
+      console.log('🔄 当前副图指标数量:', activeSubIndicators.value.length);
+      console.log('🔄 动态指标面板高度:', indicatorPanelHeight.value + 'px');
     }
   }, 100);
+};
+
+// 触发布局更新
+const triggerLayoutUpdate = () => {
+  if (klineChartRef.value) {
+    // 调用图表resize方法，确保布局正确
+    klineChartRef.value.resize();
+    console.log('🔄 副图指标变化，触发布局更新');
+  }
 };
 
 // 手动调用图表resize
@@ -922,13 +974,18 @@ watch(() => props.theme, (newTheme) => {
   flex: 1; /* 占用大部分空间 */
   min-height: 400px;
   overflow: hidden;
+  /* 使用计算的动态高度 */
+  height: v-bind(dynamicChartHeight);
 }
 
 .indicator-panel-area {
   flex-shrink: 0; /* 不允许收缩 */
-  height: 80px; /* 固定高度，确保指标面板有足够空间 */
+  /* 使用动态计算的高度 */
+  height: v-bind('`${indicatorPanelHeight}px`');
   min-height: 80px;
-  overflow: hidden;
+  overflow: visible; /* 改为visible，防止内容被裁剪 */
+  z-index: 10; /* 确保指标面板在副图之上 */
+  position: relative; /* 为z-index提供定位上下文 */
 }
 
 .kline-chart-core {

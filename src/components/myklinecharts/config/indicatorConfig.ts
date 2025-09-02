@@ -329,7 +329,7 @@ export const INDICATOR_CONFIGS = {
 
 // 副图窗格默认配置
 export const SUB_PANE_CONFIG = {
-  height: 120,
+  height: 100, // 减少高度，避免占用过多空间
   gap: { bottom: 4 },
   minHeight: 80
 } as const;
