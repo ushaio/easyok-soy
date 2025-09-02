@@ -889,6 +889,7 @@ watch(() => props.theme, (newTheme) => {
   display: flex;
   flex-direction: column;
   overflow: hidden; /* 防止内容溢出 */
+  position: relative; /* 为绝对定位的指标面板提供定位上下文 */
 }
 
 .kline-chart-card :deep(.n-card__content) {
@@ -906,25 +907,23 @@ watch(() => props.theme, (newTheme) => {
   flex: 1;
   min-height: 600px; /* 大幅增加最小高度，确保时间轴有足够空间 */
   overflow: hidden;
-  /* 移除动态高度和padding，让K线图源码自动管理空间分配 */
-  position: relative; /* 确保定位上下文 */
-  z-index: 1; /* 设置较低层级，确保不会覆盖指标面板 */
+  /* 关键：为指标面板预留底部空间，确保时间轴不被遮挡 */
+  margin-bottom: 80px; /* 为指标面板预留固定空间 */
+  box-sizing: border-box;
 }
 
 .indicator-panel-area {
-  flex-shrink: 0; /* 不允许收缩 */
-  /* 使用固定高度，参考demo实现 */
-  height: 80px; /* 固定高度，与FIXED_INDICATOR_PANEL_HEIGHT一致 */
-  min-height: 80px;
-  overflow: visible; /* 防止内容被裁剪 */
-  /* 使用sticky定位确保始终可见 */
-  position: -webkit-sticky; /* Safari兼容 */
-  position: sticky;
-  bottom: 0; /* 粘贴到容器底部 */
-  z-index: 500; /* 较高层级，确保覆盖图表元素 */
+  /* 使用绝对定位，固定在卡片底部 */
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 80px; /* 固定高度，与预留空间一致 */
+  z-index: 500; /* 确保在最上层 */
   background: var(--bg-color, #ffffff);
   border-top: 1px solid var(--border-color, #e0e0e0);
-  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1); /* 增强阴影，提升视觉层次 */
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1);
+  overflow: visible; /* 防止内容被裁剪 */
 }
 
 .kline-chart-core {
