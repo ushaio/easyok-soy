@@ -878,7 +878,7 @@ watch(() => props.theme, (newTheme) => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0; /* 移除所有间隙，实现完全无缝 */
 }
 
 .kline-chart-card {
@@ -895,8 +895,8 @@ watch(() => props.theme, (newTheme) => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 12px;
-  gap: 8px;
+  padding: 0; /* 移除内边距，实现无间隙 */
+  gap: 0; /* 移除组件间隙 */
   overflow: hidden; /* 防止内容溢出 */
   min-height: 0; /* 允许flex item收缩 */
 }
@@ -927,7 +927,7 @@ watch(() => props.theme, (newTheme) => {
 /* 响应式设计 */
 @media (max-width: 768px) {
   .my-kline-chart {
-    gap: 8px;
+    gap: 0; /* 移动端也保持无间隙 */
   }
   
   .kline-chart-card {
@@ -935,7 +935,7 @@ watch(() => props.theme, (newTheme) => {
   }
   
   .kline-chart-card :deep(.n-card__content) {
-    padding: 8px;
+    padding: 0; /* 移动端也移除内边距 */
   }
 }
 </style>
