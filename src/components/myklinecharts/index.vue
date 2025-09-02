@@ -119,6 +119,20 @@ import {
   getIndicatorChineseName
 } from '@/utils/myKLineChartsUtil';
 
+// 导入指标配置
+import {
+  INDICATOR_CATEGORIES,
+  INDICATOR_CONFIGS,
+  SUB_PANE_CONFIG,
+  MAIN_PANE_CONFIG,
+  SUB_INDICATOR_LIMITS,
+  isMainIndicator,
+  isSubIndicator,
+  getIndicatorConfig,
+  getMainChartIndicators,
+  getSubChartIndicators
+} from './config/indicatorConfig';
+
 // 定义组件名
 defineOptions({
   name: 'MyKLineChart'
@@ -269,48 +283,13 @@ const indicators = ref({
   ...props.enabledIndicators
 });
 
-// 指标分类
-const mainChartIndicators = ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'VWAP'];
-const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 'VR', 'EMV', 'PVT', 'AO'];
-
-// 指标配置参数（参考demo初版实现）
-const indicatorConfigs = ref({
-  // 主图指标配置
-  MA: { periods: [5, 10, 20, 30] },
-  EMA: { periods: [5, 10, 20, 30] }, 
-  SMA: { periods: [5, 10, 20, 30] },
-  BOLL: { period: 20, standardDeviation: 2 },
-  SAR: { step: 0.02, max: 0.2 },
-  AVP: { period: 14 },
-  BBI: { periods: [3, 6, 12, 24] },
-  VWAP: { period: 14 },
-  
-  // 副图指标配置
-  VOL: { periods: [5, 10, 20] },
-  MACD: { fast: 12, slow: 26, signal: 9 },
-  RSI: { period: 14 },
-  KDJ: { kPeriod: 14, dPeriod: 3, jPeriod: 3 },
-  WR: { period: 14 },
-  CCI: { period: 14 },
-  DMI: { period: 14 },
-  BIAS: { periods: [6, 12, 24] },
-  BRAR: { period: 26 },
-  PSY: { period: 12 },
-  MTM: { period: 12 },
-  ROC: { period: 12 },
-  CR: { period: 26 },
-  DMA: { short: 10, long: 50, mid: 10 },
-  TRIX: { period: 12, signalPeriod: 9 },
-  OBV: {},
-  VR: { period: 24 },
-  EMV: { period: 14 },
-  PVT: {},
-  AO: { shortPeriod: 5, longPeriod: 34 }
-});
+// 使用配置文件中的指标分类
+const mainChartIndicators = getMainChartIndicators();
+const subChartIndicators = getSubChartIndicators();
 
 // 副图指标管理
 const currentTab = ref<'main' | 'sub'>('main');
-const maxSubIndicators = 3;
+const maxSubIndicators = SUB_INDICATOR_LIMITS.max;
 const activeSubIndicators = ref<string[]>([]);
 
 // 数据加载信息
@@ -539,9 +518,9 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
   try {
     if (enabled) {
       // 检查副图指标数量限制
-      const isSubIndicator = subChartIndicators.includes(indicatorName);
+      const isSubChart = isSubIndicator(indicatorName);
 
-      if (isSubIndicator && activeSubIndicators.value.length >= maxSubIndicators) {
+      if (isSubChart && activeSubIndicators.value.length >= maxSubIndicators) {
         // 超出限制，关闭最早的副图指标
         const oldestIndicator = activeSubIndicators.value[0];
         console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
@@ -559,7 +538,7 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
       indicators.value[indicatorName] = true;
 
       // 如果是副图指标，添加到激活列表
-      if (isSubIndicator) {
+      if (isSubChart) {
         activeSubIndicators.value.push(indicatorName);
       }
 
@@ -571,7 +550,7 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
       indicators.value[indicatorName] = false;
 
       // 如果是副图指标，从激活列表中移除
-      if (subChartIndicators.includes(indicatorName)) {
+      if (isSubIndicator(indicatorName)) {
         const index = activeSubIndicators.value.indexOf(indicatorName);
         if (index > -1) {
           activeSubIndicators.value.splice(index, 1);
@@ -595,137 +574,117 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
 // ===== 指标操作辅助函数 =====
 
-// 创建指标（基于demo初版实现）
+// 创建指标（使用配置文件）
 const createIndicatorByName = (indicatorName: string) => {
-  const config = indicatorConfigs.value[indicatorName];
+  const config = getIndicatorConfig(indicatorName);
+  
+  if (!config) {
+    console.error(`未找到${indicatorName}指标的配置`);
+    return;
+  }
 
-  switch (indicatorName) {
-    case 'MA':
-      // 主图指标：指定 id: 'candle_pane' 显示在主K线窗口，isStack: true 支持叠加
-      chartInstance.value.createIndicator({
-        name: 'MA',
-        calcParams: config.periods,
-        styles: {
-          lines: [
-            { color: '#FF6600' }, // MA5 橙色
-            { color: '#9932CC' }, // MA10 紫色  
-            { color: '#32CD32' }, // MA20 绿色
-            { color: '#1E90FF' }  // MA30 蓝色
-          ]
+  if (isMainIndicator(indicatorName)) {
+    // 主图指标：叠加在K线图上
+    const indicatorParams: any = {
+      name: indicatorName
+    };
+
+    // 根据不同指标设置参数
+    switch (indicatorName) {
+      case 'MA':
+      case 'EMA': 
+      case 'SMA':
+        indicatorParams.calcParams = config.periods;
+        break;
+      case 'BOLL':
+        indicatorParams.calcParams = [config.period, config.standardDeviation];
+        break;
+      case 'SAR':
+        indicatorParams.calcParams = [config.step, config.max];
+        break;
+      case 'BBI':
+        // 修复BBI：使用periods数组作为calcParams
+        indicatorParams.calcParams = config.periods;
+        break;
+      case 'AVP':
+      case 'VWAP':
+        indicatorParams.calcParams = [config.period];
+        break;
+      default:
+        // 其他主图指标的通用处理
+        indicatorParams.calcParams = Object.values(config).filter(v => typeof v === 'number' || Array.isArray(v)).flat();
+        break;
+    }
+
+    // 添加样式配置
+    if (config.styles) {
+      indicatorParams.styles = config.styles;
+    }
+
+    chartInstance.value.createIndicator(indicatorParams, true, MAIN_PANE_CONFIG);
+  } else {
+    // 副图指标：创建独立窗格
+    const indicatorParams: any = {
+      name: indicatorName
+    };
+
+    // 根据不同指标设置参数
+    switch (indicatorName) {
+      case 'VOL':
+        indicatorParams.calcParams = config.periods;
+        break;
+      case 'MACD':
+        indicatorParams.calcParams = [config.fast, config.slow, config.signal];
+        break;
+      case 'RSI':
+      case 'WR':
+      case 'CCI':
+      case 'DMI':
+      case 'PSY':
+      case 'MTM':
+      case 'ROC':
+      case 'CR':
+      case 'VR':
+      case 'EMV':
+        indicatorParams.calcParams = [config.period];
+        break;
+      case 'KDJ':
+        indicatorParams.calcParams = [config.kPeriod, config.dPeriod, config.jPeriod];
+        break;
+      case 'BIAS':
+        indicatorParams.calcParams = config.periods;
+        break;
+      case 'BRAR':
+        indicatorParams.calcParams = [config.period];
+        break;
+      case 'DMA':
+        indicatorParams.calcParams = [config.short, config.long, config.mid];
+        break;
+      case 'TRIX':
+        indicatorParams.calcParams = [config.period, config.signalPeriod];
+        break;
+      case 'AO':
+        indicatorParams.calcParams = [config.shortPeriod, config.longPeriod];
+        break;
+      case 'OBV':
+      case 'PVT':
+        // 这些指标不需要参数
+        break;
+      default:
+        // 其他副图指标的通用处理
+        const paramValues = Object.values(config).filter(v => typeof v === 'number' || Array.isArray(v));
+        if (paramValues.length > 0) {
+          indicatorParams.calcParams = paramValues.flat();
         }
-      }, true, { id: 'candle_pane' });
-      break;
+        break;
+    }
 
-    case 'EMA':
-      chartInstance.value.createIndicator({
-        name: 'EMA',
-        calcParams: config.periods,
-        styles: {
-          lines: [
-            { color: '#FF6600' },
-            { color: '#9932CC' },
-            { color: '#32CD32' },
-            { color: '#1E90FF' }
-          ]
-        }
-      }, true, { id: 'candle_pane' });
-      break;
+    // 添加样式配置
+    if (config.styles) {
+      indicatorParams.styles = config.styles;
+    }
 
-    case 'SMA':
-      chartInstance.value.createIndicator({
-        name: 'SMA',
-        calcParams: config.periods,
-        styles: {
-          lines: [
-            { color: '#FF6600' },
-            { color: '#9932CC' },
-            { color: '#32CD32' },
-            { color: '#1E90FF' }
-          ]
-        }
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'BOLL':
-      chartInstance.value.createIndicator({
-        name: 'BOLL',
-        calcParams: [config.period, config.standardDeviation]
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'SAR':
-      chartInstance.value.createIndicator({
-        name: 'SAR',
-        calcParams: [config.step, config.max]
-      }, true, { id: 'candle_pane' });
-      break;
-
-    case 'VWAP':
-      chartInstance.value.createIndicator({
-        name: 'VWAP',
-        calcParams: [config.period]
-      }, true, { id: 'candle_pane' });
-      break;
-
-    // === 副图指标 ===
-    case 'VOL':
-      chartInstance.value.createIndicator({
-        name: 'VOL',
-        calcParams: config.periods
-      }, false, {
-        height: 120,
-        gap: { bottom: 4 }
-      });
-      break;
-
-    case 'MACD':
-      chartInstance.value.createIndicator({
-        name: 'MACD',
-        calcParams: [config.fast, config.slow, config.signal]
-      }, false, {
-        height: 120,
-        gap: { bottom: 4 }
-      });
-      break;
-
-    case 'RSI':
-      chartInstance.value.createIndicator({
-        name: 'RSI',
-        calcParams: [config.period]
-      }, false, {
-        height: 120,
-        gap: { bottom: 4 }
-      });
-      break;
-
-    case 'KDJ':
-      chartInstance.value.createIndicator({
-        name: 'KDJ',
-        calcParams: [config.kPeriod, config.dPeriod, config.jPeriod]
-      }, false, {
-        height: 120,
-        gap: { bottom: 4 }
-      });
-      break;
-
-    // 其他副图指标使用默认配置
-    default:
-      if (subChartIndicators.includes(indicatorName)) {
-        chartInstance.value.createIndicator({
-          name: indicatorName,
-          calcParams: Object.values(config)
-        }, false, {
-          height: 120,
-          gap: { bottom: 4 }
-        });
-      } else {
-        // 其他主图指标
-        chartInstance.value.createIndicator({
-          name: indicatorName,
-          calcParams: Object.values(config)
-        }, true, { id: 'candle_pane' });
-      }
-      break;
+    chartInstance.value.createIndicator(indicatorParams, false, SUB_PANE_CONFIG);
   }
 };
 
