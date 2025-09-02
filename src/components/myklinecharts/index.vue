@@ -883,9 +883,9 @@ watch(() => props.theme, (newTheme) => {
 
 .kline-chart-card {
   flex: 1;
-  min-height: 700px; /* 固定最小高度 */
+  min-height: 800px; /* 增加最小高度，确保时间轴不被遮挡 */
   height: 100vh; /* 使用视窗高度，参考demo设置 */
-  max-height: calc(100vh - 100px); /* 预留顶部和底部空间 */
+  max-height: calc(100vh - 50px); /* 减少预留空间，增加可用高度 */
   display: flex;
   flex-direction: column;
   overflow: hidden; /* 防止内容溢出 */
@@ -904,7 +904,7 @@ watch(() => props.theme, (newTheme) => {
 .chart-main-area {
   /* 使用flex: 1自动占用剩余空间 */
   flex: 1;
-  min-height: 400px; /* 参考demo的最小高度 */
+  min-height: 600px; /* 大幅增加最小高度，确保时间轴有足够空间 */
   overflow: hidden;
   /* 移除动态高度和padding，让K线图源码自动管理空间分配 */
 }
@@ -932,7 +932,7 @@ watch(() => props.theme, (newTheme) => {
   }
   
   .kline-chart-card {
-    min-height: 400px;
+    min-height: 600px; /* 移动端也增加最小高度 */
   }
   
   .kline-chart-card :deep(.n-card__content) {
