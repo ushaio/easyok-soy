@@ -300,14 +300,12 @@ const indicatorPanelHeight = computed(() => {
     return baseHeight;
   }
   
-  // 每个副图指标需要额外的高度空间
-  // 考虑到副图指标窗格会占用图表区域，指标面板本身不需要太多额外高度
-  // 但需要确保指标tab不会被副图遮挡
-  const extraHeight = Math.min(subIndicatorCount * 20, 60); // 最多额外60px
+  // 副图指标只需要很少的额外高度，因为它们在独立的图表窗格中
+  const extraHeight = Math.min(subIndicatorCount * 10, 30); // 减少额外高度
   return baseHeight + extraHeight;
 });
 
-// 动态计算主图表高度（考虑副图指标占用的空间）
+// 动态计算主图表高度（修复高度分配逻辑）
 const dynamicChartHeight = computed(() => {
   const subIndicatorCount = activeSubIndicators.value.length;
   if (subIndicatorCount === 0) {
@@ -317,11 +315,8 @@ const dynamicChartHeight = computed(() => {
   // 每个副图指标占用100px + 分隔线4px
   const subChartTotalHeight = subIndicatorCount * (SUB_PANE_CONFIG.height + SUB_PANE_CONFIG.gap.bottom);
   
-  // 主图至少保留400px高度
-  const minMainHeight = 400;
-  const maxSubHeight = Math.max(subChartTotalHeight, minMainHeight * 0.5); // 副图最多占主图一半空间
-  
-  return `calc(100% - ${Math.min(subChartTotalHeight, maxSubHeight)}px)`;
+  // 简化逻辑：直接减去副图高度，确保主图有足够空间
+  return `calc(100% - ${subChartTotalHeight}px)`;
 });
 
 // 数据加载信息
@@ -954,7 +949,7 @@ watch(() => props.theme, (newTheme) => {
 
 .kline-chart-card {
   flex: 1;
-  min-height: 600px;
+  min-height: 700px; /* 增加最小高度 */
   display: flex;
   flex-direction: column;
   overflow: hidden; /* 防止内容溢出 */
@@ -971,8 +966,8 @@ watch(() => props.theme, (newTheme) => {
 }
 
 .chart-main-area {
-  flex: 1; /* 占用大部分空间 */
-  min-height: 400px;
+  /* 移除flex: 1，避免与动态高度冲突 */
+  min-height: 500px; /* 增加最小高度 */
   overflow: hidden;
   /* 使用计算的动态高度 */
   height: v-bind(dynamicChartHeight);
