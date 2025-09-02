@@ -228,6 +228,11 @@ const initChart = async () => {
 
     chartInstance.value = chart;
     
+    // 设置初始主题背景颜色
+    const backgroundColor = props.theme === 'dark' ? '#1a1a1a' : '#ffffff';
+    container.style.backgroundColor = backgroundColor;
+    console.log(`🎨 初始化时设置容器背景色: ${backgroundColor}`);
+    
     // 图表初始化完成后，如果用户指定了非默认的图表类型，则设置它
     if (props.chartType && props.chartType !== 'candle_solid') {
       setTimeout(() => {
@@ -323,6 +328,14 @@ const updateTheme = (theme: 'light' | 'dark') => {
     }
   } else {
     console.warn(`⚠️ chartInstance不存在`);
+  }
+  
+  // 更新容器背景颜色
+  const container = document.getElementById(props.containerId);
+  if (container) {
+    const backgroundColor = theme === 'dark' ? '#1a1a1a' : '#ffffff';
+    container.style.backgroundColor = backgroundColor;
+    console.log(`🎨 容器背景色已设置为: ${backgroundColor}`);
   }
 };
 
@@ -475,7 +488,7 @@ onUnmounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg-color, #fafafa);
+  background: transparent; /* 让K线图内部主题生效 */
   border: 1px solid var(--border-color, #e0e0e0);
   border-radius: 6px;
   overflow: hidden;
