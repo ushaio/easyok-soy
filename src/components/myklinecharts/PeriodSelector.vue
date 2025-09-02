@@ -229,7 +229,9 @@ const handleXAxisChange = (value: boolean) => {
 const handleThemeToggle = () => {
   const newTheme = themeConfig.value === 'dark' ? 'light' : 'dark';
   themeConfig.value = newTheme;
-  emit('chart-action', `theme-${newTheme}`);
+  const eventKey = `theme-${newTheme}`;
+  console.log(`🎨 主题切换按钮点击，发出事件: ${eventKey}`);
+  emit('chart-action', eventKey);
   saveConfigToStorage();
 };
 

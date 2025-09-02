@@ -448,6 +448,8 @@ const changePeriod = async (periodValue: string) => {
 
 // 图表操作处理
 const handleChartAction = (key: string) => {
+  console.log(`📊 收到图表操作事件: ${key}`);
+  
   // 处理图表类型切换
   if (key.startsWith('chartType-')) {
     const newChartType = key.replace('chartType-', '');
@@ -458,15 +460,18 @@ const handleChartAction = (key: string) => {
   // 处理主题切换
   if (key.startsWith('theme-')) {
     const newTheme = key.replace('theme-', '');
+    console.log(`🎨 处理主题切换: ${newTheme}`);
     handleThemeChange(newTheme);
     return;
   }
 
   // 处理样式设置
   if (key.startsWith('style-')) {
+    console.log(`⚙️ 处理样式设置: ${key}`);
     const styleType = key.replace('style-', '');
     switch (styleType) {
       case 'grid':
+        console.log(`📏 切换网格线: ${!showGrid.value}`);
         toggleGrid(!showGrid.value);
         break;
       case 'crosshair':
@@ -905,19 +910,25 @@ const handleXAxisToggle = (show: boolean) => {
 
 // 主题切换
 const handleThemeChange = (newTheme: string) => {
+  console.log(`🎨 开始处理主题切换: ${newTheme}`);
   try {
     // 发出主题变更事件，由父组件处理实际的主题切换
     emit('theme-change', newTheme);
+    console.log(`🎨 已发出theme-change事件: ${newTheme}`);
     
     // 直接更新K线图组件的主题
     if (klineChartRef.value && klineChartRef.value.updateTheme) {
+      console.log(`🎨 调用KLineChart.updateTheme: ${newTheme}`);
       klineChartRef.value.updateTheme(newTheme);
+    } else {
+      console.warn(`⚠️ klineChartRef或updateTheme方法不存在`);
     }
     
     success.value = `主题已切换为${newTheme === 'dark' ? '暗色' : '亮色'}`;
     emit('success', success.value);
   } catch (err) {
     const errorMsg = `切换主题失败: ${err}`;
+    console.error(`❌ 主题切换失败:`, err);
     error.value = errorMsg;
     emit('error', errorMsg);
   }

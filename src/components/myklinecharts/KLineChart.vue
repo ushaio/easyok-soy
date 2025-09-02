@@ -310,15 +310,19 @@ const updateCrosshair = (show: boolean) => {
 
 // 更新主题
 const updateTheme = (theme: 'light' | 'dark') => {
+  console.log(`🎨 KLineChart.updateTheme 被调用: ${theme}`);
   if (chartInstance.value) {
     // 获取源码内置的主题样式
     const themeStyles = getStyles(theme);
+    console.log(`🎨 获取到主题样式:`, themeStyles);
     if (themeStyles) {
       chartInstance.value.setStyles(themeStyles);
-      console.log(`🎨 K线图主题已切换为: ${theme}`);
+      console.log(`✅ K线图主题已切换为: ${theme}`);
     } else {
       console.warn(`⚠️ 未找到主题: ${theme}`);
     }
+  } else {
+    console.warn(`⚠️ chartInstance不存在`);
   }
 };
 
