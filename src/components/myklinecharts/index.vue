@@ -399,9 +399,16 @@ const onChartReady = (chart: any) => {
   chartInstance.value = chart;
   dataLoaderInstance = smartLoaderRef.value?.getDataLoader();
   
-  // 图表初始化完成后立即调用一次resize确保布局正确
+  // 图表初始化完成后延迟调用resize，并添加监控日志
   setTimeout(() => {
+    console.log('🔧 即将执行初始化resize，当前指标面板高度:', indicatorPanelHeight.value + 'px');
+    console.log('🔧 当前副图指标数量:', activeSubIndicators.value.length);
     resizeChart();
+    
+    // 再次检查布局状态
+    setTimeout(() => {
+      console.log('✅ resize完成后检查 - 指标面板高度:', indicatorPanelHeight.value + 'px');
+    }, 100);
   }, 200);
   
   success.value = 'K线图初始化成功！';
@@ -963,6 +970,9 @@ watch(() => props.theme, (newTheme) => {
   min-height: 500px; /* 保持最小高度 */
   overflow: hidden;
   /* 移除动态高度，使用flex自动分配 */
+  /* 为指标面板预留空间，防止内容延伸到面板下方 */
+  padding-bottom: v-bind('`${indicatorPanelHeight}px`');
+  box-sizing: border-box;
 }
 
 .indicator-panel-area {
@@ -971,10 +981,12 @@ watch(() => props.theme, (newTheme) => {
   height: v-bind('`${indicatorPanelHeight}px`');
   min-height: 80px;
   overflow: visible; /* 改为visible，防止内容被裁剪 */
-  z-index: 100; /* 提高z-index确保在最上层 */
-  position: relative; /* 为z-index提供定位上下文 */
-  background: var(--bg-color, #ffffff); /* 添加背景色防止透明 */
-  border-top: 1px solid var(--border-color, #e0e0e0); /* 添加边框分隔 */
+  z-index: 1000; /* 大幅提高z-index */
+  position: sticky; /* 使用sticky定位确保始终可见 */
+  bottom: 0; /* 粘贴到底部 */
+  background: var(--bg-color, #ffffff) !important; /* 强制背景色 */
+  border-top: 2px solid var(--border-color, #e0e0e0) !important; /* 加粗边框 */
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1); /* 添加阴影增强层次感 */
 }
 
 .kline-chart-core {
@@ -986,11 +998,13 @@ watch(() => props.theme, (newTheme) => {
 :global(.dark) .indicator-panel-area {
   background: #1a1a1a !important;
   border-top-color: #3a3a3a !important;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.3) !important; /* 暗色主题阴影 */
 }
 
 :global(.light) .indicator-panel-area {
   background: #ffffff !important;
   border-top-color: #e0e0e0 !important;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1) !important; /* 亮色主题阴影 */
 }
 
 /* 响应式设计 */
