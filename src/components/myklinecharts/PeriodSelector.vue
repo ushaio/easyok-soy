@@ -207,37 +207,37 @@ const handleOperationAction = (key: string) => {
 // 配置项处理函数
 const handleChartTypeChange = (value: string) => {
   chartTypeConfig.value = value;
-  emit('chart-action', `changeChartType:${value}`);
+  emit('chart-action', `chartType-${value}`);
   saveConfigToStorage();
 };
 
 const handleGridChange = (value: boolean) => {
   gridConfig.value = value;
-  emit('chart-action', `toggleGrid:${value}`);
+  emit('chart-action', 'style-grid');
   saveConfigToStorage();
 };
 
 const handleCrosshairChange = (value: boolean) => {
   crosshairConfig.value = value;
-  emit('chart-action', `toggleCrosshair:${value}`);
+  emit('chart-action', 'style-crosshair');
   saveConfigToStorage();
 };
 
 const handleYAxisChange = (value: boolean) => {
   yAxisConfig.value = value;
-  emit('chart-action', `toggleYAxis:${value}`);
+  emit('chart-action', `style-yAxis:${value}`);
   saveConfigToStorage();
 };
 
 const handleXAxisChange = (value: boolean) => {
   xAxisConfig.value = value;
-  emit('chart-action', `toggleXAxis:${value}`);
+  emit('chart-action', `style-xAxis:${value}`);
   saveConfigToStorage();
 };
 
 const handleThemeChange = (value: string) => {
   themeConfig.value = value;
-  emit('chart-action', `changeTheme:${value}`);
+  emit('chart-action', `style-theme:${value}`);
   saveConfigToStorage();
 };
 

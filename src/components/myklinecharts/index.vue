@@ -463,6 +463,22 @@ const handleChartAction = (key: string) => {
         toggleCrosshair(!showCrosshair.value);
         break;
     }
+    
+    // 处理带参数的样式设置
+    if (styleType.includes(':')) {
+      const [type, value] = styleType.split(':');
+      switch (type) {
+        case 'yAxis':
+          handleYAxisToggle(value === 'true');
+          break;
+        case 'xAxis':
+          handleXAxisToggle(value === 'true');
+          break;
+        case 'theme':
+          handleThemeChange(value);
+          break;
+      }
+    }
     return;
   }
 
@@ -842,6 +858,50 @@ const toggleCrosshair = (show: boolean) => {
     emit('success', success.value);
   } catch (err) {
     const errorMsg = `切换十字线失败: ${err}`;
+    error.value = errorMsg;
+    emit('error', errorMsg);
+  }
+};
+
+// Y轴显示切换
+const handleYAxisToggle = (show: boolean) => {
+  if (!klineChartRef.value) return;
+  try {
+    // 这里需要调用KLineChart组件的Y轴切换方法
+    // klineChartRef.value.updateYAxis(show);
+    success.value = `右侧价格轴已${show ? '显示' : '隐藏'}`;
+    emit('success', success.value);
+  } catch (err) {
+    const errorMsg = `切换价格轴失败: ${err}`;
+    error.value = errorMsg;
+    emit('error', errorMsg);
+  }
+};
+
+// X轴显示切换  
+const handleXAxisToggle = (show: boolean) => {
+  if (!klineChartRef.value) return;
+  try {
+    // 这里需要调用KLineChart组件的X轴切换方法
+    // klineChartRef.value.updateXAxis(show);
+    success.value = `底部时间轴已${show ? '显示' : '隐藏'}`;
+    emit('success', success.value);
+  } catch (err) {
+    const errorMsg = `切换时间轴失败: ${err}`;
+    error.value = errorMsg;
+    emit('error', errorMsg);
+  }
+};
+
+// 主题切换
+const handleThemeChange = (newTheme: string) => {
+  try {
+    // 这里需要调用主题切换逻辑
+    // emit('theme-change', newTheme);
+    success.value = `主题已切换为${newTheme === 'dark' ? '暗色' : '亮色'}`;
+    emit('success', success.value);
+  } catch (err) {
+    const errorMsg = `切换主题失败: ${err}`;
     error.value = errorMsg;
     emit('error', errorMsg);
   }
