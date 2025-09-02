@@ -290,6 +290,7 @@ const subChartIndicators = getSubChartIndicators();
 // 副图指标管理
 const currentTab = ref<'main' | 'sub'>('main');
 const maxSubIndicators = SUB_INDICATOR_LIMITS.max;
+const activeSubIndicators = ref<string[]>([]); // 重新添加副图指标追踪
 
 // 固定指标面板高度，不再动态计算，参考demo实现
 const FIXED_INDICATOR_PANEL_HEIGHT = 80; // 固定高度，让K线图源码自动管理副图高度
@@ -498,8 +499,8 @@ const onTabLoaded = (tab: 'main' | 'sub') => {
 };
 
 const onSubIndicatorsLoaded = (subIndicators: string[]) => {
+  activeSubIndicators.value = subIndicators;
   console.log('📈 从存储加载副图指标:', subIndicators);
-  // 移除activeSubIndicators的管理，让K线图源码自动处理副图高度
 };
 
 const switchTab = (tab: 'main' | 'sub') => {
@@ -515,15 +516,59 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
   try {
     if (enabled) {
-      // 直接创建指标，让K线图源码自动管理副图高度
+      // 检查副图指标数量限制
+      const isSubChart = isSubIndicator(indicatorName);
+      
+      if (isSubChart && activeSubIndicators.value.length >= maxSubIndicators) {
+        // 超出限制，关闭最早的副图指标
+        const oldestIndicator = activeSubIndicators.value[0];
+        console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
+        
+        // 关闭最早的指标
+        removeIndicatorByName(oldestIndicator);
+        indicators.value[oldestIndicator] = false;
+        activeSubIndicators.value.shift(); // 移除第一个
+        
+        // 保存副图指标状态到持久化存储
+        if (indicatorPanelRef.value?.saveActiveSubIndicators) {
+          indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
+        }
+        
+        success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
+      }
+      
+      // 创建指标
       createIndicatorByName(indicatorName);
       indicators.value[indicatorName] = true;
+      
+      // 如果是副图指标，添加到激活列表
+      if (isSubChart) {
+        activeSubIndicators.value.push(indicatorName);
+        // 保存副图指标状态到持久化存储
+        if (indicatorPanelRef.value?.saveActiveSubIndicators) {
+          indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
+        }
+      }
+      
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicatorByName(indicatorName);
       indicators.value[indicatorName] = false;
+      
+      // 如果是副图指标，从激活列表中移除
+      if (isSubIndicator(indicatorName)) {
+        const index = activeSubIndicators.value.indexOf(indicatorName);
+        if (index > -1) {
+          activeSubIndicators.value.splice(index, 1);
+          // 保存副图指标状态到持久化存储
+          if (indicatorPanelRef.value?.saveActiveSubIndicators) {
+            indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
+          }
+        }
+      }
+      
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
