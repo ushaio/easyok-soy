@@ -235,6 +235,9 @@ const emit = defineEmits<{
   'chart-type-changed': [chartType: string];
   'indicator-toggled': [indicatorName: string, enabled: boolean];
   
+  // 主题事件
+  'theme-change': [theme: string];
+  
   // 状态事件
   'success': [message: string];
   'error': [error: string];
@@ -449,6 +452,13 @@ const handleChartAction = (key: string) => {
   if (key.startsWith('chartType-')) {
     const newChartType = key.replace('chartType-', '');
     changeChartType(newChartType);
+    return;
+  }
+
+  // 处理主题切换
+  if (key.startsWith('theme-')) {
+    const newTheme = key.replace('theme-', '');
+    handleThemeChange(newTheme);
     return;
   }
 
@@ -896,8 +906,15 @@ const handleXAxisToggle = (show: boolean) => {
 // 主题切换
 const handleThemeChange = (newTheme: string) => {
   try {
-    // 这里需要调用主题切换逻辑
-    // emit('theme-change', newTheme);
+    // 发出主题变更事件，由父组件处理实际的主题切换
+    emit('theme-change', newTheme);
+    
+    // 如果有K线图实例，可以尝试更新图表主题
+    if (klineChartRef.value && chartInstance.value) {
+      // 需要根据KLineChart组件的API来更新主题
+      // klineChartRef.value.updateTheme(newTheme);
+    }
+    
     success.value = `主题已切换为${newTheme === 'dark' ? '暗色' : '亮色'}`;
     emit('success', success.value);
   } catch (err) {

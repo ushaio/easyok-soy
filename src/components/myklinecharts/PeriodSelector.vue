@@ -13,8 +13,14 @@
       </div>
     </div>
 
-    <!-- 图表操作按钮 - 放置在周期切换右侧 -->
+    <!-- 时间周期选择器和图表操作 -->
     <div class="period-actions">
+      <!-- 主题切换按钮 -->
+      <div class="theme-btn" :class="{ 'theme-btn--dark': themeConfig === 'dark' }" @click="handleThemeToggle">
+        <div class="icon-carbon-moon theme-icon" v-if="themeConfig === 'light'"></div>
+        <div class="icon-carbon-sun theme-icon" v-else></div>
+      </div>
+      
       <!-- 配置弹窗按钮 -->
       <div class="config-btn" @click="showConfigModal = true">
         <div class="icon-carbon-settings config-icon"></div>
@@ -84,21 +90,6 @@
               <span class="checkbox-label">显示底部时间轴</span>
             </n-checkbox>
           </div>
-        </div>
-
-        <!-- 主题设置 -->
-        <div class="config-group">
-          <div class="config-group-title">主题设置</div>
-          <n-radio-group v-model:value="themeConfig" @update:value="handleThemeChange">
-            <div class="radio-options-horizontal">
-              <n-radio value="dark">
-                <span class="radio-label">暗色主题</span>
-              </n-radio>
-              <n-radio value="light">
-                <span class="radio-label">亮色主题</span>
-              </n-radio>
-            </div>
-          </n-radio-group>
         </div>
       </div>
       
@@ -235,9 +226,10 @@ const handleXAxisChange = (value: boolean) => {
   saveConfigToStorage();
 };
 
-const handleThemeChange = (value: string) => {
-  themeConfig.value = value;
-  emit('chart-action', `style-theme:${value}`);
+const handleThemeToggle = () => {
+  const newTheme = themeConfig.value === 'dark' ? 'light' : 'dark';
+  themeConfig.value = newTheme;
+  emit('chart-action', `theme-${newTheme}`);
   saveConfigToStorage();
 };
 
@@ -384,6 +376,56 @@ onMounted(() => {
   padding: 0 12px;
   flex-shrink: 0;
   gap: 8px; /* 按钮间距 */
+}
+
+/* 主题切换按钮样式 */
+.theme-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.theme-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.theme-btn--dark {
+  background: rgba(255, 200, 100, 0.15);
+  border-color: rgba(255, 200, 100, 0.3);
+}
+
+.theme-btn--dark:hover {
+  background: rgba(255, 200, 100, 0.25);
+  border-color: rgba(255, 200, 100, 0.5);
+}
+
+.theme-icon {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  transition: all 0.2s ease;
+}
+
+.theme-btn:hover .theme-icon {
+  color: rgba(255, 255, 255, 1);
+  transform: scale(1.1);
+}
+
+.theme-btn--dark .theme-icon {
+  color: rgba(255, 200, 100, 1);
+}
+
+.theme-btn--dark:hover .theme-icon {
+  color: rgba(255, 220, 120, 1);
+  transform: scale(1.1) rotate(15deg);
 }
 
 /* 配置按钮样式 */
@@ -605,12 +647,14 @@ onMounted(() => {
     gap: 6px;
   }
 
+  .theme-btn,
   .config-btn,
   .operation-menu-trigger {
     width: 24px;
     height: 24px;
   }
 
+  .theme-icon,
   .config-icon,
   .menu-arrow {
     font-size: 10px;
