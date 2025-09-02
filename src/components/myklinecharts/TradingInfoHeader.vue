@@ -81,7 +81,6 @@ const priceChangeClass = computed(() => {
   gap: 32px;
   padding: 16px 20px 12px 20px;
   border-bottom: 1px solid var(--border-color, #e5e7eb);
-  background: var(--card-color, #ffffff);
 }
 
 /* 交易对信息 */
