@@ -990,7 +990,7 @@ watch(() => props.currentPrice, (newPrice) => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0; /* 移除所有间隙，实现完全无缝 */
+  gap: 12px; /* 为StatusPanel和kline-chart-card之间添加间距 */
 }
 
 .kline-chart-card {
@@ -1051,7 +1051,7 @@ watch(() => props.currentPrice, (newPrice) => {
 /* 响应式设计 */
 @media (max-width: 768px) {
   .my-kline-chart {
-    gap: 0; /* 移动端也保持无间隙 */
+    gap: 8px; /* 移动端使用较小的间距 */
   }
   
   .kline-chart-card {
