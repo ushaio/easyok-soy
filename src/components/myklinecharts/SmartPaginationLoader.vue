@@ -75,29 +75,22 @@ class SmartPaginationLoader {
     if (Array.isArray(data) && data.length > 0) {
       console.log('📊 设置K线数据:', data.length, '条记录');
       this.allData = [...data].sort((a, b) => a.timestamp - b.timestamp);
-      // 数据设置后，自动初始加载
-      this.handleInitLoad();
-    }
-  }
+      
+      // 重置加载状态
+      this.resetLoaderState();
+      
+      // 直接更新加载数据的状态
+      const totalCount = this.allData.length;
+      const loadSize = Math.min(this.INIT_LOAD_SIZE, totalCount);
 
-  // 处理初始加载（简化版）
-  private handleInitLoad() {
-    if (this.allData.length === 0) return;
-    
-    const totalCount = this.allData.length;
-    const loadSize = Math.min(this.INIT_LOAD_SIZE, totalCount);
+      // 从最新数据开始加载
+      this.currentStartIndex = Math.max(0, totalCount - loadSize);
+      this.currentEndIndex = totalCount;
+      this.loadedData = this.allData.slice(this.currentStartIndex, this.currentEndIndex);
 
-    // 从最新数据开始加载
-    this.currentStartIndex = Math.max(0, totalCount - loadSize);
-    this.currentEndIndex = totalCount;
+      console.log(`✅ K线数据设置完成: ${this.loadedData.length}条数据`);
 
-    this.loadedData = this.allData.slice(this.currentStartIndex, this.currentEndIndex);
-
-    console.log(`✅ 初始加载完成: ${this.loadedData.length}条数据`);
-
-    // 通知图表更新数据
-    if (this.chartInstance && this.chartInstance.applyNewData) {
-      this.chartInstance.applyNewData(this.loadedData);
+      // K线图表会通过DataLoader接口自动获取数据，无需手动调用
     }
   }
 
