@@ -106,9 +106,13 @@
 import { ref, computed, onMounted, h, watch } from 'vue';
 import { NDropdown, NModal, NButton, NRadioGroup, NRadio, NCheckbox, NSpace } from 'naive-ui';
 import { saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
+import { useThemeStore } from '@/store/modules/theme';
 
 // 响应式数据
 const showConfigModal = ref(false);
+
+// 全局主题store
+const themeStore = useThemeStore();
 
 // 配置项状态
 const chartTypeConfig = ref('candle_solid');
@@ -116,7 +120,13 @@ const gridConfig = ref(true);
 const crosshairConfig = ref(true);
 const yAxisConfig = ref(true);
 const xAxisConfig = ref(true);
-const themeConfig = ref('dark');
+// 主题配置直接从store获取，不再单独维护
+const themeConfig = computed({
+  get: () => themeStore.darkMode ? 'dark' : 'light',
+  set: (value: string) => {
+    themeStore.setDarkMode(value === 'dark');
+  }
+});
 
 // 持久化存储键
 const STORAGE_KEY = 'kline_selectedPeriod';
@@ -347,10 +357,15 @@ const handleXAxisChange = (value: boolean) => {
 
 const handleThemeToggle = () => {
   const newTheme = themeConfig.value === 'dark' ? 'light' : 'dark';
+  console.log(`🎨 主题切换按钮点击，切换到: ${newTheme}`);
+  
+  // 直接更新全局主题store，computed会自动同步
   themeConfig.value = newTheme;
-  const eventKey = `theme-${newTheme}`;
-  console.log(`🎨 主题切换按钮点击，发出事件: ${eventKey}`);
-  emit('chart-action', eventKey);
+  
+  // 发出图表操作事件，让图表组件同步主题
+  emit('chart-action', `theme-${newTheme}`);
+  
+  // 保存到本地存储
   saveConfigToStorage();
 };
 
@@ -402,7 +417,14 @@ const loadPersistedConfig = () => {
     crosshairConfig.value = savedConfig.crosshair;
     yAxisConfig.value = savedConfig.yAxis;
     xAxisConfig.value = savedConfig.xAxis;
-    themeConfig.value = savedConfig.theme;
+    
+    // 同步主题到全局store
+    if (savedConfig.theme) {
+      console.log(`🎨 从存储恢复主题: ${savedConfig.theme}`);
+      themeStore.setDarkMode(savedConfig.theme === 'dark');
+      // 发出主题切换事件通知图表组件
+      emit('chart-action', `theme-${savedConfig.theme}`);
+    }
     
     // 发出配置加载事件
     emit('config-loaded', savedConfig);

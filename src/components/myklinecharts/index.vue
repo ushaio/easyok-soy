@@ -41,7 +41,7 @@
         :selected-period="selectedPeriod" 
         @period-change="changePeriod" 
         @chart-action="handleChartAction"
-        @period-loaded="onPeriodLoaded" 
+        @period-loaded="onPeriodLoaded"
       />
 
       <!-- K线图表核心组件 -->
