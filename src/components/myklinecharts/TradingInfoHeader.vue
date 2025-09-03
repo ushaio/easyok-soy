@@ -3,19 +3,19 @@
   <div class="trading-info-header">
     <!-- 交易对和基础信息 -->
     <div class="symbol-info">
-      <div class="symbol-name">{{ currentSymbol }}</div>
+      <div class="symbol-name">{{ tradingPairInfo.symbol }}</div>
       <div class="symbol-tag">永续</div>
     </div>
 
     <!-- 价格信息 -->
     <div class="price-info">
       <div class="current-price">
-        <span class="price-value">{{ formatPrice(currentPrice) }}</span>
+        <span class="price-value">{{ formatPrice(tradingPairInfo.currentPrice) }}</span>
         <span class="price-currency">USDT</span>
       </div>
       <div class="price-change" :class="priceChangeClass">
-        <span class="change-percent">{{ formatPercent(priceChangePercent) }}</span>
-        <span class="change-value">{{ formatPriceChange(priceChange) }}</span>
+        <span class="change-percent">{{ formatPercent(tradingPairInfo.priceChangePercent) }}</span>
+        <span class="change-value">{{ formatPriceChange(tradingPairInfo.priceChange) }}</span>
       </div>
     </div>
 
@@ -23,15 +23,15 @@
     <div class="stats-info">
       <div class="stat-item">
         <span class="stat-label">24h最高</span>
-        <span class="stat-value">{{ formatPrice(high24h) }}</span>
+        <span class="stat-value">{{ formatPrice(tradingPairInfo.high24h) }}</span>
       </div>
       <div class="stat-item">
         <span class="stat-label">24h最低</span>
-        <span class="stat-value">{{ formatPrice(low24h) }}</span>
+        <span class="stat-value">{{ formatPrice(tradingPairInfo.low24h) }}</span>
       </div>
       <div class="stat-item">
         <span class="stat-label">24h成交量</span>
-        <span class="stat-value">{{ formatVolume(volume24h) }}</span>
+        <span class="stat-value">{{ formatVolume(tradingPairInfo.volume24h) }}</span>
       </div>
     </div>
   </div>
@@ -46,9 +46,9 @@ import {
   formatVolume
 } from '@/utils/myKLineChartsUtil';
 
-// 定义 props
-interface Props {
-  currentSymbol: string;
+// 交易对信息接口
+interface TradingPairInfo {
+  symbol: string;
   currentPrice: number;
   priceChange: number;
   priceChangePercent: number;
@@ -57,19 +57,26 @@ interface Props {
   volume24h: number;
 }
 
+// 定义 props
+interface Props {
+  tradingPairInfo: TradingPairInfo;
+}
+
 const props = withDefaults(defineProps<Props>(), {
-  currentSymbol: 'BTC-USDT',
-  currentPrice: 43250.50,
-  priceChange: 1325.40,
-  priceChangePercent: 3.17,
-  high24h: 44180.00,
-  low24h: 41900.25,
-  volume24h: 125480000
+  tradingPairInfo: () => ({
+    symbol: 'BTC-USDT',
+    currentPrice: 43250.50,
+    priceChange: 1325.40,
+    priceChangePercent: 3.17,
+    high24h: 44180.00,
+    low24h: 41900.25,
+    volume24h: 125480000
+  })
 });
 
 // 价格变化样式计算
 const priceChangeClass = computed(() => {
-  return props.priceChange >= 0 ? 'price-up' : 'price-down';
+  return props.tradingPairInfo.priceChange >= 0 ? 'price-up' : 'price-down';
 });
 </script>
 

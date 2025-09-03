@@ -28,15 +28,7 @@
     <!-- 主体K线图卡片 -->
     <n-card class="kline-chart-card" :bordered="showBorder">
       <!-- 交易对信息头部 -->
-      <TradingInfoHeader 
-        :current-symbol="currentSymbol" 
-        :current-price="currentPrice" 
-        :price-change="priceChange"
-        :price-change-percent="priceChangePercent" 
-        :high24h="high24h" 
-        :low24h="low24h" 
-        :volume24h="volume24h" 
-      />
+      <TradingInfoHeader :trading-pair-info="props.tradingPairInfo" />
 
       <!-- 时间周期选择器和图表操作 -->
       <PeriodSelector 
@@ -139,6 +131,17 @@ defineOptions({
 });
 
 // ===== Props接口定义 =====
+// 交易对信息接口
+interface TradingPairInfo {
+  symbol: string;
+  currentPrice: number;
+  priceChange: number;
+  priceChangePercent: number;
+  high24h: number;
+  low24h: number;
+  volume24h: number;
+}
+
 interface Props {
   // 基础配置
   width?: string | number;
@@ -146,14 +149,8 @@ interface Props {
   showBorder?: boolean;
   showStatusPanel?: boolean;
   
-  // 交易对数据
-  symbol?: string;
-  currentPrice?: number;
-  priceChange?: number;
-  priceChangePercent?: number;
-  high24h?: number;
-  low24h?: number;
-  volume24h?: number;
+  // 交易对数据（封装为对象）
+  tradingPairInfo?: TradingPairInfo;
   
   // K线数据（由业务页面提供）
   klineData?: any[]; // K线数据数组
@@ -176,13 +173,15 @@ const props = withDefaults(defineProps<Props>(), {
   height: '600px',
   showBorder: true,
   showStatusPanel: false,
-  symbol: 'BTC-USDT',
-  currentPrice: 43250.50,
-  priceChange: 1325.40,
-  priceChangePercent: 3.17,
-  high24h: 44180.00,
-  low24h: 41900.25,
-  volume24h: 125480000,
+  tradingPairInfo: () => ({
+    symbol: 'BTC-USDT',
+    currentPrice: 43250.50,
+    priceChange: 1325.40,
+    priceChangePercent: 3.17,
+    high24h: 44180.00,
+    low24h: 41900.25,
+    volume24h: 125480000
+  }),
   klineData: () => [], // 默认空数组，由业务页面提供数据
   initialPeriod: '1d',
   initialChartType: 'candle_solid',
@@ -243,14 +242,14 @@ const chartType = ref(props.initialChartType);
 const showGrid = ref(props.showGrid);
 const showCrosshair = ref(props.showCrosshair);
 
-// 交易对信息
-const currentSymbol = ref(props.symbol);
-const currentPrice = ref(props.currentPrice);
-const priceChange = ref(props.priceChange);
-const priceChangePercent = ref(props.priceChangePercent);
-const high24h = ref(props.high24h);
-const low24h = ref(props.low24h);
-const volume24h = ref(props.volume24h);
+// 交易对信息（从封装对象中提取）
+const currentSymbol = ref(props.tradingPairInfo?.symbol || 'BTC-USDT');
+const currentPrice = ref(props.tradingPairInfo?.currentPrice || 0);
+const priceChange = ref(props.tradingPairInfo?.priceChange || 0);
+const priceChangePercent = ref(props.tradingPairInfo?.priceChangePercent || 0);
+const high24h = ref(props.tradingPairInfo?.high24h || 0);
+const low24h = ref(props.tradingPairInfo?.low24h || 0);
+const volume24h = ref(props.tradingPairInfo?.volume24h || 0);
 
 // K线数据
 const klineData = ref(props.klineData || []);
@@ -1023,21 +1022,30 @@ onUnmounted(() => {
 });
 
 // ===== 监听Props变化 =====
-watch(() => props.symbol, (newSymbol) => {
-  currentSymbol.value = newSymbol;
-  // 如果交易对变化，请求新的数据
-  if (chartInstance.value) {
-    requestMoreData({
-      symbol: newSymbol,
-      period: selectedPeriod.value,
-      limit: 500
-    });
+// 监听交易对信息变化
+watch(() => props.tradingPairInfo, (newTradingPairInfo) => {
+  if (newTradingPairInfo) {
+    const oldSymbol = currentSymbol.value;
+    
+    // 更新内部状态
+    currentSymbol.value = newTradingPairInfo.symbol;
+    currentPrice.value = newTradingPairInfo.currentPrice;
+    priceChange.value = newTradingPairInfo.priceChange;
+    priceChangePercent.value = newTradingPairInfo.priceChangePercent;
+    high24h.value = newTradingPairInfo.high24h;
+    low24h.value = newTradingPairInfo.low24h;
+    volume24h.value = newTradingPairInfo.volume24h;
+    
+    // 如果交易对变化，请求新的数据
+    if (chartInstance.value && oldSymbol !== newTradingPairInfo.symbol) {
+      requestMoreData({
+        symbol: newTradingPairInfo.symbol,
+        period: selectedPeriod.value,
+        limit: 500
+      });
+    }
   }
-});
-
-watch(() => props.currentPrice, (newPrice) => {
-  currentPrice.value = newPrice;
-});
+}, { deep: true });
 
 // 监听K线数据变化
 watch(() => props.klineData, (newKLineData) => {

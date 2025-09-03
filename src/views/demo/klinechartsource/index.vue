@@ -13,13 +13,7 @@
     <!-- MyKLineChart 统一组件 -->
     <MyKLineChart
       ref="myKLineChartRef"
-      :symbol="currentSymbol"
-      :current-price="currentPrice"
-      :price-change="priceChange"
-      :price-change-percent="priceChangePercent"
-      :high24h="high24h"
-      :low24h="low24h"
-      :volume24h="volume24h"
+      :trading-pair-info="tradingPairInfo"
       :klineData="klineData"
       :initial-period="selectedPeriod"
       :initial-chart-type="chartType"
@@ -85,7 +79,7 @@ onMounted(() => {
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', updateWindowHeight);
     updateWindowHeight(); // 初始化设置
-    
+
     // 初始加载K线数据
     loadKLineData(selectedPeriod.value);
   }
@@ -105,14 +99,16 @@ const selectedPeriod = ref('1d');
 const showGrid = ref(true);
 const showCrosshair = ref(true);
 
-// 交易对信息
-const currentSymbol = ref('BTC-USDT');
-const currentPrice = ref(43250.50);
-const priceChange = ref(1325.40);
-const priceChangePercent = ref(3.17);
-const high24h = ref(44180.00);
-const low24h = ref(41900.25);
-const volume24h = ref(125480000);
+// 交易对信息（封装为对象）
+const tradingPairInfo = ref({
+  symbol: 'BTC-USDT',
+  currentPrice: 43250.50,
+  priceChange: 1325.40,
+  priceChangePercent: 3.17,
+  high24h: 44180.00,
+  low24h: 41900.25,
+  volume24h: 125480000
+});
 
 // ===== 数据加载功能 =====
 
@@ -135,18 +131,18 @@ const loadKLineData = async (period: string = '1d') => {
   try {
     isLoading.value = true;
     console.log('📡 开始加载K线数据...', period);
-    
+
     const dataUrl = getDataSourceUrl(period);
     console.log(`📊 根据周期 ${period} 选择数据源: ${dataUrl}`);
-    
+
     const response = await fetch(dataUrl);
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
-    
+
     const data = await response.json();
     klineData.value = data.sort((a: any, b: any) => a.timestamp - b.timestamp);
-    
+
     console.log('✅ K线数据加载完成:', {
       周期: period,
       数据源: dataUrl,
