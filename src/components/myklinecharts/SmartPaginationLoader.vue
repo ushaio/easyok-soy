@@ -469,6 +469,13 @@ const getDataLoader = () => {
   return loaderInstance.value;
 };
 
+// 设置K线数据（由业务页面调用）
+const setKLineData = (data: any[]) => {
+  if (loaderInstance.value) {
+    loaderInstance.value.setKLineData(data);
+  }
+};
+
 // 自动初始化功能
 const autoInitialize = async () => {
   if (props.chartInstance && props.period) {
@@ -494,7 +501,7 @@ const autoInitialize = async () => {
       
       // 如果有初始K线数据，直接设置
       if (props.klineData && props.klineData.length > 0) {
-        setKLineData(props.klineData);
+        loader.setKLineData(props.klineData);
       }
       
       console.log('✅ SmartPaginationLoader 自动初始化完成');
@@ -509,9 +516,9 @@ const autoInitialize = async () => {
 
 // 监听K线数据变化，自动设置数据
 watch(() => props.klineData, (newKLineData) => {
-  if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0) {
+  if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0 && loaderInstance.value) {
     console.log('📊 检测到K线数据更新:', newKLineData.length, '条记录');
-    setKLineData(newKLineData);
+    loaderInstance.value.setKLineData(newKLineData);
   }
 }, { deep: true, immediate: true });
 
@@ -541,7 +548,7 @@ defineExpose({
   resetLoader,
   getLoadingStats,
   getDataLoader,
-  setKLineData, // 新增：设置K线数据方法
+  setKLineData, // 设置K线数据方法
   loaderInstance: computed(() => loaderInstance.value),
   autoInitialize
 });
