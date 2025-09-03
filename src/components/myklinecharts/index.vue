@@ -927,8 +927,13 @@ const exportChart = () => {
 const setKLineData = (data: any[]) => {
   if (Array.isArray(data) && data.length > 0) {
     console.log('📊 设置K线数据:', data.length, '条记录');
-    if (klineChartRef.value && klineChartRef.value.setKLineData) {
-      klineChartRef.value.setKLineData(data);
+    
+    // 更新内部数据引用
+    klineData.value = data;
+    
+    // 通过SmartPaginationLoader设置数据
+    if (smartLoaderRef.value && smartLoaderRef.value.setKLineData) {
+      smartLoaderRef.value.setKLineData(data);
       success.value = `已加载${data.length}条K线数据`;
       emit('data-loaded', data);
       emit('success', success.value);

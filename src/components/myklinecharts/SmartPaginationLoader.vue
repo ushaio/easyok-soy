@@ -90,7 +90,11 @@ class SmartPaginationLoader {
 
       console.log(`✅ K线数据设置完成: ${this.loadedData.length}条数据`);
 
-      // K线图表会通过DataLoader接口自动获取数据，无需手动调用
+      // 触发图表重新初始化数据加载
+      if (this.chartInstance && this.chartInstance.resetData) {
+        this.chartInstance.resetData();
+        console.log('🔄 已触发图表重新加载数据');
+      }
     }
   }
 
