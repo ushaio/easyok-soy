@@ -248,6 +248,10 @@ const volume24h = ref(props.volume24h);
 const mainChartIndicators = getMainChartIndicators();
 const subChartIndicators = getSubChartIndicators();
 
+// 副图指标管理
+const maxSubIndicators = SUB_INDICATOR_LIMITS.max;
+const activeSubIndicators = ref<string[]>([]); // 当前激活的副图指标列表
+
 // 固定指标面板高度，不再动态计算，参考demo实现
 const FIXED_INDICATOR_PANEL_HEIGHT = 80; // 固定高度，让K线图源码自动管理副图高度
 
@@ -473,11 +477,19 @@ const restoreIndicatorsFromState = (indicatorStates) => {
   
   console.log('🔄 开始从持久化状态恢复指标...');
   
+  // 清空当前副图指标列表
+  activeSubIndicators.value = [];
+  
   Object.keys(indicatorStates).forEach(indicatorName => {
     if (indicatorStates[indicatorName]) {
       try {
         // 静默创建指标，不触发额外的状态更新
         createIndicatorByName(indicatorName);
+        
+        // 如果是副图指标，添加到激活列表
+        if (isSubIndicator(indicatorName)) {
+          activeSubIndicators.value.push(indicatorName);
+        }
         
         console.log(`✅ 恢复指标: ${indicatorName}`);
       } catch (err) {
@@ -486,7 +498,7 @@ const restoreIndicatorsFromState = (indicatorStates) => {
     }
   });
   
-  console.log('✅ 指标恢复完成');
+  console.log('✅ 指标恢复完成, 当前副图指标:', activeSubIndicators.value);
 };
 
 // 新增：处理指标状态变化
@@ -509,19 +521,58 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
   try {
     if (enabled) {
+      // 检查副图指标数量限制
+      const isSubChart = isSubIndicator(indicatorName);
+      
+      if (isSubChart && activeSubIndicators.value.length >= maxSubIndicators) {
+        // 超出限制，关闭最早的副图指标
+        const oldestIndicator = activeSubIndicators.value[0];
+        console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
+        
+        // 关闭最早的指标
+        removeIndicatorByName(oldestIndicator);
+        activeSubIndicators.value.shift(); // 移除第一个
+        
+        // 更新IndicatorPanel的状态
+        if (indicatorPanelRef.value?.setIndicators) {
+          const currentIndicators = indicatorPanelRef.value.getIndicators();
+          currentIndicators[oldestIndicator] = false;
+          indicatorPanelRef.value.setIndicators(currentIndicators);
+        }
+        
+        success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
+      }
+      
       // 创建指标
       createIndicatorByName(indicatorName);
+      
+      // 如果是副图指标，添加到激活列表
+      if (isSubChart) {
+        activeSubIndicators.value.push(indicatorName);
+      }
+      
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicatorByName(indicatorName);
+      
+      // 如果是副图指标，从激活列表中移除
+      if (isSubIndicator(indicatorName)) {
+        const index = activeSubIndicators.value.indexOf(indicatorName);
+        if (index > -1) {
+          activeSubIndicators.value.splice(index, 1);
+        }
+      }
+      
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
 
     emit('indicator-toggled', indicatorName, enabled);
     emit('success', success.value);
+    
+    console.log('📊 当前副图指标列表:', activeSubIndicators.value);
     
   } catch (err) {
     const errorMsg = `指标${indicatorName}操作失败: ${err}`;
