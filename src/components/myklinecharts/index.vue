@@ -253,7 +253,7 @@ const maxSubIndicators = SUB_INDICATOR_LIMITS.max;
 const activeSubIndicators = ref<string[]>([]); // 当前激活的副图指标列表
 
 // 固定指标面板高度，不再动态计算，参考demo实现
-const FIXED_INDICATOR_PANEL_HEIGHT = 80; // 固定高度，让K线图源码自动管理副图高度
+const FIXED_INDICATOR_PANEL_HEIGHT = 70; // 调整为70px，与tab内容高度一致
 
 // 数据加载信息
 const dataLoadingInfo = ref({
@@ -1024,7 +1024,7 @@ watch(() => props.currentPrice, (newPrice) => {
 .indicator-panel-area {
   /* 使用flex布局，固定在底部 */
   flex-shrink: 0; /* 不允许收缩 */
-  height: 80px; /* 固定高度 */
+  height: 70px; /* 调整高度与tab内容一致，减少留白 */
   overflow: visible; /* 防止内容被裁剪 */
   background: var(--bg-color, #ffffff);
   /* 移除border-top，实现与K线图的无缝连接 */

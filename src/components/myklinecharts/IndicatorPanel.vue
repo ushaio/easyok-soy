@@ -314,7 +314,7 @@ onMounted(() => {
 .tab-switcher {
   display: flex;
   align-items: center;
-  height: 32px;
+  height: 28px; /* 减少高度，与整体70px匹配 */
   padding: 0 12px;
   /* 移除border-bottom，实现与指标内容区的无缝连接 */
   background: rgba(0, 0, 0, 0.03);
@@ -391,12 +391,12 @@ onMounted(() => {
   align-items: flex-start;
   /* 修改为顶部对齐，适应多行 */
   flex: 1; /* 占用剩余空间 */
-  min-height: 36px;
+  min-height: 32px; /* 减少最小高度 */
   /* 最小高度 */
-  max-height: 72px;
+  max-height: 38px; /* 减少最大高度，与70px总高度匹配 */
   /* 最大高度，支持2行显示 */
-  padding: 6px 12px 0 12px;
-  /* 调整padding，底部无间距实现完全贴底 */
+  padding: 4px 12px 0 12px;
+  /* 调整padding，减少顶部间距 */
   overflow-x: auto;
   overflow-y: hidden;
   /* 隐藏垂直滚动条 */
@@ -502,7 +502,7 @@ onMounted(() => {
   /* 移动端指标tab样式优化 */
   .tab-switcher {
     padding: 0 8px;
-    height: 28px;
+    height: 24px; /* 进一步减少移动端高度 */
   }
 
   .tab-switch-item {
@@ -512,8 +512,8 @@ onMounted(() => {
   }
 
   .indicator-tabs-container {
-    padding: 6px 8px 0 8px;
-    height: 32px;
+    padding: 4px 8px 0 8px;
+    height: 28px; /* 减少移动端高度 */
   }
 
   .indicator-tab {
