@@ -1,6 +1,8 @@
 ﻿﻿<!--
   K线图源码演示页面 - 使用MyKLineChart统一组件
   展示完整的K线图功能，包括：
+  - 交易所和交易对选择
+  - 真实API数据加载
   - 交易对信息展示
   - 时间周期选择和图表操作
   - K线图表核心功能
@@ -10,6 +12,62 @@
 -->
 <template>
   <div class="kline-source-demo">
+    <!-- 顶部控制面板 -->
+    <n-card class="control-panel" :bordered="false">
+      <div class="control-row">
+        <div class="control-item">
+          <n-text class="control-label">交易所：</n-text>
+          <n-select
+            v-model:value="selectedExchange"
+            :options="exchangeOptions"
+            placeholder="选择交易所"
+            style="width: 120px"
+            @update:value="onExchangeChange"
+          />
+        </div>
+        
+        <div class="control-item">
+          <n-text class="control-label">交易对：</n-text>
+          <n-select
+            v-model:value="selectedSymbol"
+            :options="symbolOptions"
+            placeholder="选择交易对"
+            style="width: 150px"
+            filterable
+            @update:value="onSymbolChange"
+          />
+        </div>
+        
+        <div class="control-item">
+          <n-text class="control-label">时间粒度：</n-text>
+          <n-select
+            v-model:value="selectedTimeframe"
+            :options="timeframeOptions"
+            placeholder="选择时间粒度"
+            style="width: 100px"
+            @update:value="onTimeframeChange"
+          />
+        </div>
+        
+        <div class="control-item">
+          <n-button
+            type="primary"
+            :loading="isLoading"
+            :disabled="!selectedExchange || !selectedSymbol || !selectedTimeframe"
+            @click="fetchRealKLineData"
+          >
+            {{ isLoading ? '加载中...' : '加载数据' }}
+          </n-button>
+        </div>
+        
+        <div class="control-item">
+          <n-text depth="3" style="font-size: 12px">
+            数据源：{{ isUsingRealAPI ? '真实API' : '本地JSON' }}
+          </n-text>
+        </div>
+      </div>
+    </n-card>
+
     <!-- MyKLineChart 统一组件 -->
     <MyKLineChart
       ref="myKLineChartRef"
@@ -38,8 +96,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { NCard, NSelect, NButton, NText } from 'naive-ui';
 import { version } from '@/components/klinechart-source';
 import MyKLineChart from '@/components/myklinecharts/index.vue';
+import { getKlineData, convertKlineDataToChartFormat } from '@/api/kline';
 
 // 页面标题
 defineOptions({
@@ -50,6 +110,43 @@ defineOptions({
 // K线数据
 const klineData = ref<any[]>([]);
 const isLoading = ref(false);
+const isUsingRealAPI = ref(false); // 标识是否使用真实API
+
+// ===== 控制面板状态 =====
+// 交易所选择
+const selectedExchange = ref('okx');
+const exchangeOptions = [
+  { label: 'OKX', value: 'okx' },
+  { label: '币安', value: 'binance' },
+  { label: '火币', value: 'huobi' }
+];
+
+// 交易对选择
+const selectedSymbol = ref('BTC-USDT');
+const symbolOptions = ref([
+  { label: 'BTC-USDT', value: 'BTC-USDT' },
+  { label: 'ETH-USDT', value: 'ETH-USDT' },
+  { label: 'BNB-USDT', value: 'BNB-USDT' },
+  { label: 'ADA-USDT', value: 'ADA-USDT' },
+  { label: 'SOL-USDT', value: 'SOL-USDT' },
+  { label: 'DOT-USDT', value: 'DOT-USDT' },
+  { label: 'AVAX-USDT', value: 'AVAX-USDT' },
+  { label: 'MATIC-USDT', value: 'MATIC-USDT' }
+]);
+
+// 时间粒度选择
+const selectedTimeframe = ref('1d');
+const timeframeOptions = [
+  { label: '1分钟', value: '1m' },
+  { label: '5分钟', value: '5m' },
+  { label: '15分钟', value: '15m' },
+  { label: '30分钟', value: '30m' },
+  { label: '1小时', value: '1h' },
+  { label: '4小时', value: '4h' },
+  { label: '1日', value: '1d' },
+  { label: '1周', value: '1w' },
+  { label: '1月', value: '1M' }
+];
 
 // ===== 响应式数据 =====
 const myKLineChartRef = ref<any>(null);
@@ -58,8 +155,8 @@ const myKLineChartRef = ref<any>(null);
 const windowHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 600);
 
 const chartHeight = computed(() => {
-  // 基础高度：视窗高度减去页面padding(40px)
-  const baseHeight = windowHeight.value - 40;
+  // 基础高度：视窗高度减去页面padding(40px)和控制面板高度(70px)
+  const baseHeight = windowHeight.value - 40 - 70;
   // StatusPanel优化后约占用80px高度（包括margins）
   return `${Math.max(baseHeight - 80, 400)}px`; // 确保最小400px
 });
@@ -74,7 +171,7 @@ onMounted(() => {
     window.addEventListener('resize', updateWindowHeight);
     updateWindowHeight(); // 初始化设置
 
-    // 初始加载K线数据（使用图表配置的默认周期）
+    // 默认加载本地演示数据，用户可通过控制面板切换到真实API
     loadKLineData(chartConfig.value.initialPeriod);
   }
 });
@@ -104,6 +201,92 @@ const tradingPairInfo = ref({
   volume24h: 125480000
 });
 
+// ===== 控制面板事件处理 =====
+
+// 交易所变化事件
+const onExchangeChange = (exchange: string) => {
+  console.log('📈 交易所选择变化:', exchange);
+  selectedExchange.value = exchange;
+  // 交易所变化时可以更新可用的交易对列表（根据需要）
+};
+
+// 交易对变化事件
+const onSymbolChange = (symbol: string) => {
+  console.log('💱 交易对选择变化:', symbol);
+  selectedSymbol.value = symbol;
+  // 更新交易对信息对象
+  tradingPairInfo.value.symbol = symbol;
+};
+
+// 时间粒度变化事件
+const onTimeframeChange = (timeframe: string) => {
+  console.log('⏰ 时间粒度选择变化:', timeframe);
+  selectedTimeframe.value = timeframe;
+};
+
+// 获取真实K线数据
+const fetchRealKLineData = async () => {
+  if (!selectedExchange.value || !selectedSymbol.value || !selectedTimeframe.value) {
+    console.warn('⚠️ 请选择完整的参数');
+    return;
+  }
+
+  try {
+    isLoading.value = true;
+    isUsingRealAPI.value = true;
+    
+    console.log('📡 开始获取真实K线数据...', {
+      exchange: selectedExchange.value,
+      symbol: selectedSymbol.value,
+      timeframe: selectedTimeframe.value
+    });
+
+    const response = await getKlineData({
+      exchange: selectedExchange.value,
+      symbol: selectedSymbol.value,
+      timeframe: selectedTimeframe.value,
+      limit: 300
+    });
+
+    if (response && response.data && Array.isArray(response.data)) {
+      // 转换为图表格式
+      const chartData = convertKlineDataToChartFormat(response.data);
+      klineData.value = chartData;
+      
+      // 更新交易对信息（模拟最新价格数据）
+      if (chartData.length > 0) {
+        const latestData = chartData[chartData.length - 1];
+        const prevData = chartData[chartData.length - 2];
+        
+        tradingPairInfo.value = {
+          symbol: selectedSymbol.value,
+          currentPrice: latestData.close,
+          priceChange: prevData ? latestData.close - prevData.close : 0,
+          priceChangePercent: prevData ? ((latestData.close - prevData.close) / prevData.close) * 100 : 0,
+          high24h: Math.max(...chartData.slice(-24).map(d => d.high)),
+          low24h: Math.min(...chartData.slice(-24).map(d => d.low)),
+          volume24h: chartData.slice(-24).reduce((sum, d) => sum + (d.volume || 0), 0)
+        };
+      }
+
+      console.log('✅ 真实K线数据加载完成:', {
+        数据量: chartData.length,
+        最新价格: tradingPairInfo.value.currentPrice,
+        涨跌幅: tradingPairInfo.value.priceChangePercent.toFixed(2) + '%'
+      });
+    } else {
+      console.error('❌ API返回数据格式错误:', response);
+    }
+  } catch (error) {
+    console.error('❌ 获取真实K线数据失败:', error);
+    isUsingRealAPI.value = false;
+    // 降级到本地数据
+    await loadKLineData(selectedTimeframe.value);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
 // ===== 数据加载功能 =====
 
 // 根据周期获取数据源URL
@@ -120,11 +303,12 @@ const getDataSourceUrl = (period: string) => {
   }
 };
 
-// 加载K线数据
+// 加载K线数据（本地JSON数据）
 const loadKLineData = async (period: string = '1d') => {
   try {
     isLoading.value = true;
-    console.log('📡 开始加载K线数据...', period);
+    isUsingRealAPI.value = false; // 标记为本地数据
+    console.log('📡 开始加载本地K线数据...', period);
 
     const dataUrl = getDataSourceUrl(period);
     console.log(`📊 根据周期 ${period} 选择数据源: ${dataUrl}`);
@@ -155,11 +339,29 @@ const loadKLineData = async (period: string = '1d') => {
 };
 
 // 处理更多数据请求（由MyKLineChart组件发起）
-const onRequestMoreData = (params: { symbol: string; period: string; before?: number; limit?: number }) => {
+const onRequestMoreData = async (params: { symbol: string; period: string; before?: number; limit?: number }) => {
   console.log('📊 收到数据请求:', params);
-  // 在真实应用中，这里会调用API获取更多数据
-  // 现在只是简单重新加载当前周期的数据
-  loadKLineData(params.period);
+  
+  if (isUsingRealAPI.value && selectedExchange.value) {
+    // 使用真实API获取更多历史数据
+    try {
+      console.log('📡 通过API获取更多历史数据...');
+      // 这里可以调用 getHistoryKlineData 接口
+      // const historyData = await getHistoryKlineData({
+      //   exchange: selectedExchange.value,
+      //   symbol: params.symbol,
+      //   timeframe: params.period,
+      //   beforeTimestamp: params.before || Date.now(),
+      //   limit: params.limit || 100
+      // });
+      console.log('📊 API历史数据请求功能待实现');
+    } catch (error) {
+      console.error('❌ 获取API历史数据失败:', error);
+    }
+  } else {
+    // 降级到本地数据加载
+    loadKLineData(params.period);
+  }
 };
 
 // 图表事件
@@ -243,6 +445,33 @@ console.log('🔧 数据由业务页面提供，组件不再内置数据源');
 </script>
 
 <style scoped>
+/* 控制面板样式 */
+.control-panel {
+  margin-bottom: 16px;
+  background: var(--n-color);
+  border-radius: 8px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.control-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-label {
+  font-size: 14px;
+  color: var(--n-text-color);
+  white-space: nowrap;
+}
+
+/* 页面主容器 */
 .kline-source-demo {
   padding: 20px;
   height: 100vh;
