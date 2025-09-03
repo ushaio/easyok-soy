@@ -303,10 +303,7 @@ const onChartReady = (chart: any) => {
   chartInstance.value = chart;
   dataLoaderInstance = smartLoaderRef.value?.getDataLoader();
   
-  // 图表就绪后，恢复持久化的指标状态
-  setTimeout(() => {
-    restoreIndicatorsFromState();
-  }, 100); // 短暂延迟，确保图表完全就绪
+  // 图表就绪后，不需要自动恢复指标状态，由IndicatorPanel组件管理
   
   success.value = 'K线图初始化成功！';
   emit('chart-ready', chart);
@@ -345,7 +342,9 @@ const changePeriod = async (periodValue: string) => {
   try {
     selectedPeriod.value = periodValue;
     
-    const periodConfig = props.periodOptions.find(p => p.value === periodValue);
+    // 从PeriodSelector获取周期配置
+    const periodOptions = periodSelectorRef.value?.getPeriodOptions() || [];
+    const periodConfig = periodOptions.find(p => p.value === periodValue);
     if (periodConfig) {
       chartInstance.value.setPeriod({
         type: periodConfig.type,
