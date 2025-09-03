@@ -307,7 +307,14 @@ const onChartReady = (chart: any) => {
   chartInstance.value = chart;
   dataLoaderInstance = smartLoaderRef.value?.getDataLoader();
   
-  // 图表就绪后，不需要自动恢复指标状态，由IndicatorPanel组件管理
+  // 图表就绪后，从IndicatorPanel获取当前指标状态并恢复
+  setTimeout(() => {
+    if (indicatorPanelRef.value?.getIndicators) {
+      const currentIndicators = indicatorPanelRef.value.getIndicators();
+      console.log('📊 图表就绪后恢复指标状态:', currentIndicators);
+      restoreIndicatorsFromState(currentIndicators);
+    }
+  }, 100); // 短暂延迟，确保IndicatorPanel完全就绪
   
   success.value = 'K线图初始化成功！';
   emit('chart-ready', chart);
@@ -444,9 +451,10 @@ const onIndicatorsLoaded = (savedIndicators: any) => {
   
   // 重要：加载状态后需要实际创建指标（延迟执行，确保图表已就绪）
   if (chartInstance.value) {
+    console.log('📊 图表已就绪，立即恢复指标');
     restoreIndicatorsFromState(savedIndicators);
   } else {
-    // 如果图表未就绪，等图表就绪后再恢复
+    // 如果图表未就绪，等图表就绪后再恢复（onChartReady中会处理）
     console.log('⏳ 图表未就绪，等待图表初始化完成后恢复指标');
   }
 };
