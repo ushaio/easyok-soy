@@ -17,9 +17,12 @@
       ref="smartLoaderRef" 
       :chart-instance="chartInstance" 
       :period="selectedPeriod"
+      :symbol="currentSymbol"
+      :klineData="klineData"
       @loading-status="onLoadingStatus" 
       @loading-info="onLoadingInfo" 
       @loading-error="onLoadingError" 
+      @request-more-data="requestMoreData"
     />
 
     <!-- 主体K线图卡片 -->
@@ -248,6 +251,9 @@ const priceChangePercent = ref(props.priceChangePercent);
 const high24h = ref(props.high24h);
 const low24h = ref(props.low24h);
 const volume24h = ref(props.volume24h);
+
+// K线数据
+const klineData = ref(props.klineData || []);
 
 // 使用配置文件中的指标分类
 const mainChartIndicators = getMainChartIndicators();
@@ -1031,6 +1037,7 @@ watch(() => props.currentPrice, (newPrice) => {
 // 监听K线数据变化
 watch(() => props.klineData, (newKLineData) => {
   if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0) {
+    klineData.value = newKLineData; // 更新内部引用
     setKLineData(newKLineData);
   }
 }, { deep: true });

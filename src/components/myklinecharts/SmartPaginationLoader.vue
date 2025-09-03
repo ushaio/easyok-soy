@@ -8,7 +8,8 @@
   - 加载状态管理
 -->
 <template>
-  <!-- 此组件主要提供逻辑服务，无需UI -->
+  <!-- 逻辑服务组件，使用不可见的空div -->
+  <div style="display: none;"></div>
 </template>
 
 <script setup lang="ts">
@@ -24,12 +25,14 @@ interface Props {
   chartInstance?: any;
   period?: string;
   klineData?: any[]; // 由业务页面提供的K线数据
+  symbol?: string; // 交易对符号
 }
 
 // 定义Props默认值
 const props = withDefaults(defineProps<Props>(), {
   period: '1d',
-  klineData: () => []
+  klineData: () => [],
+  symbol: 'BTC-USDT'
 });
 
 // 定义Events
