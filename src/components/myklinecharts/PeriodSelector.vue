@@ -522,7 +522,7 @@ onMounted(() => {
 /* 时间周期tab样式 - 交易所风格 + 夜间模式适配 */
 .period-tabs {
   background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%));
-  border-bottom: 1px solid var(--border-color-2, #3a3a3a);
+  /* 移除border-bottom，实现与K线图的无缝连接 */
   padding: 0;
   margin: 0;
   display: flex;
@@ -532,12 +532,12 @@ onMounted(() => {
 
 :global(.dark) .period-tabs {
   background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-bottom: 1px solid #3a3a3a;
+  /* 移除border-bottom，实现无缝连接 */
 }
 
 :global(.light) .period-tabs {
   background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
-  border-bottom: 1px solid #dee2e6;
+  /* 移除border-bottom，实现无缝连接 */
 }
 
 .period-tabs-container {

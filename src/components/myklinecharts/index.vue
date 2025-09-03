@@ -1027,7 +1027,7 @@ watch(() => props.currentPrice, (newPrice) => {
   height: 80px; /* 固定高度 */
   overflow: visible; /* 防止内容被裁剪 */
   background: var(--bg-color, #ffffff);
-  border-top: 1px solid var(--border-color, #e0e0e0);
+  /* 移除border-top，实现与K线图的无缝连接 */
   box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.1);
 }
 

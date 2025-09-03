@@ -80,7 +80,7 @@ const priceChangeClass = computed(() => {
   align-items: center;
   gap: 32px;
   padding: 16px 20px 12px 20px;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  /* 移除border-bottom，实现与时间周期组件的无缝连接 */
 }
 
 /* 交易对信息 */

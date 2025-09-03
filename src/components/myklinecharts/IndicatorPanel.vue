@@ -292,7 +292,7 @@ onMounted(() => {
 /* 指标开关tab样式 - 类似时间周期tab + 夜间模式适配 */
 .indicator-tabs {
   background: var(--dark-bg-1, linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%));
-  border-top: 1px solid var(--border-color-2, #3a3a3a);
+  /* 移除border-top，实现与K线图的无缝连接 */
   padding: 0;
   margin: 0;
   display: flex;
@@ -301,12 +301,12 @@ onMounted(() => {
 
 :global(.dark) .indicator-tabs {
   background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-top: 1px solid #3a3a3a;
+  /* 移除border-top，实现无缝连接 */
 }
 
 :global(.light) .indicator-tabs {
   background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
-  border-top: 1px solid #dee2e6;
+  /* 移除border-top，实现无缝连接 */
 }
 
 /* 分页切换器样式 */
@@ -315,17 +315,17 @@ onMounted(() => {
   align-items: center;
   height: 32px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--border-color-2, #3a3a3a);
+  /* 移除border-bottom，实现与指标内容区的无缝连接 */
   background: rgba(0, 0, 0, 0.03);
 }
 
 :global(.dark) .tab-switcher {
-  border-bottom: 1px solid #3a3a3a;
+  /* 移除border-bottom，实现无缝连接 */
   background: rgba(0, 0, 0, 0.1);
 }
 
 :global(.light) .tab-switcher {
-  border-bottom: 1px solid #dee2e6;
+  /* 移除border-bottom，实现无缝连接 */
   background: rgba(0, 0, 0, 0.02);
 }
 
