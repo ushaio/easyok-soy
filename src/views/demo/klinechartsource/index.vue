@@ -20,8 +20,6 @@
       :width="'100%'"
       :height="chartHeight"
       :show-status-panel="true"
-      :enable-auto-update="autoUpdate"
-      :auto-update-interval="updateInterval"
       :enable-persistence="true"
       @chart-ready="onChartReady"
       @chart-error="onChartError"
@@ -89,8 +87,6 @@ onUnmounted(() => {
 });
 
 // 基础配置
-const autoUpdate = ref(false);
-const updateInterval = ref(3000);
 const chartType = ref('candle_solid');
 const selectedPeriod = ref('1d');
 const showGrid = ref(true);

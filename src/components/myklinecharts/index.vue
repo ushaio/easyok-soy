@@ -9,6 +9,7 @@
   - 技术指标管理
   - 智能分页数据加载
   - 状态信息展示
+  - WebSocket实时数据支持（替代轮询机制）
 -->
 <template>
   <div class="my-kline-chart">
@@ -162,8 +163,6 @@ interface Props {
   showCrosshair?: boolean;
   
   // 功能开关
-  enableAutoUpdate?: boolean;
-  autoUpdateInterval?: number;
   enablePersistence?: boolean;
 }
 
@@ -187,8 +186,6 @@ const props = withDefaults(defineProps<Props>(), {
   initialChartType: 'candle_solid',
   showGrid: true,
   showCrosshair: true,
-  enableAutoUpdate: false,
-  autoUpdateInterval: 3000,
   enablePersistence: true
 });
 
