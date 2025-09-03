@@ -18,7 +18,7 @@
         <div class="control-item">
           <n-text class="control-label">交易所：</n-text>
           <n-select
-            v-model:value="selectedExchange"
+            v-model:value="selectedExchangeCode"
             :options="exchangeOptions"
             placeholder="选择交易所"
             style="width: 120px"
@@ -42,7 +42,7 @@
           <n-button
             type="primary"
             :loading="isLoading"
-            :disabled="!selectedExchange || !selectedSymbol"
+            :disabled="!selectedExchangeCode || !selectedSymbol"
             @click="fetchRealKLineData"
           >
             {{ isLoading ? '加载中...' : '加载数据' }}
@@ -103,7 +103,7 @@ const isUsingRealAPI = ref(false); // 标识是否使用真实API
 
 // ===== 控制面板状态 =====
 // 交易所选择
-const selectedExchange = ref('okx');
+const selectedExchangeCode = ref('okx');
 const exchangeOptions = [
   { label: 'OKX', value: 'okx' },
   { label: '币安', value: 'binance' },
@@ -179,9 +179,9 @@ const tradingPairInfo = ref({
 // ===== 控制面板事件处理 =====
 
 // 交易所变化事件
-const onExchangeChange = (exchange: string) => {
-  console.log('📈 交易所选择变化:', exchange);
-  selectedExchange.value = exchange;
+const onExchangeChange = (exchangeCode: string) => {
+  console.log('📈 交易所选择变化:', exchangeCode);
+  selectedExchangeCode.value = exchangeCode;
   // 交易所变化时可以更新可用的交易对列表（根据需要）
 };
 
@@ -195,7 +195,7 @@ const onSymbolChange = (symbol: string) => {
 
 // 获取真实K线数据
 const fetchRealKLineData = async () => {
-  if (!selectedExchange.value || !selectedSymbol.value) {
+  if (!selectedExchangeCode.value || !selectedSymbol.value) {
     console.warn('⚠️ 请选择交易所和交易对');
     return;
   }
@@ -208,13 +208,13 @@ const fetchRealKLineData = async () => {
     const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
     
     console.log('📡 开始获取真实K线数据...', {
-      exchange: selectedExchange.value,
+      exchange: selectedExchangeCode.value,
       symbol: selectedSymbol.value,
       timeframe: currentPeriod
     });
 
     const response = await getKlineData({
-      exchange: selectedExchange.value,
+      exchange: selectedExchangeCode.value,
       symbol: selectedSymbol.value,
       timeframe: currentPeriod,
       limit: 300
@@ -315,13 +315,13 @@ const loadKLineData = async (period: string = '1d') => {
 const onRequestMoreData = async (params: { symbol: string; period: string; before?: number; limit?: number }) => {
   console.log('📊 收到数据请求:', params);
   
-  if (isUsingRealAPI.value && selectedExchange.value) {
+  if (isUsingRealAPI.value && selectedExchangeCode.value) {
     // 使用真实API获取更多历史数据
     try {
       console.log('📡 通过API获取更多历史数据...');
       // 这里可以调用 getHistoryKlineData 接口
       // const historyData = await getHistoryKlineData({
-      //   exchange: selectedExchange.value,
+      //   exchange: selectedExchangeCode.value,
       //   symbol: params.symbol,
       //   timeframe: params.period,
       //   beforeTimestamp: params.before || Date.now(),
@@ -367,12 +367,12 @@ const onLoadingError = (error: string) => {
 const onPeriodChanged = async (period: string) => {
   console.log('📅 时间周期变化:', period);
   
-  if (isUsingRealAPI.value && selectedExchange.value && selectedSymbol.value) {
+  if (isUsingRealAPI.value && selectedExchangeCode.value && selectedSymbol.value) {
     // 使用真实API重新获取当前周期数据
     try {
       isLoading.value = true;
       const response = await getKlineData({
-        exchange: selectedExchange.value,
+        exchange: selectedExchangeCode.value,
         symbol: selectedSymbol.value,
         timeframe: period,
         limit: 300
