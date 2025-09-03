@@ -23,7 +23,7 @@
       
       <!-- 导出图表按钮 -->
       <div class="export-btn" @click="handleExportChart" title="导出图片">
-        <div class="icon-carbon-download export-icon"></div>
+        <div class="icon-carbon-camera export-icon"></div>
       </div>
       
       <!-- 配置弹窗按钮 -->
@@ -384,7 +384,7 @@ const handleThemeToggle = () => {
 
 // 处理导出图表
 const handleExportChart = () => {
-  console.log('📸 导出图表按钮点击');
+  console.log('📷 相机按钮点击，导出图表');
   emit('chart-action', 'exportChart');
 };
 
