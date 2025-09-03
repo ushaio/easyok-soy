@@ -21,6 +21,11 @@
         <div class="icon-carbon-sun theme-icon" v-else></div>
       </div>
       
+      <!-- 导出图表按钮 -->
+      <div class="export-btn" @click="handleExportChart" title="导出图片">
+        <div class="icon-carbon-download export-icon"></div>
+      </div>
+      
       <!-- 配置弹窗按钮 -->
       <div class="config-btn" @click="showConfigModal = true">
         <div class="icon-carbon-settings config-icon"></div>
@@ -318,12 +323,8 @@ const operationMenuOptions = computed(() => [
     label: '滚动到最新',
     key: 'scrollToLatest', 
     icon: () => h('div', { class: 'icon-carbon-arrow-right' })
-  },
-  {
-    label: '导出图表',
-    key: 'exportChart',
-    icon: () => h('div', { class: 'icon-carbon-download' })
   }
+  // 移除导出图表选项，现在是独立按钮
 ]);
 
 // 处理操作菜单选择
@@ -379,6 +380,12 @@ const handleThemeToggle = () => {
   
   // 保存到配置存储
   saveConfigToStorage();
+};
+
+// 处理导出图表
+const handleExportChart = () => {
+  console.log('📸 导出图表按钮点击');
+  emit('chart-action', 'exportChart');
 };
 
 // 重置配置
@@ -613,6 +620,37 @@ onMounted(() => {
   transform: scale(1.1) rotate(15deg);
 }
 
+/* 导出图表按钮样式 */
+.export-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.export-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.export-icon {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  transition: all 0.2s ease;
+}
+
+.export-btn:hover .export-icon {
+  color: rgba(255, 255, 255, 1);
+  transform: scale(1.1);
+}
+
 /* 配置按钮样式 */
 .config-btn {
   display: flex;
@@ -833,6 +871,7 @@ onMounted(() => {
   }
 
   .theme-btn,
+  .export-btn,
   .config-btn,
   .operation-menu-trigger {
     width: 24px;
@@ -840,6 +879,7 @@ onMounted(() => {
   }
 
   .theme-icon,
+  .export-icon,
   .config-icon,
   .menu-arrow {
     font-size: 10px;
