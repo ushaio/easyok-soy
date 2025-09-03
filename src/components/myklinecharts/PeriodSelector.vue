@@ -148,14 +148,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   selectedPeriod: '1d',
-  periodOptions: () => getDefaultPeriodOptions(),
-  chartActionOptions: () => [],
-  enablePersistence: true
-});
-
-// 获取默认时间周期选项
-function getDefaultPeriodOptions(): PeriodOption[] {
-  return [
+  periodOptions: () => [
     { label: '1分钟', value: '1m', type: 'minute', span: 1 },
     { label: '5分钟', value: '5m', type: 'minute', span: 5 },
     { label: '15分钟', value: '15m', type: 'minute', span: 15 },
@@ -165,8 +158,10 @@ function getDefaultPeriodOptions(): PeriodOption[] {
     { label: '1天', value: '1d', type: 'day', span: 1 },
     { label: '1周', value: '1w', type: 'week', span: 1 },
     { label: '1月', value: '1M', type: 'month', span: 1 }
-  ];
-}
+  ],
+  chartActionOptions: () => [],
+  enablePersistence: true
+});
 
 // 定义 emits
 const emit = defineEmits<{
@@ -178,42 +173,47 @@ const emit = defineEmits<{
 }>();
 
 // 内部管理的时间周期选项和当前选中的周期
-const periodOptions = ref<PeriodOption[]>(props.periodOptions || getDefaultPeriodOptions());
+const periodOptions = ref<PeriodOption[]>(props.periodOptions || [
+  { label: '1分钟', value: '1m', type: 'minute', span: 1 },
+  { label: '5分钟', value: '5m', type: 'minute', span: 5 },
+  { label: '15分钟', value: '15m', type: 'minute', span: 15 },
+  { label: '30分钟', value: '30m', type: 'minute', span: 30 },
+  { label: '1小时', value: '1h', type: 'hour', span: 1 },
+  { label: '4小时', value: '4h', type: 'hour', span: 4 },
+  { label: '1天', value: '1d', type: 'day', span: 1 },
+  { label: '1周', value: '1w', type: 'week', span: 1 },
+  { label: '1月', value: '1M', type: 'month', span: 1 }
+]);
 const selectedPeriod = ref<string>(props.selectedPeriod || '1d');
 
 // 内部管理的图表操作选项
-const chartActionOptions = ref<ChartActionOption[]>(props.chartActionOptions || getDefaultChartActionOptions());
-
-// 获取默认图表操作选项
-function getDefaultChartActionOptions(): ChartActionOption[] {
-  return [
-    {
-      label: '图表类型',
-      key: 'chartType-parent',
-      children: [
-        { label: `实心蜡烛图`, key: 'chartType-candle_solid' },
-        { label: `空心蜡烛图`, key: 'chartType-candle_stroke' },
-        { label: `涨空心蜡烛图`, key: 'chartType-candle_up_stroke' },
-        { label: `跌空心蜡烛图`, key: 'chartType-candle_down_stroke' },
-        { label: `面积图`, key: 'chartType-area' },
-        { label: `OHLC图`, key: 'chartType-ohlc' }
-      ]
-    },
-    {
-      label: '样式设置',
-      key: 'style-parent',
-      children: [
-        { label: `显示网格`, key: 'style-grid' },
-        { label: `显示十字线`, key: 'style-crosshair' }
-      ]
-    },
-    { type: 'divider' },
-    { label: '重新加载图表', key: 'reload' },
-    { label: '重置缩放', key: 'resetZoom' },
-    { label: '滚动到最新', key: 'scrollToLatest' },
-    { label: '导出图片', key: 'exportChart' }
-  ];
-}
+const chartActionOptions = ref<ChartActionOption[]>(props.chartActionOptions || [
+  {
+    label: '图表类型',
+    key: 'chartType-parent',
+    children: [
+      { label: `实心蜡烛图`, key: 'chartType-candle_solid' },
+      { label: `空心蜡烛图`, key: 'chartType-candle_stroke' },
+      { label: `涨空心蜡烛图`, key: 'chartType-candle_up_stroke' },
+      { label: `跌空心蜡烛图`, key: 'chartType-candle_down_stroke' },
+      { label: `面积图`, key: 'chartType-area' },
+      { label: `OHLC图`, key: 'chartType-ohlc' }
+    ]
+  },
+  {
+    label: '样式设置',
+    key: 'style-parent',
+    children: [
+      { label: `显示网格`, key: 'style-grid' },
+      { label: `显示十字线`, key: 'style-crosshair' }
+    ]
+  },
+  { type: 'divider' },
+  { label: '重新加载图表', key: 'reload' },
+  { label: '重置缩放', key: 'resetZoom' },
+  { label: '滚动到最新', key: 'scrollToLatest' },
+  { label: '导出图片', key: 'exportChart' }
+]);
 
 // 获取当前时间周期选项（暴露给父组件）
 const getPeriodOptions = () => {
