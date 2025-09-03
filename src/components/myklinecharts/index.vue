@@ -152,12 +152,14 @@ interface Props {
   low24h?: number;
   volume24h?: number;
   
+  // K线数据（由业务页面提供）
+  klineData?: any[]; // K线数据数组
+  
   // 图表配置
   initialPeriod?: string;
   initialChartType?: string;
   showGrid?: boolean;
   showCrosshair?: boolean;
-  // 移除theme prop，改为从PeriodSelector内部获取
   
   // 功能开关
   enableAutoUpdate?: boolean;
@@ -170,7 +172,7 @@ const props = withDefaults(defineProps<Props>(), {
   width: '100%',
   height: '600px',
   showBorder: true,
-  showStatusPanel: false, // 默认不显示，避免挤压主图表
+  showStatusPanel: false,
   symbol: 'BTC-USDT',
   currentPrice: 43250.50,
   priceChange: 1325.40,
@@ -178,11 +180,11 @@ const props = withDefaults(defineProps<Props>(), {
   high24h: 44180.00,
   low24h: 41900.25,
   volume24h: 125480000,
+  klineData: () => [], // 默认空数组，由业务页面提供数据
   initialPeriod: '1d',
   initialChartType: 'candle_solid',
   showGrid: true,
   showCrosshair: true,
-  // 移除theme默认值
   enableAutoUpdate: false,
   autoUpdateInterval: 3000,
   enablePersistence: true
@@ -199,6 +201,9 @@ const emit = defineEmits<{
   'data-loaded': [data: any[]];
   'loading-status': [status: string];
   'loading-error': [error: string];
+  
+  // 数据请求事件（业务页面处理）
+  'request-more-data': [params: { symbol: string; period: string; before?: number; limit?: number; }];
   
   // 交互事件
   'period-changed': [period: string];
@@ -912,6 +917,35 @@ const exportChart = () => {
   }
 };
 
+// K线数据处理方法
+const setKLineData = (data: any[]) => {
+  if (Array.isArray(data) && data.length > 0) {
+    console.log('📊 设置K线数据:', data.length, '条记录');
+    if (klineChartRef.value && klineChartRef.value.setKLineData) {
+      klineChartRef.value.setKLineData(data);
+      success.value = `已加载${data.length}条K线数据`;
+      emit('data-loaded', data);
+      emit('success', success.value);
+    }
+  }
+};
+
+const updateKLineData = (data: any) => {
+  if (data) {
+    console.log('📈 更新K线数据:', data);
+    if (klineChartRef.value && klineChartRef.value.updateKLineData) {
+      klineChartRef.value.updateKLineData(data);
+      console.log('✅ K线数据更新完成');
+    }
+  }
+};
+
+// 请求更多数据（由SmartPaginationLoader调用）
+const requestMoreData = (params: { symbol: string; period: string; before?: number; limit?: number }) => {
+  console.log('📊 请求更多K线数据:', params);
+  emit('request-more-data', params);
+};
+
 // ===== 对外暴露的方法 =====
 defineExpose({
   // 图表实例
@@ -925,17 +959,20 @@ defineExpose({
   resetZoom,
   scrollToLatest,
   exportChart,
-  resizeChart, // 新增手动resize方法
+  resizeChart,
   
   // 指标操作  
   toggleIndicator,
   switchTab,
   
+  // K线数据方法
+  setKLineData,
+  updateKLineData,
+  requestMoreData,
+  
   // 状态获取
-  getLoadingStats: () => smartLoaderRef.value?.getLoadingStats(),
   getCurrentPeriod: () => selectedPeriod.value,
   getCurrentChartType: () => chartType.value,
-  getIndicators: () => indicators.value,
   
   // 内部组件引用（高级用法）
   klineChartRef: () => klineChartRef.value,
@@ -977,11 +1014,26 @@ onUnmounted(() => {
 // ===== 监听Props变化 =====
 watch(() => props.symbol, (newSymbol) => {
   currentSymbol.value = newSymbol;
+  // 如果交易对变化，请求新的数据
+  if (chartInstance.value) {
+    requestMoreData({
+      symbol: newSymbol,
+      period: selectedPeriod.value,
+      limit: 500
+    });
+  }
 });
 
 watch(() => props.currentPrice, (newPrice) => {
   currentPrice.value = newPrice;
 });
+
+// 监听K线数据变化
+watch(() => props.klineData, (newKLineData) => {
+  if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0) {
+    setKLineData(newKLineData);
+  }
+}, { deep: true });
 </script>
 
 <style scoped>

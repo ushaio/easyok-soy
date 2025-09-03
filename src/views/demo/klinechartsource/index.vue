@@ -20,6 +20,7 @@
       :high24h="high24h"
       :low24h="low24h"
       :volume24h="volume24h"
+      :klineData="klineData"
       :initial-period="selectedPeriod"
       :initial-chart-type="chartType"
       :show-grid="showGrid"
@@ -36,6 +37,7 @@
       @data-loaded="onDataLoaded"
       @loading-status="onLoadingStatus"
       @loading-error="onLoadingError"
+      @request-more-data="onRequestMoreData"
       @period-changed="onPeriodChanged"
       @chart-type-changed="onChartTypeChanged"
       @indicator-toggled="onIndicatorToggled"
@@ -55,6 +57,11 @@ import MyKLineChart from '@/components/myklinecharts/index.vue';
 defineOptions({
   name: 'KLineChartSourceDemo'
 });
+
+// ===== 数据状态 =====
+// K线数据
+const klineData = ref<any[]>([]);
+const isLoading = ref(false);
 
 // ===== 响应式数据 =====
 const myKLineChartRef = ref<any>(null);
@@ -78,6 +85,9 @@ onMounted(() => {
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', updateWindowHeight);
     updateWindowHeight(); // 初始化设置
+    
+    // 初始加载K线数据
+    loadKLineData(selectedPeriod.value);
   }
 });
 
@@ -104,7 +114,63 @@ const high24h = ref(44180.00);
 const low24h = ref(41900.25);
 const volume24h = ref(125480000);
 
-// ===== 事件处理函数 =====
+// ===== 数据加载功能 =====
+
+// 根据周期获取数据源URL
+const getDataSourceUrl = (period: string) => {
+  // 根据时间周期选择数据源
+  if (period === '1m') {
+    return '/src/views/demo/klinechartsource/klinedata-1min.json';
+  } else if (['1d', '1w', '1M'].includes(period)) {
+    return '/src/views/demo/klinechartsource/klinedata.json';
+  } else {
+    // 其他周期使用日线数据
+    console.warn(`⚠️ 周期 ${period} 暂无对应粒度数据，使用日线数据替代`);
+    return '/src/views/demo/klinechartsource/klinedata.json';
+  }
+};
+
+// 加载K线数据
+const loadKLineData = async (period: string = '1d') => {
+  try {
+    isLoading.value = true;
+    console.log('📡 开始加载K线数据...', period);
+    
+    const dataUrl = getDataSourceUrl(period);
+    console.log(`📊 根据周期 ${period} 选择数据源: ${dataUrl}`);
+    
+    const response = await fetch(dataUrl);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    klineData.value = data.sort((a: any, b: any) => a.timestamp - b.timestamp);
+    
+    console.log('✅ K线数据加载完成:', {
+      周期: period,
+      数据源: dataUrl,
+      数据量: klineData.value.length,
+      时间范围: {
+        开始: new Date(klineData.value[0]?.timestamp).toLocaleString(),
+        结束: new Date(klineData.value[klineData.value.length - 1]?.timestamp).toLocaleString()
+      }
+    });
+  } catch (error) {
+    console.error('❌ K线数据加载失败:', error);
+    klineData.value = [];
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+// 处理更多数据请求（由MyKLineChart组件发起）
+const onRequestMoreData = (params: { symbol: string; period: string; before?: number; limit?: number }) => {
+  console.log('📊 收到数据请求:', params);
+  // 在真实应用中，这里会调用API获取更多数据
+  // 现在只是简单重新加载当前周期的数据
+  loadKLineData(params.period);
+};
 
 // 图表事件
 const onChartReady = (chartInstance: any) => {
@@ -136,6 +202,8 @@ const onLoadingError = (error: string) => {
 const onPeriodChanged = (period: string) => {
   console.log('📅 时间周期变化:', period);
   selectedPeriod.value = period;
+  // 周期变化时重新加载数据
+  loadKLineData(period);
 };
 
 const onChartTypeChanged = (type: string) => {
@@ -182,6 +250,7 @@ defineExpose({
 // 在控制台输出一些调试信息
 console.log('🚀 K线图源码演示页面已加载');
 console.log('📊 klinecharts版本:', version);
+console.log('🔧 数据由业务页面提供，组件不再内置数据源');
 </script>
 
 <style scoped>

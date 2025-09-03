@@ -23,11 +23,13 @@ defineOptions({
 interface Props {
   chartInstance?: any;
   period?: string;
+  klineData?: any[]; // 由业务页面提供的K线数据
 }
 
 // 定义Props默认值
 const props = withDefaults(defineProps<Props>(), {
-  period: '1d'
+  period: '1d',
+  klineData: () => []
 });
 
 // 定义Events
@@ -36,9 +38,11 @@ const emit = defineEmits<{
   'loading-info': [info: any];
   'data-loaded': [data: any[]];
   'loading-error': [error: string];
+  // 数据请求事件
+  'request-more-data': [params: { symbol: string; period: string; before?: number; limit?: number; }];
 }>();
 
-// 智能分页加载器类（带预加载功能）
+// 智能分页加载器类（简化版，由业务页面提供数据）
 class SmartPaginationLoader {
   private allData: any[] = []            // 完整数据集
   private loadedData: any[] = []         // 已加载到图表的数据
@@ -51,16 +55,47 @@ class SmartPaginationLoader {
   private preloadedForward: any[] = []   // 预加载的历史数据
   private preloadedBackward: any[] = []  // 预加载的最新数据
   private isPreloading = false           // 是否正在预加载
+  private symbol: string = 'BTC-USDT'   // 当前交易对
+  private currentPeriod: string = '1d'   // 当前周期
 
-  // 动态加载配置
+  constructor(chartInstance: any) {
+    this.chartInstance = chartInstance;
+  }
   private readonly INIT_LOAD_SIZE = 200       // 初始加载数量
   private readonly FORWARD_LOAD_SIZE = 100    // 向前（历史）加载数量
   private readonly BACKWARD_LOAD_SIZE = 50    // 向后（最新）加载数量
   private readonly PRELOAD_TRIGGER_DISTANCE = 50  // 距离边界多少条数据时触发预加载
   private readonly PRELOAD_SIZE = 100         // 预加载数量
 
-  constructor(chartInstance: any) {
-    this.chartInstance = chartInstance
+  // 设置K线数据（由业务页面提供）
+  setKLineData(data: any[]) {
+    if (Array.isArray(data) && data.length > 0) {
+      console.log('📊 设置K线数据:', data.length, '条记录');
+      this.allData = [...data].sort((a, b) => a.timestamp - b.timestamp);
+      // 数据设置后，自动初始加载
+      this.handleInitLoad();
+    }
+  }
+
+  // 处理初始加载（简化版）
+  private handleInitLoad() {
+    if (this.allData.length === 0) return;
+    
+    const totalCount = this.allData.length;
+    const loadSize = Math.min(this.INIT_LOAD_SIZE, totalCount);
+
+    // 从最新数据开始加载
+    this.currentStartIndex = Math.max(0, totalCount - loadSize);
+    this.currentEndIndex = totalCount;
+
+    this.loadedData = this.allData.slice(this.currentStartIndex, this.currentEndIndex);
+
+    console.log(`✅ 初始加载完成: ${this.loadedData.length}条数据`);
+
+    // 通知图表更新数据
+    if (this.chartInstance && this.chartInstance.applyNewData) {
+      this.chartInstance.applyNewData(this.loadedData);
+    }
   }
 
   // 重置加载器状态（在切换数据源时调用）
@@ -76,58 +111,20 @@ class SmartPaginationLoader {
     console.log('🔄 加载器状态已重置')
   }
 
-  // 初始化数据 - 根据当前周期选择数据源
-  async initialize(period: string = '1d') {
-    try {
-      console.log('📡 开始获取完整数据集...')
-
-      // 重置加载器状态
-      this.resetLoaderState()
-
-      // 根据时间周期选择数据源
-      let dataUrl = '/src/views/demo/klinechartsource/klinedata.json'; // 默认日线数据
-
-      // 只为有对应数据的周期选择数据源
-      if (period === '1m') {
-        // 1分钟数据使用1分钟数据源
-        dataUrl = '/src/views/demo/klinechartsource/klinedata-1min.json';
-      } else if (period === '1d' || period === '1w' || period === '1M') {
-        // 日线、周线、月线使用日线数据源
-        dataUrl = '/src/views/demo/klinechartsource/klinedata.json';
-      } else {
-        // 其他周期（5m, 15m, 30m, 1h, 4h）暂无对应数据，使用日线数据并给出提示
-        dataUrl = '/src/views/demo/klinechartsource/klinedata.json';
-        console.warn(`⚠️ 周期 ${period} 暂无对应粒度数据，使用日线数据替代`);
-      }
-
-      console.log(`📊 根据周期 ${period} 选择数据源: ${dataUrl}`);
-
-      const response = await fetch(dataUrl)
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      this.allData = await response.json()
-      this.allData.sort((a, b) => a.timestamp - b.timestamp)
-
-      console.log('✅ 数据集初始化完成:', {
-        周期: period,
-        数据源: dataUrl,
-        总数据量: this.allData.length,
-        时间范围: {
-          开始: new Date(this.allData[0].timestamp).toLocaleString(),
-          结束: new Date(this.allData[this.allData.length - 1].timestamp).toLocaleString()
-        }
-      })
-
-      // 设置可视范围监听，用于预加载
-      this.setupVisibleRangeListener()
-
-      return true
-    } catch (error) {
-      console.error('❌ 数据初始化失败:', error)
-      emit('loading-error', `数据初始化失败: ${error}`)
-      return false
-    }
+  // 初始化数据（简化版，不加载内部数据）
+  async initialize(period: string = '1d', symbol: string = 'BTC-USDT') {
+    this.currentPeriod = period;
+    this.symbol = symbol;
+    
+    console.log('🌐 等待业务页面提供K线数据...');
+    
+    // 重置加载器状态
+    this.resetLoaderState();
+    
+    // 设置可视范围监听，用于预加载
+    this.setupVisibleRangeListener();
+    
+    return true;
   }
 
   // 设置可视范围监听器（用于预加载）
@@ -185,8 +182,30 @@ class SmartPaginationLoader {
     }, 100)
   }
 
-  // DataLoader接口实现
+  // DataLoader接口实现（简化版）
   getBars = (params: any) => {
+    const { type, timestamp, callback } = params;
+
+    if (this.allData.length === 0) {
+      // 如果没有数据，请求业务页面提供数据
+      if (type === 'init') {
+        console.log('📊 请求业务页面提供K线数据...');
+        emit('request-more-data', {
+          symbol: this.symbol,
+          period: this.currentPeriod,
+          limit: this.INIT_LOAD_SIZE
+        });
+      }
+      callback([], { forward: false, backward: false });
+      return;
+    }
+
+    // 如果有数据，按照原有逻辑处理
+    this.getInternalBars(params);
+  }
+
+  // 内部数据处理逻辑（保留原有分页功能）
+  private getInternalBars = (params: any) => {
     const { type, timestamp, callback } = params
 
     // 处理并发请求的策略
@@ -461,14 +480,19 @@ const autoInitialize = async () => {
         throw new Error('创建加载器实例失败');
       }
       
-      // 初始化数据
-      const initSuccess = await initializeLoader(props.period);
+      // 初始化加载器（不加载数据）
+      const initSuccess = await initializeLoader(props.period, props.symbol || 'BTC-USDT');
       if (!initSuccess) {
-        throw new Error('初始化数据失败');
+        throw new Error('初始化加载器失败');
       }
       
       // 设置数据加载器到图表
       props.chartInstance.setDataLoader(loader);
+      
+      // 如果有初始K线数据，直接设置
+      if (props.klineData && props.klineData.length > 0) {
+        setKLineData(props.klineData);
+      }
       
       console.log('✅ SmartPaginationLoader 自动初始化完成');
       emit('loading-status', '智能分页加载器自动初始化完成');
@@ -479,6 +503,14 @@ const autoInitialize = async () => {
     }
   }
 };
+
+// 监听K线数据变化，自动设置数据
+watch(() => props.klineData, (newKLineData) => {
+  if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0) {
+    console.log('📊 检测到K线数据更新:', newKLineData.length, '条记录');
+    setKLineData(newKLineData);
+  }
+}, { deep: true, immediate: true });
 
 // 监听chartInstance变化，自动初始化
 watch(() => props.chartInstance, async (newChartInstance) => {
@@ -506,8 +538,9 @@ defineExpose({
   resetLoader,
   getLoadingStats,
   getDataLoader,
+  setKLineData, // 新增：设置K线数据方法
   loaderInstance: computed(() => loaderInstance.value),
-  autoInitialize  // 暴露手动触发初始化的方法
+  autoInitialize
 });
 
 // 组件销毁时清理
