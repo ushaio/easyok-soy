@@ -39,8 +39,6 @@
       <PeriodSelector 
         ref="periodSelectorRef" 
         :selected-period="selectedPeriod" 
-        :period-options="periodOptions"
-        :chart-action-options="chartActionOptions" 
         @period-change="changePeriod" 
         @chart-action="handleChartAction"
         @period-loaded="onPeriodLoaded" 
@@ -73,15 +71,14 @@
       <div class="indicator-panel-area">
         <IndicatorPanel 
           ref="indicatorPanelRef" 
-          :current-tab="currentTab" 
-          :indicators="indicators"
           :main-chart-indicators="mainChartIndicators" 
           :sub-chart-indicators="subChartIndicators"
           @tab-switch="switchTab" 
           @indicator-toggle="toggleIndicator" 
           @indicators-loaded="onIndicatorsLoaded"
           @tab-loaded="onTabLoaded" 
-          @sub-indicators-loaded="onSubIndicatorsLoaded" 
+          @sub-indicators-loaded="onSubIndicatorsLoaded"
+          @indicators-changed="onIndicatorsChanged"
         />
       </div>
     </n-card>
@@ -162,23 +159,10 @@ interface Props {
   showCrosshair?: boolean;
   theme?: 'light' | 'dark';
   
-  // 指标配置
-  enabledIndicators?: Record<string, boolean>;
-  indicatorConfigs?: Record<string, any>;
-  
   // 功能开关
   enableAutoUpdate?: boolean;
   autoUpdateInterval?: number;
   enablePersistence?: boolean;
-  
-  // 自定义选项
-  periodOptions?: Array<{
-    label: string;
-    value: string;
-    type: string;
-    span: number;
-  }>;
-  chartActionOptions?: any[];
 }
 
 // Props默认值
@@ -199,23 +183,9 @@ const props = withDefaults(defineProps<Props>(), {
   showGrid: true,
   showCrosshair: true,
   theme: 'light',
-  enabledIndicators: () => ({}),
-  indicatorConfigs: () => ({}),
   enableAutoUpdate: false,
   autoUpdateInterval: 3000,
-  enablePersistence: true,
-  periodOptions: () => [
-    { label: '1分钟', value: '1m', type: 'minute', span: 1 },
-    { label: '5分钟', value: '5m', type: 'minute', span: 5 },
-    { label: '15分钟', value: '15m', type: 'minute', span: 15 },
-    { label: '30分钟', value: '30m', type: 'minute', span: 30 },
-    { label: '1小时', value: '1h', type: 'hour', span: 1 },
-    { label: '4小时', value: '4h', type: 'hour', span: 4 },
-    { label: '1天', value: '1d', type: 'day', span: 1 },
-    { label: '1周', value: '1w', type: 'week', span: 1 },
-    { label: '1月', value: '1M', type: 'month', span: 1 }
-  ],
-  chartActionOptions: () => []
+  enablePersistence: true
 });
 
 // ===== Events定义 =====
@@ -274,26 +244,9 @@ const high24h = ref(props.high24h);
 const low24h = ref(props.low24h);
 const volume24h = ref(props.volume24h);
 
-// 指标状态
-const indicators = ref({
-  // 主图指标
-  MA: false, EMA: false, SMA: false, BOLL: false, SAR: false, AVP: false, BBI: false, VWAP: false,
-  // 副图指标  
-  VOL: false, MACD: false, RSI: false, KDJ: false, WR: false, CCI: false, DMI: false, BIAS: false,
-  BRAR: false, PSY: false, MTM: false, ROC: false, CR: false, DMA: false, TRIX: false, OBV: false,
-  VR: false, EMV: false, PVT: false, AO: false,
-  // 合并用户自定义指标
-  ...props.enabledIndicators
-});
-
 // 使用配置文件中的指标分类
 const mainChartIndicators = getMainChartIndicators();
 const subChartIndicators = getSubChartIndicators();
-
-// 副图指标管理
-const currentTab = ref<'main' | 'sub'>('main');
-const maxSubIndicators = SUB_INDICATOR_LIMITS.max;
-const activeSubIndicators = ref<string[]>([]); // 重新添加副图指标追踪
 
 // 固定指标面板高度，不再动态计算，参考demo实现
 const FIXED_INDICATOR_PANEL_HEIGHT = 80; // 固定高度，让K线图源码自动管理副图高度
@@ -324,42 +277,6 @@ const chartWidth = computed(() => {
 
 const chartHeight = computed(() => {
   return typeof props.height === 'number' ? `${props.height}px` : props.height;
-});
-
-// 图表操作选项（如果用户没有提供则使用默认的）
-const chartActionOptions = computed(() => {
-  if (props.chartActionOptions && props.chartActionOptions.length > 0) {
-    return props.chartActionOptions;
-  }
-  
-  // 默认操作选项
-  return [
-    {
-      label: '图表类型',
-      key: 'chartType-parent',
-      children: [
-        { label: `实心蜡烛图${chartType.value === 'candle_solid' ? ' ✓' : ''}`, key: 'chartType-candle_solid' },
-        { label: `空心蜡烛图${chartType.value === 'candle_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_stroke' },
-        { label: `涨空心蜡烛图${chartType.value === 'candle_up_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_up_stroke' },
-        { label: `跌空心蜡烛图${chartType.value === 'candle_down_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_down_stroke' },
-        { label: `面积图${chartType.value === 'area' ? ' ✓' : ''}`, key: 'chartType-area' },
-        { label: `OHLC图${chartType.value === 'ohlc' ? ' ✓' : ''}`, key: 'chartType-ohlc' }
-      ]
-    },
-    {
-      label: '样式设置',
-      key: 'style-parent', 
-      children: [
-        { label: `显示网格${showGrid.value ? ' ✓' : ''}`, key: 'style-grid' },
-        { label: `显示十字线${showCrosshair.value ? ' ✓' : ''}`, key: 'style-crosshair' }
-      ]
-    },
-    { type: 'divider' },
-    { label: '重新加载图表', key: 'reload' },
-    { label: '重置缩放', key: 'resetZoom' },
-    { label: '滚动到最新', key: 'scrollToLatest' },
-    { label: '导出图片', key: 'exportChart' }
-  ];
 });
 
 // ===== 事件处理函数 =====
@@ -520,16 +437,11 @@ const handleChartAction = (key: string) => {
 
 // IndicatorPanel事件
 const onIndicatorsLoaded = (savedIndicators: any) => {
-  Object.keys(indicators.value).forEach(key => {
-    if (savedIndicators.hasOwnProperty(key)) {
-      indicators.value[key] = savedIndicators[key];
-    }
-  });
   console.log('📊 从存储加载指标状态:', savedIndicators);
   
   // 重要：加载状态后需要实际创建指标（延迟执行，确保图表已就绪）
   if (chartInstance.value) {
-    restoreIndicatorsFromState();
+    restoreIndicatorsFromState(savedIndicators);
   } else {
     // 如果图表未就绪，等图表就绪后再恢复
     console.log('⏳ 图表未就绪，等待图表初始化完成后恢复指标');
@@ -537,46 +449,44 @@ const onIndicatorsLoaded = (savedIndicators: any) => {
 };
 
 const onTabLoaded = (tab: 'main' | 'sub') => {
-  currentTab.value = tab;
   console.log(`🏷️ 从存储加载标签页: ${tab}`);
 };
 
 const onSubIndicatorsLoaded = (subIndicators: string[]) => {
-  activeSubIndicators.value = subIndicators;
   console.log('📈 从存储加载副图指标:', subIndicators);
 };
 
 // 从状态恢复指标（实际创建K线图中的指标）
-const restoreIndicatorsFromState = () => {
+const restoreIndicatorsFromState = (indicatorStates) => {
   if (!chartInstance.value) return;
   
   console.log('🔄 开始从持久化状态恢复指标...');
   
-  Object.keys(indicators.value).forEach(indicatorName => {
-    if (indicators.value[indicatorName]) {
+  Object.keys(indicatorStates).forEach(indicatorName => {
+    if (indicatorStates[indicatorName]) {
       try {
         // 静默创建指标，不触发额外的状态更新
         createIndicatorByName(indicatorName);
         
-        // 如果是副图指标，添加到激活列表
-        if (isSubIndicator(indicatorName) && !activeSubIndicators.value.includes(indicatorName)) {
-          activeSubIndicators.value.push(indicatorName);
-        }
-        
         console.log(`✅ 恢复指标: ${indicatorName}`);
       } catch (err) {
         console.error(`❌ 恢复指标${indicatorName}失败:`, err);
-        // 恢复失败则重置状态
-        indicators.value[indicatorName] = false;
       }
     }
   });
   
-  console.log('✅ 指标恢复完成, 当前副图指标:', activeSubIndicators.value);
+  console.log('✅ 指标恢复完成');
+};
+
+// 新增：处理指标状态变化
+const onIndicatorsChanged = (newIndicators) => {
+  console.log('📊 指标状态变化:', newIndicators);
+  // 这里可以添加额外的处理逻辑，比如统计活跃指标数量等
 };
 
 const switchTab = (tab: 'main' | 'sub') => {
-  currentTab.value = tab;
+  console.log(`🏷️ 标签页切换: ${tab}`);
+  // 可以在这里添加标签页切换的额外逻辑
 };
 
 const toggleIndicator = (indicatorName: string, enabled: boolean) => {
@@ -588,70 +498,19 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
 
   try {
     if (enabled) {
-      // 检查副图指标数量限制
-      const isSubChart = isSubIndicator(indicatorName);
-      
-      if (isSubChart && activeSubIndicators.value.length >= maxSubIndicators) {
-        // 超出限制，关闭最早的副图指标
-        const oldestIndicator = activeSubIndicators.value[0];
-        console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
-        
-        // 关闭最早的指标
-        removeIndicatorByName(oldestIndicator);
-        indicators.value[oldestIndicator] = false;
-        activeSubIndicators.value.shift(); // 移除第一个
-        
-        // 保存副图指标状态到持久化存储
-        if (indicatorPanelRef.value?.saveActiveSubIndicators) {
-          indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
-        }
-        
-        success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
-      }
-      
       // 创建指标
       createIndicatorByName(indicatorName);
-      indicators.value[indicatorName] = true;
-      
-      // 如果是副图指标，添加到激活列表
-      if (isSubChart) {
-        activeSubIndicators.value.push(indicatorName);
-        // 保存副图指标状态到持久化存储
-        if (indicatorPanelRef.value?.saveActiveSubIndicators) {
-          indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
-        }
-      }
-      
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicatorByName(indicatorName);
-      indicators.value[indicatorName] = false;
-      
-      // 如果是副图指标，从激活列表中移除
-      if (isSubIndicator(indicatorName)) {
-        const index = activeSubIndicators.value.indexOf(indicatorName);
-        if (index > -1) {
-          activeSubIndicators.value.splice(index, 1);
-          // 保存副图指标状态到持久化存储
-          if (indicatorPanelRef.value?.saveActiveSubIndicators) {
-            indicatorPanelRef.value.saveActiveSubIndicators(activeSubIndicators.value);
-          }
-        }
-      }
-      
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
 
     emit('indicator-toggled', indicatorName, enabled);
     emit('success', success.value);
-    
-    // 保存完整的指标状态到持久化存储
-    if (indicatorPanelRef.value?.saveIndicators) {
-      indicatorPanelRef.value.saveIndicators(indicators.value);
-    }
     
   } catch (err) {
     const errorMsg = `指标${indicatorName}操作失败: ${err}`;

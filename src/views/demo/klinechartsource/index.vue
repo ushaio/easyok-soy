@@ -28,12 +28,9 @@
       :width="'100%'"
       :height="chartHeight"
       :show-status-panel="true"
-      :enabled-indicators="indicators"
       :enable-auto-update="autoUpdate"
       :auto-update-interval="updateInterval"
       :enable-persistence="true"
-      :period-options="periodOptions"
-      :chart-action-options="chartActionOptions"
       @chart-ready="onChartReady"
       @chart-error="onChartError"
       @chart-destroyed="onChartDestroyed"
@@ -112,68 +109,6 @@ const high24h = ref(44180.00);
 const low24h = ref(41900.25);
 const volume24h = ref(125480000);
 
-// 指标状态
-const indicators = ref({
-  // 主图指标
-  MA: false, EMA: false, SMA: false, BOLL: false, SAR: false, AVP: false, BBI: false, VWAP: false,
-  // 副图指标
-  VOL: false, MACD: false, RSI: false, KDJ: false, WR: false, CCI: false, DMI: false, BIAS: false,
-  BRAR: false, PSY: false, MTM: false, ROC: false, CR: false, DMA: false, TRIX: false, OBV: false,
-  VR: false, EMV: false, PVT: false, AO: false
-});
-
-// 时间周期选项
-const periodOptions = [
-  { label: '1分钟', value: '1m', type: 'minute', span: 1 },
-  { label: '5分钟', value: '5m', type: 'minute', span: 5 },
-  { label: '15分钟', value: '15m', type: 'minute', span: 15 },
-  { label: '30分钟', value: '30m', type: 'minute', span: 30 },
-  { label: '1小时', value: '1h', type: 'hour', span: 1 },
-  { label: '4小时', value: '4h', type: 'hour', span: 4 },
-  { label: '1天', value: '1d', type: 'day', span: 1 },
-  { label: '1周', value: '1w', type: 'week', span: 1 },
-  { label: '1月', value: '1M', type: 'month', span: 1 }
-];
-
-// 图表操作选项
-const chartActionOptions = computed(() => [
-  {
-    label: '图表类型',
-    key: 'chartType-parent',
-    children: [
-      { label: `实心蜡烛图${chartType.value === 'candle_solid' ? ' ✓' : ''}`, key: 'chartType-candle_solid' },
-      { label: `空心蜡烛图${chartType.value === 'candle_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_stroke' },
-      { label: `涨空心蜡烛图${chartType.value === 'candle_up_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_up_stroke' },
-      { label: `跌空心蜡烛图${chartType.value === 'candle_down_stroke' ? ' ✓' : ''}`, key: 'chartType-candle_down_stroke' },
-      { label: `面积图${chartType.value === 'area' ? ' ✓' : ''}`, key: 'chartType-area' },
-      { label: `OHLC图${chartType.value === 'ohlc' ? ' ✓' : ''}`, key: 'chartType-ohlc' }
-    ]
-  },
-  {
-    label: '样式设置',
-    key: 'style-parent',
-    children: [
-      { label: `显示网格${showGrid.value ? ' ✓' : ''}`, key: 'style-grid' },
-      { label: `显示十字线${showCrosshair.value ? ' ✓' : ''}`, key: 'style-crosshair' }
-    ]
-  },
-  {
-    label: '数据更新',
-    key: 'update-parent',
-    children: [
-      { label: `自动更新${autoUpdate.value ? ' ✓' : ''}`, key: 'update-auto' },
-      { label: '手动更新', key: 'update-manual' }
-    ]
-  },
-  { type: 'divider' },
-  { label: '重新加载图表', key: 'reload' },
-  { label: '调试信息', key: 'debug' },
-  { label: '重置缩放', key: 'resetZoom' },
-  { label: '滚动到最新', key: 'scrollToLatest' },
-  { type: 'divider' },
-  { label: '导出图片', key: 'exportChart' }
-]);
-
 // ===== 事件处理函数 =====
 
 // 图表事件
@@ -215,7 +150,7 @@ const onChartTypeChanged = (type: string) => {
 
 const onIndicatorToggled = (indicatorName: string, enabled: boolean) => {
   console.log('📊 指标切换:', indicatorName, enabled);
-  indicators.value[indicatorName] = enabled;
+  // 不再需要更新indicators状态，由子组件管理
 };
 
 // 状态事件
@@ -246,13 +181,11 @@ defineExpose({
 
   // 当前状态
   getCurrentPeriod: () => myKLineChartRef.value?.getCurrentPeriod(),
-  getCurrentChartType: () => myKLineChartRef.value?.getCurrentChartType(),
-  getIndicators: () => myKLineChartRef.value?.getIndicators()
+  getCurrentChartType: () => myKLineChartRef.value?.getCurrentChartType()
 });
 
 // 在控制台输出一些调试信息
 console.log('🚀 K线图源码演示页面已加载');
-console.log('📋 支持的图表操作:', chartActionOptions.value);
 console.log('📊 klinecharts版本:', version);
 </script>
 

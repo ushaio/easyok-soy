@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { getIndicatorChineseName, saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
 
 // 持久化存储键
@@ -72,21 +72,21 @@ interface IndicatorMap {
 
 // 定义 props
 interface Props {
-  currentTab: TabType;
-  indicators: IndicatorMap;
+  currentTab?: TabType;
   mainChartIndicators: string[];
   subChartIndicators: string[];
   enablePersistence?: boolean; // 是否启用持久化
   maxSubIndicators?: number; // 最大副图指标数量
+  enabledIndicators?: IndicatorMap; // 外部传入的指标状态（可选）
 }
 
 const props = withDefaults(defineProps<Props>(), {
   currentTab: 'main',
-  indicators: () => ({}),
   mainChartIndicators: () => [],
   subChartIndicators: () => [],
   enablePersistence: true,
-  maxSubIndicators: 3
+  maxSubIndicators: 3,
+  enabledIndicators: () => ({})
 });
 
 // 定义 emits
@@ -96,10 +96,34 @@ const emit = defineEmits<{
   'indicators-loaded': [indicators: IndicatorMap]; // 从存储中加载指标时触发
   'tab-loaded': [tab: TabType]; // 从存储中加载标签页时触发
   'sub-indicators-loaded': [activeSubIndicators: string[]]; // 从存储中加载副图指标时触发
+  'indicators-changed': [indicators: IndicatorMap]; // 指标状态变化时触发
 }>();
+
+// 内部管理的指标状态
+const indicators = ref<IndicatorMap>(getDefaultIndicators());
+
+// 当前标签页状态
+const currentTab = ref<TabType>(props.currentTab || 'main');
+
+// 获取默认指标状态
+function getDefaultIndicators(): IndicatorMap {
+  const defaultIndicators: IndicatorMap = {
+    // 主图指标
+    MA: false, EMA: false, SMA: false, BOLL: false, SAR: false, AVP: false, BBI: false, VWAP: false,
+    // 副图指标
+    VOL: false, MACD: false, RSI: false, KDJ: false, WR: false, CCI: false, DMI: false, BIAS: false,
+    BRAR: false, PSY: false, MTM: false, ROC: false, CR: false, DMA: false, TRIX: false, OBV: false,
+    VR: false, EMV: false, PVT: false, AO: false
+  };
+  
+  // 合并外部传入的指标状态
+  return { ...defaultIndicators, ...props.enabledIndicators };
+}
 
 // 处理标签页切换
 const handleTabSwitch = (tab: TabType) => {
+  currentTab.value = tab;
+  
   // 保存到本地存储（如果启用了持久化）
   if (props.enablePersistence) {
     saveToStorage(STORAGE_KEYS.CURRENT_TAB, tab);
@@ -110,10 +134,19 @@ const handleTabSwitch = (tab: TabType) => {
 
 // 处理指标切换
 const handleIndicatorToggle = (indicatorName: string, enabled: boolean) => {
+  // 更新内部状态
+  indicators.value[indicatorName] = enabled;
+  
+  // 发出指标切换事件
   emit('indicator-toggle', indicatorName, enabled);
   
-  // 不在这里保存状态，让主组件统一管理持久化
-  // 避免props.indicators更新延迟导致的状态不一致
+  // 发出指标状态变化事件
+  emit('indicators-changed', { ...indicators.value });
+  
+  // 保存到本地存储
+  if (props.enablePersistence) {
+    saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
+  }
 };
 
 // 保存副图指标列表
@@ -129,7 +162,10 @@ const loadPersistedIndicators = () => {
   
   const savedIndicators = loadFromStorage(STORAGE_KEYS.INDICATORS, {});
   if (Object.keys(savedIndicators).length > 0) {
-    emit('indicators-loaded', savedIndicators);
+    // 合并保存的指标状态到内部状态
+    indicators.value = { ...indicators.value, ...savedIndicators };
+    emit('indicators-loaded', { ...indicators.value });
+    emit('indicators-changed', { ...indicators.value });
   }
 };
 
@@ -138,10 +174,46 @@ const loadPersistedTab = () => {
   if (!props.enablePersistence) return;
   
   const savedTab = loadFromStorage(STORAGE_KEYS.CURRENT_TAB, 'main') as TabType;
-  if (savedTab && savedTab !== props.currentTab) {
+  if (savedTab && savedTab !== currentTab.value) {
+    currentTab.value = savedTab;
     emit('tab-loaded', savedTab);
   }
 };
+
+// 获取当前指标状态（暴露给父组件）
+const getIndicators = () => {
+  return { ...indicators.value };
+};
+
+// 获取当前标签页（暴露给父组件）
+const getCurrentTab = () => {
+  return currentTab.value;
+};
+
+// 设置指标状态（供外部调用）
+const setIndicators = (newIndicators: IndicatorMap) => {
+  indicators.value = { ...newIndicators };
+  emit('indicators-changed', { ...indicators.value });
+};
+
+// 设置当前标签页（供外部调用）
+const setCurrentTab = (tab: TabType) => {
+  currentTab.value = tab;
+};
+
+// 监听外部props变化
+watch(() => props.enabledIndicators, (newIndicators) => {
+  if (newIndicators && Object.keys(newIndicators).length > 0) {
+    indicators.value = { ...indicators.value, ...newIndicators };
+    emit('indicators-changed', { ...indicators.value });
+  }
+});
+
+watch(() => props.currentTab, (newTab) => {
+  if (newTab && newTab !== currentTab.value) {
+    currentTab.value = newTab;
+  }
+});
 
 // 从本地存储加载活跃副图指标
 const loadPersistedSubIndicators = () => {
@@ -186,12 +258,23 @@ const saveIndicators = (indicators: IndicatorMap) => {
 
 // 暴露方法
 defineExpose({
+  // 指标状态管理
+  getIndicators,
+  setIndicators,
   getSavedIndicators,
+  saveIndicators,
+  
+  // 标签页管理
+  getCurrentTab,
+  setCurrentTab,
   getSavedTab,
+  
+  // 副图指标管理
   getSavedSubIndicators,
   saveActiveSubIndicators,
+  
+  // 持久化相关
   clearPersistence,
-  saveIndicators,
   loadPersistedIndicators,
   loadPersistedTab,
   loadPersistedSubIndicators

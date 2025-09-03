@@ -103,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, h } from 'vue';
+import { ref, computed, onMounted, h, watch } from 'vue';
 import { NDropdown, NModal, NButton, NRadioGroup, NRadio, NCheckbox, NSpace } from 'naive-ui';
 import { saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
 
@@ -140,18 +140,33 @@ interface ChartActionOption {
 
 // 定义 props
 interface Props {
-  selectedPeriod: string;
-  periodOptions: PeriodOption[];
-  chartActionOptions: ChartActionOption[];
+  selectedPeriod?: string;
+  periodOptions?: PeriodOption[];
+  chartActionOptions?: ChartActionOption[];
   enablePersistence?: boolean; // 是否启用持久化
 }
 
 const props = withDefaults(defineProps<Props>(), {
   selectedPeriod: '1d',
-  periodOptions: () => [],
+  periodOptions: () => getDefaultPeriodOptions(),
   chartActionOptions: () => [],
   enablePersistence: true
 });
+
+// 获取默认时间周期选项
+function getDefaultPeriodOptions(): PeriodOption[] {
+  return [
+    { label: '1分钟', value: '1m', type: 'minute', span: 1 },
+    { label: '5分钟', value: '5m', type: 'minute', span: 5 },
+    { label: '15分钟', value: '15m', type: 'minute', span: 15 },
+    { label: '30分钟', value: '30m', type: 'minute', span: 30 },
+    { label: '1小时', value: '1h', type: 'hour', span: 1 },
+    { label: '4小时', value: '4h', type: 'hour', span: 4 },
+    { label: '1天', value: '1d', type: 'day', span: 1 },
+    { label: '1周', value: '1w', type: 'week', span: 1 },
+    { label: '1月', value: '1M', type: 'month', span: 1 }
+  ];
+}
 
 // 定义 emits
 const emit = defineEmits<{
@@ -159,10 +174,82 @@ const emit = defineEmits<{
   'chart-action': [action: string];
   'period-loaded': [period: string]; // 从存储中加载时间周期时触发
   'config-loaded': [config: any]; // 从存储中加载配置时触发
+  'period-options-changed': [periodOptions: PeriodOption[]]; // 时间周期选项变化时触发
 }>();
+
+// 内部管理的时间周期选项和当前选中的周期
+const periodOptions = ref<PeriodOption[]>(props.periodOptions || getDefaultPeriodOptions());
+const selectedPeriod = ref<string>(props.selectedPeriod || '1d');
+
+// 内部管理的图表操作选项
+const chartActionOptions = ref<ChartActionOption[]>(props.chartActionOptions || getDefaultChartActionOptions());
+
+// 获取默认图表操作选项
+function getDefaultChartActionOptions(): ChartActionOption[] {
+  return [
+    {
+      label: '图表类型',
+      key: 'chartType-parent',
+      children: [
+        { label: `实心蜡烛图`, key: 'chartType-candle_solid' },
+        { label: `空心蜡烛图`, key: 'chartType-candle_stroke' },
+        { label: `涨空心蜡烛图`, key: 'chartType-candle_up_stroke' },
+        { label: `跌空心蜡烛图`, key: 'chartType-candle_down_stroke' },
+        { label: `面积图`, key: 'chartType-area' },
+        { label: `OHLC图`, key: 'chartType-ohlc' }
+      ]
+    },
+    {
+      label: '样式设置',
+      key: 'style-parent',
+      children: [
+        { label: `显示网格`, key: 'style-grid' },
+        { label: `显示十字线`, key: 'style-crosshair' }
+      ]
+    },
+    { type: 'divider' },
+    { label: '重新加载图表', key: 'reload' },
+    { label: '重置缩放', key: 'resetZoom' },
+    { label: '滚动到最新', key: 'scrollToLatest' },
+    { label: '导出图片', key: 'exportChart' }
+  ];
+}
+
+// 获取当前时间周期选项（暴露给父组件）
+const getPeriodOptions = () => {
+  return [...periodOptions.value];
+};
+
+// 获取当前选中周期（暴露给父组件）
+const getSelectedPeriod = () => {
+  return selectedPeriod.value;
+};
+
+// 设置时间周期选项（供外部调用）
+const setPeriodOptions = (newOptions: PeriodOption[]) => {
+  periodOptions.value = [...newOptions];
+  emit('period-options-changed', [...periodOptions.value]);
+};
+
+// 设置当前选中周期（供外部调用）
+const setSelectedPeriod = (period: string) => {
+  selectedPeriod.value = period;
+};
+
+// 获取当前图表操作选项（暴露给父组件）
+const getChartActionOptions = () => {
+  return [...chartActionOptions.value];
+};
+
+// 设置图表操作选项（供外部调用）
+const setChartActionOptions = (newOptions: ChartActionOption[]) => {
+  chartActionOptions.value = [...newOptions];
+};
 
 // 处理周期变化
 const handlePeriodChange = (periodValue: string) => {
+  selectedPeriod.value = periodValue;
+  
   // 保存到本地存储（如果启用了持久化）
   if (props.enablePersistence) {
     saveToStorage(STORAGE_KEY, periodValue);
@@ -170,6 +257,38 @@ const handlePeriodChange = (periodValue: string) => {
   
   emit('period-change', periodValue);
 };
+
+// 从本地存储加载时间周期
+const loadPersistedPeriod = () => {
+  if (!props.enablePersistence) return;
+  
+  const savedPeriod = loadFromStorage(STORAGE_KEY, '1d');
+  if (savedPeriod && savedPeriod !== selectedPeriod.value) {
+    selectedPeriod.value = savedPeriod;
+    // 发出加载事件，让父组件处理
+    emit('period-loaded', savedPeriod);
+  }
+};
+
+// 监听外部props变化
+watch(() => props.selectedPeriod, (newPeriod) => {
+  if (newPeriod && newPeriod !== selectedPeriod.value) {
+    selectedPeriod.value = newPeriod;
+  }
+});
+
+watch(() => props.periodOptions, (newOptions) => {
+  if (newOptions && newOptions.length > 0) {
+    periodOptions.value = [...newOptions];
+    emit('period-options-changed', [...periodOptions.value]);
+  }
+});
+
+watch(() => props.chartActionOptions, (newOptions) => {
+  if (newOptions && newOptions.length > 0) {
+    chartActionOptions.value = [...newOptions];
+  }
+});
 
 // 操作菜单选项（非样式相关的按钮）
 const operationMenuOptions = computed(() => [
@@ -321,6 +440,17 @@ const getSavedConfig = () => {
 
 // 暴露方法
 defineExpose({
+  // 时间周期管理
+  getPeriodOptions,
+  setPeriodOptions,
+  getSelectedPeriod,
+  setSelectedPeriod,
+  
+  // 图表操作选项管理
+  getChartActionOptions,
+  setChartActionOptions,
+  
+  // 原有方法保持兼容
   getSavedPeriod,
   clearPersistence,
   loadPersistedPeriod,
