@@ -56,10 +56,6 @@ defineOptions({
   name: 'KLineChartSourceDemo'
 });
 
-// 主题store
-const themeStore = useThemeStore();
-const { darkMode } = themeStore;
-
 // ===== 响应式数据 =====
 const myKLineChartRef = ref<any>(null);
 
