@@ -124,13 +124,21 @@ const xAxisConfig = ref(true);
 const themeConfig = computed({
   get: () => themeStore.darkMode ? 'dark' : 'light',
   set: (value: string) => {
-    themeStore.setDarkMode(value === 'dark');
+    // 使用正确的主题store API
+    themeStore.setThemeScheme(value === 'dark' ? 'dark' : 'light');
   }
 });
 
 // 持久化存储键
-const STORAGE_KEY = 'kline_selectedPeriod';
-const CONFIG_STORAGE_KEY = 'kline_chartConfig';
+const STORAGE_KEYS = {
+  PERIOD: 'kline_selectedPeriod',
+  CONFIG: 'kline_chartConfig',
+  THEME: 'kline_theme'
+};
+
+// 为了兼容性保留旧的键名
+const STORAGE_KEY = STORAGE_KEYS.PERIOD;
+const CONFIG_STORAGE_KEY = STORAGE_KEYS.CONFIG;
 
 // 定义类型
 interface PeriodOption {
@@ -365,7 +373,12 @@ const handleThemeToggle = () => {
   // 发出图表操作事件，让图表组件同步主题
   emit('chart-action', `theme-${newTheme}`);
   
-  // 保存到本地存储
+  // 单独保存主题到本地存储
+  if (props.enablePersistence) {
+    saveToStorage(STORAGE_KEYS.THEME, newTheme);
+  }
+  
+  // 保存到配置存储
   saveConfigToStorage();
 };
 
@@ -411,6 +424,9 @@ const loadPersistedConfig = () => {
     theme: 'dark'
   });
   
+  // 优先从单独的主题存储加载主题设置
+  const savedTheme = loadFromStorage(STORAGE_KEYS.THEME, savedConfig.theme);
+  
   if (savedConfig) {
     chartTypeConfig.value = savedConfig.chartType;
     gridConfig.value = savedConfig.grid;
@@ -419,15 +435,15 @@ const loadPersistedConfig = () => {
     xAxisConfig.value = savedConfig.xAxis;
     
     // 同步主题到全局store
-    if (savedConfig.theme) {
-      console.log(`🎨 从存储恢复主题: ${savedConfig.theme}`);
-      themeStore.setDarkMode(savedConfig.theme === 'dark');
+    if (savedTheme) {
+      console.log(`🎨 从存储恢复主题: ${savedTheme}`);
+      themeStore.setThemeScheme(savedTheme === 'dark' ? 'dark' : 'light');
       // 发出主题切换事件通知图表组件
-      emit('chart-action', `theme-${savedConfig.theme}`);
+      emit('chart-action', `theme-${savedTheme}`);
     }
     
     // 发出配置加载事件
-    emit('config-loaded', savedConfig);
+    emit('config-loaded', { ...savedConfig, theme: savedTheme });
   }
 };
 
@@ -439,8 +455,9 @@ const getSavedPeriod = () => {
 // 清除持久化数据
 const clearPersistence = () => {
   if (props.enablePersistence) {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(CONFIG_STORAGE_KEY);
+    Object.values(STORAGE_KEYS).forEach(key => {
+      localStorage.removeItem(key);
+    });
   }
 };
 
