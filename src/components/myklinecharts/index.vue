@@ -157,7 +157,7 @@ interface Props {
   initialChartType?: string;
   showGrid?: boolean;
   showCrosshair?: boolean;
-  theme?: 'light' | 'dark';
+  // 移除theme prop，改为从PeriodSelector内部获取
   
   // 功能开关
   enableAutoUpdate?: boolean;
@@ -182,7 +182,7 @@ const props = withDefaults(defineProps<Props>(), {
   initialChartType: 'candle_solid',
   showGrid: true,
   showCrosshair: true,
-  theme: 'light',
+  // 移除theme默认值
   enableAutoUpdate: false,
   autoUpdateInterval: 3000,
   enablePersistence: true
@@ -277,6 +277,11 @@ const currentPeriod = computed(() => {
     type: periodConfig?.type || 'day',
     span: periodConfig?.span || 1
   };
+});
+
+// 从PeriodSelector获取主题状态
+const theme = computed(() => {
+  return periodSelectorRef.value?.getCurrentTheme() || 'dark';
 });
 
 const chartWidth = computed(() => {
@@ -943,12 +948,7 @@ defineExpose({
 onMounted(() => {
   console.log('🚀 MyKLineChart 统一组件开始初始化...');
   
-  // 设置初始主题类
-  const body = document.body;
-  const initialTheme = props.theme || 'light';
-  body.classList.remove('light', 'dark');
-  body.classList.add(initialTheme);
-  console.log(`🎨 设置初始全局主题类: ${initialTheme}`);
+  // K线图主题独立，不设置全局主题类
   
   // 添加窗口大小变化监听
   if (typeof window !== 'undefined') {
@@ -981,10 +981,6 @@ watch(() => props.symbol, (newSymbol) => {
 
 watch(() => props.currentPrice, (newPrice) => {
   currentPrice.value = newPrice;
-});
-
-watch(() => props.theme, (newTheme) => {
-  // 主题变化会自动传递给子组件
 });
 </script>
 

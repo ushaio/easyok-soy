@@ -24,7 +24,6 @@
       :initial-chart-type="chartType"
       :show-grid="showGrid"
       :show-crosshair="showCrosshair"
-      :theme="darkMode ? 'dark' : 'light'"
       :width="'100%'"
       :height="chartHeight"
       :show-status-panel="true"

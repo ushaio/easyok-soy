@@ -106,13 +106,9 @@
 import { ref, computed, onMounted, h, watch } from 'vue';
 import { NDropdown, NModal, NButton, NRadioGroup, NRadio, NCheckbox, NSpace } from 'naive-ui';
 import { saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
-import { useThemeStore } from '@/store/modules/theme';
 
 // 响应式数据
 const showConfigModal = ref(false);
-
-// 全局主题store
-const themeStore = useThemeStore();
 
 // 配置项状态
 const chartTypeConfig = ref('candle_solid');
@@ -120,12 +116,15 @@ const gridConfig = ref(true);
 const crosshairConfig = ref(true);
 const yAxisConfig = ref(true);
 const xAxisConfig = ref(true);
-// 主题配置直接从store获取，不再单独维护
+
+// K线图独立的主题状态（不依赖全局主题store）
+const internalTheme = ref('dark'); // 默认夜间模式
+
+// 主题配置计算属性（完全独立，不影响全局）
 const themeConfig = computed({
-  get: () => themeStore.darkMode ? 'dark' : 'light',
+  get: () => internalTheme.value,
   set: (value: string) => {
-    // 使用正确的主题store API
-    themeStore.setThemeScheme(value === 'dark' ? 'dark' : 'light');
+    internalTheme.value = value;
   }
 });
 
@@ -365,9 +364,9 @@ const handleXAxisChange = (value: boolean) => {
 
 const handleThemeToggle = () => {
   const newTheme = themeConfig.value === 'dark' ? 'light' : 'dark';
-  console.log(`🎨 主题切换按钮点击，切换到: ${newTheme}`);
+  console.log(`🎨 K线图主题切换，切换到: ${newTheme}`);
   
-  // 直接更新全局主题store，computed会自动同步
+  // 只更新K线图内部主题状态，不影响全局
   themeConfig.value = newTheme;
   
   // 发出图表操作事件，让图表组件同步主题
@@ -389,7 +388,7 @@ const handleResetConfig = () => {
   crosshairConfig.value = true;
   yAxisConfig.value = true;
   xAxisConfig.value = true;
-  themeConfig.value = 'dark';
+  themeConfig.value = 'dark'; // 重置为默认夜间模式
   
   // 触发所有重置事件
   emit('chart-action', 'resetAllConfig');
@@ -434,10 +433,10 @@ const loadPersistedConfig = () => {
     yAxisConfig.value = savedConfig.yAxis;
     xAxisConfig.value = savedConfig.xAxis;
     
-    // 同步主题到全局store
+    // 只更新K线图内部主题状态，不影响全局
     if (savedTheme) {
-      console.log(`🎨 从存储恢复主题: ${savedTheme}`);
-      themeStore.setThemeScheme(savedTheme === 'dark' ? 'dark' : 'light');
+      console.log(`🎨 从存储恢复K线图主题: ${savedTheme}`);
+      themeConfig.value = savedTheme;
       // 发出主题切换事件通知图表组件
       emit('chart-action', `theme-${savedTheme}`);
     }
@@ -466,6 +465,27 @@ const getSavedConfig = () => {
   return props.enablePersistence ? loadFromStorage(CONFIG_STORAGE_KEY, {}) : {};
 };
 
+// 获取当前主题状态（暴露给父组件）
+const getCurrentTheme = () => {
+  return themeConfig.value;
+};
+
+// 设置主题状态（供外部调用）
+const setCurrentTheme = (theme: string) => {
+  themeConfig.value = theme;
+  // 同时保存到存储
+  if (props.enablePersistence) {
+    saveToStorage(STORAGE_KEYS.THEME, theme);
+  }
+  // 发出主题变化事件
+  emit('chart-action', `theme-${theme}`);
+};
+
+// 获取当前保存的主题
+const getSavedTheme = () => {
+  return props.enablePersistence ? loadFromStorage(STORAGE_KEYS.THEME, 'dark') : 'dark';
+};
+
 // 暴露方法
 defineExpose({
   // 时间周期管理
@@ -477,6 +497,11 @@ defineExpose({
   // 图表操作选项管理
   getChartActionOptions,
   setChartActionOptions,
+  
+  // 主题管理
+  getCurrentTheme,
+  setCurrentTheme,
+  getSavedTheme,
   
   // 原有方法保持兼容
   getSavedPeriod,
