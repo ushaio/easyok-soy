@@ -46,7 +46,7 @@ export function getKlineData(params: {
   forceRefresh?: boolean;
 }) {
   return request<KlineData[]>({
-    url: '/exchange/kline/data',
+    url: `/exchange/${params.exchange}/kline/data`,
     method: 'get',
     params: {
       limit: 300,

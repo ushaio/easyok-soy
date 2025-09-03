@@ -8,7 +8,7 @@
 
 ### 1. 获取K线数据（智能缓存）
 
-**接口地址：** `GET /exchange/kline/data`
+**接口地址：** `GET /exchange/{exchangeCode}/kline/data`
 
 **功能描述：** 获取K线数据，带智能缓存机制，适合常规数据查询
 
@@ -25,7 +25,7 @@
 #### 请求示例
 
 ```bash
-GET /exchange/kline/data?exchange=okx&symbol=BTC-USDT&timeframe=1d&limit=500
+GET /exchange/okx/kline/data?symbol=BTC-USDT&timeframe=1d&limit=500
 ```
 
 #### 响应格式
@@ -85,7 +85,7 @@ interface KlineData {
 
 ### 2. 获取历史K线数据（分页加载）
 
-**接口地址：** `GET /exchange/kline/history`
+**接口地址：** `GET /exchange/{exchangeCode}/kline/history`
 
 **功能描述：** 分页获取历史K线数据，用于图表回拉加载更多数据
 
@@ -102,7 +102,7 @@ interface KlineData {
 #### 请求示例
 
 ```bash
-GET /exchange/kline/history?exchange=okx&symbol=BTC-USDT&timeframe=1d&beforeTimestamp=1704067200000&limit=200
+GET /exchange/okx/kline/history?symbol=BTC-USDT&timeframe=1d&beforeTimestamp=1704067200000&limit=200
 ```
 
 #### 响应格式
