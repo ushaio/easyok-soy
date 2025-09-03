@@ -297,6 +297,7 @@ onMounted(() => {
   margin: 0;
   display: flex;
   flex-direction: column;
+  height: 100%; /* 确保完全填充父容器高度 */
 }
 
 :global(.dark) .indicator-tabs {
@@ -389,12 +390,13 @@ onMounted(() => {
   display: flex;
   align-items: flex-start;
   /* 修改为顶部对齐，适应多行 */
+  flex: 1; /* 占用剩余空间 */
   min-height: 36px;
   /* 最小高度 */
   max-height: 72px;
   /* 最大高度，支持2行显示 */
-  padding: 6px 12px;
-  /* 调整padding */
+  padding: 6px 12px 0 12px;
+  /* 调整padding，底部无间距实现完全贴底 */
   overflow-x: auto;
   overflow-y: hidden;
   /* 隐藏垂直滚动条 */
@@ -510,7 +512,7 @@ onMounted(() => {
   }
 
   .indicator-tabs-container {
-    padding: 0 8px;
+    padding: 6px 8px 0 8px;
     height: 32px;
   }
 

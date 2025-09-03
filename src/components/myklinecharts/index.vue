@@ -1031,6 +1031,18 @@ watch(() => props.currentPrice, (newPrice) => {
   box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.1);
 }
 
+/* 夜间模式下的指标面板背景 */
+:global(.dark) .indicator-panel-area {
+  background: linear-gradient(90deg, #1a1a1a 0%, #2d2d2d 100%);
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.3); /* 增强夜间模式的阴影 */
+}
+
+/* 白天模式下的指标面板背景 */
+:global(.light) .indicator-panel-area {
+  background: linear-gradient(90deg, #f8f9fa 0%, #e9ecef 100%);
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.1);
+}
+
 .kline-chart-core {
   width: 100%;
   height: 100%; /* 填满chart-main-area */
