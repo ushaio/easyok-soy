@@ -264,7 +264,11 @@ let dataLoaderInstance: any = null;
 
 // ===== 计算属性 =====
 const currentPeriod = computed(() => {
-  const periodConfig = props.periodOptions.find(p => p.value === selectedPeriod.value);
+  // 从PeriodSelector获取周期配置，如果获取不到则使用默认值
+  const periodOptions = periodSelectorRef.value?.getPeriodOptions() || [
+    { label: '1天', value: '1d', type: 'day', span: 1 }
+  ];
+  const periodConfig = periodOptions.find(p => p.value === selectedPeriod.value);
   return {
     type: periodConfig?.type || 'day',
     span: periodConfig?.span || 1
