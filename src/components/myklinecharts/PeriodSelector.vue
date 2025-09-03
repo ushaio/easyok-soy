@@ -409,17 +409,6 @@ const loadPersistedConfig = () => {
   }
 };
 
-// 从本地存储加载时间周期
-const loadPersistedPeriod = () => {
-  if (!props.enablePersistence) return;
-  
-  const savedPeriod = loadFromStorage(STORAGE_KEY, '1d');
-  if (savedPeriod && savedPeriod !== props.selectedPeriod) {
-    // 发出加载事件，让父组件处理
-    emit('period-loaded', savedPeriod);
-  }
-};
-
 // 获取当前保存的时间周期
 const getSavedPeriod = () => {
   return props.enablePersistence ? loadFromStorage(STORAGE_KEY, '1d') : '1d';
