@@ -39,21 +39,10 @@
         </div>
         
         <div class="control-item">
-          <n-text class="control-label">时间粒度：</n-text>
-          <n-select
-            v-model:value="selectedTimeframe"
-            :options="timeframeOptions"
-            placeholder="选择时间粒度"
-            style="width: 100px"
-            @update:value="onTimeframeChange"
-          />
-        </div>
-        
-        <div class="control-item">
           <n-button
             type="primary"
             :loading="isLoading"
-            :disabled="!selectedExchange || !selectedSymbol || !selectedTimeframe"
+            :disabled="!selectedExchange || !selectedSymbol"
             @click="fetchRealKLineData"
           >
             {{ isLoading ? '加载中...' : '加载数据' }}
@@ -134,20 +123,6 @@ const symbolOptions = ref([
   { label: 'MATIC-USDT', value: 'MATIC-USDT' }
 ]);
 
-// 时间粒度选择
-const selectedTimeframe = ref('1d');
-const timeframeOptions = [
-  { label: '1分钟', value: '1m' },
-  { label: '5分钟', value: '5m' },
-  { label: '15分钟', value: '15m' },
-  { label: '30分钟', value: '30m' },
-  { label: '1小时', value: '1h' },
-  { label: '4小时', value: '4h' },
-  { label: '1日', value: '1d' },
-  { label: '1周', value: '1w' },
-  { label: '1月', value: '1M' }
-];
-
 // ===== 响应式数据 =====
 const myKLineChartRef = ref<any>(null);
 
@@ -218,16 +193,10 @@ const onSymbolChange = (symbol: string) => {
   tradingPairInfo.value.symbol = symbol;
 };
 
-// 时间粒度变化事件
-const onTimeframeChange = (timeframe: string) => {
-  console.log('⏰ 时间粒度选择变化:', timeframe);
-  selectedTimeframe.value = timeframe;
-};
-
 // 获取真实K线数据
 const fetchRealKLineData = async () => {
-  if (!selectedExchange.value || !selectedSymbol.value || !selectedTimeframe.value) {
-    console.warn('⚠️ 请选择完整的参数');
+  if (!selectedExchange.value || !selectedSymbol.value) {
+    console.warn('⚠️ 请选择交易所和交易对');
     return;
   }
 
@@ -235,16 +204,19 @@ const fetchRealKLineData = async () => {
     isLoading.value = true;
     isUsingRealAPI.value = true;
     
+    // 使用组件当前的时间周期
+    const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
+    
     console.log('📡 开始获取真实K线数据...', {
       exchange: selectedExchange.value,
       symbol: selectedSymbol.value,
-      timeframe: selectedTimeframe.value
+      timeframe: currentPeriod
     });
 
     const response = await getKlineData({
       exchange: selectedExchange.value,
       symbol: selectedSymbol.value,
-      timeframe: selectedTimeframe.value,
+      timeframe: currentPeriod,
       limit: 300
     });
 
@@ -280,8 +252,9 @@ const fetchRealKLineData = async () => {
   } catch (error) {
     console.error('❌ 获取真实K线数据失败:', error);
     isUsingRealAPI.value = false;
-    // 降级到本地数据
-    await loadKLineData(selectedTimeframe.value);
+    // 降级到本地数据，使用组件当前周期
+    const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
+    await loadKLineData(currentPeriod);
   } finally {
     isLoading.value = false;
   }
@@ -391,10 +364,36 @@ const onLoadingError = (error: string) => {
 };
 
 // 交互事件
-const onPeriodChanged = (period: string) => {
+const onPeriodChanged = async (period: string) => {
   console.log('📅 时间周期变化:', period);
-  // 周期变化时重新加载数据
-  loadKLineData(period);
+  
+  if (isUsingRealAPI.value && selectedExchange.value && selectedSymbol.value) {
+    // 使用真实API重新获取当前周期数据
+    try {
+      isLoading.value = true;
+      const response = await getKlineData({
+        exchange: selectedExchange.value,
+        symbol: selectedSymbol.value,
+        timeframe: period,
+        limit: 300
+      });
+
+      if (response && response.data && Array.isArray(response.data)) {
+        const chartData = convertKlineDataToChartFormat(response.data);
+        klineData.value = chartData;
+        console.log('✅ 周期切换API数据加载完成:', chartData.length);
+      }
+    } catch (error) {
+      console.error('❌ 周期切换API请求失败:', error);
+      // 降级到本地数据
+      loadKLineData(period);
+    } finally {
+      isLoading.value = false;
+    }
+  } else {
+    // 使用本地数据
+    loadKLineData(period);
+  }
 };
 
 const onChartTypeChanged = (type: string) => {
