@@ -32,10 +32,11 @@ declare module "@elegant-router/types" {
     "conn_ws": "/conn/ws";
     "dashboard": "/dashboard";
     "demo": "/demo";
-    "demo_demo": "/demo/demo";
     "demo_klinechart": "/demo/klinechart";
     "demo_klinechartsource": "/demo/klinechartsource";
     "demo_myklinechart": "/demo/myklinechart";
+    "demo_tab": "/demo/tab";
+    "demo_table": "/demo/table";
     "demo_timeline": "/demo/timeline";
     "demo_tree": "/demo/tree";
     "demo_ws": "/demo/ws";
@@ -167,10 +168,11 @@ declare module "@elegant-router/types" {
     | "conn_userapi"
     | "conn_ws"
     | "dashboard"
-    | "demo_demo"
     | "demo_klinechart"
     | "demo_klinechartsource"
     | "demo_myklinechart"
+    | "demo_tab"
+    | "demo_table"
     | "demo_timeline"
     | "demo_tree"
     | "demo_ws"

@@ -117,15 +117,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     },
     children: [
       {
-        name: 'demo_demo',
-        path: '/demo/demo',
-        component: 'view.demo_demo',
-        meta: {
-          title: 'demo_demo',
-          i18nKey: 'route.demo_demo'
-        }
-      },
-      {
         name: 'demo_klinechart',
         path: '/demo/klinechart',
         component: 'view.demo_klinechart',
@@ -150,6 +141,24 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'demo_myklinechart',
           i18nKey: 'route.demo_myklinechart'
+        }
+      },
+      {
+        name: 'demo_tab',
+        path: '/demo/tab',
+        component: 'view.demo_tab',
+        meta: {
+          title: 'demo_tab',
+          i18nKey: 'route.demo_tab'
+        }
+      },
+      {
+        name: 'demo_table',
+        path: '/demo/table',
+        component: 'view.demo_table',
+        meta: {
+          title: 'demo_table',
+          i18nKey: 'route.demo_table'
         }
       },
       {
