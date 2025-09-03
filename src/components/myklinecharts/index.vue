@@ -143,6 +143,14 @@ interface TradingPairInfo {
   volume24h: number;
 }
 
+// 图表配置接口
+interface ChartConfig {
+  initialPeriod: string;
+  initialChartType: string;
+  showGrid: boolean;
+  showCrosshair: boolean;
+}
+
 interface Props {
   // 基础配置
   width?: string | number;
@@ -156,11 +164,8 @@ interface Props {
   // K线数据（由业务页面提供）
   klineData?: any[]; // K线数据数组
   
-  // 图表配置
-  initialPeriod?: string;
-  initialChartType?: string;
-  showGrid?: boolean;
-  showCrosshair?: boolean;
+  // 图表配置（封装为对象）
+  chartConfig?: ChartConfig;
   
   // 功能开关
   enablePersistence?: boolean;
@@ -182,10 +187,12 @@ const props = withDefaults(defineProps<Props>(), {
     volume24h: 125480000
   }),
   klineData: () => [], // 默认空数组，由业务页面提供数据
-  initialPeriod: '1d',
-  initialChartType: 'candle_solid',
-  showGrid: true,
-  showCrosshair: true,
+  chartConfig: () => ({
+    initialPeriod: '1d',
+    initialChartType: 'candle_solid',
+    showGrid: true,
+    showCrosshair: true
+  }),
   enablePersistence: true
 });
 
@@ -233,11 +240,11 @@ const loading = ref(false);
 const error = ref('');
 const success = ref('');
 
-// 图表配置
-const selectedPeriod = ref(props.initialPeriod);
-const chartType = ref(props.initialChartType);
-const showGrid = ref(props.showGrid);
-const showCrosshair = ref(props.showCrosshair);
+// 图表配置（从封装对象中提取）
+const selectedPeriod = ref(props.chartConfig?.initialPeriod || '1d');
+const chartType = ref(props.chartConfig?.initialChartType || 'candle_solid');
+const showGrid = ref(props.chartConfig?.showGrid ?? true);
+const showCrosshair = ref(props.chartConfig?.showCrosshair ?? true);
 
 // 交易对信息（从封装对象中提取）
 const currentSymbol = ref(props.tradingPairInfo?.symbol || 'BTC-USDT');
@@ -1049,6 +1056,16 @@ watch(() => props.klineData, (newKLineData) => {
   if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0) {
     klineData.value = newKLineData; // 更新内部引用
     setKLineData(newKLineData);
+  }
+}, { deep: true });
+
+// 监听图表配置变化
+watch(() => props.chartConfig, (newChartConfig) => {
+  if (newChartConfig) {
+    selectedPeriod.value = newChartConfig.initialPeriod;
+    chartType.value = newChartConfig.initialChartType;
+    showGrid.value = newChartConfig.showGrid;
+    showCrosshair.value = newChartConfig.showCrosshair;
   }
 }, { deep: true });
 </script>

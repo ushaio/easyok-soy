@@ -14,9 +14,8 @@
     <MyKLineChart
       ref="myKLineChartRef"
       :trading-pair-info="tradingPairInfo"
+      :chart-config="chartConfig"
       :klineData="klineData"
-      :show-grid="showGrid"
-      :show-crosshair="showCrosshair"
       :width="'100%'"
       :height="chartHeight"
       :show-status-panel="true"
@@ -75,8 +74,8 @@ onMounted(() => {
     window.addEventListener('resize', updateWindowHeight);
     updateWindowHeight(); // 初始化设置
 
-    // 初始加载K线数据
-    loadKLineData(selectedPeriod.value);
+    // 初始加载K线数据（使用图表配置的默认周期）
+    loadKLineData(chartConfig.value.initialPeriod);
   }
 });
 
@@ -86,11 +85,13 @@ onUnmounted(() => {
   }
 });
 
-// 基础配置
-const chartType = ref('candle_solid');
-const selectedPeriod = ref('1d');
-const showGrid = ref(true);
-const showCrosshair = ref(true);
+// 图表配置（封装为对象）
+const chartConfig = ref({
+  initialPeriod: '1d',
+  initialChartType: 'candle_solid',
+  showGrid: true,
+  showCrosshair: true
+});
 
 // 交易对信息（封装为对象）
 const tradingPairInfo = ref({
@@ -190,14 +191,13 @@ const onLoadingError = (error: string) => {
 // 交互事件
 const onPeriodChanged = (period: string) => {
   console.log('📅 时间周期变化:', period);
-  selectedPeriod.value = period;
   // 周期变化时重新加载数据
   loadKLineData(period);
 };
 
 const onChartTypeChanged = (type: string) => {
   console.log('🎨 图表类型变化:', type);
-  chartType.value = type;
+  // 仅记录日志，不需要维护状态
 };
 
 const onIndicatorToggled = (indicatorName: string, enabled: boolean) => {
