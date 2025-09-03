@@ -15,8 +15,6 @@
       ref="myKLineChartRef"
       :trading-pair-info="tradingPairInfo"
       :klineData="klineData"
-      :initial-period="selectedPeriod"
-      :initial-chart-type="chartType"
       :show-grid="showGrid"
       :show-crosshair="showCrosshair"
       :width="'100%'"
@@ -44,7 +42,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { version } from '@/components/klinechart-source';
-import { useThemeStore } from '@/store/modules/theme';
 import MyKLineChart from '@/components/myklinecharts/index.vue';
 
 // 页面标题
