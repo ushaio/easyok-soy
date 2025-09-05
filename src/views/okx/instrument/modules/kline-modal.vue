@@ -159,7 +159,7 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from
 import { NModal, NButton, NSelect, NSpace, NTag, NSpin, useMessage } from 'naive-ui';
 import LightweightChart from '@/components/lightweight-charts/LightweightChart.vue';
 import { CandlestickData, LineData, IChartApi } from 'lightweight-charts';
-import { getKlineData } from '@/api/kline';
+import { getKlineData, convertKlineDataToChartFormat } from '@/api/kline';
 
 // 组件参数
 interface Props {
@@ -186,7 +186,7 @@ const isFullscreen = ref(false);
 const connectionStatus = ref<'connected' | 'connecting' | 'disconnected'>('connecting');
 
 // 图表配置
-const selectedPeriod = ref('1H');
+const selectedPeriod = ref('1h');
 const chartType = ref<'candlestick' | 'line' | 'area' | 'histogram'>('candlestick');
 const theme = ref<'light' | 'dark'>('light');
 const chartData = ref<CandlestickData[] | LineData[]>([]);
@@ -196,13 +196,20 @@ const priceChangePercent = ref<number>(0);
 // 配置选项
 const periodOptions = [
   { label: '1分钟', value: '1m' },
+  { label: '3分钟', value: '3m' },
   { label: '5分钟', value: '5m' },
   { label: '15分钟', value: '15m' },
   { label: '30分钟', value: '30m' },
-  { label: '1小时', value: '1H' },
-  { label: '4小时', value: '4H' },
-  { label: '1天', value: '1D' },
-  { label: '1周', value: '1W' }
+  { label: '1小时', value: '1h' },
+  { label: '2小时', value: '2h' },
+  { label: '4小时', value: '4h' },
+  { label: '6小时', value: '6h' },
+  { label: '8小时', value: '8h' },
+  { label: '12小时', value: '12h' },
+  { label: '1天', value: '1d' },
+  { label: '3天', value: '3d' },
+  { label: '1周', value: '1w' },
+  { label: '1月', value: '1M' }
 ];
 
 const chartTypeOptions = [
@@ -289,42 +296,6 @@ const formatPrice = (price: number): string => {
   return price.toFixed(6);
 };
 
-// 生成模拟K线数据
-const generateMockData = (count: number = 100): CandlestickData[] => {
-  const data: CandlestickData[] = [];
-  const baseTime = Math.floor(Date.now() / 1000) - count * 3600; // 1小时间隔
-  let lastClose = Math.random() * 50000 + 30000; // 基础价格
-
-  for (let i = 0; i < count; i++) {
-    const time = baseTime + i * 3600;
-    const open = lastClose + (Math.random() - 0.5) * 1000;
-    const volatility = Math.random() * 2000 + 500;
-    const high = open + Math.random() * volatility;
-    const low = open - Math.random() * volatility;
-    const close = low + Math.random() * (high - low);
-    
-    data.push({
-      time,
-      open: Number(open.toFixed(2)),
-      high: Number(high.toFixed(2)),
-      low: Number(low.toFixed(2)),
-      close: Number(close.toFixed(2))
-    });
-    
-    lastClose = close;
-  }
-  
-  return data;
-};
-
-// 转换为线形数据
-const convertToLineData = (candleData: CandlestickData[]): LineData[] => {
-  return candleData.map(item => ({
-    time: item.time,
-    value: item.close
-  }));
-};
-
 // 加载K线数据
 const loadKlineData = async () => {
   if (!props.instrument) return;
@@ -335,38 +306,60 @@ const loadKlineData = async () => {
   try {
     console.log(`📊 加载 ${props.instrument} K线数据, 周期: ${selectedPeriod.value}`);
     
-    // 尝试从API加载真实数据
-    try {
-      const response = await getKlineData({
-        exchange: props.exchange,
-        symbol: props.instrument,
-        timeframe: selectedPeriod.value,
-        limit: 100
-      });
+    // 调用真实API
+    const response = await getKlineData({
+      exchange: props.exchange,
+      symbol: props.instrument,
+      timeframe: selectedPeriod.value,
+      limit: 300
+    });
+    
+    if (response.data && Array.isArray(response.data) && response.data.length > 0) {
+      console.log('📈 API返回的原始数据:', response.data.slice(0, 2));
       
-      if (response.data && response.data.length > 0) {
-        const apiData = response.data.map((item: any) => ({
-          time: Math.floor(new Date(item.timestamp).getTime() / 1000),
-          open: Number(item.open),
-          high: Number(item.high),
-          low: Number(item.low),
-          close: Number(item.close)
-        }));
-        
+      // 转换K线数据格式
+      const convertedData = convertKlineDataToChartFormat(response.data);
+      console.log('🔄 转换后的数据:', convertedData.slice(0, 2));
+      
+      if (convertedData.length > 0) {
+        // 根据图表类型设置数据
         if (chartType.value === 'candlestick') {
-          chartData.value = apiData;
+          chartData.value = convertedData.map(item => ({
+            time: item.timestamp,
+            open: item.open,
+            high: item.high,
+            low: item.low,
+            close: item.close
+          }));
         } else {
-          chartData.value = convertToLineData(apiData);
+          chartData.value = convertedData.map(item => ({
+            time: item.timestamp,
+            value: item.close
+          }));
         }
         
         connectionStatus.value = 'connected';
-        message.success('K线数据加载成功');
+        message.success(`成功加载 ${convertedData.length} 条K线数据`);
         
         // 设置当前价格和变化
-        if (apiData.length > 0) {
-          const latest = apiData[apiData.length - 1];
-          const previous = apiData[apiData.length - 2];
-          currentPrice.value = latest;
+        if (convertedData.length > 0) {
+          const latest = convertedData[convertedData.length - 1];
+          const previous = convertedData[convertedData.length - 2];
+          
+          if (chartType.value === 'candlestick') {
+            currentPrice.value = {
+              time: latest.timestamp,
+              open: latest.open,
+              high: latest.high,
+              low: latest.low,
+              close: latest.close
+            };
+          } else {
+            currentPrice.value = {
+              time: latest.timestamp,
+              value: latest.close
+            };
+          }
           
           if (previous) {
             priceChangePercent.value = ((latest.close - previous.close) / previous.close) * 100;
@@ -375,36 +368,16 @@ const loadKlineData = async () => {
         
         return;
       }
-    } catch (error) {
-      console.warn('API数据加载失败，使用模拟数据:', error);
     }
     
-    // 使用模拟数据
-    const mockData = generateMockData(100);
-    
-    if (chartType.value === 'candlestick') {
-      chartData.value = mockData;
-    } else {
-      chartData.value = convertToLineData(mockData);
-    }
-    
-    connectionStatus.value = 'connected';
-    message.info('使用模拟K线数据');
-    
-    // 设置当前价格和变化
-    if (mockData.length > 0) {
-      const latest = mockData[mockData.length - 1];
-      const previous = mockData[mockData.length - 2];
-      currentPrice.value = latest;
-      
-      if (previous) {
-        priceChangePercent.value = ((latest.close - previous.close) / previous.close) * 100;
-      }
-    }
+    // 如果没有数据，显示提示
+    console.warn('⚠️ API未返回有效数据，原始响应:', response);
+    message.warning('暂无K线数据');
+    connectionStatus.value = 'disconnected';
     
   } catch (error) {
-    console.error('加载K线数据失败:', error);
-    message.error('K线数据加载失败');
+    console.error('❌ 加载K线数据失败:', error);
+    message.error(`K线数据加载失败: ${error instanceof Error ? error.message : '未知错误'}`);
     connectionStatus.value = 'disconnected';
   } finally {
     isLoading.value = false;
