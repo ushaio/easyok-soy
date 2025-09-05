@@ -97,11 +97,29 @@ class SmartPaginationLoader {
   }
 
 
-  // DataLoader接口实现（优化版：继续请求接口分页）
+  // DataLoader接口实现（混合模式：本地数据 + API分页）
   getBars = (params: any) => {
     const { type, timestamp, callback } = params;
 
-    console.log(`📊 收到${type}类型的数据请求, timestamp=${timestamp}`);
+    console.log(`📊 收到${type}类型的数据请求, timestamp=${timestamp}, 当前数据量=${this.currentData.length}`);
+    
+    // 如果是初始加载且已有本地数据，直接返回
+    if (type === 'init' && this.currentData.length > 0) {
+      console.log('📊 使用本地数据进行初始加载');
+      const hasMore = {
+        forward: true,  // 假设还有更早的历史数据
+        backward: false // 本地数据通常是静态的
+      };
+      callback(this.currentData, hasMore);
+      return;
+    }
+    
+    // 如果是分页请求但没有本地数据，直接返回空
+    if ((type === 'forward' || type === 'backward') && this.currentData.length === 0) {
+      console.log('⚠️ 无本地数据，无法进行分页');
+      callback([], { forward: false, backward: false });
+      return;
+    }
     
     // 处理并发请求的策略
     if (this.loadingType !== null) {
@@ -215,6 +233,12 @@ class SmartPaginationLoader {
     switch (type) {
       case 'init':
         this.currentData = [...data];
+        // 如果是初始数据且图表已就绪，直接更新图表
+        if (this.chartInstance && this.currentData.length > 0) {
+          console.log('🔄 同步更新图表数据');
+          this.chartInstance.clearData();
+          this.chartInstance.applyNewData(this.currentData);
+        }
         break;
       case 'forward':
         // 历史数据追加到前面
