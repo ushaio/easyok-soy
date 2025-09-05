@@ -413,10 +413,14 @@ const onLoadingError = (error: string) => {
 const onPeriodChanged = async (period: string) => {
   console.log('📅 时间周期变化:', period);
   
+  // 只在真实API模式下主动重新获取数据
+  // 本地数据模式下，SmartPaginationLoader会自动处理周期切换
   if (isUsingRealAPI.value && selectedExchangeCode.value && selectedSymbol.value) {
     // 使用真实API重新获取当前周期数据
     try {
       isLoading.value = true;
+      console.log('🔄 周期切换，重新获取API数据...');
+      
       const response = await getKlineData({
         exchange: selectedExchangeCode.value,
         symbol: selectedSymbol.value,
@@ -427,18 +431,17 @@ const onPeriodChanged = async (period: string) => {
       if (response && response.data && Array.isArray(response.data)) {
         const chartData = convertKlineDataToChartFormat(response.data);
         klineData.value = chartData;
-        console.log('✅ 周期切换API数据加载完成:', chartData.length);
+        console.log(`✅ 周期切换完成，加载了 ${chartData.length} 条数据`);
       }
     } catch (error) {
-      console.error('❌ 周期切换API请求失败:', error);
-      // 降级到本地数据
-      loadKLineData(period);
+      console.error('❌ 周期切换时获取数据失败:', error);
     } finally {
       isLoading.value = false;
     }
   } else {
-    // 使用本地数据
-    loadKLineData(period);
+    // 本地数据模式：重新加载对应周期的本地数据
+    console.log('🔄 本地数据模式，重新加载周期数据...');
+    await loadKLineData(period);
   }
 };
 

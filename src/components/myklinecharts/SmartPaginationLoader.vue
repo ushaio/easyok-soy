@@ -233,7 +233,7 @@ class SmartPaginationLoader {
     switch (type) {
       case 'init':
         this.currentData = [...data];
-        // 如果是初始数据且图表已就绪，直接更新图表
+        // 避免在周期切换时过度刷新图表
         if (this.chartInstance && this.currentData.length > 0) {
           console.log('🔄 同步更新图表数据');
           this.chartInstance.resetData();
@@ -403,13 +403,28 @@ watch(() => props.chartInstance, async (newChartInstance) => {
 }, { immediate: false });
 
 // 监听period变化，重新初始化
-watch(() => props.period, async (newPeriod) => {
-  if (props.chartInstance && newPeriod && loaderInstance.value) {
-    console.log(`🔄 时间周期变化为 ${newPeriod}，重新初始化数据...`);
-    resetLoader();
-    await autoInitialize();
+watch(() => props.period, async (newPeriod, oldPeriod) => {
+  if (props.chartInstance && newPeriod && loaderInstance.value && newPeriod !== oldPeriod) {
+    console.log(`🔄 时间周期变化: ${oldPeriod} → ${newPeriod}`);
+    
+    // 平滑切换：只重置数据状态，不重新初始化整个加载器
+    if (loaderInstance.value) {
+      loaderInstance.value.resetLoaderState();
+      loaderInstance.value.currentPeriod = newPeriod;
+    }
+    
+    // 延迟一下，让图表先完成period设置
+    await nextTick();
+    
+    // 如果当前没有数据或者切换到新周期，触发数据重新加载
+    if (!loaderInstance.value.currentData || loaderInstance.value.currentData.length === 0) {
+      console.log('🚀 触发新周期数据加载');
+      if (props.chartInstance) {
+        props.chartInstance.resetData();
+      }
+    }
   }
-});
+}, { immediate: false });
 
 // 暴露方法给父组件
 defineExpose({
