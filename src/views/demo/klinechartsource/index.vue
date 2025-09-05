@@ -99,19 +99,20 @@ defineOptions({
 // K线数据
 const klineData = ref<any[]>([]);
 const isLoading = ref(false);
-const isUsingRealAPI = ref(false); // 标识是否使用真实API
+// 从本地存储恢复API使用状态
+const isUsingRealAPI = ref(localStorage.getItem('kline-demo-api-mode') === 'true');
 
 // ===== 控制面板状态 =====
-// 交易所选择
-const selectedExchangeCode = ref('okx');
+// 交易所选择（从本地存储恢复）
+const selectedExchangeCode = ref(localStorage.getItem('kline-demo-exchange') || 'okx');
 const exchangeOptions = [
   { label: 'OKX', value: 'okx' },
   { label: '币安', value: 'binance' },
   { label: '火币', value: 'huobi' }
 ];
 
-// 交易对选择
-const selectedSymbol = ref('BTC-USDT');
+// 交易对选择（从本地存储恢复）
+const selectedSymbol = ref(localStorage.getItem('kline-demo-symbol') || 'BTC-USDT');
 const symbolOptions = ref([
   { label: 'BTC-USDT', value: 'BTC-USDT' },
   { label: 'ETH-USDT', value: 'ETH-USDT' },
@@ -146,8 +147,14 @@ onMounted(() => {
     window.addEventListener('resize', updateWindowHeight);
     updateWindowHeight(); // 初始化设置
 
-    // 默认加载本地数据，用户可通过控制面板切换到真实API
-    loadKLineData(chartConfig.value.initialPeriod);
+    // 根据用户上次的选择决定初始数据源
+    if (isUsingRealAPI.value && selectedExchangeCode.value && selectedSymbol.value) {
+      console.log('🚀 恢复API模式，自动获取真实数据');
+      fetchRealKLineData();
+    } else {
+      console.log('🚀 使用本地数据模式');
+      loadKLineData(chartConfig.value.initialPeriod);
+    }
   }
 });
 
@@ -182,6 +189,10 @@ const tradingPairInfo = ref({
 const onExchangeChange = (exchangeCode: string) => {
   console.log('📈 交易所选择变化:', exchangeCode);
   selectedExchangeCode.value = exchangeCode;
+  
+  // 保存到本地存储
+  localStorage.setItem('kline-demo-exchange', exchangeCode);
+  
   // 交易所变化时可以更新可用的交易对列表（根据需要）
 };
 
@@ -189,6 +200,10 @@ const onExchangeChange = (exchangeCode: string) => {
 const onSymbolChange = (symbol: string) => {
   console.log('💱 交易对选择变化:', symbol);
   selectedSymbol.value = symbol;
+  
+  // 保存到本地存储
+  localStorage.setItem('kline-demo-symbol', symbol);
+  
   // 更新交易对信息对象
   tradingPairInfo.value.symbol = symbol;
 };
@@ -203,6 +218,9 @@ const fetchRealKLineData = async () => {
   try {
     isLoading.value = true;
     isUsingRealAPI.value = true;
+    
+    // 保存API模式状态到本地存储
+    localStorage.setItem('kline-demo-api-mode', 'true');
     
     // 使用组件当前的时间周期
     const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
@@ -252,6 +270,10 @@ const fetchRealKLineData = async () => {
   } catch (error) {
     console.error('❌ 获取真实K线数据失败:', error);
     isUsingRealAPI.value = false;
+    
+    // API失败时，重置为本地数据模式
+    localStorage.setItem('kline-demo-api-mode', 'false');
+    
     // 降级到本地数据，使用组件当前周期
     const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
     await loadKLineData(currentPeriod);
@@ -276,11 +298,14 @@ const getDataSourceUrl = (period: string) => {
   }
 };
 
-// 加载K线数据（本地JSON数据）
+//加载K线数据（本地JSON数据）
 const loadKLineData = async (period: string = '1d') => {
   try {
     isLoading.value = true;
     isUsingRealAPI.value = false; // 标记为本地数据
+    
+    // 保存本地数据模式状态到本地存储
+    localStorage.setItem('kline-demo-api-mode', 'false');
     console.log('📡 开始加载本地K线数据...', period);
 
     const dataUrl = getDataSourceUrl(period);
