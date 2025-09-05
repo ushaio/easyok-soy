@@ -236,8 +236,8 @@ class SmartPaginationLoader {
         // 如果是初始数据且图表已就绪，直接更新图表
         if (this.chartInstance && this.currentData.length > 0) {
           console.log('🔄 同步更新图表数据');
-          this.chartInstance.clearData();
-          this.chartInstance.applyNewData(this.currentData);
+          this.chartInstance.resetData();
+          // 注意：resetData后，数据会通过DataLoader的getBars方法重新获取
         }
         break;
       case 'forward':
