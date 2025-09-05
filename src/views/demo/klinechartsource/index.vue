@@ -1,4 +1,4 @@
-﻿﻿<!--
+<!--
   K线图源码演示页面 - 使用MyKLineChart统一组件
   展示完整的K线图功能，包括：
   - 交易所和交易对选择
@@ -146,7 +146,7 @@ onMounted(() => {
     window.addEventListener('resize', updateWindowHeight);
     updateWindowHeight(); // 初始化设置
 
-    // 默认加载本地演示数据，用户可通过控制面板切换到真实API
+    // 默认加载本地数据，用户可通过控制面板切换到真实API
     loadKLineData(chartConfig.value.initialPeriod);
   }
 });
@@ -165,15 +165,15 @@ const chartConfig = ref({
   showCrosshair: true
 });
 
-// 交易对信息（封装为对象）
+// 交易对信息（从API数据动态计算）
 const tradingPairInfo = ref({
   symbol: 'BTC-USDT',
-  currentPrice: 43250.50,
-  priceChange: 1325.40,
-  priceChangePercent: 3.17,
-  high24h: 44180.00,
-  low24h: 41900.25,
-  volume24h: 125480000
+  currentPrice: 0,
+  priceChange: 0,
+  priceChangePercent: 0,
+  high24h: 0,
+  low24h: 0,
+  volume24h: 0
 });
 
 // ===== 控制面板事件处理 =====
@@ -225,7 +225,7 @@ const fetchRealKLineData = async () => {
       const chartData = convertKlineDataToChartFormat(response.data);
       klineData.value = chartData;
       
-      // 更新交易对信息（模拟最新价格数据）
+      // 更新交易对信息（基于真实数据计算）
       if (chartData.length > 0) {
         const latestData = chartData[chartData.length - 1];
         const prevData = chartData[chartData.length - 2];
@@ -294,10 +294,28 @@ const loadKLineData = async (period: string = '1d') => {
     const data = await response.json();
     klineData.value = data.sort((a: any, b: any) => a.timestamp - b.timestamp);
 
+    // 基于本地数据计算交易对信息
+    if (klineData.value.length > 0) {
+      const latestData = klineData.value[klineData.value.length - 1];
+      const prevData = klineData.value[klineData.value.length - 2];
+      
+      tradingPairInfo.value = {
+        symbol: selectedSymbol.value,
+        currentPrice: latestData.close,
+        priceChange: prevData ? latestData.close - prevData.close : 0,
+        priceChangePercent: prevData ? ((latestData.close - prevData.close) / prevData.close) * 100 : 0,
+        high24h: Math.max(...klineData.value.slice(-24).map(d => d.high)),
+        low24h: Math.min(...klineData.value.slice(-24).map(d => d.low)),
+        volume24h: klineData.value.slice(-24).reduce((sum, d) => sum + (d.volume || 0), 0)
+      };
+    }
+
     console.log('✅ K线数据加载完成:', {
       周期: period,
       数据源: dataUrl,
       数据量: klineData.value.length,
+      最新价格: tradingPairInfo.value.currentPrice,
+      涨跌幅: tradingPairInfo.value.priceChangePercent.toFixed(2) + '%',
       时间范围: {
         开始: new Date(klineData.value[0]?.timestamp).toLocaleString(),
         结束: new Date(klineData.value[klineData.value.length - 1]?.timestamp).toLocaleString()
