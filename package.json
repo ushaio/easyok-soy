@@ -77,6 +77,7 @@
     "jsencrypt": "^3.3.2",
     "json5": "2.2.3",
     "klinecharts": "10.0.0-alpha8",
+    "lightweight-charts": "^5.0.8",
     "markdown-it": "^14.1.0",
     "mavon-editor": "^2.10.4",
     "monaco-editor": "^0.52.2",

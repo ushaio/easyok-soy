@@ -24,6 +24,7 @@ import { useTabStore } from '@/store/modules/tab';
 import { useTable, useTableOperate } from '@/hooks/common/table';
 import { useDownload } from '@/hooks/business/download';
 import { useRouterPush } from '@/hooks/common/router';
+import KlineModal from './modules/kline-modal.vue';
 
 defineOptions({
   name: 'OkxInstrumentList'
@@ -587,28 +588,13 @@ onUnmounted(() => {
       />
     </NCard>
 
-    <!-- K线弹窗 -->
-    <NModal
+    <!-- K线弹窗组件 -->
+    <KlineModal 
       v-model:show="showKlineModal"
-      :mask-closable="true"
-      preset="card"
-      :title="currentInstrument"
-      style="width: 90vw; height: 80vh"
-      :segmented="false"
-      @mask-click="showKlineModal = false"
-    >
-      <div class="kline-container">
-        <!-- 这里预留K线组件的空间 -->
-        <div class="kline-placeholder">
-          <div class="placeholder-content">
-            <icon-ic-round-show-chart class="mb-4 text-6xl text-gray-400" />
-            <h3 class="mb-2 text-xl text-gray-600">K线图组件</h3>
-            <p class="text-gray-500">交易对：{{ currentInstrument }}</p>
-            <p class="mt-4 text-sm text-gray-400">这里将显示K线图表组件</p>
-          </div>
-        </div>
-      </div>
-    </NModal>
+      :instrument="currentInstrument"
+      :exchange="selectedExchange"
+      @close="showKlineModal = false"
+    />
   </div>
 </template>
 
@@ -668,43 +654,6 @@ onUnmounted(() => {
     flex-shrink: 0;
     padding: 8px 0;
     border-top: 1px solid var(--n-border-color);
-  }
-}
-
-/* K线弹窗样式 */
-.kline-container {
-  width: 100%;
-  height: 60vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--n-color-modal);
-  border-radius: 8px;
-  border: 1px dashed var(--n-border-color);
-}
-
-.kline-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.placeholder-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-:deep(.n-modal-card) {
-  .n-card__content {
-    padding: 16px;
-  }
-
-  .n-card__header {
-    padding: 16px 16px 8px 16px;
   }
 }
 

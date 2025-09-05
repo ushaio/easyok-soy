@@ -135,6 +135,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'demo_lightweight-charts',
+        path: '/demo/lightweight-charts',
+        component: 'view.demo_lightweight-charts',
+        meta: {
+          title: 'demo_lightweight-charts',
+          i18nKey: 'route.demo_lightweight-charts'
+        }
+      },
+      {
         name: 'demo_myklinechart',
         path: '/demo/myklinechart',
         component: 'view.demo_myklinechart',

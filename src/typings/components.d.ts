@@ -83,6 +83,7 @@ declare module 'vue' {
     JsonPreview: typeof import('./../components/custom/json-preview.vue')['default']
     KLineChart: typeof import('./../components/myklinecharts/KLineChart.vue')['default']
     LangSwitch: typeof import('./../components/common/lang-switch.vue')['default']
+    LightweightChart: typeof import('./../components/lightweight-charts/LightweightChart.vue')['default']
     LookForward: typeof import('./../components/custom/look-forward.vue')['default']
     MenuToggler: typeof import('./../components/common/menu-toggler.vue')['default']
     MenuTree: typeof import('./../components/custom/menu-tree.vue')['default']
