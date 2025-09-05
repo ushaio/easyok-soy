@@ -314,8 +314,8 @@ const onChartClick = (event: any) => {
 };
 
 const onCrosshairMove = (event: any) => {
-  if (event.seriesPrices && event.seriesPrices.size > 0) {
-    const prices = Array.from(event.seriesPrices.values())[0];
+  if (event.seriesData && event.seriesData.size > 0) {
+    const prices = Array.from(event.seriesData.values())[0];
     currentPrice.value = prices || null;
   } else {
     currentPrice.value = null;

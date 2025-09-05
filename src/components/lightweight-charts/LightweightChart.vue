@@ -15,7 +15,18 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
-import { createChart, IChartApi, ISeriesApi, CandlestickData, LineData, ColorType } from 'lightweight-charts';
+import { 
+  createChart, 
+  IChartApi, 
+  ISeriesApi, 
+  CandlestickData, 
+  LineData, 
+  ColorType,
+  CandlestickSeries,
+  LineSeries,
+  AreaSeries,
+  HistogramSeries
+} from 'lightweight-charts';
 
 // 定义组件名
 defineOptions({
@@ -133,7 +144,7 @@ const createSeries = () => {
   try {
     switch (props.chartType) {
       case 'candlestick':
-        series = chart.addCandlestickSeries({
+        series = chart.addSeries(CandlestickSeries, {
           upColor: '#00D562',
           downColor: '#FF4976',
           borderDownColor: '#FF4976',
@@ -144,14 +155,14 @@ const createSeries = () => {
         break;
       
       case 'line':
-        series = chart.addLineSeries({
+        series = chart.addSeries(LineSeries, {
           color: '#2563eb',
           lineWidth: 2,
         });
         break;
       
       case 'area':
-        series = chart.addAreaSeries({
+        series = chart.addSeries(AreaSeries, {
           lineColor: '#2563eb',
           topColor: 'rgba(37, 99, 235, 0.4)',
           bottomColor: 'rgba(37, 99, 235, 0.05)',
@@ -159,7 +170,7 @@ const createSeries = () => {
         break;
       
       case 'histogram':
-        series = chart.addHistogramSeries({
+        series = chart.addSeries(HistogramSeries, {
           color: '#26a69a',
           priceFormat: {
             type: 'volume',
@@ -169,7 +180,7 @@ const createSeries = () => {
         break;
       
       default:
-        series = chart.addCandlestickSeries();
+        series = chart.addSeries(CandlestickSeries);
     }
     
     console.log(`📊 创建${props.chartType}系列成功`);
