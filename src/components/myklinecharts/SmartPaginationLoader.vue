@@ -45,21 +45,18 @@ const emit = defineEmits<{
   'request-more-data': [params: { symbol: string; period: string; before?: number; limit?: number; }];
 }>();
 
-// 智能分页加载器类（简化版，由业务页面提供数据）
+// 智能分页加载器类（优化版：继续请求接口分页）
 class SmartPaginationLoader {
-  private allData: any[] = []            // 完整数据集
-  private loadedData: any[] = []         // 已加载到图表的数据
-  private currentStartIndex = 0          // 当前加载的起始索引
-  private currentEndIndex = 0            // 当前加载的结束索引
+  private currentData: any[] = []        // 当前加载的数据
   private loadingType: string | null = null  // 当前正在加载的类型
   private chartInstance: any = null      // 图表实例引用
   private lastRequestTime = 0            // 上次请求时间戳
   private pendingRequest: any = null     // 待处理的请求
-  private preloadedForward: any[] = []   // 预加载的历史数据
-  private preloadedBackward: any[] = []  // 预加载的最新数据
-  private isPreloading = false           // 是否正在预加载
   private symbol: string = 'BTC-USDT'   // 当前交易对
   private currentPeriod: string = '1d'   // 当前周期
+  private exchange: string = 'okx'       // 当前交易所
+  private hasMoreForward = true          // 是否还有历史数据
+  private hasMoreBackward = false        // 是否还有最新数据
 
   constructor(chartInstance: any) {
     this.chartInstance = chartInstance;
@@ -67,361 +64,213 @@ class SmartPaginationLoader {
   private readonly INIT_LOAD_SIZE = 200       // 初始加载数量
   private readonly FORWARD_LOAD_SIZE = 100    // 向前（历史）加载数量
   private readonly BACKWARD_LOAD_SIZE = 50    // 向后（最新）加载数量
-  private readonly PRELOAD_TRIGGER_DISTANCE = 50  // 距离边界多少条数据时触发预加载
-  private readonly PRELOAD_SIZE = 100         // 预加载数量
+  private readonly REQUEST_DEBOUNCE_TIME = 300 // 请求防抖时间（毫秒）
 
-  // 设置K线数据（由业务页面提供）
-  setKLineData(data: any[]) {
-    if (Array.isArray(data) && data.length > 0) {
-      console.log('📊 设置K线数据:', data.length, '条记录');
-      this.allData = [...data].sort((a, b) => a.timestamp - b.timestamp);
-      
-      // 重置加载状态
-      this.resetLoaderState();
-      
-      // 直接更新加载数据的状态
-      const totalCount = this.allData.length;
-      const loadSize = Math.min(this.INIT_LOAD_SIZE, totalCount);
-
-      // 从最新数据开始加载
-      this.currentStartIndex = Math.max(0, totalCount - loadSize);
-      this.currentEndIndex = totalCount;
-      this.loadedData = this.allData.slice(this.currentStartIndex, this.currentEndIndex);
-
-      console.log(`✅ K线数据设置完成: ${this.loadedData.length}条数据`);
-
-      // 触发图表重新初始化数据加载
-      if (this.chartInstance && this.chartInstance.resetData) {
-        this.chartInstance.resetData();
-        console.log('🔄 已触发图表重新加载数据');
-      }
-    }
+  // 设置交易所信息
+  setExchangeInfo(exchange: string) {
+    this.exchange = exchange;
+    console.log(`📊 设置交易所: ${exchange}`);
   }
 
   // 重置加载器状态（在切换数据源时调用）
   resetLoaderState() {
-    this.loadedData = []
-    this.currentStartIndex = 0
-    this.currentEndIndex = 0
+    this.currentData = []
     this.loadingType = null
     this.pendingRequest = null
-    this.preloadedForward = []
-    this.preloadedBackward = []
-    this.isPreloading = false
+    this.hasMoreForward = true
+    this.hasMoreBackward = false
     console.log('🔄 加载器状态已重置')
   }
 
-  // 初始化数据（简化版，不加载内部数据）
-  async initialize(period: string = '1d', symbol: string = 'BTC-USDT') {
+  // 初始化数据（优化版：继续请求接口）
+  async initialize(period: string = '1d', symbol: string = 'BTC-USDT', exchange: string = 'okx') {
     this.currentPeriod = period;
     this.symbol = symbol;
+    this.exchange = exchange;
     
-    console.log('🌐 等待业务页面提供K线数据...');
+    console.log(`🌐 智能分页加载器初始化: ${exchange} - ${symbol} - ${period}`);
     
     // 重置加载器状态
     this.resetLoaderState();
     
-    // 设置可视范围监听，用于预加载
-    this.setupVisibleRangeListener();
-    
     return true;
   }
 
-  // 设置可视范围监听器（用于预加载）
-  private setupVisibleRangeListener() {
-    if (!this.chartInstance) return
 
-    this.chartInstance.subscribeAction('onVisibleRangeChange', (range: any) => {
-      if (!range || this.isPreloading || this.loadingType !== null) return
-
-      const { from, to } = range
-      const currentLoadedCount = this.currentEndIndex - this.currentStartIndex
-
-      // 检查是否接近左边界（历史数据），触发预加载
-      if (from < this.PRELOAD_TRIGGER_DISTANCE && this.currentStartIndex > 0) {
-        this.preloadForward()
-      }
-
-      // 检查是否接近右边界（最新数据），触发预加载
-      if (currentLoadedCount - to < this.PRELOAD_TRIGGER_DISTANCE && this.currentEndIndex < this.allData.length) {
-        this.preloadBackward()
-      }
-    })
-  }
-
-  // 预加载历史数据
-  private preloadForward() {
-    if (this.preloadedForward.length > 0 || this.currentStartIndex <= 0) return
-
-    this.isPreloading = true
-    const preloadSize = Math.min(this.PRELOAD_SIZE, this.currentStartIndex)
-    const preloadStartIndex = this.currentStartIndex - preloadSize
-
-    // 异步预加载
-    setTimeout(() => {
-      this.preloadedForward = this.allData.slice(preloadStartIndex, this.currentStartIndex)
-      console.log(`📦 预加载${this.preloadedForward.length}条历史数据`)
-      this.isPreloading = false
-    }, 100)
-  }
-
-  // 预加载最新数据
-  private preloadBackward() {
-    if (this.preloadedBackward.length > 0 || this.currentEndIndex >= this.allData.length) return
-
-    this.isPreloading = true
-    const remainingCount = this.allData.length - this.currentEndIndex
-    const preloadSize = Math.min(this.PRELOAD_SIZE, remainingCount)
-    const preloadEndIndex = this.currentEndIndex + preloadSize
-
-    // 异步预加载
-    setTimeout(() => {
-      this.preloadedBackward = this.allData.slice(this.currentEndIndex, preloadEndIndex)
-      console.log(`📦 预加载${this.preloadedBackward.length}条最新数据`)
-      this.isPreloading = false
-    }, 100)
-  }
-
-  // DataLoader接口实现（简化版）
+  // DataLoader接口实现（优化版：继续请求接口分页）
   getBars = (params: any) => {
     const { type, timestamp, callback } = params;
 
-    if (this.allData.length === 0) {
-      // 如果没有数据，请求业务页面提供数据
-      if (type === 'init') {
-        console.log('📊 请求业务页面提供K线数据...');
-        emit('request-more-data', {
-          symbol: this.symbol,
-          period: this.currentPeriod,
-          limit: this.INIT_LOAD_SIZE
-        });
-      }
-      callback([], { forward: false, backward: false });
-      return;
-    }
-
-    // 如果有数据，按照原有逻辑处理
-    this.getInternalBars(params);
-  }
-
-  // 内部数据处理逻辑（保留原有分页功能）
-  private getInternalBars = (params: any) => {
-    const { type, timestamp, callback } = params
-
+    console.log(`📊 收到${type}类型的数据请求, timestamp=${timestamp}`);
+    
     // 处理并发请求的策略
     if (this.loadingType !== null) {
       // 对于forward和backward请求，如果正在处理相同类型，则保存为待处理
       if (this.loadingType === type && (type === 'forward' || type === 'backward')) {
-        this.pendingRequest = params // 保存最新的请求
-        return
-      }
-
-      // 如果是init请求正在进行，但又来了forward/backward请求
-      if (this.loadingType === 'init' && (type === 'forward' || type === 'backward')) {
-        this.pendingRequest = params // 保存请求
-        return
+        this.pendingRequest = params; // 保存最新的请求
+        console.log(`⏳ ${type}请求被缓存，等待当前请求完成`);
+        return;
       }
 
       // 其他情况的重复init请求，忽略
       if (type === 'init') {
-        return
+        console.log(`⚠️ 忽略重复的${type}请求`);
+        return;
       }
     }
 
-    // 检查是否有预加载的数据可以立即使用
-    const hasPreloadedData =
-      (type === 'forward' && this.preloadedForward.length > 0) ||
-      (type === 'backward' && this.preloadedBackward.length > 0)
+    // 防抖检查
+    const now = Date.now();
+    if (now - this.lastRequestTime < this.REQUEST_DEBOUNCE_TIME) {
+      console.log(`🚫 ${type}请求被防抖限制`);
+      return;
+    }
+    
+    this.lastRequestTime = now;
+    this.loadingType = type;
+    
+    // 根据类型发起不同的请求
+    this.handleRequest(type, timestamp, callback);
+  }
 
-    // 如果有预加载数据，减少延迟以提高响应速度
-    const delay = hasPreloadedData ? 10 : 300
-
-    // 标记当前加载类型
-    this.loadingType = type
-    this.lastRequestTime = Date.now()
-
-    // 模拟异步加载延迟（预加载数据时延迟更短）
+  // 处理请求逻辑（继续请求接口分页）
+  private handleRequest(type: string, timestamp: number | null, callback: Function) {
+    const requestParams: any = {
+      symbol: this.symbol,
+      period: this.currentPeriod,
+      exchange: this.exchange,
+      type: type
+    };
+    
+    // 根据类型组装不同的参数
+    switch (type) {
+      case 'init':
+        requestParams.limit = this.INIT_LOAD_SIZE;
+        console.log('🚀 发起初始数据请求...');
+        break;
+        
+      case 'forward':
+        // 获取更早的历史数据：使用当前最早数据的时间戳
+        if (this.currentData.length > 0) {
+          const earliestData = this.currentData[0];
+          if (this.exchange.toLowerCase() === 'okx') {
+            // OKX: after参数表示获取此时间戳之前的数据
+            requestParams.after = String(earliestData.timestamp);
+          } else {
+            requestParams.before = earliestData.timestamp;
+          }
+        }
+        requestParams.limit = this.FORWARD_LOAD_SIZE;
+        console.log('📈 发起历史数据请求...', requestParams.after || requestParams.before);
+        break;
+        
+      case 'backward':
+        // 获取更新的数据：使用当前最新数据的时间戳
+        if (this.currentData.length > 0) {
+          const latestData = this.currentData[this.currentData.length - 1];
+          if (this.exchange.toLowerCase() === 'okx') {
+            // OKX: before参数表示获取此时间戳之后的数据
+            requestParams.before = String(latestData.timestamp);
+          } else {
+            requestParams.after = latestData.timestamp;
+          }
+        }
+        requestParams.limit = this.BACKWARD_LOAD_SIZE;
+        console.log('📊 发起最新数据请求...', requestParams.before || requestParams.after);
+        break;
+    }
+    
+    // 发起请求
+    emit('request-more-data', requestParams);
+    
+    // 暂时返回空数据，等待外部数据回调
+    const hasMore = {
+      forward: this.hasMoreForward,
+      backward: this.hasMoreBackward
+    };
+    
+    callback([], hasMore);
+    
+    // 处理请求完成后的清理工作
     setTimeout(() => {
-      try {
-        switch (type) {
-          case 'init':
-            this.handleInitLoad(callback)
-            break
-
-          case 'forward':
-            this.handleForwardLoad(timestamp, callback)
-            break
-
-          case 'backward':
-            this.handleBackwardLoad(timestamp, callback)
-            break
-
-          default:
-            callback([], false)
-        }
-      } finally {
-        this.loadingType = null
-
-        // 处理待处理的请求
-        if (this.pendingRequest) {
-          const pending = this.pendingRequest
-          this.pendingRequest = null
-          // 延迟一点执行，避免太快
-          setTimeout(() => {
-            this.getBars(pending)
-          }, 50)
-        }
+      this.loadingType = null;
+      
+      // 处理待处理的请求
+      if (this.pendingRequest) {
+        const pending = this.pendingRequest;
+        this.pendingRequest = null;
+        console.log(`🔄 处理待处理的${pending.type}请求`);
+        // 延迟执行避免过快
+        setTimeout(() => {
+          this.getBars(pending);
+        }, 100);
       }
-    }, delay) // 根据是否有预加载数据调整延迟
+    }, 500); // 给接口请求一些时间
   }
 
-  // 处理初始加载
-  private handleInitLoad(callback: Function) {
-    // 如果已经有加载过的数据（比如缩放导致的重新init），返回现有数据
-    if (this.loadedData.length > 0) {
-      callback(this.loadedData, {
-        forward: this.currentStartIndex > 0,
-        backward: this.currentEndIndex < this.allData.length
-      })
-      return
+  // 设置当前数据（接收外部接口数据）
+  setCurrentData(data: any[], type: string = 'init') {
+    console.log(`📊 设置${type}数据: ${data.length}条`);
+    
+    switch (type) {
+      case 'init':
+        this.currentData = [...data];
+        break;
+      case 'forward':
+        // 历史数据追加到前面
+        this.currentData = [...data, ...this.currentData];
+        break;
+      case 'backward':
+        // 最新数据追加到后面
+        this.currentData = [...this.currentData, ...data];
+        break;
     }
-
-    const totalCount = this.allData.length
-    const loadSize = Math.min(this.INIT_LOAD_SIZE, totalCount)
-
-    // 从最新数据开始加载
-    this.currentStartIndex = Math.max(0, totalCount - loadSize)
-    this.currentEndIndex = totalCount
-
-    this.loadedData = this.allData.slice(this.currentStartIndex, this.currentEndIndex)
-
-    console.log(`✅ 初始加载完成: ${this.loadedData.length}条数据`)
-
-    // 发送加载状态事件
-    emit('loading-status', `初始加载完成：${this.loadedData.length}/${totalCount}条数据`)
-
+    
+    // 发送数据更新事件
+    emit('data-loaded', this.currentData);
+    emit('loading-status', `数据加载完成: ${this.currentData.length}条`);
+    
     // 更新数据加载信息
     const loadingInfo = {
-      totalData: totalCount,
-      currentlyLoaded: this.loadedData.length,
-      lastLoadType: 'init',
+      totalData: this.currentData.length,
+      currentlyLoaded: this.currentData.length,
+      lastLoadType: type,
       lastLoadTime: new Date().toLocaleTimeString()
-    }
-    emit('loading-info', loadingInfo)
-
-    callback(this.loadedData, {
-      forward: this.currentStartIndex > 0,  // 还有更早的历史数据
-      backward: false                        // 静态数据，没有更新的数据
-    })
+    };
+    emit('loading-info', loadingInfo);
   }
 
-  // 处理向前加载（加载历史数据）
-  private handleForwardLoad(timestamp: number | null, callback: Function) {
-    if (this.currentStartIndex <= 0) {
-      callback([], { forward: false, backward: false })
-      return
-    }
-
-    let historyData: any[] = []
-    let newStartIndex = this.currentStartIndex
-
-    // 优先使用预加载的数据
-    if (this.preloadedForward.length > 0) {
-      historyData = this.preloadedForward
-      newStartIndex = this.currentStartIndex - historyData.length
-      this.preloadedForward = [] // 清空预加载数据
-      console.log(`⚡ 瞬间加载${historyData.length}条历史数据`)
+  // 追加历史数据
+  appendHistoryData(data: any[]) {
+    if (data && data.length > 0) {
+      this.setCurrentData(data, 'forward');
+      this.hasMoreForward = data.length >= this.FORWARD_LOAD_SIZE; // 如果返回数据少于请求量，说明没有更多数据
     } else {
-      // 没有预加载数据，正常加载
-      const loadSize = Math.min(this.FORWARD_LOAD_SIZE, this.currentStartIndex)
-      newStartIndex = this.currentStartIndex - loadSize
-      historyData = this.allData.slice(newStartIndex, this.currentStartIndex)
-      console.log(`📊 加载${historyData.length}条历史数据`)
+      this.hasMoreForward = false;
     }
-
-    // 更新索引
-    this.currentStartIndex = newStartIndex
-    this.loadedData = [...historyData, ...this.loadedData]
-
-    // 发送加载状态事件
-    emit('loading-status', `加载历史数据：${historyData.length}条，总计${this.currentEndIndex - this.currentStartIndex}/${this.allData.length}条`)
-
-    // 更新数据加载信息
-    const loadingInfo = {
-      totalData: this.allData.length,
-      currentlyLoaded: this.currentEndIndex - this.currentStartIndex,
-      lastLoadType: 'forward',
-      lastLoadTime: new Date().toLocaleTimeString()
-    }
-    emit('loading-info', loadingInfo)
-
-    // 立即触发下一次预加载
-    setTimeout(() => this.preloadForward(), 50)
-
-    callback(historyData, {
-      forward: newStartIndex > 0,  // 是否还有更早的数据
-      backward: false
-    })
   }
 
-  // 处理向后加载（加载最新数据）
-  private handleBackwardLoad(timestamp: number | null, callback: Function) {
-    if (this.currentEndIndex >= this.allData.length) {
-      callback([], { forward: false, backward: false })
-      return
-    }
-
-    let newData: any[] = []
-    let newEndIndex = this.currentEndIndex
-
-    // 优先使用预加载的数据
-    if (this.preloadedBackward.length > 0) {
-      newData = this.preloadedBackward
-      newEndIndex = this.currentEndIndex + newData.length
-      this.preloadedBackward = [] // 清空预加载数据
-      console.log(`⚡ 瞬间加载${newData.length}条最新数据`)
+  // 追加最新数据
+  appendLatestData(data: any[]) {
+    if (data && data.length > 0) {
+      this.setCurrentData(data, 'backward');
+      this.hasMoreBackward = data.length >= this.BACKWARD_LOAD_SIZE; // 如果返回数据少于请求量，说明没有更多数据
     } else {
-      // 没有预加载数据，正常加载
-      const remainingCount = this.allData.length - this.currentEndIndex
-      const loadSize = Math.min(this.BACKWARD_LOAD_SIZE, remainingCount)
-      newEndIndex = this.currentEndIndex + loadSize
-      newData = this.allData.slice(this.currentEndIndex, newEndIndex)
-      console.log(`📊 加载${newData.length}条最新数据`)
+      this.hasMoreBackward = false;
     }
-
-    // 更新索引
-    this.currentEndIndex = newEndIndex
-    this.loadedData = [...this.loadedData, ...newData]
-
-    // 发送加载状态事件
-    emit('loading-status', `加载最新数据：${newData.length}条，总计${this.currentEndIndex - this.currentStartIndex}/${this.allData.length}条`)
-
-    // 更新数据加载信息
-    const loadingInfo = {
-      totalData: this.allData.length,
-      currentlyLoaded: this.currentEndIndex - this.currentStartIndex,
-      lastLoadType: 'backward',
-      lastLoadTime: new Date().toLocaleTimeString()
-    }
-    emit('loading-info', loadingInfo)
-
-    // 立即触发下一次预加载
-    setTimeout(() => this.preloadBackward(), 50)
-
-    callback(newData, {
-      forward: false,
-      backward: newEndIndex < this.allData.length  // 是否还有更新的数据
-    })
   }
 
-  // 获取加载统计信息
+  // 获取加载统计信息（优化版：接口分页）
   getLoadingStats() {
     return {
-      总数据量: this.allData.length,
-      已加载: this.currentEndIndex - this.currentStartIndex,
-      加载范围: `[${this.currentStartIndex}, ${this.currentEndIndex})`,
-      进度: `${((this.currentEndIndex - this.currentStartIndex) / this.allData.length * 100).toFixed(1)}%`
-    }
+      当前数据量: this.currentData.length,
+      交易所: this.exchange,
+      交易对: this.symbol,
+      时间周期: this.currentPeriod,
+      历史数据可用: this.hasMoreForward,
+      最新数据可用: this.hasMoreBackward,
+      加载状态: this.loadingType || '空闲'
+    };
   }
 }
 
@@ -438,12 +287,12 @@ const createLoader = (chartInstance: any) => {
 };
 
 // 初始化加载器
-const initializeLoader = async (period: string = '1d') => {
+const initializeLoader = async (period: string = '1d', symbol: string = 'BTC-USDT', exchange: string = 'okx') => {
   if (!loaderInstance.value) {
     emit('loading-error', '加载器未初始化');
     return false;
   }
-  return await loaderInstance.value.initialize(period);
+  return await loaderInstance.value.initialize(period, symbol, exchange);
 };
 
 // 重置加载器状态
@@ -467,9 +316,9 @@ const getDataLoader = () => {
 };
 
 // 设置K线数据（由业务页面调用）
-const setKLineData = (data: any[]) => {
+const setKLineData = (data: any[], type: string = 'init') => {
   if (loaderInstance.value) {
-    loaderInstance.value.setKLineData(data);
+    loaderInstance.value.setCurrentData(data, type);
   }
 };
 
@@ -498,7 +347,7 @@ const autoInitialize = async () => {
       
       // 如果有初始K线数据，直接设置
       if (props.klineData && props.klineData.length > 0) {
-        loader.setKLineData(props.klineData);
+        loader.setCurrentData(props.klineData, 'init');
       }
       
       console.log('✅ SmartPaginationLoader 自动初始化完成');
@@ -515,7 +364,7 @@ const autoInitialize = async () => {
 watch(() => props.klineData, (newKLineData) => {
   if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0 && loaderInstance.value) {
     console.log('📊 检测到K线数据更新:', newKLineData.length, '条记录');
-    loaderInstance.value.setKLineData(newKLineData);
+    loaderInstance.value.setCurrentData(newKLineData, 'init');
   }
 }, { deep: true, immediate: true });
 
@@ -546,6 +395,9 @@ defineExpose({
   getLoadingStats,
   getDataLoader,
   setKLineData, // 设置K线数据方法
+  appendHistoryData: (data: any[]) => loaderInstance.value?.appendHistoryData(data), // 追加历史数据
+  appendLatestData: (data: any[]) => loaderInstance.value?.appendLatestData(data), // 追加最新数据
+  setExchangeInfo: (exchange: string) => loaderInstance.value?.setExchangeInfo(exchange), // 设置交易所
   loaderInstance: computed(() => loaderInstance.value),
   autoInitialize
 });

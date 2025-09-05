@@ -36,44 +36,59 @@ export interface UpdateResult {
 }
 
 /**
- * 获取K线数据（智能缓存）
+ * 获取K线数据（支持OKX分页参数）
  */
 export function getKlineData(params: {
   exchange: string;
   symbol: string;
   timeframe: string;
   limit?: number;
+  after?: string;   // OKX: 请求此时间戳之前（更旧的数据）的分页内容
+  before?: string;  // OKX: 请求此时间戳之后（更新的数据）的分页内容 
   forceRefresh?: boolean;
 }) {
-  return request<KlineData[]>({
+  const requestParams: any = {
+    limit: 300,
+    forceRefresh: false,
+    ...params
+  };
+  
+  // OKX交易所特殊处理：确保分页参数正确传递
+  if (params.exchange?.toLowerCase() === 'okx') {
+    if (params.after) {
+      requestParams.after = params.after;
+    }
+    if (params.before) {
+      requestParams.before = params.before;
+    }
+  }
+  
+  return request<{
+    data: KlineData[];
+    hasMore?: {
+      forward: boolean;  // 是否还有更早的数据
+      backward: boolean; // 是否还有更新的数据
+    };
+  }>({
     url: `/exchange/${params.exchange}/kline/data`,
     method: 'get',
-    params: {
-      limit: 300,
-      forceRefresh: false,
-      ...params
-    }
+    params: requestParams
   });
 }
 
 /**
- * 获取历史K线数据（分页加载）
+ * 获取分页K线数据（统一接口，兼容不同交易所）
  */
-export function getHistoryKlineData(params: {
+export function getPaginatedKlineData(params: {
   exchange: string;
   symbol: string;
   timeframe: string;
-  beforeTimestamp: number;
   limit?: number;
+  after?: string;   // 获取此时间戳之前的数据（历史数据）
+  before?: string;  // 获取此时间戳之后的数据（最新数据）
+  type?: 'init' | 'forward' | 'backward'; // 加载类型
 }) {
-  return request<KlineData[]>({
-    url: '/exchange/kline/history',
-    method: 'get',
-    params: {
-      limit: 100,
-      ...params
-    }
-  });
+  return getKlineData(params);
 }
 
 /**

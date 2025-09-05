@@ -311,28 +311,74 @@ const loadKLineData = async (period: string = '1d') => {
   }
 };
 
-// 处理更多数据请求（由MyKLineChart组件发起）
-const onRequestMoreData = async (params: { symbol: string; period: string; before?: number; limit?: number }) => {
-  console.log('📊 收到数据请求:', params);
+// 处理更多数据请求（由SmartPaginationLoader组件发起）
+const onRequestMoreData = async (params: { 
+  symbol: string; 
+  period: string; 
+  exchange: string;
+  type: string;
+  before?: string; 
+  after?: string;
+  limit?: number; 
+}) => {
+  console.log('📊 收到分页数据请求:', params);
   
-  if (isUsingRealAPI.value && selectedExchangeCode.value) {
-    // 使用真实API获取更多历史数据
+  if (isUsingRealAPI.value && params.exchange) {
+    // 使用真实API获取分页数据
     try {
-      console.log('📡 通过API获取更多历史数据...');
-      // 这里可以调用 getHistoryKlineData 接口
-      // const historyData = await getHistoryKlineData({
-      //   exchange: selectedExchangeCode.value,
-      //   symbol: params.symbol,
-      //   timeframe: params.period,
-      //   beforeTimestamp: params.before || Date.now(),
-      //   limit: params.limit || 100
-      // });
-      console.log('📊 API历史数据请求功能待实现');
+      console.log(`📡 通过API获取${params.type}数据...`, {
+        exchange: params.exchange,
+        symbol: params.symbol,
+        timeframe: params.period,
+        after: params.after,
+        before: params.before,
+        limit: params.limit
+      });
+
+      // 调用API获取K线数据
+      const response = await getKlineData({
+        exchange: params.exchange,
+        symbol: params.symbol,
+        timeframe: params.period,
+        after: params.after,
+        before: params.before,
+        limit: params.limit || 100,
+        forceRefresh: false
+      });
+
+      if (response.data && response.data.length > 0) {
+        console.log(`✅ API返回${params.type}数据: ${response.data.length}条`);
+        
+        // 转换数据格式
+        const chartData = convertKlineDataToChartFormat(response.data);
+        
+        // 根据请求类型调用对应的方法
+        const chartRef = myKLineChartRef.value;
+        if (chartRef && chartRef.smartLoaderRef) {
+          const smartLoader = chartRef.smartLoaderRef();
+          if (smartLoader) {
+            switch (params.type) {
+              case 'init':
+                smartLoader.setKLineData(chartData, 'init');
+                break;
+              case 'forward':
+                smartLoader.appendHistoryData(chartData);
+                break;
+              case 'backward':
+                smartLoader.appendLatestData(chartData);
+                break;
+            }
+          }
+        }
+      } else {
+        console.log(`⚠️ API返回空${params.type}数据`);
+      }
     } catch (error) {
-      console.error('❌ 获取API历史数据失败:', error);
+      console.error(`❌ 获取API ${params.type}数据失败:`, error);
     }
   } else {
-    // 降级到本地数据加载
+    // 如果没有启用真实API，降级到本地数据加载
+    console.log('📊 降级到本地数据加载模式');
     loadKLineData(params.period);
   }
 };
