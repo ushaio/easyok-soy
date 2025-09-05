@@ -195,7 +195,37 @@ const setData = (data: CandlestickData[] | LineData[]) => {
   if (!series || !data || data.length === 0) return;
 
   try {
-    series.setData(data);
+    // 标准化时间戳函数
+    const normalizeTime = (time: any): number => {
+      if (typeof time === 'number') {
+        // 如果是毫秒时间戳，转换为秒级时间戳
+        return time > 9999999999 ? Math.floor(time / 1000) : time;
+      }
+      if (typeof time === 'string') {
+        return Math.floor(new Date(time).getTime() / 1000);
+      }
+      return time;
+    };
+
+    // 确保数据按时间升序排序并标准化时间戳
+    const sortedData = [...data]
+      .map(item => ({
+        ...item,
+        time: normalizeTime(item.time)
+      }))
+      .sort((a, b) => a.time - b.time);
+    
+    console.log(`🔄 数据排序前: ${data.length} 条，排序后: ${sortedData.length} 条`);
+    if (sortedData.length > 0) {
+      console.log('📅 时间范围:', {
+        first: sortedData[0].time,
+        last: sortedData[sortedData.length - 1].time,
+        firstFormatted: new Date(sortedData[0].time * 1000).toLocaleString(),
+        lastFormatted: new Date(sortedData[sortedData.length - 1].time * 1000).toLocaleString()
+      });
+    }
+    
+    series.setData(sortedData);
     
     // 自动适配视图
     if (chart) {

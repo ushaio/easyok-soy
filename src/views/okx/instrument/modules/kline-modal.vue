@@ -296,6 +296,15 @@ const formatPrice = (price: number): string => {
   return price.toFixed(6);
 };
 
+// 标准化时间戳为秒级时间戳
+const normalizeTimestamp = (timestamp: number): number => {
+  // 如果是毫秒时间戳（13位数字），转换为秒级
+  if (timestamp > 9999999999) { // 大于10位数字，认为是毫秒时间戳
+    return Math.floor(timestamp / 1000);
+  }
+  return timestamp;
+};
+
 // 加载K线数据
 const loadKlineData = async () => {
   if (!props.instrument) return;
@@ -325,7 +334,7 @@ const loadKlineData = async () => {
         // 根据图表类型设置数据
         if (chartType.value === 'candlestick') {
           chartData.value = convertedData.map(item => ({
-            time: item.timestamp,
+            time: normalizeTimestamp(item.timestamp),
             open: item.open,
             high: item.high,
             low: item.low,
@@ -333,7 +342,7 @@ const loadKlineData = async () => {
           }));
         } else {
           chartData.value = convertedData.map(item => ({
-            time: item.timestamp,
+            time: normalizeTimestamp(item.timestamp),
             value: item.close
           }));
         }
@@ -348,7 +357,7 @@ const loadKlineData = async () => {
           
           if (chartType.value === 'candlestick') {
             currentPrice.value = {
-              time: latest.timestamp,
+              time: normalizeTimestamp(latest.timestamp),
               open: latest.open,
               high: latest.high,
               low: latest.low,
@@ -356,7 +365,7 @@ const loadKlineData = async () => {
             };
           } else {
             currentPrice.value = {
-              time: latest.timestamp,
+              time: normalizeTimestamp(latest.timestamp),
               value: latest.close
             };
           }
