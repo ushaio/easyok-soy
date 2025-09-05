@@ -568,11 +568,44 @@ const onTimeRangeChanged = (timeRange: any) => {
   }
 };
 
+// 转换图表数据格式
+const convertChartData = () => {
+  if (!chartData.value || chartData.value.length === 0) return;
+
+  const currentData = [...chartData.value];
+  
+  if (chartType.value === 'candlestick') {
+    // 如果当前数据不是K线格式，需要重新加载数据
+    if (!('open' in currentData[0])) {
+      console.log('🔄 切换到K线图，需要重新加载数据');
+      loadKlineData();
+      return;
+    }
+  } else {
+    // 转换为线形/面积图数据格式
+    const lineData = currentData.map(item => {
+      if ('close' in item) {
+        // 从K线数据转换
+        return {
+          time: item.time,
+          value: item.close
+        };
+      } else if ('value' in item) {
+        // 已经是线形数据格式
+        return item;
+      }
+      return item;
+    });
+    
+    chartData.value = lineData;
+    console.log(`📊 已转换为${chartType.value}格式数据:`, lineData.length, '条');
+  }
+};
+
 // 监听图表类型变化
 watch(chartType, () => {
-  if (chartData.value.length > 0) {
-    loadKlineData();
-  }
+  console.log('📊 图表类型切换到:', chartType.value);
+  convertChartData();
 });
 
 // 监听弹窗显示状态

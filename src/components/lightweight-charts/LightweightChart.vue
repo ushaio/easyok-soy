@@ -142,6 +142,13 @@ const createSeries = () => {
   if (!chart) return;
 
   try {
+    // 清除旧系列
+    if (series) {
+      chart.removeSeries(series);
+      series = null;
+      console.log('🗑️ 已清除旧图表系列');
+    }
+
     switch (props.chartType) {
       case 'candlestick':
         series = chart.addSeries(CandlestickSeries, {
