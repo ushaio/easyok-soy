@@ -274,10 +274,29 @@ const bindEvents = () => {
 const resizeChart = () => {
   if (!chart || !chartContainer.value) return;
   
-  chart.applyOptions({
-    width: chartContainer.value.clientWidth,
-    height: chartContainer.value.clientHeight,
+  // 获取容器的实际尺寸
+  const containerWidth = chartContainer.value.clientWidth || chartContainer.value.offsetWidth;
+  const containerHeight = chartContainer.value.clientHeight || chartContainer.value.offsetHeight;
+  
+  console.log('📏 调整图表尺寸:', { 
+    containerWidth, 
+    containerHeight,
+    clientWidth: chartContainer.value.clientWidth,
+    offsetWidth: chartContainer.value.offsetWidth
   });
+  
+  if (containerWidth > 0 && containerHeight > 0) {
+    chart.applyOptions({
+      width: containerWidth,
+      height: containerHeight,
+    });
+    
+    // 确保图表重新绘制
+    chart.timeScale().fitContent();
+    console.log('✅ 图表尺寸已调整');
+  } else {
+    console.warn('⚠️ 容器尺寸为0，跳过调整');
+  }
 };
 
 // 销毁图表

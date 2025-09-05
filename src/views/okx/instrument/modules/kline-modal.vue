@@ -12,6 +12,7 @@
     :segmented="false"
     @mask-click="handleClose"
     @close="handleClose"
+    @after-enter="onModalAfterEnter"
   >
     <div class="kline-modal-container">
       <!-- 控制面板 -->
@@ -262,6 +263,18 @@ const handleClose = () => {
   emit('close');
 };
 
+// 模态框完全显示后的回调
+const onModalAfterEnter = () => {
+  console.log('🎭 模态框显示完成');
+  // 延迟调整图表尺寸，确保DOM完全渲染
+  setTimeout(() => {
+    if (chartRef.value && chartRef.value.resizeChart) {
+      chartRef.value.resizeChart();
+      console.log('🔄 模态框显示后调整图表尺寸');
+    }
+  }, 200);
+};
+
 const handlePeriodChange = () => {
   loadKlineData();
 };
@@ -396,6 +409,13 @@ const loadKlineData = async () => {
 // 图表事件处理
 const onChartReady = (chart: IChartApi) => {
   console.log('🎯 K线图表就绪:', chart);
+  // 图表就绪后，确保尺寸正确
+  setTimeout(() => {
+    if (chartRef.value && chartRef.value.resizeChart) {
+      chartRef.value.resizeChart();
+      console.log('📏 图表就绪后调整尺寸');
+    }
+  }, 50);
 };
 
 const onChartClick = (event: any) => {
@@ -425,6 +445,13 @@ watch(visible, (newVisible) => {
   if (newVisible && props.instrument) {
     nextTick(() => {
       loadKlineData();
+      // 确保图表尺寸正确
+      setTimeout(() => {
+        if (chartRef.value && chartRef.value.resizeChart) {
+          chartRef.value.resizeChart();
+          console.log('🔄 重新调整图表尺寸');
+        }
+      }, 100);
     });
   }
 });
