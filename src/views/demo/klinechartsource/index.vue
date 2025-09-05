@@ -45,7 +45,17 @@
             :disabled="!selectedExchangeCode || !selectedSymbol"
             @click="fetchRealKLineData"
           >
-            {{ isLoading ? '加载中...' : '加载数据' }}
+            {{ isLoading ? '加载中...' : '加载API数据' }}
+          </n-button>
+        </div>
+        
+        <div class="control-item">
+          <n-button
+            type="default"
+            :loading="isLoading"
+            @click="loadLocalKLineData"
+          >
+            使用本地数据
           </n-button>
         </div>
         
@@ -150,6 +160,12 @@ onMounted(() => {
     window.addEventListener('resize', updateWindowHeight);
     updateWindowHeight(); // 初始化设置
 
+    console.log('🚀 页面初始化，检查用户配置：', {
+      isUsingRealAPI: isUsingRealAPI.value,
+      selectedExchangeCode: selectedExchangeCode.value,
+      selectedSymbol: selectedSymbol.value
+    });
+
     // 根据用户上次的选择决定初始数据源
     if (isUsingRealAPI.value && selectedExchangeCode.value && selectedSymbol.value) {
       console.log('🚀 恢复API模式，自动获取真实数据');
@@ -157,8 +173,10 @@ onMounted(() => {
     } else if (isUsingRealAPI.value) {
       console.log('🚀 API模式，但缺少交易所或交易对配置，等待用户选择');
       // 保持API模式，等待用户配置交易所和交易对
+      // 不加载任何数据，显示空图表
     } else {
-      console.log('🚀 使用本地数据模式');
+      console.log('🚀 本地数据模式，手动加载');
+      // 只在明确是本地数据模式时才加载
       loadKLineData(chartConfig.value.initialPeriod);
     }
   }
@@ -218,6 +236,7 @@ const onSymbolChange = (symbol: string) => {
 const fetchRealKLineData = async () => {
   if (!selectedExchangeCode.value || !selectedSymbol.value) {
     console.warn('⚠️ 请选择交易所和交易对');
+    message.warning('请先选择交易所和交易对');
     return;
   }
 
@@ -286,6 +305,13 @@ const fetchRealKLineData = async () => {
   } finally {
     isLoading.value = false;
   }
+};
+
+// 手动加载本地数据
+const loadLocalKLineData = async () => {
+  console.log('📁 用户手动选择本地数据模式');
+  const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
+  await loadKLineData(currentPeriod);
 };
 
 // ===== 数据加载功能 =====
@@ -424,11 +450,11 @@ const onRequestMoreData = async (params: {
       }
     } catch (error) {
       console.error(`❌ 获取API ${params.type}数据失败:`, error);
+      message.error(`获取${params.type}数据失败: ${error instanceof Error ? error.message : '未知错误'}`);
     }
   } else {
-    // 如果没有启用真实API，降级到本地数据加载
-    console.log('📊 降级到本地数据加载模式');
-    loadKLineData(params.period);
+    // 如果没有启用真实API，不执行任何操作
+    console.log('📊 非API模式，忽略分页数据请求');
   }
 };
 
