@@ -85,7 +85,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NSelect, NButton, NText } from 'naive-ui';
+import { NCard, NSelect, NButton, NText, useMessage } from 'naive-ui';
 import { version } from '@/components/klinechart-source';
 import MyKLineChart from '@/components/myklinecharts/index.vue';
 import { getKlineData, convertKlineDataToChartFormat } from '@/api/kline';
@@ -94,6 +94,9 @@ import { getKlineData, convertKlineDataToChartFormat } from '@/api/kline';
 defineOptions({
   name: 'KLineChartSourceDemo'
 });
+
+// 消息提示
+const message = useMessage();
 
 // ===== 数据状态 =====
 // K线数据
@@ -151,6 +154,9 @@ onMounted(() => {
     if (isUsingRealAPI.value && selectedExchangeCode.value && selectedSymbol.value) {
       console.log('🚀 恢复API模式，自动获取真实数据');
       fetchRealKLineData();
+    } else if (isUsingRealAPI.value) {
+      console.log('🚀 API模式，但缺少交易所或交易对配置，等待用户选择');
+      // 保持API模式，等待用户配置交易所和交易对
     } else {
       console.log('🚀 使用本地数据模式');
       loadKLineData(chartConfig.value.initialPeriod);
@@ -266,17 +272,17 @@ const fetchRealKLineData = async () => {
       });
     } else {
       console.error('❌ API返回数据格式错误:', response);
+      message.error('API返回数据格式错误，请检查接口配置');
     }
   } catch (error) {
     console.error('❌ 获取真实K线数据失败:', error);
-    isUsingRealAPI.value = false;
     
-    // API失败时，重置为本地数据模式
-    localStorage.setItem('kline-demo-api-mode', 'false');
+    // 显示友好的错误提示
+    const errorMessage = error instanceof Error ? error.message : '未知错误';
+    message.error(`获取API数据失败: ${errorMessage}`);
     
-    // 降级到本地数据，使用组件当前周期
-    const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
-    await loadKLineData(currentPeriod);
+    // 保持API模式状态，不降级到本地数据
+    // 用户可以手动重试或切换到其他交易所/交易对
   } finally {
     isLoading.value = false;
   }
