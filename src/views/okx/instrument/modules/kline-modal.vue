@@ -60,6 +60,20 @@
         
         <div class="control-right">
           <NSpace size="small">
+            <!-- 加载更多历史数据按钮 -->
+            <NButton 
+              size="small" 
+              :loading="isLoadingHistory"
+              :disabled="!hasMoreHistoryData"
+              @click="loadMoreHistoryData"
+              type="info"
+            >
+              <template #icon>
+                <icon-ic-round-refresh />
+              </template>
+              {{ isLoadingHistory ? '加载中' : hasMoreHistoryData ? '加载更多' : '无更多数据' }}
+            </NButton>
+            
             <!-- 刷新数据 -->
             <NButton 
               size="small" 
@@ -136,6 +150,15 @@
             <span class="text-sm text-gray-500">
               周期: {{ selectedPeriod }}
             </span>
+            <NTag v-if="isLoadingHistory" size="tiny" type="info">
+              <template #icon>
+                <icon-ic-round-refresh class="animate-spin" />
+              </template>
+              加载历史数据
+            </NTag>
+            <NTag v-if="!hasMoreHistoryData && chartData.length > 0" size="tiny" type="warning">
+              已到达历史边界
+            </NTag>
           </NSpace>
         </div>
         
@@ -193,6 +216,12 @@ const theme = ref<'light' | 'dark'>('light');
 const chartData = ref<CandlestickData[] | LineData[]>([]);
 const currentPrice = ref<CandlestickData | LineData | null>(null);
 const priceChangePercent = ref<number>(0);
+
+// 历史数据加载状态
+const isLoadingHistory = ref(false);
+const hasMoreHistoryData = ref(true);
+const oldestTimestamp = ref<number>(0);
+const isScrollLoading = ref(false);
 
 // 配置选项
 const periodOptions = [
@@ -319,90 +348,161 @@ const normalizeTimestamp = (timestamp: number): number => {
 };
 
 // 加载K线数据
-const loadKlineData = async () => {
+const loadKlineData = async (isLoadMore = false) => {
   if (!props.instrument) return;
   
-  isLoading.value = true;
-  connectionStatus.value = 'connecting';
+  if (!isLoadMore) {
+    isLoading.value = true;
+    connectionStatus.value = 'connecting';
+    // 重置历史数据状态
+    hasMoreHistoryData.value = true;
+    oldestTimestamp.value = 0;
+  } else {
+    isLoadingHistory.value = true;
+    isScrollLoading.value = true;
+  }
   
   try {
-    console.log(`📊 加载 ${props.instrument} K线数据, 周期: ${selectedPeriod.value}`);
+    console.log(`📊 ${isLoadMore ? '加载更多' : '初始加载'} ${props.instrument} K线数据, 周期: ${selectedPeriod.value}`);
     
-    // 调用真实API
-    const response = await getKlineData({
+    // 构建请求参数
+    const requestParams: any = {
       exchange: props.exchange,
       symbol: props.instrument,
       timeframe: selectedPeriod.value,
       limit: 300
-    });
+    };
+    
+    // 如果是加载更多历史数据，添加 after 参数
+    if (isLoadMore && oldestTimestamp.value > 0) {
+      // OKX: after 参数表示获取此时间戳之前（更旧的数据）
+      requestParams.after = String(oldestTimestamp.value);
+      console.log('🔄 请求更早数据，after参数:', oldestTimestamp.value);
+    }
+    
+    // 调用真实API
+    const response = await getKlineData(requestParams);
     
     if (response.data && Array.isArray(response.data) && response.data.length > 0) {
-      console.log('📈 API返回的原始数据:', response.data.slice(0, 2));
+      console.log(`📈 API返回${isLoadMore ? '历史' : ''}数据:`, response.data.length, '条');
       
       // 转换K线数据格式
       const convertedData = convertKlineDataToChartFormat(response.data);
-      console.log('🔄 转换后的数据:', convertedData.slice(0, 2));
+      console.log('🔄 转换后的数据:', convertedData.length, '条');
       
       if (convertedData.length > 0) {
         // 根据图表类型设置数据
-        if (chartType.value === 'candlestick') {
-          chartData.value = convertedData.map(item => ({
-            time: normalizeTimestamp(item.timestamp),
-            open: item.open,
-            high: item.high,
-            low: item.low,
-            close: item.close
-          }));
+        const newChartData = convertedData.map(item => {
+          const normalizedTime = normalizeTimestamp(item.timestamp);
+          return chartType.value === 'candlestick' 
+            ? {
+                time: normalizedTime,
+                open: item.open,
+                high: item.high,
+                low: item.low,
+                close: item.close
+              }
+            : {
+                time: normalizedTime,
+                value: item.close
+              };
+        });
+        
+        if (isLoadMore) {
+          // 合并历史数据（添加到前面）
+          const existingData = [...chartData.value];
+          const mergedData = [...newChartData, ...existingData]
+            .filter((item, index, array) => 
+              // 去重：确保同一时间戳只有一个数据点
+              array.findIndex(x => x.time === item.time) === index
+            )
+            .sort((a, b) => a.time - b.time); // 确保时间升序
+          
+          chartData.value = mergedData;
+          console.log(`📈 历史数据已合并，总数据: ${mergedData.length} 条`);
         } else {
-          chartData.value = convertedData.map(item => ({
-            time: normalizeTimestamp(item.timestamp),
-            value: item.close
-          }));
+          // 初次加载，直接设置数据
+          chartData.value = newChartData;
+        }
+        
+        // 更新最早时间戳
+        const timestamps = newChartData.map(item => item.time);
+        const earliestTime = Math.min(...timestamps);
+        if (!isLoadMore || earliestTime < oldestTimestamp.value || oldestTimestamp.value === 0) {
+          oldestTimestamp.value = earliestTime;
+          console.log('📅 更新最早时间戳:', oldestTimestamp.value);
+        }
+        
+        // 检查是否还有更多历史数据
+        if (response.data.length < requestParams.limit) {
+          hasMoreHistoryData.value = false;
+          console.log('📋 已到达历史数据边界');
         }
         
         connectionStatus.value = 'connected';
-        message.success(`成功加载 ${convertedData.length} 条K线数据`);
         
-        // 设置当前价格和变化
-        if (convertedData.length > 0) {
-          const latest = convertedData[convertedData.length - 1];
-          const previous = convertedData[convertedData.length - 2];
+        if (!isLoadMore) {
+          message.success(`成功加载 ${convertedData.length} 条K线数据`);
           
-          if (chartType.value === 'candlestick') {
-            currentPrice.value = {
-              time: normalizeTimestamp(latest.timestamp),
-              open: latest.open,
-              high: latest.high,
-              low: latest.low,
-              close: latest.close
-            };
-          } else {
-            currentPrice.value = {
-              time: normalizeTimestamp(latest.timestamp),
-              value: latest.close
-            };
+          // 设置当前价格和变化（仅初次加载时）
+          if (convertedData.length > 0) {
+            const latest = convertedData[convertedData.length - 1];
+            const previous = convertedData[convertedData.length - 2];
+            
+            if (chartType.value === 'candlestick') {
+              currentPrice.value = {
+                time: normalizeTimestamp(latest.timestamp),
+                open: latest.open,
+                high: latest.high,
+                low: latest.low,
+                close: latest.close
+              };
+            } else {
+              currentPrice.value = {
+                time: normalizeTimestamp(latest.timestamp),
+                value: latest.close
+              };
+            }
+            
+            if (previous) {
+              priceChangePercent.value = ((latest.close - previous.close) / previous.close) * 100;
+            }
           }
-          
-          if (previous) {
-            priceChangePercent.value = ((latest.close - previous.close) / previous.close) * 100;
-          }
+        } else {
+          message.info(`加载了 ${newChartData.length} 条历史数据`);
         }
         
         return;
       }
     }
     
-    // 如果没有数据，显示提示
-    console.warn('⚠️ API未返回有效数据，原始响应:', response);
-    message.warning('暂无K线数据');
-    connectionStatus.value = 'disconnected';
+    // 如果没有数据
+    if (isLoadMore) {
+      hasMoreHistoryData.value = false;
+      message.info('没有更多历史数据');
+    } else {
+      console.warn('⚠️ API未返回有效数据，原始响应:', response);
+      message.warning('暂无K线数据');
+      connectionStatus.value = 'disconnected';
+    }
     
   } catch (error) {
-    console.error('❌ 加载K线数据失败:', error);
-    message.error(`K线数据加载失败: ${error instanceof Error ? error.message : '未知错误'}`);
-    connectionStatus.value = 'disconnected';
+    console.error(`❌ ${isLoadMore ? '加载历史' : '加载'}K线数据失败:`, error);
+    const errorMessage = `${isLoadMore ? '历史数据' : 'K线数据'}加载失败: ${error instanceof Error ? error.message : '未知错误'}`;
+    message.error(errorMessage);
+    
+    if (isLoadMore) {
+      hasMoreHistoryData.value = false;
+    } else {
+      connectionStatus.value = 'disconnected';
+    }
   } finally {
-    isLoading.value = false;
+    if (!isLoadMore) {
+      isLoading.value = false;
+    } else {
+      isLoadingHistory.value = false;
+      isScrollLoading.value = false;
+    }
   }
 };
 
@@ -429,8 +529,43 @@ const onCrosshairMove = (event: any) => {
   }
 };
 
+// 加载更多历史数据
+const loadMoreHistoryData = async () => {
+  if (!hasMoreHistoryData.value || isLoadingHistory.value || oldestTimestamp.value === 0) {
+    return;
+  }
+  
+  console.log('⏳ 开始加载更多历史数据...');
+  await loadKlineData(true);
+};
+
 const onTimeRangeChanged = (timeRange: any) => {
   console.log('📅 时间范围变化:', timeRange);
+  
+  if (!timeRange || !hasMoreHistoryData.value || isLoadingHistory.value) {
+    return;
+  }
+  
+  // 检查用户是否滚动到了接近数据的左边界（历史数据边界）
+  if (timeRange.from && oldestTimestamp.value > 0) {
+    const fromTime = typeof timeRange.from === 'number' ? timeRange.from : new Date(timeRange.from).getTime() / 1000;
+    const threshold = oldestTimestamp.value + (oldestTimestamp.value * 0.1); // 10%的阈值
+    
+    console.log('🔍 边界检测:', {
+      fromTime,
+      oldestTimestamp: oldestTimestamp.value,
+      threshold,
+      shouldLoad: fromTime <= threshold
+    });
+    
+    if (fromTime <= threshold) {
+      console.log('🔄 触发历史数据加载条件');
+      // 防抖：避免频繁触发
+      if (!isScrollLoading.value) {
+        loadMoreHistoryData();
+      }
+    }
+  }
 };
 
 // 监听图表类型变化
@@ -584,6 +719,19 @@ onMounted(() => {
 .price-change {
   font-size: 11px;
   font-weight: 500;
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 响应式设计 */
