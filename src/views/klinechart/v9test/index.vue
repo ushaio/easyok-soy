@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, onUnmounted, reactive, ref } from 'vue';
-import MyKLineChartV9 from '@/components/myKLineChartV9';
+import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
   IndicatorConfig,
   KLineDataItem,

@@ -23,7 +23,7 @@
 
 ```vue
 <script setup>
-import MyKLineChartV9 from '@/components/myKLineChartV9'
+import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue'
 import { COMMON_INDICATORS } from '@/components/myKLineChartV9/types'
 </script>
 ```
