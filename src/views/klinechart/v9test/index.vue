@@ -382,7 +382,7 @@ const handleExchangeChange = () => {
 
 // 图表事件处理
 const handleChartReady = (chart: any) => {
-  console.log('🚀 Chart ready');
+  console.log('🚀 Chart ready:', chart);
 };
 
 const handleDataLoaded = (data: KLineDataItem[]) => {
