@@ -171,30 +171,94 @@ const fetchKLineData = async (params: {
     });
 
     const response: KLineApiResponse = await fetchHistoryCandles(params.exchangeCode, requestParams);
+    
+    // 详细的响应日志
+    console.log('📡 API Response:', {
+      status: 'received',
+      code: response.code,
+      msg: response.msg,
+      exchange: response.exchange,
+      dataCount: response.data?.length || 0,
+      fullResponse: response
+    });
 
-    if (response.code !== '0' && response.code !== '200') {
-      throw new Error(response.msg || '接口返回错误');
+    // 更灵活的成功状态检查，支持多种响应格式
+    let data: KLineData[] = [];
+    let isSuccess = false;
+    
+    // 检查不同的成功标识
+    if (response.success === true) {
+      // 格式1: { success: true, data: [...] }
+      isSuccess = true;
+      data = response.data || response.result || [];
+    } else if (response.code !== undefined) {
+      // 格式2: { code: '0'/'200'/200, data: [...] }
+      const code = String(response.code);
+      if (code === '0' || code === '200' || code === 'success') {
+        isSuccess = true;
+        data = response.data || response.result || [];
+      }
+    } else if (Array.isArray(response)) {
+      // 格式3: 直接返回数组 [...]
+      isSuccess = true;
+      data = response as unknown as KLineData[];
+    } else if (response.data || response.result) {
+      // 格式4: 默认有数据就认为成功
+      isSuccess = true;
+      data = response.data || response.result || [];
     }
-
-    return response.data || [];
+    
+    if (!isSuccess) {
+      const errorMsg = response.msg || response.message || '接口返回错误';
+      throw new Error(`API Error: code=${response.code}, msg=${errorMsg}`);
+    }
+    console.log('✅ K-line data fetched successfully:', {
+      count: data.length,
+      firstItem: data[0],
+      lastItem: data[data.length - 1]
+    });
+    
+    return data;
   } catch (error: any) {
-    console.error('❌ Failed to fetch K-line data:', error);
+    console.error('❌ Failed to fetch K-line data:', {
+      error,
+      message: error.message,
+      stack: error.stack,
+      params
+    });
     message.error(`获取K线数据失败: ${error.message || '未知错误'}`);
     return [];
   }
 };
 
-// 数据转换函数 - 将API数据转换为图表数据
+// 数据转换函数 - 将API数据转换为图表数据 (已适配新的后端数据结构)
 const transformKLineData = (apiData: KLineData[]): KLineDataItem[] => {
-  return apiData.map(item => ({
-    timestamp: item.timestamp,
-    open: typeof item.open === 'string' ? parseFloat(item.open) : item.open,
-    close: typeof item.close === 'string' ? parseFloat(item.close) : item.close,
-    high: typeof item.high === 'string' ? parseFloat(item.high) : item.high,
-    low: typeof item.low === 'string' ? parseFloat(item.low) : item.low,
-    volume: item.volume ? (typeof item.volume === 'string' ? parseFloat(item.volume) : item.volume) : 0,
-    turnover: item.turnover ? (typeof item.turnover === 'string' ? parseFloat(item.turnover) : item.turnover) : undefined
-  })).sort((a, b) => a.timestamp - b.timestamp);
+  console.log('🔄 Transforming K-line data:', {
+    inputCount: apiData.length,
+    sampleData: apiData[0]
+  });
+  
+  const transformed = apiData.map(item => {
+    // 后端数据结构已经匹配组件需求，直接使用
+    const result: KLineDataItem = {
+      timestamp: item.timestamp,
+      open: typeof item.open === 'string' ? parseFloat(item.open) : item.open,
+      close: typeof item.close === 'string' ? parseFloat(item.close) : item.close,
+      high: typeof item.high === 'string' ? parseFloat(item.high) : item.high,
+      low: typeof item.low === 'string' ? parseFloat(item.low) : item.low,
+      volume: item.volume ? (typeof item.volume === 'string' ? parseFloat(item.volume) : item.volume) : 0,
+      turnover: item.turnover ? (typeof item.turnover === 'string' ? parseFloat(item.turnover) : item.turnover) : undefined
+    };
+    
+    return result;
+  }).sort((a, b) => a.timestamp - b.timestamp);
+  
+  console.log('✅ K-line data transformed:', {
+    outputCount: transformed.length,
+    sampleTransformed: transformed[0]
+  });
+  
+  return transformed;
 };
 
 // 加载K线数据
