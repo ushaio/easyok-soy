@@ -318,8 +318,9 @@ const clearPersistence = () => {
 // 监听外部props变化
 watch(() => props.enabledIndicators, (newIndicators) => {
   if (newIndicators && Object.keys(newIndicators).length > 0) {
+    // 只更新内部状态，不发出事件避免循环
     indicators.value = { ...indicators.value, ...newIndicators };
-    emit('indicators-changed', { ...indicators.value });
+    // 移除这行避免循环：emit('indicators-changed', { ...indicators.value });
   }
 });
 
