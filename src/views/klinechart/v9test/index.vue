@@ -92,9 +92,6 @@ const chartState = reactive({
   earliestTimestamp: 0
 });
 
-// 当前时间粒度状态（从组件内部获取）
-const currentTimeframe = ref('1h');
-
 // 图表配置
 const chartOptions: MyKLineChartOptions = {
   ...DEFAULT_OPTIONS,
@@ -131,8 +128,28 @@ const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
 
-// 加载K线数据（初始加载）
-const loadKLineData = async () => {
+// 为组件提供数据获取函数
+const fetchDataForChart = async (timeframe: string) => {
+  const requestParams = buildKLineParams(
+    filterState.exchangeCode,
+    currentSymbol.value,
+    timeframe,
+    500
+  );
+  return await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
+};
+
+// 为组件提供历史数据获取函数
+const fetchHistoryDataForChart = async (timeframe: string, afterTimestamp: string) => {
+  const requestParams = buildKLineParams(
+    filterState.exchangeCode,
+    currentSymbol.value,
+    timeframe,
+    500,
+    afterTimestamp
+  );
+  return await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
+};
   filterState.isLoadingData = true;
 
   try {
@@ -376,14 +393,6 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
   console.log('📊 Chart data loaded, count:', data.length);
 };
 
-// 处理组件内周期切换事件
-const handlePeriodChange = async (period: string) => {
-  console.log('📅 Period changed to:', period);
-  currentTimeframe.value = period;
-  // 自动刷新数据
-  await refreshData();
-};
-
 // 监听筛选条件变化 - 自动请求数据
 watch(() => filterState.exchangeCode, handleExchangeChange);
 
@@ -537,11 +546,6 @@ onUnmounted(() => {
         </div>
 
         <div class="status-item">
-          <span class="label">时间粒度:</span>
-          <NTag type="warning" size="small">{{ currentTimeframe }}</NTag>
-        </div>
-
-        <div class="status-item">
           <span class="label">历史数据:</span>
           <NTag :type="chartState.hasMore ? 'info' : 'default'" size="small">
             {{ chartState.hasMore ? '支持加载' : '已全部加载' }}
@@ -576,7 +580,6 @@ onUnmounted(() => {
         @chart-ready="handleChartReady"
         @data-loaded="handleDataLoaded"
         @load-more-data="handleLoadMoreData"
-        @period-change="handlePeriodChange"
       />
     </div>
 
