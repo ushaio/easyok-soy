@@ -2,12 +2,22 @@
   MyKLineChartV9 容器组件
   集成 KLineChartV9、PeriodSelector、IndicatorPanel 三个子组件
   实现逻辑分离和统一的对外接口
+  
+  关于组件显示控制的重要说明：
+  - 容器层使用 v-if 控制组件的挂载/卸载 (showPeriodSelector, showIndicatorPanel)
+  - 子组件内部使用 v-if 控制显示/隐藏 (isShow)
+  - 这样设计的好处：
+    1. showPeriodSelector=false 时，PeriodSelector 完全不会挂载，节省性能
+    2. showPeriodSelector=true 但 isShow=false 时，组件不会渲染，持久化逻辑不执行
+    3. 只有当 isShow=true 时才挂载子组件，加载持久化配置
+    4. 隐藏时使用默认配置，避免不必要的存储操作和性能开销
 -->
 <template>
   <div class="my-kline-chart-v9-container">
     <!-- 时间周期选择器 -->
-    <div class="period-selector-wrapper">
+    <div class="period-selector-wrapper" v-if="showPeriodSelector">
       <PeriodSelector
+        :isShow="showPeriodSelector"
         :selectedPeriod="currentPeriod"
         :periodOptions="periodOptions"
         :enablePersistence="enablePersistence"
@@ -49,6 +59,7 @@
     <!-- 指标面板 -->
     <div class="indicator-panel-wrapper" v-if="showIndicatorPanel">
       <IndicatorPanel
+        :isShow="showIndicatorPanel"
         :currentTab="indicatorTab"
         :mainChartIndicators="mainChartIndicators"
         :subChartIndicators="subChartIndicators"

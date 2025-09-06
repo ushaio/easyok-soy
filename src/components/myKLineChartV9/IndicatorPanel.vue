@@ -4,7 +4,8 @@
 -->
 <template>
   <!-- 指标开关tab -->
-  <div class="indicator-tabs">
+  <!-- 使用v-if而不是v-show，仅在显示时才挂载组件并加载持久化逻辑，否则使用默认配置 -->
+  <div class="indicator-tabs" v-if="isShow">
     <!-- 分页切换 -->
     <div class="tab-switcher">
       <div
@@ -77,6 +78,8 @@ interface IndicatorMap {
 
 // 定义 props
 interface Props {
+  /** 是否显示组件 */
+  isShow?: boolean;
   currentTab?: TabType;
   mainChartIndicators?: string[];
   subChartIndicators?: string[];
@@ -86,6 +89,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  isShow: true,
   currentTab: 'main',
   mainChartIndicators: () => ['MA', 'EMA', 'BOLL', 'SAR'], // V9适配的主图指标
   subChartIndicators: () => ['VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'WR'], // V9适配的副图指标

@@ -4,7 +4,8 @@
 -->
 <template>
   <!-- 时间周期tab切换和图表操作按钮 -->
-  <div class="period-tabs">
+  <!-- 使用v-if而不是v-show，仅在显示时才挂载组件并加载持久化逻辑，否则使用默认配置 -->
+  <div class="period-tabs" v-if="isShow">
     <div class="period-tabs-container">
       <div
         v-for="period in periodOptions"
@@ -161,6 +162,8 @@ interface ChartActionOption {
 
 // 定义 props
 interface Props {
+  /** 是否显示组件 */
+  isShow?: boolean;
   selectedPeriod?: string;
   periodOptions?: PeriodOption[];
   chartActionOptions?: ChartActionOption[];
@@ -168,6 +171,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  isShow: true,
   selectedPeriod: '1d',
   periodOptions: () => [
     { label: '1分钟', value: '1m', type: 'minute', span: 1 },
