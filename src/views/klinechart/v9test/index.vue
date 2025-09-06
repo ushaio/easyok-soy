@@ -393,7 +393,6 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
           if (loadingMessage && typeof loadingMessage === 'function') {
             loadingMessage();
           }
-          message.info('已加载全部历史数据');
           return;
         }
 
@@ -422,7 +421,6 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         if (loadingMessage && typeof loadingMessage === 'function') {
           loadingMessage();
         }
-        message.success(`已加载 ${transformedData.length} 条历史数据`);
 
         // 重要：使用setLoadDataCallback机制
         // KLineChart会自动追加数据到图表中，并保持当前视图位置
