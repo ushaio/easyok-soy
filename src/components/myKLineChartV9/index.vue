@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { init, dispose, version } from '@/components/klinecharts-v9';
+import { dispose, init, version } from '@/components/klinecharts-v9';
 import type { Chart } from '@/components/klinecharts-v9';
 
 // 导入类型定义
 import type {
-  MyKLineChartOptions,
-  IndicatorConfig,
-  OverlayConfig,
   ChartEvents,
+  IndicatorConfig,
   KLineDataItem,
-  LoadDataParams
+  LoadDataParams,
+  MyKLineChartOptions,
+  OverlayConfig
 } from './types';
 import { DEFAULT_OPTIONS } from './types';
 
@@ -96,7 +96,7 @@ async function initChart() {
 
     // 合并默认配置和用户配置
     const mergedOptions = { ...DEFAULT_OPTIONS, ...props.options };
-    
+
     // 初始化配置
     const initOptions: any = {
       locale: mergedOptions.locale,
@@ -142,7 +142,6 @@ async function initChart() {
     if (props.overlays && props.overlays.length > 0) {
       await createOverlays();
     }
-
   } catch (error) {
     console.error('❌ Chart initialization failed:', error);
     throw error;
@@ -157,10 +156,7 @@ async function applyChartOptions() {
   const options = { ...DEFAULT_OPTIONS, ...props.options };
 
   // 设置精度 - 使用合并后的默认值
-  chart.setPriceVolumePrecision(
-    options.pricePrecision,
-    options.volumePrecision
-  );
+  chart.setPriceVolumePrecision(options.pricePrecision, options.volumePrecision);
 
   // 设置交互 - 始终应用配置
   chart.setZoomEnabled(options.zoomEnabled);
@@ -168,7 +164,7 @@ async function applyChartOptions() {
 
   // 设置布局 - 应用所有配置
   chart.setOffsetRightDistance(options.offsetRightDistance);
-  
+
   if (options.maxOffsetLeftDistance !== undefined) {
     chart.setMaxOffsetLeftDistance(options.maxOffsetLeftDistance);
   }
@@ -220,11 +216,7 @@ async function createIndicators() {
 
   for (const indicator of props.indicators) {
     try {
-      const paneId = chartInstance.value.createIndicator(
-        indicator.name,
-        false,
-        indicator.paneOptions || null
-      );
+      const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions || null);
 
       if (paneId) {
         state.currentIndicators.set(indicator.name, paneId);
@@ -233,7 +225,12 @@ async function createIndicators() {
       }
 
       // 覆盖指标配置
-      if (indicator.shortName || indicator.precision !== undefined || indicator.calcParams || indicator.visible !== undefined) {
+      if (
+        indicator.shortName ||
+        indicator.precision !== undefined ||
+        indicator.calcParams ||
+        indicator.visible !== undefined
+      ) {
         const override: any = { name: indicator.name };
         if (indicator.shortName) override.shortName = indicator.shortName;
         if (indicator.precision !== undefined) override.precision = indicator.precision;
@@ -281,7 +278,7 @@ function subscribeEvents() {
 
   // 缩放事件
   if (events.onZoom) {
-    chart.subscribeAction('onZoom', (data) => {
+    chart.subscribeAction('onZoom', data => {
       events.onZoom?.(data);
       emit('zoom', data);
     });
@@ -289,7 +286,7 @@ function subscribeEvents() {
 
   // 滚动事件
   if (events.onScroll) {
-    chart.subscribeAction('onScroll', (data) => {
+    chart.subscribeAction('onScroll', data => {
       events.onScroll?.(data);
       emit('scroll', data);
     });
@@ -297,7 +294,7 @@ function subscribeEvents() {
 
   // 可见范围变化事件
   if (events.onVisibleRangeChange) {
-    chart.subscribeAction('onVisibleRangeChange', (data) => {
+    chart.subscribeAction('onVisibleRangeChange', data => {
       events.onVisibleRangeChange?.(data);
       state.visibleRange = chart.getVisibleRange();
     });
@@ -305,7 +302,7 @@ function subscribeEvents() {
 
   // 十字光标变化事件
   if (events.onCrosshairChange) {
-    chart.subscribeAction('onCrosshairChange', (data) => {
+    chart.subscribeAction('onCrosshairChange', data => {
       events.onCrosshairChange?.(data);
       emit('crosshairChange', data);
     });
@@ -313,7 +310,7 @@ function subscribeEvents() {
 
   // 蜡烛点击事件
   if (events.onCandleBarClick) {
-    chart.subscribeAction('onCandleBarClick', (data) => {
+    chart.subscribeAction('onCandleBarClick', data => {
       events.onCandleBarClick?.(data);
       emit('candleClick', data);
     });
@@ -331,7 +328,7 @@ function subscribeEvents() {
 
   // 设置加载更多数据回调
   if (props.loadMore) {
-    chart.setLoadDataCallback((params) => {
+    chart.setLoadDataCallback(params => {
       emit('loadMoreData', params);
     });
   }
@@ -428,7 +425,7 @@ function getConvertPictureUrl(includeOverlay?: boolean, type?: string, backgroun
 // 监听数据变化
 watch(
   () => props.data,
-  (newData) => {
+  newData => {
     if (newData && newData.length > 0 && state.isInitialized) {
       loadData(newData);
     }
@@ -466,7 +463,16 @@ onMounted(async () => {
 onUnmounted(() => {
   if (chartInstance.value) {
     // 取消所有事件订阅
-    const eventTypes = ['onDataReady', 'onZoom', 'onScroll', 'onVisibleRangeChange', 'onCrosshairChange', 'onCandleBarClick', 'onTooltipIconClick', 'onPaneDrag'];
+    const eventTypes = [
+      'onDataReady',
+      'onZoom',
+      'onScroll',
+      'onVisibleRangeChange',
+      'onCrosshairChange',
+      'onCandleBarClick',
+      'onTooltipIconClick',
+      'onPaneDrag'
+    ];
     eventTypes.forEach(type => {
       chartInstance.value?.unsubscribeAction(type as any);
     });
@@ -525,12 +531,7 @@ defineExpose({
 
 <template>
   <div class="my-kline-chart-v9">
-    <div
-      ref="chartContainer"
-      :id="chartId"
-      class="chart-container"
-      :style="chartStyle"
-    />
+    <div :id="chartId" ref="chartContainer" class="chart-container" :style="chartStyle" />
   </div>
 </template>
 

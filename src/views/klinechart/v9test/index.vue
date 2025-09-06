@@ -443,10 +443,9 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         // 不会跳回到最新数据，用户可以继续查看历史数据
         params.callback(transformedData, chartState.hasMore);
 
-        // 更新内存状态用于显示统计（在callback之后，避免影响图表渲染）
-        setTimeout(() => {
-          chartState.klineData = [...transformedData, ...chartState.klineData];
-        }, 0);
+        // 注意：这里不更新 chartState.klineData，避免触发 Vue watch 导致位置重置
+        // KLineChart 内部会管理实际的数据状态
+        console.log('✅ 历史数据已通过 callback 传递给 KLineChart，不更新 Vue 状态避免位置重置');
       } catch (apiError) {
         // 安全地关闭loading消息
         if (loadingMessage && typeof loadingMessage === 'function') {
