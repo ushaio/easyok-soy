@@ -2,17 +2,17 @@
 import { nextTick, onUnmounted, reactive, ref } from 'vue';
 import MyKLineChartProV0 from '@/components/myKLineChartProV0/index.vue';
 import type {
+  MockDataConfig,
   MyKLineChartProInstance,
   MyKLineChartProOptions,
-  SymbolInfo,
   Period,
-  MockDataConfig
+  SymbolInfo
 } from '@/components/myKLineChartProV0/types';
-import { 
-  DEFAULT_SYMBOLS, 
-  DEFAULT_PERIODS, 
+import {
   DEFAULT_MAIN_INDICATORS,
-  DEFAULT_SUB_INDICATORS
+  DEFAULT_PERIODS,
+  DEFAULT_SUB_INDICATORS,
+  DEFAULT_SYMBOLS
 } from '@/components/myKLineChartProV0/types';
 
 // 页面标题
@@ -34,14 +34,14 @@ const pageState = reactive({
   mockDataStartPrice: 50000,
   mockDataVolatility: 0.02,
   mockDataTrend: 'up' as 'up' | 'down' | 'sideways',
-  
+
   // 控制面板状态
   showControls: true,
-  
+
   // 指标状态
   mainIndicators: ['MA'],
   subIndicators: ['VOL'],
-  
+
   // 统计信息
   stats: {
     symbolChanges: 0,
@@ -67,17 +67,17 @@ const chartOptions = reactive<MyKLineChartProOptions>({
     console.log('📊 KLineChartPro is ready!');
     pageState.isChartReady = true;
   },
-  onSymbolChange: (symbol) => {
+  onSymbolChange: symbol => {
     console.log('📈 Symbol changed:', symbol);
     pageState.currentSymbol = symbol;
     pageState.stats.symbolChanges++;
   },
-  onPeriodChange: (period) => {
+  onPeriodChange: period => {
     console.log('⏰ Period changed:', period);
     pageState.currentPeriod = period;
     pageState.stats.periodChanges++;
   },
-  onError: (error) => {
+  onError: error => {
     console.error('❌ Chart error:', error);
     window.$message?.error(`图表错误: ${error.message}`);
   }
@@ -116,7 +116,7 @@ function toggleTheme() {
   pageState.theme = pageState.theme === 'light' ? 'dark' : 'light';
   chartOptions.theme = pageState.theme;
   pageState.stats.themeChanges++;
-  
+
   if (chartRef.value?.isReady()) {
     chartRef.value.setTheme(pageState.theme);
   }
@@ -202,7 +202,7 @@ function getChartInfo() {
       当前周期: chartRef.value.getPeriod(),
       容器: chartRef.value.getContainer()?.tagName
     };
-    
+
     console.log('📊 Chart Info:', info);
     window.$message?.success('图表信息已输出到控制台');
     return info;
@@ -230,40 +230,24 @@ onUnmounted(() => {
   <div class="kline-chart-pro-test">
     <div class="page-header">
       <h1>KLineChartPro v0.1.1 测试页面</h1>
-      <p class="description">
-        基于 MyKLineChartProV0 封装组件的功能测试与演示
-      </p>
+      <p class="description">基于 MyKLineChartProV0 封装组件的功能测试与演示</p>
     </div>
 
     <!-- 控制面板 -->
-    <div class="control-panel" v-if="pageState.showControls">
+    <div v-if="pageState.showControls" class="control-panel">
       <NCard title="图表控制" size="small">
         <div class="controls-grid">
           <!-- 基础控制 -->
           <div class="control-section">
             <h4>基础控制</h4>
             <div class="control-buttons">
-              <NButton 
-                type="primary" 
-                @click="toggleTheme"
-                :disabled="!pageState.isChartReady"
-              >
+              <NButton type="primary" :disabled="!pageState.isChartReady" @click="toggleTheme">
                 切换主题 ({{ pageState.theme }})
               </NButton>
-              <NButton 
-                type="default" 
-                @click="toggleDrawingBar"
-                :disabled="!pageState.isChartReady"
-              >
+              <NButton type="default" :disabled="!pageState.isChartReady" @click="toggleDrawingBar">
                 {{ pageState.drawingBarVisible ? '隐藏' : '显示' }}绘图工具
               </NButton>
-              <NButton 
-                type="warning" 
-                @click="resetChart"
-                :disabled="!pageState.isChartReady"
-              >
-                重置图表
-              </NButton>
+              <NButton type="warning" :disabled="!pageState.isChartReady" @click="resetChart">重置图表</NButton>
             </div>
           </div>
 
@@ -276,8 +260,8 @@ onUnmounted(() => {
                 :key="symbol.ticker"
                 :type="pageState.currentSymbol.ticker === symbol.ticker ? 'primary' : 'default'"
                 size="small"
-                @click="changeSymbol(symbol)"
                 :disabled="!pageState.isChartReady"
+                @click="changeSymbol(symbol)"
               >
                 {{ symbol.ticker }}
               </NButton>
@@ -293,8 +277,8 @@ onUnmounted(() => {
                 :key="period.text"
                 :type="pageState.currentPeriod.text === period.text ? 'primary' : 'default'"
                 size="small"
-                @click="changePeriod(period)"
                 :disabled="!pageState.isChartReady"
+                @click="changePeriod(period)"
               >
                 {{ period.text }}
               </NButton>
@@ -307,17 +291,14 @@ onUnmounted(() => {
       <NCard title="模拟数据配置" size="small" class="mt-4">
         <div class="mock-controls">
           <div class="mock-toggle">
-            <NSwitch 
-              v-model:value="pageState.useMockData" 
-              @update:value="toggleMockData"
-            />
+            <NSwitch v-model:value="pageState.useMockData" @update:value="toggleMockData" />
             <span class="ml-2">使用模拟数据</span>
           </div>
 
-          <div class="mock-params" v-if="pageState.useMockData">
+          <div v-if="pageState.useMockData" class="mock-params">
             <div class="param-group">
               <label>起始价格:</label>
-              <NInputNumber 
+              <NInputNumber
                 v-model:value="pageState.mockDataStartPrice"
                 :min="1"
                 :max="100000"
@@ -327,7 +308,7 @@ onUnmounted(() => {
             </div>
             <div class="param-group">
               <label>波动率:</label>
-              <NInputNumber 
+              <NInputNumber
                 v-model:value="pageState.mockDataVolatility"
                 :min="0.001"
                 :max="0.1"
@@ -338,7 +319,7 @@ onUnmounted(() => {
             </div>
             <div class="param-group">
               <label>趋势:</label>
-              <NSelect 
+              <NSelect
                 v-model:value="pageState.mockDataTrend"
                 :options="[
                   { label: '上涨', value: 'up' },
@@ -409,7 +390,7 @@ onUnmounted(() => {
     <!-- 状态信息 -->
     <div class="status-bar">
       <div class="status-info">
-        <span :class="['status-indicator', pageState.isChartReady ? 'ready' : 'loading']">
+        <span class="status-indicator" :class="[pageState.isChartReady ? 'ready' : 'loading']">
           {{ pageState.isChartReady ? '🟢' : '🔄' }}
         </span>
         <span>状态: {{ pageState.isChartReady ? '就绪' : '加载中' }}</span>
@@ -422,27 +403,9 @@ onUnmounted(() => {
       </div>
 
       <div class="status-actions">
-        <NButton 
-          text 
-          size="small" 
-          @click="getChartInfo"
-          :disabled="!pageState.isChartReady"
-        >
-          获取信息
-        </NButton>
-        <NButton 
-          text 
-          size="small" 
-          @click="resizeChart"
-          :disabled="!pageState.isChartReady"
-        >
-          调整大小
-        </NButton>
-        <NButton 
-          text 
-          size="small" 
-          @click="pageState.showControls = !pageState.showControls"
-        >
+        <NButton text size="small" :disabled="!pageState.isChartReady" @click="getChartInfo">获取信息</NButton>
+        <NButton text size="small" :disabled="!pageState.isChartReady" @click="resizeChart">调整大小</NButton>
+        <NButton text size="small" @click="pageState.showControls = !pageState.showControls">
           {{ pageState.showControls ? '隐藏' : '显示' }}控制面板
         </NButton>
       </div>
@@ -458,15 +421,15 @@ onUnmounted(() => {
         height="600px"
         width="100%"
         :auto-resize="true"
-        @chart-ready="(chart) => console.log('Chart ready:', chart)"
-        @symbol-change="(symbol) => console.log('Symbol changed:', symbol)"
-        @period-change="(period) => console.log('Period changed:', period)"
-        @error="(error) => console.error('Chart error:', error)"
+        @chart-ready="chart => console.log('Chart ready:', chart)"
+        @symbol-change="symbol => console.log('Symbol changed:', symbol)"
+        @period-change="period => console.log('Period changed:', period)"
+        @error="error => console.error('Chart error:', error)"
       />
     </div>
 
     <!-- 统计信息 -->
-    <div class="stats-panel" v-if="pageState.isChartReady">
+    <div v-if="pageState.isChartReady" class="stats-panel">
       <NCard title="使用统计" size="small">
         <div class="stats-grid">
           <div class="stat-item">
@@ -605,7 +568,7 @@ onUnmounted(() => {
   background: white;
   border-radius: 6px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .status-info {
@@ -633,7 +596,7 @@ onUnmounted(() => {
   background: white;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   margin-bottom: 20px;
 }
 

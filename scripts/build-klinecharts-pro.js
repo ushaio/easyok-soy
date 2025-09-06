@@ -50,13 +50,22 @@ try {
   }
   
   // 修复类型定义文件中的导入路径
-  console.log('🔧 修复类型定义文件导入路径...');
+  console.log('🔧 修复导入路径...');
   const dtsPath = join(OUTPUT_DIR, 'index.d.ts');
   if (existsSync(dtsPath)) {
     let content = readFileSync(dtsPath, 'utf-8');
     content = content.replace(/from 'klinecharts'/g, "from '../klinecharts-v9'");
     writeFileSync(dtsPath, content);
     console.log('✅ 类型定义文件路径修复完成');
+  }
+
+  // 修复 ESM 模块文件中的导入路径
+  const esmPath = join(OUTPUT_DIR, 'klinecharts-pro.js');
+  if (existsSync(esmPath)) {
+    let content = readFileSync(esmPath, 'utf-8');
+    content = content.replace(/from "klinecharts"/g, 'from "../klinecharts-v9"');
+    writeFileSync(esmPath, content);
+    console.log('✅ ESM 模块文件路径修复完成');
   }
   
   // 创建入口文件

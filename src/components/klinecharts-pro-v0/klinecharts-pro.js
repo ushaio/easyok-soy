@@ -1,7 +1,7 @@
 var u5 = Object.defineProperty;
 var C5 = (e, t, n) => t in e ? u5(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var B1 = (e, t, n) => (C5(e, typeof t != "symbol" ? t + "" : t, n), n);
-import { utils as B, init as f5, FormatDateType as R1, DomPosition as K0, ActionType as g5, dispose as y5, TooltipIconPosition as z1, registerOverlay as h5 } from "klinecharts";
+import { utils as B, init as f5, FormatDateType as R1, DomPosition as K0, ActionType as g5, dispose as y5, TooltipIconPosition as z1, registerOverlay as h5 } from "../klinecharts-v9";
 function O1(e, t, n) {
   const r = (e.x - t.x) * Math.cos(n) - (e.y - t.y) * Math.sin(n) + t.x, a = (e.x - t.x) * Math.sin(n) + (e.y - t.y) * Math.cos(n) + t.y;
   return { x: r, y: a };
