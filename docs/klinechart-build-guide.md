@@ -16,7 +16,7 @@
 │   ├── index.d.ts                         # TypeScript类型定义
 │   └── umd/                               # UMD格式文件
 ├── scripts/build-klinecharts.js           # 构建脚本
-└── KLineChart-9.8.10-source-backup/       # 源码备份目录（需要时手动创建）
+└── KLineChart-9.8.10/                     # 源码目录
 ```
 
 ## 快速开始
@@ -67,7 +67,7 @@ onUnmounted(() => {
 
 ### 前置条件
 
-1. 确保源码存在于 `KLineChart-9.8.10-source-backup/` 目录
+1. 确保源码存在于 `KLineChart-9.8.10/` 目录
 2. 安装了 Node.js 和 npm
 
 ### 构建命令
@@ -82,7 +82,7 @@ npm run build:klinecharts
 
 ### 构建步骤详解
 
-1. **检查源码**: 验证 `KLineChart-9.8.10-source-backup/` 目录是否存在
+1. **检查源码**: 验证 `KLineChart-9.8.10/` 目录是否存在
 2. **复制源码**: 将源码复制到临时构建目录
 3. **安装依赖**: 在临时目录中执行 `npm install`
 4. **执行构建**: 运行 `npm run build` 生成 ESM/CJS/UMD 格式文件
@@ -109,7 +109,7 @@ KLineChart 的 TypeScript 源码不能直接在浏览器中运行，因为：
 
 ### 修改源码后如何更新
 
-1. 在 `KLineChart-9.8.10-source-backup/` 中修改源码
+1. 在 `KLineChart-9.8.10/` 中修改源码
 2. 运行构建脚本: `node scripts/build-klinecharts.js`
 3. 构建完成后，项目将自动使用更新后的代码
 

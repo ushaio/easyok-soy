@@ -11,14 +11,18 @@
  * 3. 构建结果将输出到: src/components/klinecharts-v9/
  */
 
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // 配置路径
 const CONFIG = {
-  // 源码目录（备份位置）
-  SOURCE_DIR: path.resolve(__dirname, '../KLineChart-9.8.10-source-backup'),
+  // 源码目录
+  SOURCE_DIR: path.resolve(__dirname, '../KLineChart-9.8.10'),
   // 构建输出目录
   OUTPUT_DIR: path.resolve(__dirname, '../src/components/klinecharts-v9'),
   // 临时构建目录
@@ -149,8 +153,8 @@ function main() {
 }
 
 // 如果直接运行此脚本
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   main();
 }
 
-module.exports = { main, CONFIG };
+export { main, CONFIG };
