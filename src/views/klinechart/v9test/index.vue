@@ -373,6 +373,9 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
     return;
   }
 
+  // 在最外层声明loadingMessage，确保所有catch块都能访问
+  let loadingMessage: (() => void) | null = null;
+
   try {
     if (params.type === 'forward') {
       // 设置加载状态
@@ -390,7 +393,7 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
       }
 
       // 显示加载提示
-      const loadingMessage = message.loading('正在加载历史K线数据...', 0);
+      loadingMessage = message.loading('正在加载历史K线数据...', 0);
 
       try {
         // 调用API获取历史数据
@@ -407,6 +410,10 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
           console.log('📭 No more historical data: API returned empty result');
           chartState.hasMore = false; // 基于API响应设置，不是预判
           params.callback([], false);
+          // 关闭loading提示
+          if (loadingMessage && typeof loadingMessage === 'function') {
+            loadingMessage();
+          }
           message.info('已加载全部历史数据');
           return;
         }
@@ -426,7 +433,9 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         });
 
         // 关闭加载提示，显示成功信息
-        loadingMessage();
+        if (loadingMessage && typeof loadingMessage === 'function') {
+          loadingMessage();
+        }
         message.success(`已加载 ${transformedData.length} 条历史数据`);
 
         // 重要：使用setLoadDataCallback机制
@@ -438,13 +447,14 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         setTimeout(() => {
           chartState.klineData = [...transformedData, ...chartState.klineData];
         }, 0);
-
       } catch (apiError) {
-        loadingMessage();
+        // 安全地关闭loading消息
+        if (loadingMessage && typeof loadingMessage === 'function') {
+          loadingMessage();
+        }
         console.error('❌ API call failed in history loading:', apiError);
         message.error('加载历史数据失败');
         params.callback([], chartState.hasMore);
-        return;
       }
     } else {
       // 暂不支持向后加载（backward）
@@ -452,6 +462,10 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
       params.callback([], false);
     }
   } catch (error) {
+    // 安全地关闭loading消息（如果存在）
+    if (loadingMessage && typeof loadingMessage === 'function') {
+      loadingMessage();
+    }
     console.error('❌ Error loading more data:', error);
     message.error('加载历史数据失败');
     params.callback([], chartState.hasMore); // 出错时保持原有hasMore状态
