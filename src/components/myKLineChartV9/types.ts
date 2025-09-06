@@ -265,17 +265,35 @@ export const CHART_THEMES = {
   DARK: 'dark'
 } as const
 
-// 图表默认配置
-export const DEFAULT_OPTIONS: MyKLineChartOptions = {
+// 图表默认配置 - 提供完整的默认值
+export const DEFAULT_OPTIONS: Required<Omit<MyKLineChartOptions, 'maxOffsetLeftDistance' | 'maxOffsetRightDistance'>> & Pick<MyKLineChartOptions, 'maxOffsetLeftDistance' | 'maxOffsetRightDistance'> = {
+  // 基础配置
   locale: 'zh-CN',
+  timezone: undefined,
+  thousandsSeparator: ',',
+  decimalFoldThreshold: 3,
+  
+  // 样式主题
   theme: CHART_THEMES.LIGHT,
+  
+  // 图表行为配置
   zoomEnabled: true,
   scrollEnabled: true,
   crosshairEnabled: true,
+  
+  // 价格和成交量精度
   pricePrecision: 2,
   volumePrecision: 0,
+  
+  // 偏移距离配置
   offsetRightDistance: 50,
+  maxOffsetLeftDistance: undefined,
+  maxOffsetRightDistance: undefined,
+  
+  // 蜡烛柱宽度
   barSpace: 8,
+  
+  // 最小可见蜡烛数
   leftMinVisibleBarCount: 5,
   rightMinVisibleBarCount: 5
 }

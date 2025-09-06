@@ -12,6 +12,7 @@ import type {
   KLineDataItem,
   LoadDataParams
 } from './types';
+import { DEFAULT_OPTIONS } from './types';
 
 defineOptions({
   name: 'MyKLineChartV9'
@@ -93,17 +94,20 @@ async function initChart() {
   try {
     console.log('🚀 Initializing MyKLineChartV9, version:', version());
 
+    // 合并默认配置和用户配置
+    const mergedOptions = { ...DEFAULT_OPTIONS, ...props.options };
+    
     // 初始化配置
     const initOptions: any = {
-      locale: props.options.locale || 'zh-CN',
-      timezone: props.options.timezone,
-      thousandsSeparator: props.options.thousandsSeparator,
-      decimalFoldThreshold: props.options.decimalFoldThreshold
+      locale: mergedOptions.locale,
+      timezone: mergedOptions.timezone,
+      thousandsSeparator: mergedOptions.thousandsSeparator,
+      decimalFoldThreshold: mergedOptions.decimalFoldThreshold
     };
 
     // 设置样式主题
-    if (props.options.theme) {
-      initOptions.styles = props.options.theme;
+    if (mergedOptions.theme) {
+      initOptions.styles = mergedOptions.theme;
     }
 
     // 创建图表实例
@@ -150,30 +154,21 @@ async function applyChartOptions() {
   if (!chartInstance.value) return;
 
   const chart = chartInstance.value;
-  const options = props.options;
+  const options = { ...DEFAULT_OPTIONS, ...props.options };
 
-  // 设置精度
-  if (options.pricePrecision !== undefined || options.volumePrecision !== undefined) {
-    chart.setPriceVolumePrecision(
-      options.pricePrecision ?? 2,
-      options.volumePrecision ?? 0
-    );
-  }
+  // 设置精度 - 使用合并后的默认值
+  chart.setPriceVolumePrecision(
+    options.pricePrecision,
+    options.volumePrecision
+  );
 
-  // 设置交互
-  if (options.zoomEnabled !== undefined) {
-    chart.setZoomEnabled(options.zoomEnabled);
-  }
+  // 设置交互 - 始终应用配置
+  chart.setZoomEnabled(options.zoomEnabled);
+  chart.setScrollEnabled(options.scrollEnabled);
 
-  if (options.scrollEnabled !== undefined) {
-    chart.setScrollEnabled(options.scrollEnabled);
-  }
-
-  // 设置布局
-  if (options.offsetRightDistance !== undefined) {
-    chart.setOffsetRightDistance(options.offsetRightDistance);
-  }
-
+  // 设置布局 - 应用所有配置
+  chart.setOffsetRightDistance(options.offsetRightDistance);
+  
   if (options.maxOffsetLeftDistance !== undefined) {
     chart.setMaxOffsetLeftDistance(options.maxOffsetLeftDistance);
   }
@@ -182,17 +177,9 @@ async function applyChartOptions() {
     chart.setMaxOffsetRightDistance(options.maxOffsetRightDistance);
   }
 
-  if (options.barSpace !== undefined) {
-    chart.setBarSpace(options.barSpace);
-  }
-
-  if (options.leftMinVisibleBarCount !== undefined) {
-    chart.setLeftMinVisibleBarCount(options.leftMinVisibleBarCount);
-  }
-
-  if (options.rightMinVisibleBarCount !== undefined) {
-    chart.setRightMinVisibleBarCount(options.rightMinVisibleBarCount);
-  }
+  chart.setBarSpace(options.barSpace);
+  chart.setLeftMinVisibleBarCount(options.leftMinVisibleBarCount);
+  chart.setRightMinVisibleBarCount(options.rightMinVisibleBarCount);
 
   // 设置时区
   if (options.timezone) {

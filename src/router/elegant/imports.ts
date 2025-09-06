@@ -43,6 +43,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "function_multi-tab": () => import("@/views/function/multi-tab/index.vue"),
   function_tab: () => import("@/views/function/tab/index.vue"),
   home: () => import("@/views/home/index.vue"),
+  "klinechart_config-test": () => import("@/views/klinechart/config-test/index.vue"),
   klinechart_v9rprotest: () => import("@/views/klinechart/v9rprotest/index.vue"),
   klinechart_v9test: () => import("@/views/klinechart/v9test/index.vue"),
   monitor_cache: () => import("@/views/monitor/cache/index.vue"),

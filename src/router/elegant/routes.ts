@@ -319,6 +319,15 @@ export const generatedRoutes: GeneratedRoute[] = [
     },
     children: [
       {
+        name: 'klinechart_config-test',
+        path: '/klinechart/config-test',
+        component: 'view.klinechart_config-test',
+        meta: {
+          title: 'klinechart_config-test',
+          i18nKey: 'route.klinechart_config-test'
+        }
+      },
+      {
         name: 'klinechart_v9rprotest',
         path: '/klinechart/v9rprotest',
         component: 'view.klinechart_v9rprotest',
