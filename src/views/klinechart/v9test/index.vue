@@ -172,44 +172,75 @@ const fetchKLineData = async (params: {
 
     const response: KLineApiResponse = await fetchHistoryCandles(params.exchangeCode, requestParams);
     
-    // 详细的响应日志
-    console.log('📡 API Response:', {
+    // 详细的响应日志 - 分析响应结构
+    console.log('📡 API Response Analysis:', {
       status: 'received',
-      code: response.code,
-      msg: response.msg,
-      exchange: response.exchange,
-      dataCount: response.data?.length || 0,
+      responseType: typeof response,
+      isArray: Array.isArray(response),
+      hasCode: 'code' in response,
+      codeValue: response.code,
+      codeType: typeof response.code,
+      hasMsg: 'msg' in response,
+      msgValue: response.msg,
+      hasSuccess: 'success' in response,
+      successValue: response.success,
+      hasData: 'data' in response,
+      dataType: response.data ? typeof response.data : 'undefined',
+      dataIsArray: Array.isArray(response.data),
+      dataLength: response.data?.length || 0,
+      allKeys: Object.keys(response),
       fullResponse: response
     });
 
     // 更灵活的成功状态检查，支持多种响应格式
     let data: KLineData[] = [];
     let isSuccess = false;
+    let successPath = '';
     
     // 检查不同的成功标识
     if (response.success === true) {
       // 格式1: { success: true, data: [...] }
+      console.log('🎯 Success Check: Path 1 - response.success === true');
       isSuccess = true;
+      successPath = 'success===true';
       data = response.data || response.result || [];
     } else if (response.code !== undefined) {
       // 格式2: { code: '0'/'200'/200, data: [...] }
       const code = String(response.code);
+      console.log('🎯 Success Check: Path 2 - checking code:', { originalCode: response.code, stringCode: code });
       if (code === '0' || code === '200' || code === 'success') {
         isSuccess = true;
+        successPath = `code=${code}`;
         data = response.data || response.result || [];
+      } else {
+        console.log('❌ Code check failed:', { code, acceptedValues: ['0', '200', 'success'] });
       }
     } else if (Array.isArray(response)) {
       // 格式3: 直接返回数组 [...]
+      console.log('🎯 Success Check: Path 3 - response is array');
       isSuccess = true;
+      successPath = 'directArray';
       data = response as unknown as KLineData[];
-    } else if (response.data || response.result) {
-      // 格式4: 默认有数据就认为成功
+    } else if (response.data && Array.isArray(response.data)) {
+      // 格式4: 有数据数组就认为成功
+      console.log('🎯 Success Check: Path 4 - has data array');
       isSuccess = true;
-      data = response.data || response.result || [];
+      successPath = 'hasDataArray';
+      data = response.data;
+    } else {
+      console.log('❌ All success checks failed');
     }
+    
+    console.log('📊 Success Check Result:', {
+      isSuccess,
+      successPath,
+      dataCount: data.length,
+      firstDataItem: data[0] || null
+    });
     
     if (!isSuccess) {
       const errorMsg = response.msg || response.message || '接口返回错误';
+      console.error('💥 Throwing error:', { code: response.code, msg: errorMsg, fullResponse: response });
       throw new Error(`API Error: code=${response.code}, msg=${errorMsg}`);
     }
     console.log('✅ K-line data fetched successfully:', {

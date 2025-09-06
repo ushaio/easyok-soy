@@ -22,17 +22,19 @@ export interface KLineParams {
   before?: string;    // 分页游标-请求此时间戳之后的数据
 }
 
-// API响应数据结构 - 更宽松的类型定义
+// API响应数据结构 - 更宽松的类型定义，支持多种响应格式
 export interface KLineApiResponse {
-  code?: string | number;  // 支持字符串和数字类型
+  code?: string | number | null;  // 支持字符串、数字和null类型
   msg?: string;
+  message?: string;
   exchange?: string;
   count?: number;
-  data?: KLineData[];
+  data?: KLineData[] | null;
   // 支持其他可能的响应字段
   success?: boolean;
-  message?: string;
   result?: KLineData[];
+  // 支持任意额外字段
+  [key: string]: any;
 }
 
 /**
