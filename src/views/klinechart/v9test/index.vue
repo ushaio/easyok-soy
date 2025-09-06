@@ -36,20 +36,6 @@ const EXCHANGE_OPTIONS = [
   { label: 'Bybit', value: 'bybit' }
 ];
 
-// 时间粒度配置 - 使用标准格式
-const TIMEFRAME_OPTIONS = [
-  { label: '1分钟', value: '1m' },
-  { label: '3分钟', value: '3m' },
-  { label: '5分钟', value: '5m' },
-  { label: '15分钟', value: '15m' },
-  { label: '30分钟', value: '30m' },
-  { label: '1小时', value: '1h' },
-  { label: '4小时', value: '4h' },
-  { label: '1天', value: '1d' },
-  { label: '1周', value: '1w' },
-  { label: '1月', value: '1M' }
-];
-
 // 常用交易对 - 根据不同交易所格式化
 const POPULAR_SYMBOLS = {
   okx: [
@@ -94,7 +80,6 @@ const POPULAR_SYMBOLS = {
 const filterState = reactive({
   exchangeCode: 'okx' as keyof typeof POPULAR_SYMBOLS,
   symbol: 'BTC-USDT',
-  timeframe: '1h',
   customSymbol: '',
   isLoadingData: false,
   isLoadingHistory: false
@@ -106,6 +91,9 @@ const chartState = reactive({
   hasMore: true,
   earliestTimestamp: 0
 });
+
+// 当前时间粒度状态（从组件内部获取）
+const currentTimeframe = ref('1h');
 
 // 图表配置
 const chartOptions: MyKLineChartOptions = {
@@ -151,13 +139,13 @@ const loadKLineData = async () => {
     console.log(`🔄 Loading initial K-line data:`, {
       exchangeCode: filterState.exchangeCode,
       symbol: currentSymbol.value,
-      timeframe: filterState.timeframe
+      timeframe: currentTimeframe.value
     });
 
     const requestParams = buildKLineParams(
       filterState.exchangeCode,
       currentSymbol.value,
-      filterState.timeframe,
+      currentTimeframe.value,
       500 // 初始加载500条
     );
 
@@ -257,7 +245,7 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         const requestParams = buildKLineParams(
           filterState.exchangeCode,
           currentSymbol.value,
-          filterState.timeframe,
+          currentTimeframe.value,
           500,
           afterTimestamp.toString() // 请求此时间戳之前的数据
         );
@@ -360,7 +348,6 @@ const applyFilters = async () => {
 const resetFilters = () => {
   const defaultSymbol = POPULAR_SYMBOLS[filterState.exchangeCode][0];
   filterState.symbol = defaultSymbol;
-  filterState.timeframe = '1h';
   filterState.customSymbol = '';
   refreshData();
 };
@@ -389,15 +376,16 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
   console.log('📊 Chart data loaded, count:', data.length);
 };
 
+// 处理组件内周期切换事件
+const handlePeriodChange = async (period: string) => {
+  console.log('📅 Period changed to:', period);
+  currentTimeframe.value = period;
+  // 自动刷新数据
+  await refreshData();
+};
+
 // 监听筛选条件变化 - 自动请求数据
 watch(() => filterState.exchangeCode, handleExchangeChange);
-
-watch(
-  () => filterState.timeframe,
-  async () => {
-    await refreshData();
-  }
-);
 
 // 组件挂载时加载初始数据
 onMounted(async () => {
@@ -425,18 +413,6 @@ onUnmounted(() => {
                 v-model:value="filterState.exchangeCode"
                 :options="EXCHANGE_OPTIONS"
                 placeholder="选择交易所"
-                style="width: 120px"
-                :loading="filterState.isLoadingData"
-              />
-            </div>
-
-            <!-- 时间粒度选择 -->
-            <div class="filter-item">
-              <label class="filter-label">时间粒度:</label>
-              <NSelect
-                v-model:value="filterState.timeframe"
-                :options="TIMEFRAME_OPTIONS"
-                placeholder="选择时间粒度"
                 style="width: 120px"
                 :loading="filterState.isLoadingData"
               />
@@ -562,7 +538,7 @@ onUnmounted(() => {
 
         <div class="status-item">
           <span class="label">时间粒度:</span>
-          <NTag type="warning" size="small">{{ filterState.timeframe }}</NTag>
+          <NTag type="warning" size="small">{{ currentTimeframe }}</NTag>
         </div>
 
         <div class="status-item">
@@ -600,6 +576,7 @@ onUnmounted(() => {
         @chart-ready="handleChartReady"
         @data-loaded="handleDataLoaded"
         @load-more-data="handleLoadMoreData"
+        @period-change="handlePeriodChange"
       />
     </div>
 
