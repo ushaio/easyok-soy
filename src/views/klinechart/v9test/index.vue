@@ -19,6 +19,7 @@ import type {
   MyKLineChartOptions
 } from '@/components/myKLineChartV9/types';
 import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
+import { transformKLineData, validateKLineData, calculateKLineStats } from '@/components/myKLineChartV9/utils';
 
 defineOptions({
   name: 'KLineChartV9Test'
@@ -263,41 +264,6 @@ const fetchKLineData = async (params: {
   }
 };
 
-// 数据转换函数 - 将API数据转换为图表数据 (已适配新的后端数据结构)
-const transformKLineData = (apiData: KLineData[]): KLineDataItem[] => {
-  console.log('🔄 Transforming K-line data:', {
-    inputCount: apiData.length,
-    sampleData: apiData[0]
-  });
-
-  const transformed = apiData
-    .map(item => {
-      // 后端数据结构已经匹配组件需求，直接使用
-      const result: KLineDataItem = {
-        timestamp: item.timestamp,
-        open: typeof item.open === 'string' ? Number.parseFloat(item.open) : item.open,
-        close: typeof item.close === 'string' ? Number.parseFloat(item.close) : item.close,
-        high: typeof item.high === 'string' ? Number.parseFloat(item.high) : item.high,
-        low: typeof item.low === 'string' ? Number.parseFloat(item.low) : item.low,
-        volume: item.volume ? (typeof item.volume === 'string' ? Number.parseFloat(item.volume) : item.volume) : 0,
-        turnover: item.turnover
-          ? typeof item.turnover === 'string'
-            ? Number.parseFloat(item.turnover)
-            : item.turnover
-          : undefined
-      };
-
-      return result;
-    })
-    .sort((a, b) => a.timestamp - b.timestamp);
-
-  console.log('✅ K-line data transformed:', {
-    outputCount: transformed.length,
-    sampleTransformed: transformed[0]
-  });
-
-  return transformed;
-};
 
 // 加载K线数据（初始加载）
 const loadKLineData = async () => {
@@ -324,7 +290,20 @@ const loadKLineData = async () => {
       return;
     }
 
+    // 数据验证
+    const validation = validateKLineData(apiData);
+    if (!validation.isValid) {
+      console.error('❌ K-line data validation failed:', validation.errors);
+      message.error('K线数据格式验证失败');
+      return;
+    }
+
+    // 数据转换
     const transformedData = transformKLineData(apiData);
+    
+    // 打印统计信息
+    const stats = calculateKLineStats(transformedData);
+    console.log('📊 K-line data stats:', stats);
 
     // 设置初始数据
     chartState.klineData = transformedData;
@@ -418,7 +397,14 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
           return;
         }
 
-        // 转换数据
+        // 数据验证
+        const validation = validateKLineData(apiData);
+        if (!validation.isValid) {
+          console.error('❌ Historical K-line data validation failed:', validation.errors);
+          return;
+        }
+
+        // 数据转换
         const transformedData = transformKLineData(apiData);
 
         // 不再基于数据长度预判，保持hasMore为true，让下次请求来决定
