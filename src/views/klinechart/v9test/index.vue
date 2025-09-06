@@ -318,7 +318,7 @@ const loadKLineData = async () => {
 
     if (apiData.length === 0) {
       message.warning('未获取到K线数据');
-      chartState.hasMore = false;
+      chartState.hasMore = false; // 只有在没有数据时才设为false
       return;
     }
 
@@ -326,7 +326,8 @@ const loadKLineData = async () => {
     
     // 设置初始数据
     chartState.klineData = transformedData;
-    chartState.hasMore = apiData.length >= 500;
+    // 初始加载后总是设置为true，让后续的历史数据请求来决定是否还有更多数据
+    chartState.hasMore = true;
     
     // 更新最早时间戳
     if (transformedData.length > 0) {
@@ -335,7 +336,8 @@ const loadKLineData = async () => {
 
     console.log(`✅ Loaded ${transformedData.length} initial K-line records`, {
       earliestTimestamp: chartState.earliestTimestamp,
-      hasMore: chartState.hasMore
+      hasMore: chartState.hasMore,
+      note: 'hasMore=true, 等待历史数据请求来确定是否真的还有更多数据'
     });
 
   } catch (error) {
@@ -356,8 +358,16 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
     earliestTimestamp: chartState.earliestTimestamp
   });
 
-  if (!chartState.hasMore || filterState.isLoadingHistory) {
-    console.log('⏸️ Skipping load: no more data or already loading');
+  // 只在正在加载时跳过，不再基于hasMore预判
+  if (filterState.isLoadingHistory) {
+    console.log('⏸️ Skipping load: already loading');
+    params.callback([], chartState.hasMore);
+    return;
+  }
+
+  // 如果已经明确没有更多数据了（由之前的API响应确定），才跳过
+  if (!chartState.hasMore) {
+    console.log('⏸️ Skipping load: no more data confirmed by previous API response');
     params.callback([], false);
     return;
   }
@@ -391,9 +401,10 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
           after: afterTimestamp.toString() // 请求此时间戳之前的数据
         });
 
+        // 重要：只有当API返回空数据时，才确定没有更多数据
         if (apiData.length === 0) {
-          console.log('📭 No more historical data available');
-          chartState.hasMore = false;
+          console.log('📭 No more historical data: API returned empty result');
+          chartState.hasMore = false; // 基于API响应设置，不是预判
           params.callback([], false);
           message.info('已加载全部历史数据');
           return;
@@ -402,8 +413,8 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         // 转换数据
         const transformedData = transformKLineData(apiData);
         
-        // 更新状态
-        chartState.hasMore = apiData.length >= 500;
+        // 不再基于数据长度预判，保持hasMore为true，让下次请求来决定
+        // chartState.hasMore 保持不变，等下次API调用来确定
         const newEarliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
         chartState.earliestTimestamp = newEarliestTimestamp;
         
@@ -414,14 +425,15 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
           newDataCount: transformedData.length,
           totalDataCount: chartState.klineData.length,
           newEarliestTimestamp,
-          hasMore: chartState.hasMore
+          hasMore: chartState.hasMore,
+          note: '继续保持hasMore状态，等下次API调用确定'
         });
         
         // 关闭加载提示，显示成功信息
         loadingMessage();
         message.success(`已加载 ${transformedData.length} 条历史数据`);
         
-        // 回调给图表组件
+        // 回调给图表组件，传递当前的hasMore状态
         params.callback(transformedData, chartState.hasMore);
 
       } finally {
@@ -436,7 +448,7 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
   } catch (error) {
     console.error('❌ Error loading more data:', error);
     message.error('加载历史数据失败');
-    params.callback([], false);
+    params.callback([], chartState.hasMore); // 出错时保持原有hasMore状态
   } finally {
     filterState.isLoadingHistory = false;
   }
