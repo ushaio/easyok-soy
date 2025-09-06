@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { onMounted, onUnmounted } from 'vue';
-import { dispose, init, version } from '@/components/klinecharts-v9';
+import { dispose, init, version } from '@/components/klinecharts-v9-built';
 
 // 页面标题
 defineOptions({
@@ -62,7 +62,7 @@ onUnmounted(() => {
 
 <template>
   <div class="klinechart-v9-test">
-    <h2>KLineChart v9.8.10 源码测试</h2>
+    <h2>KLineChart v9.8.10 源码测试（构建版本）</h2>
     <div id="chart" style="width: 600px; height: 600px; border: 1px solid #ccc;" />
   </div>
 </template>
