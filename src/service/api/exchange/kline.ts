@@ -73,6 +73,19 @@ export function fetchMarkPriceCandles(exchangeCode: string, params: KLineParams)
 }
 
 /**
+ * 获取历史K线数据（✅）
+ * @param exchangeCode 交易所代码
+ * @param params 请求参数
+ */
+export function fetchHistoryCandles(exchangeCode: string, params: KLineParams) {
+  return request<KLineApiResponse>({
+    url: `/exchange/${exchangeCode}/kline/data`,
+    method: 'post',
+    data: params // 直接传参数
+  });
+}
+
+/**
  * 获取标记价格历史K线数据
  * @param exchangeCode 交易所代码
  * @param params 请求参数

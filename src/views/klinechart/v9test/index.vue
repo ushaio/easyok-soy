@@ -10,7 +10,13 @@ import type {
   LoadDataParams
 } from '@/components/myKLineChartV9/types';
 import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
-import { request } from '@/service/request';
+import { 
+  fetchHistoryCandles, 
+  type KLineData, 
+  type KLineParams,
+  type KLineApiResponse,
+  TIME_GRANULARITY_MAPPING
+} from '@/service/api/exchange/kline';
 
 defineOptions({
   name: 'KLineChartV9Test'
@@ -21,16 +27,7 @@ const message = useMessage();
 // 图表实例引用
 const chartRef = ref<MyKLineChartInstance>();
 
-// K线数据接口类型
-interface KLineApiData {
-  timestamp: number;
-  open: string;
-  close: string;
-  high: string;
-  low: string;
-  volume: string;
-  turnover?: string;
-}
+// 移除自定义类型，使用现有接口类型
 
 // 交易所配置
 const EXCHANGE_OPTIONS = [
@@ -40,9 +37,10 @@ const EXCHANGE_OPTIONS = [
   { label: 'Bybit', value: 'bybit' }
 ];
 
-// 时间粒度配置
+// 时间粒度配置 - 使用标准格式
 const TIMEFRAME_OPTIONS = [
   { label: '1分钟', value: '1m' },
+  { label: '3分钟', value: '3m' },
   { label: '5分钟', value: '5m' },
   { label: '15分钟', value: '15m' },
   { label: '30分钟', value: '30m' },
@@ -53,24 +51,50 @@ const TIMEFRAME_OPTIONS = [
   { label: '1月', value: '1M' }
 ];
 
-// 常用交易对
-const POPULAR_SYMBOLS = [
-  'BTCUSDT',
-  'ETHUSDT', 
-  'BNBUSDT',
-  'SOLUSDT',
-  'XRPUSDT',
-  'ADAUSDT',
-  'DOGEUSDT',
-  'AVAXUSDT',
-  'DOTUSDT',
-  'LINKUSDT'
-];
+// 常用交易对 - 根据不同交易所格式化
+const POPULAR_SYMBOLS = {
+  okx: [
+    'BTC-USDT',
+    'ETH-USDT',
+    'BNB-USDT',
+    'SOL-USDT',
+    'XRP-USDT',
+    'ADA-USDT',
+    'DOGE-USDT',
+    'AVAX-USDT',
+    'DOT-USDT',
+    'LINK-USDT'
+  ],
+  binance: [
+    'BTCUSDT',
+    'ETHUSDT',
+    'BNBUSDT',
+    'SOLUSDT',
+    'XRPUSDT',
+    'ADAUSDT',
+    'DOGEUSDT',
+    'AVAXUSDT',
+    'DOTUSDT',
+    'LINKUSDT'
+  ],
+  huobi: [
+    'btcusdt',
+    'ethusdt',
+    'bnbusdt',
+    'solusdt',
+    'xrpusdt',
+    'adausdt',
+    'dogeusdt',
+    'avaxusdt',
+    'dotusdt',
+    'linkusdt'
+  ]
+} as const;
 
 // 筛选条件状态
 const filterState = reactive({
-  exchangeCode: 'okx',
-  symbol: 'BTCUSDT',
+  exchangeCode: 'okx' as keyof typeof POPULAR_SYMBOLS,
+  symbol: 'BTC-USDT',
   timeframe: '1h',
   customSymbol: '',
   isLoadingData: false,
@@ -110,10 +134,52 @@ const indicators: IndicatorConfig[] = [
   }
 ];
 
+// 计算属性 - 当前交易所的交易对列表
+const currentSymbols = computed(() => {
+  return POPULAR_SYMBOLS[filterState.exchangeCode] || POPULAR_SYMBOLS.okx;
+});
+
 // 计算属性 - 当前选择的交易对
 const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
+
+// 构建K线请求参数
+const buildRequestParams = (exchangeCode: string, symbol: string, timeframe: string, limit: number = 500, after?: string): KLineParams => {
+  const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
+  const bar = mapping?.[timeframe as keyof typeof mapping] || timeframe;
+
+  if (exchangeCode === 'okx') {
+    return {
+      instId: symbol,
+      bar,
+      limit,
+      ...(after && { after })
+    };
+  } else if (exchangeCode === 'binance') {
+    return {
+      symbol: symbol.replace('-', ''),
+      interval: bar,
+      limit,
+      ...(after && { endTime: after })
+    };
+  } else if (exchangeCode === 'huobi') {
+    return {
+      symbol: symbol.toLowerCase().replace('-', ''),
+      period: bar,
+      size: limit,
+      ...(after && { from: after })
+    };
+  }
+
+  // 默认使用OKX格式
+  return {
+    instId: symbol,
+    bar,
+    limit,
+    ...(after && { after })
+  };
+};
 
 // API请求函数 - 获取K线数据
 const fetchKLineData = async (params: {
@@ -121,21 +187,30 @@ const fetchKLineData = async (params: {
   symbol: string;
   timeframe: string;
   limit?: number;
-  endTime?: number;
-}): Promise<KLineApiData[]> => {
+  after?: string;
+}): Promise<KLineData[]> => {
   try {
-    const response = await request.get<KLineApiData[]>('/api/kline/history', {
-      params: {
-        exchangeCode: params.exchangeCode,
-        symbol: params.symbol,
-        interval: params.timeframe,
-        limit: params.limit || 500,
-        ...(params.endTime && { endTime: params.endTime })
-      }
+    const requestParams = buildRequestParams(
+      params.exchangeCode,
+      params.symbol,
+      params.timeframe,
+      params.limit,
+      params.after
+    );
+
+    console.log('🔄 Requesting K-line data:', {
+      exchangeCode: params.exchangeCode,
+      requestParams
     });
 
+    const response: KLineApiResponse = await fetchHistoryCandles(params.exchangeCode, requestParams);
+
+    if (response.code !== '0' && response.code !== '200') {
+      throw new Error(response.msg || '接口返回错误');
+    }
+
     return response.data || [];
-  } catch (error) {
+  } catch (error: any) {
     console.error('❌ Failed to fetch K-line data:', error);
     message.error(`获取K线数据失败: ${error.message || '未知错误'}`);
     return [];
@@ -143,15 +218,15 @@ const fetchKLineData = async (params: {
 };
 
 // 数据转换函数 - 将API数据转换为图表数据
-const transformKLineData = (apiData: KLineApiData[]): KLineDataItem[] => {
+const transformKLineData = (apiData: KLineData[]): KLineDataItem[] => {
   return apiData.map(item => ({
     timestamp: item.timestamp,
-    open: parseFloat(item.open),
-    close: parseFloat(item.close),
-    high: parseFloat(item.high),
-    low: parseFloat(item.low),
-    volume: parseFloat(item.volume),
-    turnover: item.turnover ? parseFloat(item.turnover) : undefined
+    open: typeof item.open === 'string' ? parseFloat(item.open) : item.open,
+    close: typeof item.close === 'string' ? parseFloat(item.close) : item.close,
+    high: typeof item.high === 'string' ? parseFloat(item.high) : item.high,
+    low: typeof item.low === 'string' ? parseFloat(item.low) : item.low,
+    volume: item.volume ? (typeof item.volume === 'string' ? parseFloat(item.volume) : item.volume) : 0,
+    turnover: item.turnover ? (typeof item.turnover === 'string' ? parseFloat(item.turnover) : item.turnover) : undefined
   })).sort((a, b) => a.timestamp - b.timestamp);
 };
 
@@ -175,7 +250,7 @@ const loadKLineData = async (isLoadMore = false) => {
       timeframe: filterState.timeframe,
       limit: 500,
       ...(isLoadMore && chartState.earliestTimestamp && {
-        endTime: chartState.earliestTimestamp
+        after: chartState.earliestTimestamp.toString()
       })
     });
 
@@ -255,10 +330,10 @@ const refreshData = async () => {
 // 交易对搜索建议
 const symbolSuggestions = computed(() => {
   const custom = filterState.customSymbol.trim().toUpperCase();
-  if (!custom) return POPULAR_SYMBOLS;
+  if (!custom) return currentSymbols.value;
   
-  return POPULAR_SYMBOLS.filter(symbol => 
-    symbol.includes(custom)
+  return currentSymbols.value.filter(symbol => 
+    symbol.toUpperCase().includes(custom)
   );
 });
 
@@ -274,8 +349,8 @@ const applyFilters = async () => {
 
 // 重置筛选条件
 const resetFilters = () => {
-  filterState.exchangeCode = 'okx';
-  filterState.symbol = 'BTCUSDT';
+  const defaultSymbol = POPULAR_SYMBOLS[filterState.exchangeCode][0];
+  filterState.symbol = defaultSymbol;
   filterState.timeframe = '1h';
   filterState.customSymbol = '';
   refreshData();
@@ -285,6 +360,14 @@ const resetFilters = () => {
 const selectSymbol = (symbol: string) => {
   filterState.customSymbol = '';
   filterState.symbol = symbol;
+  refreshData();
+};
+
+// 切换交易所时更新默认交易对
+const handleExchangeChange = () => {
+  const defaultSymbol = POPULAR_SYMBOLS[filterState.exchangeCode][0];
+  filterState.symbol = defaultSymbol;
+  filterState.customSymbol = '';
   refreshData();
 };
 
@@ -299,7 +382,12 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
 
 // 监听筛选条件变化 - 自动请求数据
 watch(
-  () => [filterState.exchangeCode, filterState.timeframe],
+  () => filterState.exchangeCode,
+  handleExchangeChange
+);
+
+watch(
+  () => filterState.timeframe,
   async () => {
     await refreshData();
   }
@@ -403,7 +491,7 @@ onUnmounted(() => {
             <span class="quick-label">常用交易对:</span>
             <div class="symbol-tags">
               <NTag
-                v-for="symbol in POPULAR_SYMBOLS"
+                v-for="symbol in currentSymbols"
                 :key="symbol"
                 :type="filterState.symbol === symbol ? 'primary' : 'default'"
                 :bordered="false"
