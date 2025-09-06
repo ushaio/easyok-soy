@@ -1,62 +1,64 @@
 <script lang="ts" setup>
-import { reactive, ref, nextTick } from 'vue'
-import MyKLineChartV9 from '@/components/custom/myKLineChartV9'
-import type { 
-  MyKLineChartInstance, 
-  MyKLineChartOptions, 
-  IndicatorConfig, 
-  OverlayConfig, 
-  KLineDataItem 
-} from '@/components/custom/myKLineChartV9.types'
-import { COMMON_INDICATORS, OVERLAY_TYPES, DEFAULT_OPTIONS } from '@/components/custom/myKLineChartV9.types'
+import { nextTick, onUnmounted, reactive, ref } from 'vue';
+import MyKLineChartV9 from '@/components/myKLineChartV9';
+import type {
+  IndicatorConfig,
+  KLineDataItem,
+  MyKLineChartInstance,
+  MyKLineChartOptions,
+  OverlayConfig
+} from '@/components/myKLineChartV9.types';
+import { COMMON_INDICATORS, DEFAULT_OPTIONS, OVERLAY_TYPES } from '@/components/myKLineChartV9.types';
+
+// 组件卸载时清理
 
 // 页面标题
 defineOptions({
   name: 'KLineChartV9Test'
-})
+});
 
 // 图表实例引用
-const chartRef = ref<MyKLineChartInstance>()
+const chartRef = ref<MyKLineChartInstance>();
 
 // 演示数据 - 更真实的K线数据
 const generateKLineData = (count: number = 100): KLineDataItem[] => {
-  const data: KLineDataItem[] = []
-  const basePrice = 4970
-  let currentPrice = basePrice
-  const baseTime = Date.now() - count * 60 * 1000 // 1分钟K线
-  
+  const data: KLineDataItem[] = [];
+  const basePrice = 4970;
+  let currentPrice = basePrice;
+  const baseTime = Date.now() - count * 60 * 1000; // 1分钟K线
+
   for (let i = 0; i < count; i++) {
-    const timestamp = baseTime + i * 60 * 1000
-    const volatility = 0.02 // 2% 波动率
-    const change = (Math.random() - 0.5) * basePrice * volatility
-    
-    const open = Math.round(currentPrice * 100) / 100
-    const close = Math.round((open + change) * 100) / 100
-    const high = Math.round((Math.max(open, close) + Math.random() * Math.abs(change)) * 100) / 100
-    const low = Math.round((Math.min(open, close) - Math.random() * Math.abs(change)) * 100) / 100
-    const volume = Math.floor(Math.random() * 500) + 50
-    
+    const timestamp = baseTime + i * 60 * 1000;
+    const volatility = 0.02; // 2% 波动率
+    const change = (Math.random() - 0.5) * basePrice * volatility;
+
+    const open = Math.round(currentPrice * 100) / 100;
+    const close = Math.round((open + change) * 100) / 100;
+    const high = Math.round((Math.max(open, close) + Math.random() * Math.abs(change)) * 100) / 100;
+    const low = Math.round((Math.min(open, close) - Math.random() * Math.abs(change)) * 100) / 100;
+    const volume = Math.floor(Math.random() * 500) + 50;
+
     data.push({
       timestamp,
       open,
-      close, 
+      close,
       high,
       low,
       volume,
       turnover: volume * ((open + close) / 2)
-    })
-    
-    currentPrice = close
+    });
+
+    currentPrice = close;
   }
-  
-  return data
-}
+
+  return data;
+};
 
 // 状态管理
 const state = reactive({
   // 图表数据
   klineData: generateKLineData(100),
-  
+
   // 图表配置
   chartOptions: {
     ...DEFAULT_OPTIONS,
@@ -68,50 +70,50 @@ const state = reactive({
     scrollEnabled: true,
     crosshairEnabled: true
   } as MyKLineChartOptions,
-  
+
   // 预设指标
   indicators: [
     { ...COMMON_INDICATORS.MA },
     { ...COMMON_INDICATORS.VOL, paneOptions: { height: 120, dragEnabled: true } }
   ] as IndicatorConfig[],
-  
+
   // 覆盖物
   overlays: [] as OverlayConfig[],
-  
+
   // UI状态
   selectedIndicator: 'MACD',
   selectedOverlay: 'segment',
   showAdvancedControls: false,
   chartReady: false
-})
+});
 
 // 事件处理
 const handleChartReady = (chart: any) => {
-  console.log('🚀 MyKLineChartV9 ready, version:', chart)
-  state.chartReady = true
-}
+  console.log('🚀 MyKLineChartV9 ready, version:', chart);
+  state.chartReady = true;
+};
 
 const handleDataLoaded = (data: KLineDataItem[]) => {
-  console.log('📊 Data loaded successfully, count:', data.length)
-}
+  console.log('📊 Data loaded successfully, count:', data.length);
+};
 
 const handleLoadMoreData = (params: any) => {
-  console.log('🔄 Loading more data:', params.type)
-  
+  console.log('🔄 Loading more data:', params.type);
+
   // 模拟异步加载历史数据
   setTimeout(() => {
-    const moreData = generateKLineData(50)
-    params.callback(moreData, Math.random() > 0.8) // 20%概率还有更多数据
-  }, 800)
-}
+    const moreData = generateKLineData(50);
+    params.callback(moreData, Math.random() > 0.8); // 20%概率还有更多数据
+  }, 800);
+};
 
 // 指标管理
 const addIndicator = () => {
-  if (!chartRef.value) return
-  
-  const indicatorName = state.selectedIndicator
-  const config = COMMON_INDICATORS[indicatorName as keyof typeof COMMON_INDICATORS]
-  
+  if (!chartRef.value) return;
+
+  const indicatorName = state.selectedIndicator;
+  const config = COMMON_INDICATORS[indicatorName as keyof typeof COMMON_INDICATORS];
+
   if (config) {
     const paneId = chartRef.value.createIndicator({
       ...config,
@@ -120,33 +122,33 @@ const addIndicator = () => {
         dragEnabled: true,
         gap: { top: 0.02, bottom: 0.02 }
       }
-    })
-    
+    });
+
     if (paneId) {
-      console.log('✅ Added indicator:', indicatorName, 'in pane:', paneId)
+      console.log('✅ Added indicator:', indicatorName, 'in pane:', paneId);
     }
   }
-}
+};
 
 const removeIndicator = () => {
-  if (!chartRef.value) return
-  
-  const indicatorName = state.selectedIndicator
-  chartRef.value.removeIndicator(indicatorName)
-  console.log('❌ Removed indicator:', indicatorName)
-}
+  if (!chartRef.value) return;
+
+  const indicatorName = state.selectedIndicator;
+  chartRef.value.removeIndicator(indicatorName);
+  console.log('❌ Removed indicator:', indicatorName);
+};
 
 // 覆盖物管理
 const addRandomOverlay = () => {
-  if (!chartRef.value) return
-  
-  const dataList = chartRef.value.getDataList()
-  if (dataList.length < 10) return
-  
+  if (!chartRef.value) return;
+
+  const dataList = chartRef.value.getDataList();
+  if (dataList.length < 10) return;
+
   // 随机选择两个点创建线段
-  const startIdx = Math.floor(Math.random() * (dataList.length - 20))
-  const endIdx = startIdx + 10 + Math.floor(Math.random() * 10)
-  
+  const startIdx = Math.floor(Math.random() * (dataList.length - 20));
+  const endIdx = startIdx + 10 + Math.floor(Math.random() * 10);
+
   const overlay: OverlayConfig = {
     name: state.selectedOverlay,
     points: [
@@ -161,26 +163,26 @@ const addRandomOverlay = () => {
       }
     },
     mode: 'normal'
-  }
-  
-  const overlayId = chartRef.value.createOverlay(overlay)
+  };
+
+  const overlayId = chartRef.value.createOverlay(overlay);
   if (overlayId) {
-    console.log('✅ Added overlay:', state.selectedOverlay, 'id:', overlayId)
+    console.log('✅ Added overlay:', state.selectedOverlay, 'id:', overlayId);
   }
-}
+};
 
 // 数据操作
 const refreshData = () => {
-  state.klineData = generateKLineData(120)
-  console.log('🔄 Data refreshed')
-}
+  state.klineData = generateKLineData(120);
+  console.log('🔄 Data refreshed');
+};
 
 const simulateRealTimeUpdate = () => {
-  if (!chartRef.value || state.klineData.length === 0) return
-  
-  const lastData = state.klineData[state.klineData.length - 1]
-  const change = (Math.random() - 0.5) * 20
-  
+  if (!chartRef.value || state.klineData.length === 0) return;
+
+  const lastData = state.klineData[state.klineData.length - 1];
+  const change = (Math.random() - 0.5) * 20;
+
   const newData: KLineDataItem = {
     timestamp: lastData.timestamp + 60 * 1000,
     open: lastData.close,
@@ -189,15 +191,15 @@ const simulateRealTimeUpdate = () => {
     low: 0,
     volume: Math.floor(Math.random() * 200) + 50,
     turnover: 0
-  }
-  
-  newData.high = Math.max(newData.open, newData.close) + Math.random() * 5
-  newData.low = Math.min(newData.open, newData.close) - Math.random() * 5
-  newData.turnover = newData.volume * ((newData.open + newData.close) / 2)
-  
-  chartRef.value.updateData(newData)
-  console.log('📈 Real-time data updated')
-}
+  };
+
+  newData.high = Math.max(newData.open, newData.close) + Math.random() * 5;
+  newData.low = Math.min(newData.open, newData.close) - Math.random() * 5;
+  newData.turnover = newData.volume * ((newData.open + newData.close) / 2);
+
+  chartRef.value.updateData(newData);
+  console.log('📈 Real-time data updated');
+};
 
 // 图表导航
 const chartNavigation = {
@@ -205,53 +207,50 @@ const chartNavigation = {
   scrollToEnd: () => chartRef.value?.scrollToRealTime(1000),
   zoomIn: () => chartRef.value?.zoomAtCoordinate(1.3, undefined, 300),
   zoomOut: () => chartRef.value?.zoomAtCoordinate(0.7, undefined, 300)
-}
+};
 
 // 主题切换
 const toggleTheme = () => {
-  state.chartOptions.theme = state.chartOptions.theme === 'light' ? 'dark' : 'light'
-  console.log('🎨 Theme switched to:', state.chartOptions.theme)
-}
+  state.chartOptions.theme = state.chartOptions.theme === 'light' ? 'dark' : 'light';
+  console.log('🎨 Theme switched to:', state.chartOptions.theme);
+};
 
 // 导出图表
 const exportChart = () => {
-  if (!chartRef.value) return
-  
-  const imageUrl = chartRef.value.getConvertPictureUrl(true, 'png', '#ffffff')
-  
-  const link = document.createElement('a')
-  link.href = imageUrl
-  link.download = `klinechart_${new Date().toISOString().split('T')[0]}.png`
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  
-  console.log('📸 Chart exported')
-}
+  if (!chartRef.value) return;
+
+  const imageUrl = chartRef.value.getConvertPictureUrl(true, 'png', '#ffffff');
+
+  const link = document.createElement('a');
+  link.href = imageUrl;
+  link.download = `klinechart_${new Date().toISOString().split('T')[0]}.png`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  console.log('📸 Chart exported');
+};
 
 // 启动实时数据模拟
-let realTimeInterval: number | null = null
+let realTimeInterval: number | null = null;
 
 const startRealTimeSimulation = () => {
-  if (realTimeInterval) return
-  
-  realTimeInterval = window.setInterval(simulateRealTimeUpdate, 3000)
-  console.log('🔄 Real-time simulation started')
-}
+  if (realTimeInterval) return;
+
+  realTimeInterval = window.setInterval(simulateRealTimeUpdate, 3000);
+  console.log('🔄 Real-time simulation started');
+};
 
 const stopRealTimeSimulation = () => {
   if (realTimeInterval) {
-    clearInterval(realTimeInterval)
-    realTimeInterval = null
-    console.log('⏹️ Real-time simulation stopped')
+    clearInterval(realTimeInterval);
+    realTimeInterval = null;
+    console.log('⏹️ Real-time simulation stopped');
   }
-}
-
-// 组件卸载时清理
-import { onUnmounted } from 'vue'
+};
 onUnmounted(() => {
-  stopRealTimeSimulation()
-})
+  stopRealTimeSimulation();
+});
 </script>
 
 <template>
@@ -266,19 +265,17 @@ onUnmounted(() => {
       <div class="control-row">
         <div class="control-group">
           <label>数据操作:</label>
-          <button @click="refreshData" class="btn btn-primary">刷新数据</button>
-          <button @click="simulateRealTimeUpdate" class="btn btn-info">模拟新数据</button>
-          <button @click="toggleTheme" class="btn btn-secondary">
-            切换主题 ({{ state.chartOptions.theme }})
-          </button>
+          <button class="btn btn-primary" @click="refreshData">刷新数据</button>
+          <button class="btn btn-info" @click="simulateRealTimeUpdate">模拟新数据</button>
+          <button class="btn btn-secondary" @click="toggleTheme">切换主题 ({{ state.chartOptions.theme }})</button>
         </div>
 
         <div class="control-group">
           <label>图表导航:</label>
-          <button @click="chartNavigation.scrollToStart" class="btn btn-outline">回到开始</button>
-          <button @click="chartNavigation.scrollToEnd" class="btn btn-outline">回到最新</button>
-          <button @click="chartNavigation.zoomIn" class="btn btn-success">放大</button>
-          <button @click="chartNavigation.zoomOut" class="btn btn-warning">缩小</button>
+          <button class="btn btn-outline" @click="chartNavigation.scrollToStart">回到开始</button>
+          <button class="btn btn-outline" @click="chartNavigation.scrollToEnd">回到最新</button>
+          <button class="btn btn-success" @click="chartNavigation.zoomIn">放大</button>
+          <button class="btn btn-warning" @click="chartNavigation.zoomOut">缩小</button>
         </div>
       </div>
 
@@ -290,8 +287,8 @@ onUnmounted(() => {
               {{ indicator.shortName || indicator.name }}
             </option>
           </select>
-          <button @click="addIndicator" class="btn btn-primary">添加指标</button>
-          <button @click="removeIndicator" class="btn btn-danger">移除指标</button>
+          <button class="btn btn-primary" @click="addIndicator">添加指标</button>
+          <button class="btn btn-danger" @click="removeIndicator">移除指标</button>
         </div>
 
         <div class="control-group">
@@ -302,23 +299,21 @@ onUnmounted(() => {
             <option value="line">直线</option>
             <option value="rect">矩形</option>
           </select>
-          <button @click="addRandomOverlay" class="btn btn-primary">随机添加</button>
+          <button class="btn btn-primary" @click="addRandomOverlay">随机添加</button>
         </div>
 
         <div class="control-group">
           <label>实时数据:</label>
-          <button @click="startRealTimeSimulation" class="btn btn-success">开始模拟</button>
-          <button @click="stopRealTimeSimulation" class="btn btn-danger">停止模拟</button>
+          <button class="btn btn-success" @click="startRealTimeSimulation">开始模拟</button>
+          <button class="btn btn-danger" @click="stopRealTimeSimulation">停止模拟</button>
         </div>
       </div>
 
       <div class="control-row">
         <div class="control-group">
           <label>高级操作:</label>
-          <button @click="exportChart" class="btn btn-info" :disabled="!state.chartReady">
-            导出图片
-          </button>
-          <button @click="state.showAdvancedControls = !state.showAdvancedControls" class="btn btn-outline">
+          <button class="btn btn-info" :disabled="!state.chartReady" @click="exportChart">导出图片</button>
+          <button class="btn btn-outline" @click="state.showAdvancedControls = !state.showAdvancedControls">
             {{ state.showAdvancedControls ? '隐藏高级' : '显示高级' }}
           </button>
         </div>
@@ -331,40 +326,34 @@ onUnmounted(() => {
       <div class="config-grid">
         <div class="config-item">
           <label>价格精度:</label>
-          <input 
-            v-model.number="state.chartOptions.pricePrecision" 
-            type="number" 
-            min="0" 
+          <input
+            v-model.number="state.chartOptions.pricePrecision"
+            type="number"
+            min="0"
             max="8"
             class="number-input"
           />
         </div>
         <div class="config-item">
           <label>成交量精度:</label>
-          <input 
-            v-model.number="state.chartOptions.volumePrecision" 
-            type="number" 
-            min="0" 
+          <input
+            v-model.number="state.chartOptions.volumePrecision"
+            type="number"
+            min="0"
             max="4"
             class="number-input"
           />
         </div>
         <div class="config-item">
           <label>蜡烛宽度:</label>
-          <input 
-            v-model.number="state.chartOptions.barSpace" 
-            type="number" 
-            min="1" 
-            max="50"
-            class="number-input"
-          />
+          <input v-model.number="state.chartOptions.barSpace" type="number" min="1" max="50" class="number-input" />
         </div>
         <div class="config-item">
           <label>右侧边距:</label>
-          <input 
-            v-model.number="state.chartOptions.offsetRightDistance" 
-            type="number" 
-            min="0" 
+          <input
+            v-model.number="state.chartOptions.offsetRightDistance"
+            type="number"
+            min="0"
             max="200"
             class="number-input"
           />
@@ -387,15 +376,15 @@ onUnmounted(() => {
         @chart-ready="handleChartReady"
         @data-loaded="handleDataLoaded"
         @load-more-data="handleLoadMoreData"
-        @zoom="(data) => console.log('🔍 Zoom event:', data)"
-        @scroll="(data) => console.log('📜 Scroll event:', data)"
-        @crosshair-change="(data) => console.log('✛ Crosshair:', data)"
-        @candle-click="(data) => console.log('🕯️ Candle click:', data)"
+        @zoom="data => console.log('🔍 Zoom event:', data)"
+        @scroll="data => console.log('📜 Scroll event:', data)"
+        @crosshair-change="data => console.log('✛ Crosshair:', data)"
+        @candle-click="data => console.log('🕯️ Candle click:', data)"
       />
     </div>
 
     <!-- 状态信息面板 -->
-    <div class="status-panel" v-if="state.chartReady && chartRef">
+    <div v-if="state.chartReady && chartRef" class="status-panel">
       <h3>📊 图表状态信息</h3>
       <div class="status-grid">
         <div class="status-item">
@@ -686,22 +675,22 @@ onUnmounted(() => {
   .klinechart-v9-test {
     padding: 15px;
   }
-  
+
   .control-row {
     flex-direction: column;
     gap: 15px;
   }
-  
+
   .control-group {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
-  
+
   .config-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .status-grid {
     grid-template-columns: 1fr;
   }
