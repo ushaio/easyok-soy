@@ -1,362 +1,464 @@
 <script lang="ts" setup>
-import { nextTick, onUnmounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { useMessage } from 'naive-ui';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
   IndicatorConfig,
   KLineDataItem,
   MyKLineChartInstance,
   MyKLineChartOptions,
-  OverlayConfig
+  LoadDataParams
 } from '@/components/myKLineChartV9/types';
-import { COMMON_INDICATORS, DEFAULT_OPTIONS, OVERLAY_TYPES } from '@/components/myKLineChartV9/types';
+import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
+import { request } from '@/service/request';
 
-// 组件卸载时清理
-
-// 页面标题
 defineOptions({
   name: 'KLineChartV9Test'
 });
 
+const message = useMessage();
+
 // 图表实例引用
 const chartRef = ref<MyKLineChartInstance>();
 
-// 演示数据 - 更真实的K线数据
-const generateKLineData = (count: number = 100): KLineDataItem[] => {
-  const data: KLineDataItem[] = [];
-  const basePrice = 4970;
-  let currentPrice = basePrice;
-  const baseTime = Date.now() - count * 60 * 1000; // 1分钟K线
+// K线数据接口类型
+interface KLineApiData {
+  timestamp: number;
+  open: string;
+  close: string;
+  high: string;
+  low: string;
+  volume: string;
+  turnover?: string;
+}
 
-  for (let i = 0; i < count; i++) {
-    const timestamp = baseTime + i * 60 * 1000;
-    const volatility = 0.02; // 2% 波动率
-    const change = (Math.random() - 0.5) * basePrice * volatility;
+// 交易所配置
+const EXCHANGE_OPTIONS = [
+  { label: 'OKX', value: 'okx' },
+  { label: 'Binance', value: 'binance' },
+  { label: 'Huobi', value: 'huobi' },
+  { label: 'Bybit', value: 'bybit' }
+];
 
-    const open = Math.round(currentPrice * 100) / 100;
-    const close = Math.round((open + change) * 100) / 100;
-    const high = Math.round((Math.max(open, close) + Math.random() * Math.abs(change)) * 100) / 100;
-    const low = Math.round((Math.min(open, close) - Math.random() * Math.abs(change)) * 100) / 100;
-    const volume = Math.floor(Math.random() * 500) + 50;
+// 时间粒度配置
+const TIMEFRAME_OPTIONS = [
+  { label: '1分钟', value: '1m' },
+  { label: '5分钟', value: '5m' },
+  { label: '15分钟', value: '15m' },
+  { label: '30分钟', value: '30m' },
+  { label: '1小时', value: '1h' },
+  { label: '4小时', value: '4h' },
+  { label: '1天', value: '1d' },
+  { label: '1周', value: '1w' },
+  { label: '1月', value: '1M' }
+];
 
-    data.push({
-      timestamp,
-      open,
-      close,
-      high,
-      low,
-      volume,
-      turnover: volume * ((open + close) / 2)
-    });
+// 常用交易对
+const POPULAR_SYMBOLS = [
+  'BTCUSDT',
+  'ETHUSDT', 
+  'BNBUSDT',
+  'SOLUSDT',
+  'XRPUSDT',
+  'ADAUSDT',
+  'DOGEUSDT',
+  'AVAXUSDT',
+  'DOTUSDT',
+  'LINKUSDT'
+];
 
-    currentPrice = close;
-  }
-
-  return data;
-};
-
-// 状态管理
-const state = reactive({
-  // 图表数据
-  klineData: generateKLineData(100),
-
-  // 图表配置
-  chartOptions: {
-    ...DEFAULT_OPTIONS,
-    theme: 'light',
-    pricePrecision: 2,
-    volumePrecision: 0,
-    height: 600,
-    zoomEnabled: true,
-    scrollEnabled: true,
-    crosshairEnabled: true
-  } as MyKLineChartOptions,
-
-  // 预设指标
-  indicators: [
-    { ...COMMON_INDICATORS.MA },
-    { ...COMMON_INDICATORS.VOL, paneOptions: { height: 120, dragEnabled: true } }
-  ] as IndicatorConfig[],
-
-  // 覆盖物
-  overlays: [] as OverlayConfig[],
-
-  // UI状态
-  selectedIndicator: 'MACD',
-  selectedOverlay: 'segment',
-  showAdvancedControls: false,
-  chartReady: false
+// 筛选条件状态
+const filterState = reactive({
+  exchangeCode: 'okx',
+  symbol: 'BTCUSDT',
+  timeframe: '1h',
+  customSymbol: '',
+  isLoadingData: false,
+  isLoadingHistory: false
 });
 
-// 事件处理
+// 图表数据状态
+const chartState = reactive({
+  klineData: [] as KLineDataItem[],
+  hasMore: true,
+  earliestTimestamp: 0
+});
+
+// 图表配置
+const chartOptions: MyKLineChartOptions = {
+  ...DEFAULT_OPTIONS,
+  theme: 'light',
+  pricePrecision: 4,
+  volumePrecision: 2,
+  height: 600,
+  zoomEnabled: true,
+  scrollEnabled: true,
+  crosshairEnabled: true,
+  offsetRightDistance: 80
+};
+
+// 预设指标
+const indicators: IndicatorConfig[] = [
+  { ...COMMON_INDICATORS.MA, calcParams: [5, 10, 20, 60] },
+  { 
+    ...COMMON_INDICATORS.VOL, 
+    paneOptions: { 
+      height: 120, 
+      dragEnabled: true,
+      gap: { top: 0.02, bottom: 0.02 }
+    } 
+  }
+];
+
+// 计算属性 - 当前选择的交易对
+const currentSymbol = computed(() => {
+  return filterState.customSymbol.trim() || filterState.symbol;
+});
+
+// API请求函数 - 获取K线数据
+const fetchKLineData = async (params: {
+  exchangeCode: string;
+  symbol: string;
+  timeframe: string;
+  limit?: number;
+  endTime?: number;
+}): Promise<KLineApiData[]> => {
+  try {
+    const response = await request.get<KLineApiData[]>('/api/kline/history', {
+      params: {
+        exchangeCode: params.exchangeCode,
+        symbol: params.symbol,
+        interval: params.timeframe,
+        limit: params.limit || 500,
+        ...(params.endTime && { endTime: params.endTime })
+      }
+    });
+
+    return response.data || [];
+  } catch (error) {
+    console.error('❌ Failed to fetch K-line data:', error);
+    message.error(`获取K线数据失败: ${error.message || '未知错误'}`);
+    return [];
+  }
+};
+
+// 数据转换函数 - 将API数据转换为图表数据
+const transformKLineData = (apiData: KLineApiData[]): KLineDataItem[] => {
+  return apiData.map(item => ({
+    timestamp: item.timestamp,
+    open: parseFloat(item.open),
+    close: parseFloat(item.close),
+    high: parseFloat(item.high),
+    low: parseFloat(item.low),
+    volume: parseFloat(item.volume),
+    turnover: item.turnover ? parseFloat(item.turnover) : undefined
+  })).sort((a, b) => a.timestamp - b.timestamp);
+};
+
+// 加载K线数据
+const loadKLineData = async (isLoadMore = false) => {
+  const loadingKey = isLoadMore ? 'isLoadingHistory' : 'isLoadingData';
+  filterState[loadingKey] = true;
+
+  try {
+    console.log(`🔄 Loading K-line data:`, {
+      exchangeCode: filterState.exchangeCode,
+      symbol: currentSymbol.value,
+      timeframe: filterState.timeframe,
+      isLoadMore,
+      earliestTimestamp: chartState.earliestTimestamp
+    });
+
+    const apiData = await fetchKLineData({
+      exchangeCode: filterState.exchangeCode,
+      symbol: currentSymbol.value,
+      timeframe: filterState.timeframe,
+      limit: 500,
+      ...(isLoadMore && chartState.earliestTimestamp && {
+        endTime: chartState.earliestTimestamp
+      })
+    });
+
+    if (apiData.length === 0) {
+      if (!isLoadMore) {
+        message.warning('未获取到K线数据');
+      }
+      chartState.hasMore = false;
+      return;
+    }
+
+    const transformedData = transformKLineData(apiData);
+    
+    if (isLoadMore) {
+      // 合并历史数据到前面
+      chartState.klineData = [...transformedData, ...chartState.klineData];
+      chartState.hasMore = apiData.length >= 500;
+      console.log(`✅ Loaded ${transformedData.length} historical K-line records`);
+    } else {
+      // 替换当前数据
+      chartState.klineData = transformedData;
+      chartState.hasMore = apiData.length >= 500;
+      console.log(`✅ Loaded ${transformedData.length} K-line records`);
+    }
+
+    // 更新最早时间戳
+    if (transformedData.length > 0) {
+      chartState.earliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
+    }
+
+  } catch (error) {
+    console.error('❌ Error loading K-line data:', error);
+    message.error('加载K线数据失败');
+  } finally {
+    filterState[loadingKey] = false;
+  }
+};
+
+// 处理历史数据加载请求
+const handleLoadMoreData = async (params: LoadDataParams) => {
+  if (!chartState.hasMore || filterState.isLoadingHistory) {
+    params.callback([], false);
+    return;
+  }
+
+  try {
+    console.log('📈 Loading more historical data, type:', params.type);
+    
+    if (params.type === 'forward') {
+      // 加载更早的历史数据
+      const originalLength = chartState.klineData.length;
+      await loadKLineData(true);
+      
+      // 获取新加载的数据
+      const newDataLength = chartState.klineData.length - originalLength;
+      const newData = chartState.klineData.slice(0, newDataLength);
+      
+      params.callback(newData, chartState.hasMore);
+    } else {
+      // 暂不支持向后加载
+      params.callback([], false);
+    }
+  } catch (error) {
+    console.error('❌ Error loading more data:', error);
+    params.callback([], false);
+  }
+};
+
+// 重置并加载数据
+const refreshData = async () => {
+  chartState.klineData = [];
+  chartState.hasMore = true;
+  chartState.earliestTimestamp = 0;
+  await loadKLineData();
+};
+
+// 交易对搜索建议
+const symbolSuggestions = computed(() => {
+  const custom = filterState.customSymbol.trim().toUpperCase();
+  if (!custom) return POPULAR_SYMBOLS;
+  
+  return POPULAR_SYMBOLS.filter(symbol => 
+    symbol.includes(custom)
+  );
+});
+
+// 应用筛选条件
+const applyFilters = async () => {
+  if (!currentSymbol.value) {
+    message.warning('请输入交易对');
+    return;
+  }
+  
+  await refreshData();
+};
+
+// 重置筛选条件
+const resetFilters = () => {
+  filterState.exchangeCode = 'okx';
+  filterState.symbol = 'BTCUSDT';
+  filterState.timeframe = '1h';
+  filterState.customSymbol = '';
+  refreshData();
+};
+
+// 快速选择交易对
+const selectSymbol = (symbol: string) => {
+  filterState.customSymbol = '';
+  filterState.symbol = symbol;
+  refreshData();
+};
+
+// 图表事件处理
 const handleChartReady = (chart: any) => {
-  console.log('🚀 MyKLineChartV9 ready, version:', chart);
-  state.chartReady = true;
+  console.log('🚀 Chart ready');
 };
 
 const handleDataLoaded = (data: KLineDataItem[]) => {
-  console.log('📊 Data loaded successfully, count:', data.length);
+  console.log('📊 Chart data loaded, count:', data.length);
 };
 
-const handleLoadMoreData = (params: any) => {
-  console.log('🔄 Loading more data:', params.type);
-
-  // 模拟异步加载历史数据
-  setTimeout(() => {
-    const moreData = generateKLineData(50);
-    params.callback(moreData, Math.random() > 0.8); // 20%概率还有更多数据
-  }, 800);
-};
-
-// 指标管理
-const addIndicator = () => {
-  if (!chartRef.value) return;
-
-  const indicatorName = state.selectedIndicator;
-  const config = COMMON_INDICATORS[indicatorName as keyof typeof COMMON_INDICATORS];
-
-  if (config) {
-    const paneId = chartRef.value.createIndicator({
-      ...config,
-      paneOptions: {
-        height: ['VOL', 'MACD', 'RSI', 'KDJ'].includes(indicatorName) ? 120 : 80,
-        dragEnabled: true,
-        gap: { top: 0.02, bottom: 0.02 }
-      }
-    });
-
-    if (paneId) {
-      console.log('✅ Added indicator:', indicatorName, 'in pane:', paneId);
-    }
+// 监听筛选条件变化 - 自动请求数据
+watch(
+  () => [filterState.exchangeCode, filterState.timeframe],
+  async () => {
+    await refreshData();
   }
-};
+);
 
-const removeIndicator = () => {
-  if (!chartRef.value) return;
+// 组件挂载时加载初始数据
+onMounted(async () => {
+  await nextTick();
+  await loadKLineData();
+});
 
-  const indicatorName = state.selectedIndicator;
-  chartRef.value.removeIndicator(indicatorName);
-  console.log('❌ Removed indicator:', indicatorName);
-};
-
-// 覆盖物管理
-const addRandomOverlay = () => {
-  if (!chartRef.value) return;
-
-  const dataList = chartRef.value.getDataList();
-  if (dataList.length < 10) return;
-
-  // 随机选择两个点创建线段
-  const startIdx = Math.floor(Math.random() * (dataList.length - 20));
-  const endIdx = startIdx + 10 + Math.floor(Math.random() * 10);
-
-  const overlay: OverlayConfig = {
-    name: state.selectedOverlay,
-    points: [
-      { timestamp: dataList[startIdx].timestamp, value: dataList[startIdx].high },
-      { timestamp: dataList[endIdx].timestamp, value: dataList[endIdx].low }
-    ],
-    styles: {
-      line: {
-        color: ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f39c12', '#e74c3c'][Math.floor(Math.random() * 5)],
-        size: 2,
-        style: 'solid'
-      }
-    },
-    mode: 'normal'
-  };
-
-  const overlayId = chartRef.value.createOverlay(overlay);
-  if (overlayId) {
-    console.log('✅ Added overlay:', state.selectedOverlay, 'id:', overlayId);
-  }
-};
-
-// 数据操作
-const refreshData = () => {
-  state.klineData = generateKLineData(120);
-  console.log('🔄 Data refreshed');
-};
-
-const simulateRealTimeUpdate = () => {
-  if (!chartRef.value || state.klineData.length === 0) return;
-
-  const lastData = state.klineData[state.klineData.length - 1];
-  const change = (Math.random() - 0.5) * 20;
-
-  const newData: KLineDataItem = {
-    timestamp: lastData.timestamp + 60 * 1000,
-    open: lastData.close,
-    close: Math.round((lastData.close + change) * 100) / 100,
-    high: 0,
-    low: 0,
-    volume: Math.floor(Math.random() * 200) + 50,
-    turnover: 0
-  };
-
-  newData.high = Math.max(newData.open, newData.close) + Math.random() * 5;
-  newData.low = Math.min(newData.open, newData.close) - Math.random() * 5;
-  newData.turnover = newData.volume * ((newData.open + newData.close) / 2);
-
-  chartRef.value.updateData(newData);
-  console.log('📈 Real-time data updated');
-};
-
-// 图表导航
-const chartNavigation = {
-  scrollToStart: () => chartRef.value?.scrollToDataIndex(0, 1000),
-  scrollToEnd: () => chartRef.value?.scrollToRealTime(1000),
-  zoomIn: () => chartRef.value?.zoomAtCoordinate(1.3, undefined, 300),
-  zoomOut: () => chartRef.value?.zoomAtCoordinate(0.7, undefined, 300)
-};
-
-// 主题切换
-const toggleTheme = () => {
-  state.chartOptions.theme = state.chartOptions.theme === 'light' ? 'dark' : 'light';
-  console.log('🎨 Theme switched to:', state.chartOptions.theme);
-};
-
-// 导出图表
-const exportChart = () => {
-  if (!chartRef.value) return;
-
-  const imageUrl = chartRef.value.getConvertPictureUrl(true, 'png', '#ffffff');
-
-  const link = document.createElement('a');
-  link.href = imageUrl;
-  link.download = `klinechart_${new Date().toISOString().split('T')[0]}.png`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-
-  console.log('📸 Chart exported');
-};
-
-// 启动实时数据模拟
-let realTimeInterval: number | null = null;
-
-const startRealTimeSimulation = () => {
-  if (realTimeInterval) return;
-
-  realTimeInterval = window.setInterval(simulateRealTimeUpdate, 3000);
-  console.log('🔄 Real-time simulation started');
-};
-
-const stopRealTimeSimulation = () => {
-  if (realTimeInterval) {
-    clearInterval(realTimeInterval);
-    realTimeInterval = null;
-    console.log('⏹️ Real-time simulation stopped');
-  }
-};
+// 清理
 onUnmounted(() => {
-  stopRealTimeSimulation();
+  // 清理逻辑
 });
 </script>
 
 <template>
   <div class="klinechart-v9-test">
-    <div class="test-header">
-      <h2>KLineChart v9.8.10 封装组件测试</h2>
-      <p>基于官方源码构建的 MyKLineChartV9 组件演示</p>
-    </div>
-
-    <!-- 基础控制面板 -->
-    <div class="control-panel">
-      <div class="control-row">
-        <div class="control-group">
-          <label>数据操作:</label>
-          <button class="btn btn-primary" @click="refreshData">刷新数据</button>
-          <button class="btn btn-info" @click="simulateRealTimeUpdate">模拟新数据</button>
-          <button class="btn btn-secondary" @click="toggleTheme">切换主题 ({{ state.chartOptions.theme }})</button>
-        </div>
-
-        <div class="control-group">
-          <label>图表导航:</label>
-          <button class="btn btn-outline" @click="chartNavigation.scrollToStart">回到开始</button>
-          <button class="btn btn-outline" @click="chartNavigation.scrollToEnd">回到最新</button>
-          <button class="btn btn-success" @click="chartNavigation.zoomIn">放大</button>
-          <button class="btn btn-warning" @click="chartNavigation.zoomOut">缩小</button>
-        </div>
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <div class="title-section">
+        <h1>📈 实时K线图表</h1>
+        <p>基于 KLineChart v9.8.10 的专业K线图表系统</p>
       </div>
-
-      <div class="control-row">
-        <div class="control-group">
-          <label>指标管理:</label>
-          <select v-model="state.selectedIndicator" class="select-input">
-            <option v-for="(indicator, key) in COMMON_INDICATORS" :key="key" :value="key">
-              {{ indicator.shortName || indicator.name }}
-            </option>
-          </select>
-          <button class="btn btn-primary" @click="addIndicator">添加指标</button>
-          <button class="btn btn-danger" @click="removeIndicator">移除指标</button>
-        </div>
-
-        <div class="control-group">
-          <label>覆盖物:</label>
-          <select v-model="state.selectedOverlay" class="select-input">
-            <option value="segment">线段</option>
-            <option value="ray">射线</option>
-            <option value="line">直线</option>
-            <option value="rect">矩形</option>
-          </select>
-          <button class="btn btn-primary" @click="addRandomOverlay">随机添加</button>
-        </div>
-
-        <div class="control-group">
-          <label>实时数据:</label>
-          <button class="btn btn-success" @click="startRealTimeSimulation">开始模拟</button>
-          <button class="btn btn-danger" @click="stopRealTimeSimulation">停止模拟</button>
-        </div>
-      </div>
-
-      <div class="control-row">
-        <div class="control-group">
-          <label>高级操作:</label>
-          <button class="btn btn-info" :disabled="!state.chartReady" @click="exportChart">导出图片</button>
-          <button class="btn btn-outline" @click="state.showAdvancedControls = !state.showAdvancedControls">
-            {{ state.showAdvancedControls ? '隐藏高级' : '显示高级' }}
-          </button>
-        </div>
+      
+      <div class="action-section">
+        <NButton 
+          type="primary" 
+          @click="refreshData"
+          :loading="filterState.isLoadingData"
+          :disabled="filterState.isLoadingData"
+        >
+          <template #icon>
+            <IconMaterialSymbolsRefreshRounded />
+          </template>
+          刷新数据
+        </NButton>
       </div>
     </div>
 
-    <!-- 高级控制面板 -->
-    <div v-show="state.showAdvancedControls" class="advanced-panel">
-      <h3>高级配置</h3>
-      <div class="config-grid">
-        <div class="config-item">
-          <label>价格精度:</label>
-          <input
-            v-model.number="state.chartOptions.pricePrecision"
-            type="number"
-            min="0"
-            max="8"
-            class="number-input"
-          />
+    <!-- 筛选条件面板 -->
+    <div class="filter-panel">
+      <NCard title="📋 筛选条件" size="small">
+        <div class="filter-content">
+          <div class="filter-row">
+            <!-- 交易所选择 -->
+            <div class="filter-item">
+              <label class="filter-label">交易所:</label>
+              <NSelect
+                v-model:value="filterState.exchangeCode"
+                :options="EXCHANGE_OPTIONS"
+                placeholder="选择交易所"
+                style="width: 120px"
+                :loading="filterState.isLoadingData"
+              />
+            </div>
+
+            <!-- 时间粒度选择 -->
+            <div class="filter-item">
+              <label class="filter-label">时间粒度:</label>
+              <NSelect
+                v-model:value="filterState.timeframe"
+                :options="TIMEFRAME_OPTIONS"
+                placeholder="选择时间粒度"
+                style="width: 120px"
+                :loading="filterState.isLoadingData"
+              />
+            </div>
+
+            <!-- 交易对输入 -->
+            <div class="filter-item">
+              <label class="filter-label">交易对:</label>
+              <NInput
+                v-model:value="filterState.customSymbol"
+                placeholder="输入交易对 (如: BTCUSDT)"
+                style="width: 200px"
+                :disabled="filterState.isLoadingData"
+                @keyup.enter="applyFilters"
+              />
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="filter-actions">
+              <NButton 
+                type="primary" 
+                @click="applyFilters"
+                :loading="filterState.isLoadingData"
+                :disabled="!currentSymbol"
+              >
+                查询
+              </NButton>
+              <NButton @click="resetFilters" :disabled="filterState.isLoadingData">
+                重置
+              </NButton>
+            </div>
+          </div>
+
+          <!-- 快速选择交易对 -->
+          <div class="quick-select-row">
+            <span class="quick-label">常用交易对:</span>
+            <div class="symbol-tags">
+              <NTag
+                v-for="symbol in POPULAR_SYMBOLS"
+                :key="symbol"
+                :type="filterState.symbol === symbol ? 'primary' : 'default'"
+                :bordered="false"
+                checkable
+                :checked="filterState.symbol === symbol"
+                @click="selectSymbol(symbol)"
+                class="symbol-tag"
+              >
+                {{ symbol }}
+              </NTag>
+            </div>
+          </div>
         </div>
-        <div class="config-item">
-          <label>成交量精度:</label>
-          <input
-            v-model.number="state.chartOptions.volumePrecision"
-            type="number"
-            min="0"
-            max="4"
-            class="number-input"
-          />
+      </NCard>
+    </div>
+
+    <!-- 数据状态信息 -->
+    <div class="status-bar">
+      <div class="status-info">
+        <NBadge :value="chartState.klineData.length" type="info">
+          <span class="status-label">数据条数</span>
+        </NBadge>
+        
+        <div class="status-item">
+          <span class="label">交易所:</span>
+          <NTag type="primary" size="small">{{ filterState.exchangeCode.toUpperCase() }}</NTag>
         </div>
-        <div class="config-item">
-          <label>蜡烛宽度:</label>
-          <input v-model.number="state.chartOptions.barSpace" type="number" min="1" max="50" class="number-input" />
+        
+        <div class="status-item">
+          <span class="label">交易对:</span>
+          <NTag type="success" size="small">{{ currentSymbol }}</NTag>
         </div>
-        <div class="config-item">
-          <label>右侧边距:</label>
-          <input
-            v-model.number="state.chartOptions.offsetRightDistance"
-            type="number"
-            min="0"
-            max="200"
-            class="number-input"
-          />
+        
+        <div class="status-item">
+          <span class="label">时间粒度:</span>
+          <NTag type="warning" size="small">{{ filterState.timeframe }}</NTag>
+        </div>
+
+        <div class="status-item">
+          <span class="label">历史数据:</span>
+          <NTag :type="chartState.hasMore ? 'info' : 'default'" size="small">
+            {{ chartState.hasMore ? '支持加载' : '已全部加载' }}
+          </NTag>
+        </div>
+      </div>
+
+      <!-- 加载指示器 -->
+      <div class="loading-indicators">
+        <div v-if="filterState.isLoadingData" class="loading-item">
+          <NSpin size="small" />
+          <span>加载中...</span>
+        </div>
+        <div v-if="filterState.isLoadingHistory" class="loading-item">
+          <NSpin size="small" />
+          <span>加载历史数据...</span>
         </div>
       </div>
     </div>
@@ -365,10 +467,9 @@ onUnmounted(() => {
     <div class="chart-container">
       <MyKLineChartV9
         ref="chartRef"
-        :data="state.klineData"
-        :options="state.chartOptions"
-        :indicators="state.indicators"
-        :overlays="state.overlays"
+        :data="chartState.klineData"
+        :options="chartOptions"
+        :indicators="indicators"
         :load-more="true"
         :auto-resize="true"
         height="600px"
@@ -376,322 +477,307 @@ onUnmounted(() => {
         @chart-ready="handleChartReady"
         @data-loaded="handleDataLoaded"
         @load-more-data="handleLoadMoreData"
-        @zoom="data => console.log('🔍 Zoom event:', data)"
-        @scroll="data => console.log('📜 Scroll event:', data)"
-        @crosshair-change="data => console.log('✛ Crosshair:', data)"
-        @candle-click="data => console.log('🕯️ Candle click:', data)"
       />
     </div>
 
-    <!-- 状态信息面板 -->
-    <div v-if="state.chartReady && chartRef" class="status-panel">
-      <h3>📊 图表状态信息</h3>
-      <div class="status-grid">
-        <div class="status-item">
-          <span class="label">图表状态:</span>
-          <span class="value success">{{ chartRef.state.isInitialized ? '✅ 已初始化' : '⏳ 初始化中' }}</span>
-        </div>
-        <div class="status-item">
-          <span class="label">数据状态:</span>
-          <span class="value success">{{ chartRef.state.isDataLoaded ? '✅ 数据已加载' : '⏳ 数据加载中' }}</span>
-        </div>
-        <div class="status-item">
-          <span class="label">K线数量:</span>
-          <span class="value">{{ state.klineData.length }} 条</span>
-        </div>
-        <div class="status-item">
-          <span class="label">当前指标:</span>
-          <span class="value">{{ Array.from(chartRef.state.currentIndicators.keys()).join(', ') || '无' }}</span>
-        </div>
-        <div class="status-item">
-          <span class="label">覆盖物数:</span>
-          <span class="value">{{ chartRef.state.currentOverlays.size }} 个</span>
-        </div>
-        <div class="status-item">
-          <span class="label">主题模式:</span>
-          <span class="value">{{ state.chartOptions.theme === 'light' ? '🌞 浅色' : '🌙 深色' }}</span>
-        </div>
-      </div>
+    <!-- 数据详情（可折叠） -->
+    <div class="data-details">
+      <NCollapse>
+        <NCollapseItem title="📊 数据详情" name="data-details">
+          <div class="details-grid">
+            <div class="detail-item">
+              <span class="label">最新价格:</span>
+              <span class="value price">
+                {{ chartState.klineData[chartState.klineData.length - 1]?.close?.toFixed(4) || '--' }}
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="label">24H最高:</span>
+              <span class="value high">
+                {{ Math.max(...chartState.klineData.slice(-24).map(d => d.high)).toFixed(4) || '--' }}
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="label">24H最低:</span>
+              <span class="value low">
+                {{ Math.min(...chartState.klineData.slice(-24).map(d => d.low)).toFixed(4) || '--' }}
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="label">24H成交量:</span>
+              <span class="value volume">
+                {{ chartState.klineData.slice(-24).reduce((sum, d) => sum + (d.volume || 0), 0).toFixed(2) || '--' }}
+              </span>
+            </div>
+          </div>
+        </NCollapseItem>
+      </NCollapse>
     </div>
   </div>
 </template>
 
 <style scoped>
 .klinechart-v9-test {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
   padding: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.test-header {
-  text-align: center;
-  margin-bottom: 30px;
+/* 页面头部 */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.test-header h2 {
+.title-section h1 {
+  margin: 0 0 8px 0;
   color: #2c3e50;
   font-size: 28px;
-  margin-bottom: 8px;
+  font-weight: 700;
 }
 
-.test-header p {
-  color: #7f8c8d;
-  font-size: 16px;
+.title-section p {
   margin: 0;
+  color: #7f8c8d;
+  font-size: 14px;
 }
 
-.control-panel {
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  border-radius: 12px;
-  padding: 20px;
+/* 筛选条件面板 */
+.filter-panel {
   margin-bottom: 20px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
 }
 
-.control-row {
+.filter-content {
   display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   flex-wrap: wrap;
-  gap: 20px;
-  margin-bottom: 15px;
 }
 
-.control-row:last-child {
-  margin-bottom: 0;
-}
-
-.control-group {
+.filter-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
-  flex: 1;
 }
 
-.control-group label {
-  font-weight: 600;
-  color: #34495e;
-  white-space: nowrap;
+.filter-label {
   font-size: 14px;
-}
-
-.btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  transition: all 0.2s ease;
+  color: #606266;
   white-space: nowrap;
+  font-weight: 500;
 }
 
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.filter-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 
-.btn-primary {
-  background: linear-gradient(45deg, #007bff, #0056b3);
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
-}
-
-.btn-secondary {
-  background: linear-gradient(45deg, #6c757d, #545b62);
-  color: white;
-}
-
-.btn-info {
-  background: linear-gradient(45deg, #17a2b8, #117a8b);
-  color: white;
-}
-
-.btn-success {
-  background: linear-gradient(45deg, #28a745, #1e7e34);
-  color: white;
-}
-
-.btn-danger {
-  background: linear-gradient(45deg, #dc3545, #c82333);
-  color: white;
-}
-
-.btn-warning {
-  background: linear-gradient(45deg, #ffc107, #e0a800);
-  color: #212529;
-}
-
-.btn-outline {
-  background: transparent;
-  color: #6c757d;
-  border: 2px solid #6c757d;
-}
-
-.btn-outline:hover {
-  background: #6c757d;
-  color: white;
-}
-
-.select-input {
-  padding: 8px 12px;
-  border: 2px solid #e9ecef;
-  border-radius: 6px;
-  font-size: 13px;
-  background: white;
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-}
-
-.select-input:focus {
-  border-color: #007bff;
-  outline: none;
-}
-
-.advanced-panel {
-  background: #f8f9fa;
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 20px;
-  border: 2px dashed #dee2e6;
-}
-
-.advanced-panel h3 {
-  margin: 0 0 15px 0;
-  color: #495057;
-  font-size: 18px;
-}
-
-.config-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 15px;
-}
-
-.config-item {
+.quick-select-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.config-item label {
-  font-weight: 600;
-  color: #6c757d;
-  font-size: 14px;
-}
-
-.number-input {
-  padding: 6px 10px;
-  border: 2px solid #e9ecef;
-  border-radius: 4px;
-  font-size: 13px;
-  width: 80px;
-  text-align: center;
-}
-
-.number-input:focus {
-  border-color: #007bff;
-  outline: none;
-}
-
-.chart-container {
-  background: white;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-  margin-bottom: 20px;
-}
-
-.status-panel {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-}
-
-.status-panel h3 {
-  margin: 0 0 15px 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.status-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quick-label {
+  font-size: 14px;
+  color: #606266;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.symbol-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.symbol-tag {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.symbol-tag:hover {
+  transform: translateY(-1px);
+}
+
+/* 状态栏 */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.status-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.status-label {
+  font-size: 14px;
+  color: #606266;
 }
 
 .status-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 10px 15px;
-  border-radius: 8px;
-  backdrop-filter: blur(10px);
+  gap: 6px;
 }
 
 .status-item .label {
-  font-weight: 500;
-  opacity: 0.9;
+  font-size: 13px;
+  color: #909399;
 }
 
-.status-item .value {
+.loading-indicators {
+  display: flex;
+  gap: 12px;
+}
+
+.loading-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #409eff;
+}
+
+/* 图表容器 */
+.chart-container {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  margin-bottom: 20px;
+}
+
+/* 数据详情 */
+.data-details {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 16px;
+}
+
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.detail-item .label {
+  font-size: 13px;
+  color: #606266;
+  font-weight: 500;
+}
+
+.detail-item .value {
   font-family: 'Courier New', monospace;
   font-weight: 600;
+  font-size: 14px;
 }
 
-.status-item .value.success {
-  color: #4ade80;
+.value.price {
+  color: #409eff;
+}
+
+.value.high {
+  color: #67c23a;
+}
+
+.value.low {
+  color: #f56c6c;
+}
+
+.value.volume {
+  color: #e6a23c;
 }
 
 /* 暗色主题适配 */
-:global(.dark) .control-panel {
-  background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
-  color: #e2e8f0;
-}
-
-:global(.dark) .advanced-panel {
+:global(.dark) .page-header,
+:global(.dark) .status-bar,
+:global(.dark) .chart-container,
+:global(.dark) .data-details {
   background: #2d3748;
-  border-color: #4a5568;
   color: #e2e8f0;
 }
 
-:global(.dark) .select-input,
-:global(.dark) .number-input {
+:global(.dark) .filter-label,
+:global(.dark) .status-label,
+:global(.dark) .quick-label {
+  color: #a0aec0;
+}
+
+:global(.dark) .detail-item {
   background: #4a5568;
-  color: #e2e8f0;
-  border-color: #718096;
 }
 
 /* 响应式设计 */
 @media (max-width: 768px) {
   .klinechart-v9-test {
-    padding: 15px;
+    padding: 12px;
   }
 
-  .control-row {
+  .page-header {
     flex-direction: column;
-    gap: 15px;
+    gap: 16px;
+    text-align: center;
   }
 
-  .control-group {
+  .filter-row {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: stretch;
   }
 
-  .config-grid {
-    grid-template-columns: 1fr;
+  .filter-item {
+    justify-content: space-between;
   }
 
-  .status-grid {
+  .filter-actions {
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .status-bar {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .status-info {
+    justify-content: center;
+  }
+
+  .details-grid {
     grid-template-columns: 1fr;
   }
 }
