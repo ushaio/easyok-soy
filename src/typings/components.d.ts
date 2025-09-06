@@ -102,6 +102,7 @@ declare module 'vue' {
     MenuTree: typeof import('./../components/custom/menu-tree.vue')['default']
     MenuTreeSelect: typeof import('./../components/custom/menu-tree-select.vue')['default']
     MonacoEditor: typeof import('./../components/common/monaco-editor.vue')['default']
+    MyKLineChartProV0: typeof import('./../components/myKLineChartProV0/index.vue')['default']
     Myklinecharts: typeof import('./../components/myklinecharts/index.vue')['default']
     MyKLineChartV9: typeof import('./../components/myKLineChartV9/index.vue')['default']
     NA: typeof import('naive-ui')['NA']
