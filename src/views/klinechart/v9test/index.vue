@@ -413,28 +413,6 @@ onUnmounted(() => {
 
 <template>
   <div class="klinechart-v9-test">
-    <!-- 页面头部 -->
-    <div class="page-header">
-      <div class="title-section">
-        <h1>📈 实时K线图表</h1>
-        <p>基于 KLineChart v9.8.10 的专业K线图表系统</p>
-      </div>
-
-      <div class="action-section">
-        <NButton
-          type="primary"
-          :loading="filterState.isLoadingData"
-          :disabled="filterState.isLoadingData"
-          @click="refreshData"
-        >
-          <template #icon>
-            <ReloadOutlined />
-          </template>
-          刷新数据
-        </NButton>
-      </div>
-    </div>
-
     <!-- 筛选条件面板 -->
     <div class="filter-panel">
       <NCard title="📋 筛选条件" size="small">
@@ -673,31 +651,6 @@ onUnmounted(() => {
   padding: 20px;
 }
 
-/* 页面头部 */
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding: 20px 24px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.title-section h1 {
-  margin: 0 0 8px 0;
-  color: #2c3e50;
-  font-size: 28px;
-  font-weight: 700;
-}
-
-.title-section p {
-  margin: 0;
-  color: #7f8c8d;
-  font-size: 14px;
-}
-
 /* 筛选条件面板 */
 .filter-panel {
   margin-bottom: 20px;
@@ -874,7 +827,6 @@ onUnmounted(() => {
 }
 
 /* 暗色主题适配 */
-:global(.dark) .page-header,
 :global(.dark) .status-bar,
 :global(.dark) .chart-container,
 :global(.dark) .data-details {
@@ -896,12 +848,6 @@ onUnmounted(() => {
 @media (max-width: 768px) {
   .klinechart-v9-test {
     padding: 12px;
-  }
-
-  .page-header {
-    flex-direction: column;
-    gap: 16px;
-    text-align: center;
   }
 
   .filter-row {
