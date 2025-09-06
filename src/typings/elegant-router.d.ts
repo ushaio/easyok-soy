@@ -51,6 +51,9 @@ declare module "@elegant-router/types" {
     "function_tab": "/function/tab";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
+    "klinechart": "/klinechart";
+    "klinechart_v9rprotest": "/klinechart/v9rprotest";
+    "klinechart_v9test": "/klinechart/v9test";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "monitor": "/monitor";
     "monitor_cache": "/monitor/cache";
@@ -130,6 +133,7 @@ declare module "@elegant-router/types" {
     | "function"
     | "home"
     | "iframe-page"
+    | "klinechart"
     | "login"
     | "monitor"
     | "notify"
@@ -185,6 +189,8 @@ declare module "@elegant-router/types" {
     | "function_multi-tab"
     | "function_tab"
     | "home"
+    | "klinechart_v9rprotest"
+    | "klinechart_v9test"
     | "monitor_cache"
     | "monitor_logininfor"
     | "monitor_online"

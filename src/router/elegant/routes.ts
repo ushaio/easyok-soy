@@ -310,6 +310,35 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'klinechart',
+    path: '/klinechart',
+    component: 'layout.base',
+    meta: {
+      title: 'klinechart',
+      i18nKey: 'route.klinechart'
+    },
+    children: [
+      {
+        name: 'klinechart_v9rprotest',
+        path: '/klinechart/v9rprotest',
+        component: 'view.klinechart_v9rprotest',
+        meta: {
+          title: 'klinechart_v9rprotest',
+          i18nKey: 'route.klinechart_v9rprotest'
+        }
+      },
+      {
+        name: 'klinechart_v9test',
+        path: '/klinechart/v9test',
+        component: 'view.klinechart_v9test',
+        meta: {
+          title: 'klinechart_v9test',
+          i18nKey: 'route.klinechart_v9test'
+        }
+      }
+    ]
+  },
+  {
     name: 'login',
     path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
     component: 'layout.blank$view.login',
