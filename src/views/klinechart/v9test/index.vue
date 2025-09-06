@@ -2,10 +2,10 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { 
-  RefreshIcon, 
-  CheckCircleIcon, 
-  DownloadIcon 
-} from '@vicons/ionicons5';
+  ReloadOutlined, 
+  CheckCircleOutlined, 
+  DownloadOutlined 
+} from '@vicons/antd';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
   IndicatorConfig,
@@ -633,13 +633,13 @@ onUnmounted(() => {
             <div class="status-info" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
               <NTag v-if="filterState.isLoadingData" type="warning" bordered size="small">
                 <template #icon>
-                  <NIcon><RefreshIcon /></NIcon>
+                  <NIcon><ReloadOutlined /></NIcon>
                 </template>
                 正在加载数据...
               </NTag>
               <NTag v-else-if="chartState.klineData.length > 0" type="success" bordered size="small">
                 <template #icon>
-                  <NIcon><CheckCircleIcon /></NIcon>
+                  <NIcon><CheckCircleOutlined /></NIcon>
                 </template>
                 已加载 {{ chartState.klineData.length }} 条数据
               </NTag>
@@ -652,7 +652,7 @@ onUnmounted(() => {
                 size="small"
               >
                 <template #icon>
-                  <NIcon><DownloadIcon /></NIcon>
+                  <NIcon><DownloadOutlined /></NIcon>
                 </template>
                 正在加载历史数据...
               </NTag>
