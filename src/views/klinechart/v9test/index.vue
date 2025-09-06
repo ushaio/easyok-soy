@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
+import { 
+  RefreshIcon, 
+  CheckCircleIcon, 
+  DownloadIcon 
+} from '@vicons/ionicons5';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
   IndicatorConfig,
@@ -292,92 +297,148 @@ const transformKLineData = (apiData: KLineData[]): KLineDataItem[] => {
   return transformed;
 };
 
-// 加载K线数据
-const loadKLineData = async (isLoadMore = false) => {
-  const loadingKey = isLoadMore ? 'isLoadingHistory' : 'isLoadingData';
-  filterState[loadingKey] = true;
+// 加载K线数据（初始加载）
+const loadKLineData = async () => {
+  filterState.isLoadingData = true;
 
   try {
-    console.log(`🔄 Loading K-line data:`, {
+    console.log(`🔄 Loading initial K-line data:`, {
       exchangeCode: filterState.exchangeCode,
       symbol: currentSymbol.value,
-      timeframe: filterState.timeframe,
-      isLoadMore,
-      earliestTimestamp: chartState.earliestTimestamp
+      timeframe: filterState.timeframe
     });
 
     const apiData = await fetchKLineData({
       exchangeCode: filterState.exchangeCode,
       symbol: currentSymbol.value,
       timeframe: filterState.timeframe,
-      limit: 500,
-      ...(isLoadMore && chartState.earliestTimestamp && {
-        after: chartState.earliestTimestamp.toString()
-      })
+      limit: 500
+      // 初始加载不传 after 参数
     });
 
     if (apiData.length === 0) {
-      if (!isLoadMore) {
-        message.warning('未获取到K线数据');
-      }
+      message.warning('未获取到K线数据');
       chartState.hasMore = false;
       return;
     }
 
     const transformedData = transformKLineData(apiData);
     
-    if (isLoadMore) {
-      // 合并历史数据到前面
-      chartState.klineData = [...transformedData, ...chartState.klineData];
-      chartState.hasMore = apiData.length >= 500;
-      console.log(`✅ Loaded ${transformedData.length} historical K-line records`);
-    } else {
-      // 替换当前数据
-      chartState.klineData = transformedData;
-      chartState.hasMore = apiData.length >= 500;
-      console.log(`✅ Loaded ${transformedData.length} K-line records`);
-    }
-
+    // 设置初始数据
+    chartState.klineData = transformedData;
+    chartState.hasMore = apiData.length >= 500;
+    
     // 更新最早时间戳
     if (transformedData.length > 0) {
       chartState.earliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
     }
 
+    console.log(`✅ Loaded ${transformedData.length} initial K-line records`, {
+      earliestTimestamp: chartState.earliestTimestamp,
+      hasMore: chartState.hasMore
+    });
+
   } catch (error) {
-    console.error('❌ Error loading K-line data:', error);
+    console.error('❌ Error loading initial K-line data:', error);
     message.error('加载K线数据失败');
   } finally {
-    filterState[loadingKey] = false;
+    filterState.isLoadingData = false;
   }
 };
 
 // 处理历史数据加载请求
 const handleLoadMoreData = async (params: LoadDataParams) => {
+  console.log('📈 Load more data request:', {
+    type: params.type,
+    hasMore: chartState.hasMore,
+    isLoading: filterState.isLoadingHistory,
+    currentDataCount: chartState.klineData.length,
+    earliestTimestamp: chartState.earliestTimestamp
+  });
+
   if (!chartState.hasMore || filterState.isLoadingHistory) {
+    console.log('⏸️ Skipping load: no more data or already loading');
     params.callback([], false);
     return;
   }
 
   try {
-    console.log('📈 Loading more historical data, type:', params.type);
-    
     if (params.type === 'forward') {
-      // 加载更早的历史数据
-      const originalLength = chartState.klineData.length;
-      await loadKLineData(true);
+      // 设置加载状态
+      filterState.isLoadingHistory = true;
       
-      // 获取新加载的数据
-      const newDataLength = chartState.klineData.length - originalLength;
-      const newData = chartState.klineData.slice(0, newDataLength);
+      // 加载更早的历史数据（向前加载）
+      console.log('⬅️ Loading historical data (forward direction)');
       
-      params.callback(newData, chartState.hasMore);
+      // 获取当前最早的时间戳作为after参数
+      const afterTimestamp = chartState.earliestTimestamp;
+      if (!afterTimestamp) {
+        console.log('❌ No earliest timestamp available');
+        params.callback([], false);
+        return;
+      }
+
+      // 显示加载提示
+      const loadingMessage = message.loading('正在加载历史K线数据...', 0);
+
+      try {
+        // 调用API获取历史数据
+        const apiData = await fetchKLineData({
+          exchangeCode: filterState.exchangeCode,
+          symbol: currentSymbol.value,
+          timeframe: filterState.timeframe,
+          limit: 500,
+          after: afterTimestamp.toString() // 请求此时间戳之前的数据
+        });
+
+        if (apiData.length === 0) {
+          console.log('📭 No more historical data available');
+          chartState.hasMore = false;
+          params.callback([], false);
+          message.info('已加载全部历史数据');
+          return;
+        }
+
+        // 转换数据
+        const transformedData = transformKLineData(apiData);
+        
+        // 更新状态
+        chartState.hasMore = apiData.length >= 500;
+        const newEarliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
+        chartState.earliestTimestamp = newEarliestTimestamp;
+        
+        // 合并到现有数据前面
+        chartState.klineData = [...transformedData, ...chartState.klineData];
+        
+        console.log('✅ Historical data loaded:', {
+          newDataCount: transformedData.length,
+          totalDataCount: chartState.klineData.length,
+          newEarliestTimestamp,
+          hasMore: chartState.hasMore
+        });
+        
+        // 关闭加载提示，显示成功信息
+        loadingMessage();
+        message.success(`已加载 ${transformedData.length} 条历史数据`);
+        
+        // 回调给图表组件
+        params.callback(transformedData, chartState.hasMore);
+
+      } finally {
+        loadingMessage();
+      }
+      
     } else {
-      // 暂不支持向后加载
+      // 暂不支持向后加载（backward）
+      console.log('⏸️ Backward loading not supported');
       params.callback([], false);
     }
   } catch (error) {
     console.error('❌ Error loading more data:', error);
+    message.error('加载历史数据失败');
     params.callback([], false);
+  } finally {
+    filterState.isLoadingHistory = false;
   }
 };
 
@@ -564,6 +625,61 @@ onUnmounted(() => {
               >
                 {{ symbol }}
               </NTag>
+            </div>
+          </div>
+
+          <!-- 数据状态指示器 -->
+          <div class="data-status-bar" style="margin-top: 12px; padding: 8px; background: #f8f9fa; border-radius: 6px;">
+            <div class="status-info" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <NTag v-if="filterState.isLoadingData" type="warning" bordered size="small">
+                <template #icon>
+                  <NIcon><RefreshIcon /></NIcon>
+                </template>
+                正在加载数据...
+              </NTag>
+              <NTag v-else-if="chartState.klineData.length > 0" type="success" bordered size="small">
+                <template #icon>
+                  <NIcon><CheckCircleIcon /></NIcon>
+                </template>
+                已加载 {{ chartState.klineData.length }} 条数据
+              </NTag>
+              <NTag v-else type="default" bordered size="small">暂无数据</NTag>
+
+              <NTag 
+                v-if="filterState.isLoadingHistory" 
+                type="info" 
+                bordered 
+                size="small"
+              >
+                <template #icon>
+                  <NIcon><DownloadIcon /></NIcon>
+                </template>
+                正在加载历史数据...
+              </NTag>
+              
+              <NTag 
+                v-else-if="chartState.hasMore && chartState.klineData.length > 0" 
+                type="info" 
+                bordered 
+                size="small"
+              >
+                可继续加载历史数据
+              </NTag>
+              
+              <NTag 
+                v-else-if="!chartState.hasMore && chartState.klineData.length > 0"
+                type="default" 
+                bordered 
+                size="small"
+              >
+                已加载全部数据
+              </NTag>
+            </div>
+            
+            <div class="status-tip" v-if="chartState.klineData.length > 0 && chartState.hasMore" style="margin-top: 6px;">
+              <span style="font-size: 12px; color: #666;">
+                💡 拖动图表到左侧边缘可自动加载更多历史数据
+              </span>
             </div>
           </div>
         </div>
