@@ -438,8 +438,13 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         setTimeout(() => {
           chartState.klineData = [...transformedData, ...chartState.klineData];
         }, 0);
-      } finally {
+
+      } catch (apiError) {
         loadingMessage();
+        console.error('❌ API call failed in history loading:', apiError);
+        message.error('加载历史数据失败');
+        params.callback([], chartState.hasMore);
+        return;
       }
     } else {
       // 暂不支持向后加载（backward）
