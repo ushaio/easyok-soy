@@ -77,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, reactive } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, reactive, readonly } from 'vue';
 import KLineChartV9 from './KLineChartV9.vue';
 import PeriodSelector from './PeriodSelector.vue';
 import IndicatorPanel from './IndicatorPanel.vue';
