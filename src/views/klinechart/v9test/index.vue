@@ -150,19 +150,22 @@ const fetchHistoryDataForChart = async (timeframe: string, afterTimestamp: strin
   );
   return await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
 };
+
+// 加载K线数据（初始加载）
+const loadKLineData = async () => {
   filterState.isLoadingData = true;
 
   try {
     console.log(`🔄 Loading initial K-line data:`, {
       exchangeCode: filterState.exchangeCode,
       symbol: currentSymbol.value,
-      timeframe: currentTimeframe.value
+      timeframe: '1h' // 使用默认时间粒度，组件内部会管理具体的时间粒度切换
     });
 
     const requestParams = buildKLineParams(
       filterState.exchangeCode,
       currentSymbol.value,
-      currentTimeframe.value,
+      '1h', // 使用默认时间粒度
       500 // 初始加载500条
     );
 
@@ -262,7 +265,7 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         const requestParams = buildKLineParams(
           filterState.exchangeCode,
           currentSymbol.value,
-          currentTimeframe.value,
+          '1h', // 使用默认时间粒度，实际应用中这个函数可能不会被调用，因为组件内部会处理
           500,
           afterTimestamp.toString() // 请求此时间戳之前的数据
         );
