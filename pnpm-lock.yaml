@@ -65,6 +65,9 @@ importers:
       json5:
         specifier: 2.2.3
         version: 2.2.3
+      klinecharts:
+        specifier: 10.0.0-alpha5
+        version: 10.0.0-alpha5
       lightweight-charts:
         specifier: ^5.0.8
         version: 5.0.8
@@ -3235,6 +3238,10 @@ packages:
   kleur@3.0.3:
     resolution: {integrity: sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w==}
     engines: {node: '>=6'}
+
+  klinecharts@10.0.0-alpha5:
+    resolution: {integrity: sha512-lqgvwJbJ9SuZvJz+vH6cLT6jvMSB+Mtb0YZRbTQZbRa3flMOVy6ohjU128ac0MF+p/fLIP3rK/rZrcYbp4OJfw==}
+    engines: {node: '>=0.10.0'}
 
   klona@2.0.6:
     resolution: {integrity: sha512-dhG34DXATL5hSxJbIexCft8FChFXtmskoZYnoPWjXQuebWYCNkVeV3KkGegCK9CP1oswI/vQibS2GY7Em/sJJA==}
@@ -7815,6 +7822,8 @@ snapshots:
   kind-of@6.0.3: {}
 
   kleur@3.0.3: {}
+
+  klinecharts@10.0.0-alpha5: {}
 
   klona@2.0.6: {}
 
