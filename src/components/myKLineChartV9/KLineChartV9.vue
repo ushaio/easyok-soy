@@ -66,8 +66,8 @@ const emit = defineEmits<{
 const chartContainer = ref<HTMLElement>();
 const chartInstance = ref<Chart>();
 
-// 生成唯一ID
-const chartId = computed(() => `klinechart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
+// 生成唯一ID（一次性生成，避免重复计算）
+const chartId = `klinechart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
 // 状态管理
 const state = reactive({
@@ -111,7 +111,7 @@ async function initChart() {
     }
 
     // 创建图表实例
-    const chart = init(chartId.value, initOptions);
+    const chart = init(chartId, initOptions);
     if (!chart) {
       throw new Error('Failed to initialize chart');
     }
@@ -429,8 +429,7 @@ watch(
     if (newData && newData.length > 0 && state.isInitialized) {
       loadData(newData);
     }
-  },
-  { deep: true }
+  }
 );
 
 // 监听配置变化
@@ -440,8 +439,7 @@ watch(
     if (state.isInitialized) {
       applyChartOptions();
     }
-  },
-  { deep: true }
+  }
 );
 
 // 自动调整大小
@@ -478,7 +476,7 @@ onUnmounted(() => {
     });
 
     // 销毁图表
-    dispose(chartId.value);
+    dispose(chartId);
     chartInstance.value = undefined;
   }
 
