@@ -3,13 +3,8 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { useMessage } from 'naive-ui';
 import { CheckCircleOutlined, DownloadOutlined, ReloadOutlined } from '@vicons/antd';
 import {
-  fetchHistoryCandles,
   fetchKLineData, // 使用API模块中的通用K线获取函数
-  buildKLineParams, // ← 使用新的统一参数构建函数
-  type KLineData,
-  type KLineParams,
-  type KLineApiResponse,
-  TIME_GRANULARITY_MAPPING
+  buildKLineParams // ← 使用新的统一参数构建函数
 } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
@@ -20,7 +15,7 @@ import type {
   MyKLineChartOptions
 } from '@/components/myKLineChartV9/types';
 import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
-import { transformKLineData, validateKLineData, calculateKLineStats } from '@/components/myKLineChartV9/utils';
+import { calculateKLineStats, transformKLineData, validateKLineData } from '@/components/myKLineChartV9/utils';
 
 defineOptions({
   name: 'KLineChartV9Test'
@@ -184,7 +179,7 @@ const loadKLineData = async () => {
 
     // 数据转换
     const transformedData = transformKLineData(apiData);
-    
+
     // 打印统计信息
     const stats = calculateKLineStats(transformedData);
     console.log('📊 K-line data stats:', stats);
@@ -351,14 +346,6 @@ const refreshData = async () => {
   await loadKLineData();
 };
 
-// 交易对搜索建议
-const symbolSuggestions = computed(() => {
-  const custom = filterState.customSymbol.trim().toUpperCase();
-  if (!custom) return currentSymbols.value;
-
-  return currentSymbols.value.filter(symbol => symbol.toUpperCase().includes(custom));
-});
-
 // 应用筛选条件
 const applyFilters = async () => {
   if (!currentSymbol.value) {
@@ -441,7 +428,7 @@ onUnmounted(() => {
           @click="refreshData"
         >
           <template #icon>
-            <IconMaterialSymbolsRefreshRounded />
+            <ReloadOutlined />
           </template>
           刷新数据
         </NButton>
