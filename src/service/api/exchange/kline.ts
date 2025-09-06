@@ -103,21 +103,107 @@ export function fetchHistoryMarkPriceCandles(exchangeCode: string, params: KLine
 }
 
 /**
+ * 处理K线API响应，统一不同响应格式
+ * @param response API原始响应
+ * @returns 标准化的K线数据数组
+ */
+function processKLineResponse(response: KLineApiResponse): KLineData[] {
+  console.log('📡 Processing K-line API response:', {
+    responseType: typeof response,
+    isArray: Array.isArray(response),
+    hasCode: 'code' in response,
+    codeValue: response.code,
+    hasData: 'data' in response,
+    dataLength: response.data?.length || 0
+  });
+
+  let data: KLineData[] = [];
+  let isSuccess = false;
+  let successPath = '';
+
+  // 检查不同的成功标识
+  if (response.success === true) {
+    // 格式1: { success: true, data: [...] }
+    isSuccess = true;
+    successPath = 'success===true';
+    data = response.data || response.result || [];
+  } else if (response.code !== undefined) {
+    // 格式2: { code: '0'/'200'/200, data: [...] }
+    const code = String(response.code);
+    if (code === '0' || code === '200' || code === 'success') {
+      isSuccess = true;
+      successPath = `code=${code}`;
+      data = response.data || response.result || [];
+    }
+  } else if (Array.isArray(response)) {
+    // 格式3: 直接返回数组 [...]
+    isSuccess = true;
+    successPath = 'directArray';
+    data = response as unknown as KLineData[];
+  } else if (response.data && Array.isArray(response.data)) {
+    // 格式4: 有数据数组就认为成功
+    isSuccess = true;
+    successPath = 'hasDataArray';
+    data = response.data;
+  }
+
+  console.log('📊 Response processing result:', {
+    isSuccess,
+    successPath,
+    dataCount: data.length
+  });
+
+  if (!isSuccess) {
+    const errorMsg = response.msg || response.message || '接口返回错误';
+    throw new Error(`API Error: code=${response.code}, msg=${errorMsg}`);
+  }
+
+  return data;
+}
+
+/**
  * 获取现货K线数据（通用方法，根据K线类型调用相应接口）
  * @param exchangeCode 交易所代码
- * @param klineType K线类型: 'spot'(现货), 'index'(指数), 'mark'(标记价格)
+ * @param klineType K线类型: 'spot'(现货), 'index'(指数), 'mark'(标记价格)  
  * @param params 请求参数
+ * @returns 处理后的K线数据数组
  */
-export function fetchKLineData(exchangeCode: string, klineType: string, params: KLineParams) {
-  switch (klineType) {
-    case 'index':
-      return fetchIndexCandles(exchangeCode, params);
-    case 'mark':
-      return fetchMarkPriceCandles(exchangeCode, params);
-    case 'spot':
-    default:
-      // 现货K线可以使用指数K线接口，但需要传入现货交易对
-      return fetchIndexCandles(exchangeCode, params);
+export async function fetchKLineData(exchangeCode: string, klineType: string, params: KLineParams): Promise<KLineData[]> {
+  try {
+    console.log('🔄 Fetching K-line data:', { exchangeCode, klineType, params });
+    
+    let response: KLineApiResponse;
+    
+    switch (klineType) {
+      case 'index':
+        response = await fetchIndexCandles(exchangeCode, params);
+        break;
+      case 'mark':
+        response = await fetchMarkPriceCandles(exchangeCode, params);
+        break;
+      case 'spot':
+      default:
+        // 现货K线使用历史数据接口
+        response = await fetchHistoryCandles(exchangeCode, params);
+        break;
+    }
+
+    const data = processKLineResponse(response);
+    
+    console.log('✅ K-line data fetched successfully:', {
+      count: data.length,
+      firstItem: data[0],
+      lastItem: data[data.length - 1]
+    });
+
+    return data;
+  } catch (error: any) {
+    console.error('❌ Failed to fetch K-line data:', {
+      error,
+      message: error.message,
+      params: { exchangeCode, klineType, params }
+    });
+    throw error;
   }
 }
 

@@ -4,6 +4,7 @@ import { useMessage } from 'naive-ui';
 import { CheckCircleOutlined, DownloadOutlined, ReloadOutlined } from '@vicons/antd';
 import {
   fetchHistoryCandles,
+  fetchKLineData, // 使用API模块中的通用K线获取函数
   buildKLineParams, // ← 使用新的统一参数构建函数
   type KLineData,
   type KLineParams,
@@ -147,124 +148,6 @@ const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
 
-// 移除复杂的参数构建逻辑，使用统一接口
-
-// API请求函数 - 获取K线数据
-const fetchKLineData = async (params: {
-  exchangeCode: string;
-  symbol: string;
-  timeframe: string;
-  limit?: number;
-  after?: string;
-}): Promise<KLineData[]> => {
-  try {
-    const requestParams = buildKLineParams(
-      params.exchangeCode,
-      params.symbol,
-      params.timeframe,
-      params.limit || 500,
-      params.after
-    );
-
-    console.log('🔄 Requesting K-line data:', {
-      exchangeCode: params.exchangeCode,
-      originalParams: params,
-      requestParams
-    });
-
-    const response: KLineApiResponse = await fetchHistoryCandles(params.exchangeCode, requestParams);
-
-    // 详细的响应日志 - 分析响应结构
-    console.log('📡 API Response Analysis:', {
-      status: 'received',
-      responseType: typeof response,
-      isArray: Array.isArray(response),
-      hasCode: 'code' in response,
-      codeValue: response.code,
-      codeType: typeof response.code,
-      hasMsg: 'msg' in response,
-      msgValue: response.msg,
-      hasSuccess: 'success' in response,
-      successValue: response.success,
-      hasData: 'data' in response,
-      dataType: response.data ? typeof response.data : 'undefined',
-      dataIsArray: Array.isArray(response.data),
-      dataLength: response.data?.length || 0,
-      allKeys: Object.keys(response),
-      fullResponse: response
-    });
-
-    // 更灵活的成功状态检查，支持多种响应格式
-    let data: KLineData[] = [];
-    let isSuccess = false;
-    let successPath = '';
-
-    // 检查不同的成功标识
-    if (response.success === true) {
-      // 格式1: { success: true, data: [...] }
-      console.log('🎯 Success Check: Path 1 - response.success === true');
-      isSuccess = true;
-      successPath = 'success===true';
-      data = response.data || response.result || [];
-    } else if (response.code !== undefined) {
-      // 格式2: { code: '0'/'200'/200, data: [...] }
-      const code = String(response.code);
-      console.log('🎯 Success Check: Path 2 - checking code:', { originalCode: response.code, stringCode: code });
-      if (code === '0' || code === '200' || code === 'success') {
-        isSuccess = true;
-        successPath = `code=${code}`;
-        data = response.data || response.result || [];
-      } else {
-        console.log('❌ Code check failed:', { code, acceptedValues: ['0', '200', 'success'] });
-      }
-    } else if (Array.isArray(response)) {
-      // 格式3: 直接返回数组 [...]
-      console.log('🎯 Success Check: Path 3 - response is array');
-      isSuccess = true;
-      successPath = 'directArray';
-      data = response as unknown as KLineData[];
-    } else if (response.data && Array.isArray(response.data)) {
-      // 格式4: 有数据数组就认为成功
-      console.log('🎯 Success Check: Path 4 - has data array');
-      isSuccess = true;
-      successPath = 'hasDataArray';
-      data = response.data;
-    } else {
-      console.log('❌ All success checks failed');
-    }
-
-    console.log('📊 Success Check Result:', {
-      isSuccess,
-      successPath,
-      dataCount: data.length,
-      firstDataItem: data[0] || null
-    });
-
-    if (!isSuccess) {
-      const errorMsg = response.msg || response.message || '接口返回错误';
-      console.error('💥 Throwing error:', { code: response.code, msg: errorMsg, fullResponse: response });
-      throw new Error(`API Error: code=${response.code}, msg=${errorMsg}`);
-    }
-    console.log('✅ K-line data fetched successfully:', {
-      count: data.length,
-      firstItem: data[0],
-      lastItem: data[data.length - 1]
-    });
-
-    return data;
-  } catch (error: any) {
-    console.error('❌ Failed to fetch K-line data:', {
-      error,
-      message: error.message,
-      stack: error.stack,
-      params
-    });
-    message.error(`获取K线数据失败: ${error.message || '未知错误'}`);
-    return [];
-  }
-};
-
-
 // 加载K线数据（初始加载）
 const loadKLineData = async () => {
   filterState.isLoadingData = true;
@@ -276,13 +159,14 @@ const loadKLineData = async () => {
       timeframe: filterState.timeframe
     });
 
-    const apiData = await fetchKLineData({
-      exchangeCode: filterState.exchangeCode,
-      symbol: currentSymbol.value,
-      timeframe: filterState.timeframe,
-      limit: 500
-      // 初始加载不传 after 参数
-    });
+    const requestParams = buildKLineParams(
+      filterState.exchangeCode,
+      currentSymbol.value,
+      filterState.timeframe,
+      500 // 初始加载500条
+    );
+
+    const apiData = await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
 
     if (apiData.length === 0) {
       message.warning('未获取到K线数据');
@@ -375,14 +259,16 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
       loadingMessage = message.loading('正在加载历史K线数据...', 0);
 
       try {
+        const requestParams = buildKLineParams(
+          filterState.exchangeCode,
+          currentSymbol.value,
+          filterState.timeframe,
+          500,
+          afterTimestamp.toString() // 请求此时间戳之前的数据
+        );
+
         // 调用API获取历史数据
-        const apiData = await fetchKLineData({
-          exchangeCode: filterState.exchangeCode,
-          symbol: currentSymbol.value,
-          timeframe: filterState.timeframe,
-          limit: 500,
-          after: afterTimestamp.toString() // 请求此时间戳之前的数据
-        });
+        const apiData = await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
 
         // 重要：只有当API返回空数据时，才确定没有更多数据
         if (apiData.length === 0) {
