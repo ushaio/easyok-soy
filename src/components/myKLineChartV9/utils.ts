@@ -4,8 +4,8 @@
  * 提供数据转换和处理相关的工具函数
  */
 
-import type { KLineDataItem } from './types';
 import type { KLineData } from '@/service/api/exchange/kline';
+import type { KLineDataItem } from './types';
 
 /**
  * 将API返回的K线数据转换为图表所需格式
@@ -27,10 +27,20 @@ export function transformKLineData(apiData: KLineData[]): KLineDataItem[] {
       const high = typeof item.high === 'string' ? Number.parseFloat(item.high) : item.high;
       const low = typeof item.low === 'string' ? Number.parseFloat(item.low) : item.low;
       const volume = item.volume ? (typeof item.volume === 'string' ? Number.parseFloat(item.volume) : item.volume) : 0;
-      const turnover = item.turnover ? (typeof item.turnover === 'string' ? Number.parseFloat(item.turnover) : item.turnover) : 0;
+      const turnover = item.turnover
+        ? typeof item.turnover === 'string'
+          ? Number.parseFloat(item.turnover)
+          : item.turnover
+        : 0;
 
       // 验证必需字段
-      if (Number.isNaN(timestamp) || Number.isNaN(open) || Number.isNaN(close) || Number.isNaN(high) || Number.isNaN(low)) {
+      if (
+        Number.isNaN(timestamp) ||
+        Number.isNaN(open) ||
+        Number.isNaN(close) ||
+        Number.isNaN(high) ||
+        Number.isNaN(low)
+      ) {
         console.error(`❌ Invalid data at index ${index}:`, item);
         throw new Error(`Invalid K-line data at index ${index}`);
       }
@@ -59,7 +69,7 @@ export function transformKLineData(apiData: KLineData[]): KLineDataItem[] {
   const sortedData = transformedData.sort((a, b) => a.timestamp - b.timestamp);
 
   console.log(`✅ Transformed ${apiData.length} K-line records successfully`);
-  
+
   return sortedData;
 }
 
@@ -95,13 +105,13 @@ export function validateKLineData(data: any[]): { isValid: boolean; errors: stri
     });
 
     // 检查数据类型
-    if (item.timestamp && (typeof item.timestamp !== 'number' && typeof item.timestamp !== 'string')) {
+    if (item.timestamp && typeof item.timestamp !== 'number' && typeof item.timestamp !== 'string') {
       errors.push(`Invalid timestamp type at index ${index}`);
     }
 
     const priceFields = ['open', 'close', 'high', 'low'];
     priceFields.forEach(field => {
-      if (item[field] && (typeof item[field] !== 'number' && typeof item[field] !== 'string')) {
+      if (item[field] && typeof item[field] !== 'number' && typeof item[field] !== 'string') {
         errors.push(`Invalid ${field} type at index ${index}`);
       }
     });
