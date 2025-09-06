@@ -13,15 +13,13 @@ export interface KLineData {
   exchange?: string;
 }
 
-// K线请求参数
+// K线请求参数 - 统一格式
 export interface KLineParams {
-  instId?: string; // OKX: 产品ID如BTC-USDT, BTC-USD
-  symbol?: string; // 币安: 交易对如BTCUSDT
-  bar?: string; // OKX: 时间粒度 1m,5m,15m,30m,1H,4H,1D等
-  interval?: string; // 币安: 时间间隔
-  after?: string; // 分页游标-请求此时间戳之前的数据
-  before?: string; // 分页游标-请求此时间戳之后的数据
-  limit?: number; // 返回数据条数，默认100，最大1000
+  symbol: string;     // 交易对 (统一格式)
+  timeframe: string;  // 时间粒度 (统一格式) 
+  limit?: number;     // 返回数据条数，默认100，最大1000
+  after?: string;     // 分页游标-请求此时间戳之前的数据
+  before?: string;    // 分页游标-请求此时间戳之后的数据
 }
 
 // API响应数据结构
@@ -80,8 +78,8 @@ export function fetchMarkPriceCandles(exchangeCode: string, params: KLineParams)
 export function fetchHistoryCandles(exchangeCode: string, params: KLineParams) {
   return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/data`,
-    method: 'post',
-    data: params // 直接传参数
+    method: 'get',
+    params: params // 使用 params 传递查询参数
   });
 }
 
@@ -194,44 +192,29 @@ export function convertTimeGranularity(exchangeCode: string, period: { span: num
 }
 
 /**
- * 构建K线请求参数
+ * 构建K线请求参数 - 统一参数格式
  * @param exchangeCode 交易所代码
- * @param symbol 交易对
- * @param period 时间周期
+ * @param symbol 交易对 (各交易所格式)
+ * @param timeframe 时间周期 (标准格式)
  * @param limit 数据条数限制
+ * @param after 分页参数 - 请求此时间戳之前的数据
  */
 export function buildKLineParams(
   exchangeCode: string,
   symbol: string,
-  period: { span: number; type: string },
-  limit: number = 300
+  timeframe: string,
+  limit: number = 500,
+  after?: string
 ): KLineParams {
-  const bar = convertTimeGranularity(exchangeCode, period);
-
-  if (exchangeCode === 'okx') {
-    return {
-      instId: symbol,
-      bar,
-      limit
-    };
-  } else if (exchangeCode === 'binance') {
-    return {
-      symbol: symbol.replace('-', ''),
-      interval: bar,
-      limit
-    };
-  } else if (exchangeCode === 'huobi') {
-    return {
-      symbol: symbol.toLowerCase().replace('-', ''),
-      period: bar,
-      size: limit
-    };
-  }
+  // 转换时间粒度到交易所格式
+  const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
+  const convertedTimeframe = mapping?.[timeframe as keyof typeof mapping] || timeframe;
 
   return {
-    instId: symbol,
-    bar,
-    limit
+    symbol,
+    timeframe: convertedTimeframe,
+    limit,
+    ...(after && { after })
   };
 }
 

@@ -12,6 +12,7 @@ import type {
 import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
 import { 
   fetchHistoryCandles, 
+  buildKLineParams,          // ← 使用新的统一参数构建函数
   type KLineData, 
   type KLineParams,
   type KLineApiResponse,
@@ -144,42 +145,7 @@ const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
 
-// 构建K线请求参数
-const buildRequestParams = (exchangeCode: string, symbol: string, timeframe: string, limit: number = 500, after?: string): KLineParams => {
-  const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
-  const bar = mapping?.[timeframe as keyof typeof mapping] || timeframe;
-
-  if (exchangeCode === 'okx') {
-    return {
-      instId: symbol,
-      bar,
-      limit,
-      ...(after && { after })
-    };
-  } else if (exchangeCode === 'binance') {
-    return {
-      symbol: symbol.replace('-', ''),
-      interval: bar,
-      limit,
-      ...(after && { endTime: after })
-    };
-  } else if (exchangeCode === 'huobi') {
-    return {
-      symbol: symbol.toLowerCase().replace('-', ''),
-      period: bar,
-      size: limit,
-      ...(after && { from: after })
-    };
-  }
-
-  // 默认使用OKX格式
-  return {
-    instId: symbol,
-    bar,
-    limit,
-    ...(after && { after })
-  };
-};
+// 移除复杂的参数构建逻辑，使用统一接口
 
 // API请求函数 - 获取K线数据
 const fetchKLineData = async (params: {
@@ -190,16 +156,17 @@ const fetchKLineData = async (params: {
   after?: string;
 }): Promise<KLineData[]> => {
   try {
-    const requestParams = buildRequestParams(
+    const requestParams = buildKLineParams(
       params.exchangeCode,
       params.symbol,
       params.timeframe,
-      params.limit,
+      params.limit || 500,
       params.after
     );
 
     console.log('🔄 Requesting K-line data:', {
       exchangeCode: params.exchangeCode,
+      originalParams: params,
       requestParams
     });
 
