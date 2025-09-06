@@ -7,8 +7,8 @@ import type {
   MyKLineChartInstance,
   MyKLineChartOptions,
   OverlayConfig
-} from '@/components/myKLineChartV9.types';
-import { COMMON_INDICATORS, DEFAULT_OPTIONS, OVERLAY_TYPES } from '@/components/myKLineChartV9.types';
+} from '@/components/myKLineChartV9/types';
+import { COMMON_INDICATORS, DEFAULT_OPTIONS, OVERLAY_TYPES } from '@/components/myKLineChartV9/types';
 
 // 组件卸载时清理
 

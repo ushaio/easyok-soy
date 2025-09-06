@@ -1,0 +1,566 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { init, dispose, version } from '@/components/klinecharts-v9';
+import type { Chart } from '@/components/klinecharts-v9';
+
+// 导入类型定义
+import type {
+  MyKLineChartOptions,
+  IndicatorConfig,
+  OverlayConfig,
+  ChartEvents,
+  KLineDataItem,
+  LoadDataParams
+} from './types';
+
+defineOptions({
+  name: 'MyKLineChartV9'
+});
+
+interface Props {
+  /** K线数据 */
+  data?: KLineDataItem[];
+  /** 图表配置 */
+  options?: MyKLineChartOptions;
+  /** 指标列表 */
+  indicators?: IndicatorConfig[];
+  /** 覆盖物列表 */
+  overlays?: OverlayConfig[];
+  /** 图表高度 */
+  height?: string | number;
+  /** 图表宽度 */
+  width?: string | number;
+  /** 是否支持加载更多数据 */
+  loadMore?: boolean;
+  /** 事件处理 */
+  events?: ChartEvents;
+  /** 是否自动调整大小 */
+  autoResize?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  data: () => [],
+  options: () => ({}),
+  indicators: () => [],
+  overlays: () => [],
+  height: '400px',
+  width: '100%',
+  loadMore: false,
+  events: () => ({}),
+  autoResize: true
+});
+
+const emit = defineEmits<{
+  chartReady: [chart: Chart];
+  dataLoaded: [data: KLineDataItem[]];
+  loadMoreData: [params: LoadDataParams];
+  indicatorCreated: [info: { name: string; paneId: string }];
+  overlayCreated: [info: { name: string; id: string }];
+  zoom: [data: any];
+  scroll: [data: any];
+  crosshairChange: [data: any];
+  candleClick: [data: any];
+}>();
+
+const chartContainer = ref<HTMLElement>();
+const chartInstance = ref<Chart>();
+
+// 生成唯一ID
+const chartId = computed(() => `klinechart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
+
+// 状态管理
+const state = reactive({
+  isInitialized: false,
+  isDataLoaded: false,
+  visibleRange: { from: 0, to: 0, realFrom: 0, realTo: 0 },
+  currentIndicators: new Map<string, string>(),
+  currentOverlays: new Set<string>()
+});
+
+// 计算样式
+const chartStyle = computed(() => ({
+  width: typeof props.width === 'number' ? `${props.width}px` : props.width,
+  height: typeof props.height === 'number' ? `${props.height}px` : props.height
+}));
+
+// 初始化图表
+async function initChart() {
+  if (!chartContainer.value) {
+    console.error('❌ Chart container not found');
+    return;
+  }
+
+  try {
+    console.log('🚀 Initializing MyKLineChartV9, version:', version());
+
+    // 初始化配置
+    const initOptions: any = {
+      locale: props.options.locale || 'zh-CN',
+      timezone: props.options.timezone,
+      thousandsSeparator: props.options.thousandsSeparator,
+      decimalFoldThreshold: props.options.decimalFoldThreshold
+    };
+
+    // 设置样式主题
+    if (props.options.theme) {
+      initOptions.styles = props.options.theme;
+    }
+
+    // 创建图表实例
+    const chart = init(chartId.value, initOptions);
+    if (!chart) {
+      throw new Error('Failed to initialize chart');
+    }
+
+    chartInstance.value = chart;
+    state.isInitialized = true;
+
+    console.log('✅ Chart initialized successfully');
+    emit('chartReady', chart);
+
+    // 应用配置
+    await applyChartOptions();
+
+    // 订阅事件
+    subscribeEvents();
+
+    // 加载数据
+    if (props.data && props.data.length > 0) {
+      await loadData(props.data);
+    }
+
+    // 创建指标
+    if (props.indicators && props.indicators.length > 0) {
+      await createIndicators();
+    }
+
+    // 创建覆盖物
+    if (props.overlays && props.overlays.length > 0) {
+      await createOverlays();
+    }
+
+  } catch (error) {
+    console.error('❌ Chart initialization failed:', error);
+    throw error;
+  }
+}
+
+// 应用图表配置
+async function applyChartOptions() {
+  if (!chartInstance.value) return;
+
+  const chart = chartInstance.value;
+  const options = props.options;
+
+  // 设置精度
+  if (options.pricePrecision !== undefined || options.volumePrecision !== undefined) {
+    chart.setPriceVolumePrecision(
+      options.pricePrecision ?? 2,
+      options.volumePrecision ?? 0
+    );
+  }
+
+  // 设置交互
+  if (options.zoomEnabled !== undefined) {
+    chart.setZoomEnabled(options.zoomEnabled);
+  }
+
+  if (options.scrollEnabled !== undefined) {
+    chart.setScrollEnabled(options.scrollEnabled);
+  }
+
+  // 设置布局
+  if (options.offsetRightDistance !== undefined) {
+    chart.setOffsetRightDistance(options.offsetRightDistance);
+  }
+
+  if (options.maxOffsetLeftDistance !== undefined) {
+    chart.setMaxOffsetLeftDistance(options.maxOffsetLeftDistance);
+  }
+
+  if (options.maxOffsetRightDistance !== undefined) {
+    chart.setMaxOffsetRightDistance(options.maxOffsetRightDistance);
+  }
+
+  if (options.barSpace !== undefined) {
+    chart.setBarSpace(options.barSpace);
+  }
+
+  if (options.leftMinVisibleBarCount !== undefined) {
+    chart.setLeftMinVisibleBarCount(options.leftMinVisibleBarCount);
+  }
+
+  if (options.rightMinVisibleBarCount !== undefined) {
+    chart.setRightMinVisibleBarCount(options.rightMinVisibleBarCount);
+  }
+
+  // 设置时区
+  if (options.timezone) {
+    chart.setTimezone(options.timezone);
+  }
+}
+
+// 加载数据
+async function loadData(data: KLineDataItem[]) {
+  if (!chartInstance.value || !data || data.length === 0) return;
+
+  try {
+    console.log('📊 Loading data, count:', data.length);
+    chartInstance.value.applyNewData(data, props.loadMore);
+    state.isDataLoaded = true;
+    emit('dataLoaded', data);
+    console.log('✅ Data loaded successfully');
+  } catch (error) {
+    console.error('❌ Failed to load data:', error);
+    throw error;
+  }
+}
+
+// 更新数据
+function updateData(data: KLineDataItem) {
+  if (!chartInstance.value) return;
+
+  try {
+    chartInstance.value.updateData(data);
+  } catch (error) {
+    console.error('❌ Failed to update data:', error);
+  }
+}
+
+// 创建指标
+async function createIndicators() {
+  if (!chartInstance.value || !props.indicators) return;
+
+  for (const indicator of props.indicators) {
+    try {
+      const paneId = chartInstance.value.createIndicator(
+        indicator.name,
+        false,
+        indicator.paneOptions || null
+      );
+
+      if (paneId) {
+        state.currentIndicators.set(indicator.name, paneId);
+        emit('indicatorCreated', { name: indicator.name, paneId });
+        console.log('✅ Indicator created:', indicator.name, 'in pane:', paneId);
+      }
+
+      // 覆盖指标配置
+      if (indicator.shortName || indicator.precision !== undefined || indicator.calcParams || indicator.visible !== undefined) {
+        const override: any = { name: indicator.name };
+        if (indicator.shortName) override.shortName = indicator.shortName;
+        if (indicator.precision !== undefined) override.precision = indicator.precision;
+        if (indicator.calcParams) override.calcParams = indicator.calcParams;
+        if (indicator.visible !== undefined) override.visible = indicator.visible;
+
+        chartInstance.value.overrideIndicator(override, paneId);
+      }
+    } catch (error) {
+      console.error(`❌ Failed to create indicator ${indicator.name}:`, error);
+    }
+  }
+}
+
+// 创建覆盖物
+async function createOverlays() {
+  if (!chartInstance.value || !props.overlays) return;
+
+  for (const overlay of props.overlays) {
+    try {
+      const overlayId = chartInstance.value.createOverlay(overlay);
+
+      if (overlayId) {
+        state.currentOverlays.add(overlayId);
+        emit('overlayCreated', { name: overlay.name, id: overlayId });
+        console.log('✅ Overlay created:', overlay.name, 'id:', overlayId);
+      }
+    } catch (error) {
+      console.error(`❌ Failed to create overlay ${overlay.name}:`, error);
+    }
+  }
+}
+
+// 订阅事件
+function subscribeEvents() {
+  if (!chartInstance.value) return;
+
+  const chart = chartInstance.value;
+  const events = props.events;
+
+  // 数据就绪事件
+  if (events.onDataReady) {
+    chart.subscribeAction('onDataReady', events.onDataReady);
+  }
+
+  // 缩放事件
+  if (events.onZoom) {
+    chart.subscribeAction('onZoom', (data) => {
+      events.onZoom?.(data);
+      emit('zoom', data);
+    });
+  }
+
+  // 滚动事件
+  if (events.onScroll) {
+    chart.subscribeAction('onScroll', (data) => {
+      events.onScroll?.(data);
+      emit('scroll', data);
+    });
+  }
+
+  // 可见范围变化事件
+  if (events.onVisibleRangeChange) {
+    chart.subscribeAction('onVisibleRangeChange', (data) => {
+      events.onVisibleRangeChange?.(data);
+      state.visibleRange = chart.getVisibleRange();
+    });
+  }
+
+  // 十字光标变化事件
+  if (events.onCrosshairChange) {
+    chart.subscribeAction('onCrosshairChange', (data) => {
+      events.onCrosshairChange?.(data);
+      emit('crosshairChange', data);
+    });
+  }
+
+  // 蜡烛点击事件
+  if (events.onCandleBarClick) {
+    chart.subscribeAction('onCandleBarClick', (data) => {
+      events.onCandleBarClick?.(data);
+      emit('candleClick', data);
+    });
+  }
+
+  // 提示图标点击事件
+  if (events.onTooltipIconClick) {
+    chart.subscribeAction('onTooltipIconClick', events.onTooltipIconClick);
+  }
+
+  // 面板拖拽事件
+  if (events.onPaneDrag) {
+    chart.subscribeAction('onPaneDrag', events.onPaneDrag);
+  }
+
+  // 设置加载更多数据回调
+  if (props.loadMore) {
+    chart.setLoadDataCallback((params) => {
+      emit('loadMoreData', params);
+    });
+  }
+}
+
+// 调整图表大小
+function resize() {
+  if (chartInstance.value && state.isInitialized) {
+    chartInstance.value.resize();
+  }
+}
+
+// 创建指标方法
+function createIndicator(config: IndicatorConfig) {
+  if (chartInstance.value) {
+    const paneId = chartInstance.value.createIndicator(config.name, false, config.paneOptions || null);
+    if (paneId) {
+      state.currentIndicators.set(config.name, paneId);
+      return paneId;
+    }
+  }
+  return null;
+}
+
+// 移除指标方法
+function removeIndicator(name: string) {
+  const paneId = state.currentIndicators.get(name);
+  if (chartInstance.value && paneId) {
+    chartInstance.value.removeIndicator(paneId, name);
+    state.currentIndicators.delete(name);
+  }
+}
+
+// 创建覆盖物方法
+function createOverlay(config: OverlayConfig) {
+  if (chartInstance.value) {
+    const overlayId = chartInstance.value.createOverlay(config);
+    if (overlayId) {
+      state.currentOverlays.add(overlayId);
+      return overlayId;
+    }
+  }
+  return null;
+}
+
+// 移除覆盖物方法
+function removeOverlay(id: string) {
+  if (chartInstance.value && state.currentOverlays.has(id)) {
+    chartInstance.value.removeOverlay(id);
+    state.currentOverlays.delete(id);
+  }
+}
+
+// 导航方法
+function scrollByDistance(distance: number, animationDuration?: number) {
+  chartInstance.value?.scrollByDistance(distance, animationDuration);
+}
+
+function scrollToRealTime(animationDuration?: number) {
+  chartInstance.value?.scrollToRealTime(animationDuration);
+}
+
+function scrollToDataIndex(dataIndex: number, animationDuration?: number) {
+  chartInstance.value?.scrollToDataIndex(dataIndex, animationDuration);
+}
+
+function scrollToTimestamp(timestamp: number, animationDuration?: number) {
+  chartInstance.value?.scrollToTimestamp(timestamp, animationDuration);
+}
+
+// 缩放方法
+function zoomAtCoordinate(scale: number, coordinate?: { x: number; y: number }, animationDuration?: number) {
+  chartInstance.value?.zoomAtCoordinate(scale, coordinate, animationDuration);
+}
+
+function zoomAtDataIndex(scale: number, dataIndex: number, animationDuration?: number) {
+  chartInstance.value?.zoomAtDataIndex(scale, dataIndex, animationDuration);
+}
+
+// 获取数据
+function getDataList() {
+  return chartInstance.value?.getDataList() || [];
+}
+
+function getVisibleRange() {
+  return chartInstance.value?.getVisibleRange() || state.visibleRange;
+}
+
+// 图片导出
+function getConvertPictureUrl(includeOverlay?: boolean, type?: string, backgroundColor?: string) {
+  return chartInstance.value?.getConvertPictureUrl(includeOverlay, type, backgroundColor) || '';
+}
+
+// 监听数据变化
+watch(
+  () => props.data,
+  (newData) => {
+    if (newData && newData.length > 0 && state.isInitialized) {
+      loadData(newData);
+    }
+  },
+  { deep: true }
+);
+
+// 监听配置变化
+watch(
+  () => props.options,
+  () => {
+    if (state.isInitialized) {
+      applyChartOptions();
+    }
+  },
+  { deep: true }
+);
+
+// 自动调整大小
+let resizeObserver: ResizeObserver | null = null;
+
+onMounted(async () => {
+  await nextTick();
+  await initChart();
+
+  // 设置自动调整大小
+  if (props.autoResize && chartContainer.value) {
+    resizeObserver = new ResizeObserver(() => {
+      resize();
+    });
+    resizeObserver.observe(chartContainer.value);
+  }
+});
+
+onUnmounted(() => {
+  if (chartInstance.value) {
+    // 取消所有事件订阅
+    const eventTypes = ['onDataReady', 'onZoom', 'onScroll', 'onVisibleRangeChange', 'onCrosshairChange', 'onCandleBarClick', 'onTooltipIconClick', 'onPaneDrag'];
+    eventTypes.forEach(type => {
+      chartInstance.value?.unsubscribeAction(type as any);
+    });
+
+    // 销毁图表
+    dispose(chartId.value);
+    chartInstance.value = undefined;
+  }
+
+  // 清理ResizeObserver
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+
+  console.log('🔄 Chart disposed');
+});
+
+// 暴露方法给父组件
+defineExpose({
+  // 图表实例和状态
+  chartInstance,
+  state,
+
+  // 基础操作方法
+  resize,
+  loadData,
+  updateData,
+
+  // 指标操作
+  createIndicator,
+  removeIndicator,
+
+  // 覆盖物操作
+  createOverlay,
+  removeOverlay,
+
+  // 导航方法
+  scrollByDistance,
+  scrollToRealTime,
+  scrollToDataIndex,
+  scrollToTimestamp,
+
+  // 缩放方法
+  zoomAtCoordinate,
+  zoomAtDataIndex,
+
+  // 获取信息
+  getDataList,
+  getVisibleRange,
+
+  // 图片导出
+  getConvertPictureUrl
+});
+</script>
+
+<template>
+  <div class="my-kline-chart-v9">
+    <div
+      ref="chartContainer"
+      :id="chartId"
+      class="chart-container"
+      :style="chartStyle"
+    />
+  </div>
+</template>
+
+<style scoped>
+.my-kline-chart-v9 {
+  width: 100%;
+  height: 100%;
+}
+
+.chart-container {
+  background-color: #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* 暗色主题适配 */
+:global(.dark) .chart-container {
+  background-color: #2d2d2d;
+}
+</style>

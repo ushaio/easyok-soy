@@ -24,7 +24,7 @@
 ```vue
 <script setup>
 import MyKLineChartV9 from '@/components/myKLineChartV9'
-import { COMMON_INDICATORS } from '@/components/myKLineChartV9.types'
+import { COMMON_INDICATORS } from '@/components/myKLineChartV9/types'
 </script>
 ```
 
@@ -117,7 +117,7 @@ interface MyKLineChartOptions {
 组件提供了常用技术指标的预设配置：
 
 ```typescript
-import { COMMON_INDICATORS } from '@/components/myKLineChartV9.types'
+import { COMMON_INDICATORS } from '@/components/myKLineChartV9/types'
 
 // 可用指标
 COMMON_INDICATORS.MA     // 移动平均线
