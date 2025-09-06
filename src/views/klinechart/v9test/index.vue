@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { onMounted, onUnmounted } from 'vue';
-import { dispose, init, version } from '@/components/klinecharts-v9-built';
+import { dispose, init, version } from '@/components/klinecharts-v9';
 
 // 页面标题
 defineOptions({
