@@ -34,7 +34,7 @@ import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
 import { type SubscriptionCallback, okxWebSocketManager } from '@/utils/okxWebSocketManager';
 import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
-import KLineChart from '@/components/myKLineChartProV0';
+import KLineChart from '@/components/myKLineChartProV0/index.vue';
 
 defineOptions({
   name: 'OkxTrade'
