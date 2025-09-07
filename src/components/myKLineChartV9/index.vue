@@ -166,15 +166,47 @@ const mergedOptions = computed(() => {
 });
 
 // === 时间周期相关事件处理 ===
-const handlePeriodChange = (period: string) => {
+const handlePeriodChange = async (period: string) => {
+  console.log('📅 周期切换:', period);
   currentPeriod.value = period;
+  
+  // 如果配置了DataLoader，则调用静默加载
+  if (mergedOptions.value.dataLoader?.loadDataSilently) {
+    try {
+      console.log('🔄 调用DataLoader静默加载新周期数据...');
+      const newData = await mergedOptions.value.dataLoader.loadDataSilently(period);
+      if (newData && newData.length > 0) {
+        console.log(`✅ 静默加载完成，更新图表数据: ${newData.length}条`);
+        // 直接更新图表数据，无需loading状态
+        await loadData(newData);
+      }
+    } catch (error) {
+      console.error('❌ 静默加载数据失败:', error);
+    }
+  }
+  
   emit('periodChange', period);
 };
 
-const handlePeriodLoaded = (period: string) => {
+const handlePeriodLoaded = async (period: string) => {
   // 周期加载完成，同步状态并发出loaded事件（区别于change事件）
   console.log('📅 周期加载完成，同步状态:', period);
   currentPeriod.value = period;
+  
+  // 如果配置了DataLoader，则调用同步加载（显示loading状态）
+  if (mergedOptions.value.dataLoader?.loadData) {
+    try {
+      console.log('🔄 调用DataLoader同步加载周期数据...');
+      const newData = await mergedOptions.value.dataLoader.loadData(period);
+      if (newData && newData.length > 0) {
+        console.log(`✅ 同步加载完成，更新图表数据: ${newData.length}条`);
+        await loadData(newData);
+      }
+    } catch (error) {
+      console.error('❌ 同步加载数据失败:', error);
+    }
+  }
+  
   emit('periodLoaded', period); // 使用不同的事件名
 };
 
