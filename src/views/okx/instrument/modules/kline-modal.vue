@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { buildKLineParams, fetchKLineData } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
@@ -43,6 +43,11 @@ const modalTitle = computed(() => {
   return `${props.title} - ${props.instId}`;
 });
 
+// 简化的状态管理 - 只管理必要的数据
+const chartState = reactive({
+  klineData: [] as KLineDataItem[]
+});
+
 // 数据加载函数 - 提供给组件的DataLoader
 const loadKLineData = async (timeframe: string): Promise<KLineDataItem[]> => {
   if (!props.instId) return [];
@@ -62,6 +67,8 @@ const loadKLineData = async (timeframe: string): Promise<KLineDataItem[]> => {
       return [];
     }
 
+    // 更新本地数据状态，供组件使用
+    chartState.klineData = apiData;
     console.log(`✅ Loaded ${apiData.length} K-line records for modal with timeframe ${timeframe}`);
     return apiData;
   } catch (error) {
@@ -119,6 +126,31 @@ const chartOptions = computed((): MyKLineChartOptions => {
     }
   };
 });
+
+// 监听交易对变化 - 重新加载数据
+watch(
+  () => props.instId,
+  async newInstId => {
+    if (newInstId && props.show) {
+      console.log(`🔄 交易对变化，重新加载数据: ${newInstId}`);
+      chartState.klineData = [];
+      // 触发组件重新加载数据 - 通过修改key强制重新渲染
+      await loadKLineData('1d');
+    }
+  }
+);
+
+// 监听模态显示状态 - 显示时加载初始数据
+watch(
+  () => props.show,
+  async (newShow) => {
+    if (newShow && props.instId) {
+      console.log('🚀 模态显示，加载初始数据');
+      chartState.klineData = [];
+      await loadKLineData('1d');
+    }
+  }
+);
 </script>
 
 <template>
@@ -135,8 +167,9 @@ const chartOptions = computed((): MyKLineChartOptions => {
     transform-origin="center"
   >
     <div class="modal-content">
-      <!-- K线图组件 - 让组件自己处理所有状态 -->
+      <!-- K线图组件 - 传递数据并配置DataLoader -->
       <MyKLineChartV9
+        :data="chartState.klineData"
         :options="chartOptions"
         :visible="props.show"
         :load-more="true"
