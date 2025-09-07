@@ -437,6 +437,7 @@ defineExpose({
   removeOverlay,
   scrollByDistance,
   scrollToRealTime,
+  dispose: () => chartRef.value?.dispose?.(),
   scrollToDataIndex,
   scrollToTimestamp,
   zoomAtCoordinate,

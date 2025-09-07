@@ -53,7 +53,8 @@ const chartState = reactive({
   hasMore: true,
   earliestTimestamp: 0,
   isLoadingData: false,
-  isLoadingHistory: false
+  isLoadingHistory: false,
+  currentTimeframe: '1d' // 新增：保存当前周期
 });
 
 // 检测系统主题
@@ -107,10 +108,11 @@ const modalTitle = computed(() => {
 });
 
 // 加载K线数据
-const loadKLineData = async (timeframe: string = '1h') => {
+const loadKLineData = async (timeframe: string = '1d') => {
   if (!props.instId) return;
 
   chartState.isLoadingData = true;
+  chartState.currentTimeframe = timeframe; // 保存当前周期
 
   try {
     console.log(`🔄 Loading K-line data for modal:`, {
@@ -179,7 +181,7 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         return;
       }
 
-      const requestParams = buildKLineParams(props.exchangeCode, props.instId, '1h', 500, afterTimestamp.toString());
+      const requestParams = buildKLineParams(props.exchangeCode, props.instId, chartState.currentTimeframe, 500, afterTimestamp.toString());
 
       const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
@@ -228,6 +230,7 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
 // 处理周期加载完成事件（组件初始化时）
 const handlePeriodLoaded = async (period: string) => {
   console.log('📅 弹窗接收到周期加载完成:', period);
+  chartState.currentTimeframe = period; // 保存周期状态
   
   // 只有在弹窗显示状态下才加载数据
   if (props.show && props.instId) {
@@ -248,6 +251,7 @@ const handlePeriodChange = async (period: string) => {
   chartState.klineData = [];
   chartState.hasMore = true;
   chartState.earliestTimestamp = 0;
+  chartState.currentTimeframe = period; // 保存新周期
 
   // 重新加载对应周期的数据
   await loadKLineData(period);
@@ -258,8 +262,30 @@ watch(
   () => props.show,
   async newShow => {
     if (newShow && props.instId) {
-      console.log('🚀 弹窗打开，等待周期组件加载完成...');
-      // 不在这里立即加载数据，等待periodLoaded事件触发
+      console.log('🚀 弹窗打开，准备加载数据...');
+      // 重新打开时，先清空数据状态
+      chartState.klineData = [];
+      chartState.hasMore = true;
+      chartState.earliestTimestamp = 0;
+      
+      // 等待一个tick，让组件完全渲染，然后触发数据加载
+      await nextTick();
+      
+      // 手动获取当前周期并加载数据
+      const currentPeriod = chartRef.value?.getCurrentPeriod?.() || chartState.currentTimeframe;
+      console.log('📅 当前周期:', currentPeriod);
+      chartState.currentTimeframe = currentPeriod; // 确保状态同步
+      await loadKLineData(currentPeriod);
+    } else if (!newShow) {
+      console.log('❌ 弹窗关闭，清理图表状态');
+      // 关闭弹窗时销毁图表实例
+      if (chartRef.value?.dispose) {
+        chartRef.value.dispose();
+      }
+      // 清空数据状态
+      chartState.klineData = [];
+      chartState.hasMore = true;
+      chartState.earliestTimestamp = 0;
     }
   }
 );
