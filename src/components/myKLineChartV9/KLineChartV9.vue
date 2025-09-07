@@ -66,9 +66,6 @@ const emit = defineEmits<{
 const chartContainer = ref<HTMLElement>();
 const chartInstance = ref<Chart>();
 
-// 生成唯一ID（一次性生成，避免重复计算）
-const chartId = `klinechart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-
 // 状态管理
 const state = reactive({
   isInitialized: false,
@@ -110,8 +107,8 @@ async function initChart() {
       initOptions.styles = mergedOptions.theme;
     }
 
-    // 创建图表实例
-    const chart = init(chartId, initOptions);
+    // 创建图表实例 - 使用DOM元素而不是ID
+    const chart = init(chartContainer.value, initOptions);
     if (!chart) {
       throw new Error('Failed to initialize chart');
     }
@@ -475,8 +472,8 @@ onUnmounted(() => {
       chartInstance.value?.unsubscribeAction(type as any);
     });
 
-    // 销毁图表
-    dispose(chartId);
+    // 销毁图表 - 直接使用图表实例进行销毁
+    dispose(chartInstance.value);
     chartInstance.value = undefined;
   }
 
@@ -529,7 +526,7 @@ defineExpose({
 
 <template>
   <div class="my-kline-chart-v9">
-    <div :id="chartId" ref="chartContainer" class="chart-container" :style="chartStyle" />
+    <div ref="chartContainer" class="chart-container" :style="chartStyle" />
   </div>
 </template>
 
