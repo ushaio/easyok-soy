@@ -341,7 +341,36 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
   emit('dataLoaded', data);
 };
 
-const handleLoadMoreData = (params: LoadDataParams) => {
+const handleLoadMoreData = async (params: LoadDataParams) => {
+  // 如果配置了DataLoader，优先使用DataLoader处理
+  if (mergedOptions.value.dataLoader?.loadMoreData) {
+    try {
+      console.log('🔄 使用DataLoader加载更多历史数据...');
+      // 从params中获取必要信息
+      const timestamp = params.data ? (params.data[0] || params.data.timestamp) : 0;
+      const period = currentPeriod.value || '1d';
+      
+      const moreData = await mergedOptions.value.dataLoader.loadMoreData(period, timestamp);
+      
+      // 调用callback返回数据
+      const hasMore = moreData && moreData.length > 0;
+      params.callback(moreData || [], hasMore);
+      
+      if (hasMore) {
+        console.log(`✅ DataLoader加载了${moreData.length}条历史数据`);
+      } else {
+        console.log('⚠️ 没有更多历史数据');
+      }
+      
+      return;
+    } catch (error) {
+      console.error('❌ DataLoader加载历史数据失败:', error);
+      params.callback([], false);
+      return;
+    }
+  }
+  
+  // 如果没有配置DataLoader，则转发事件给业务层处理
   emit('loadMoreData', params);
 };
 
