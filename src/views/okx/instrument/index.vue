@@ -68,7 +68,7 @@ const exchangeOptions = [
 const selectedExchange = ref('okx');
 
 const activeMarket = ref('all');
-const activeQuoteCurrency = ref('all-quote');
+const activeQuoteCurrency = ref('usdt'); // 默认USDT
 const activeInstType = ref('all-inst');
 const searchValue = ref('');
 const sortField = ref('volume');
@@ -603,8 +603,7 @@ onUnmounted(() => {
           :pagination="mobilePagination"
           :row-class-name="() => 'market-row'"
           class="modern-table"
-          :max-height="'100%'"
-          virtual-scroll
+          :flex-height="true"
         />
       </div>
     </NCard>
@@ -699,14 +698,19 @@ onUnmounted(() => {
   .n-data-table-base-table-body {
     flex: 1;
     min-height: 0;
+    overflow: auto;
   }
   
+  /* 确保分页器显示 */
   .n-data-table__pagination {
-    flex-shrink: 0;
-    padding: 12px 16px;
-    border-top: 1px solid var(--n-border-color);
-    background: var(--n-card-color);
-    justify-content: center;
+    flex-shrink: 0 !important;
+    padding: 12px 16px !important;
+    border-top: 1px solid var(--n-border-color) !important;
+    background: var(--n-card-color) !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    min-height: 60px !important;
   }
 
   /* 行样式 */
