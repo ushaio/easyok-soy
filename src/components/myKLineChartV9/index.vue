@@ -256,10 +256,17 @@ const handleIndicatorTabSwitch = (tab: 'main' | 'sub') => {
 };
 
 const handleIndicatorCreate = (config: IndicatorConfig) => {
+  console.log(`🎯 容器组件接收到指标创建请求: ${config.name}`, {
+    config,
+    hasPaneOptions: !!config.paneOptions
+  });
+  
   // 通过图表组件创建指标
   const paneId = chartRef.value?.createIndicator?.(config);
   if (paneId) {
-    console.log(`✅ 指标创建成功: ${config.name}`);
+    console.log(`✅ 容器组件指标创建成功: ${config.name} -> ${paneId}`);
+  } else {
+    console.error(`❌ 容器组件指标创建失败: ${config.name}`);
   }
 };
 

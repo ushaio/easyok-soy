@@ -359,10 +359,51 @@ function resize() {
 
 // 创建指标方法
 function createIndicator(config: IndicatorConfig) {
+  console.log(`🎯 核心图表组件createIndicator被调用: ${config.name}`, {
+    config,
+    hasPaneOptions: !!config.paneOptions,
+    chartInstanceExists: !!chartInstance.value
+  });
+
   if (chartInstance.value) {
-    const paneId = chartInstance.value.createIndicator(config.name, false, config.paneOptions || null);
+    let paneId: string | null = null;
+    
+    // 关键修复：对于主图指标，明确指定在主图面板创建
+    if (!config.paneOptions) {
+      // 没有paneOptions说明是主图指标，使用candle_pane(主图面板ID)
+      console.log(`🎯 主图指标${config.name}：尝试在主图面板创建`);
+      paneId = chartInstance.value.createIndicator(config.name, false, 'candle_pane');
+    } else {
+      // 有paneOptions说明是副图指标，创建新面板
+      console.log(`🎯 副图指标${config.name}：创建新面板`);
+      paneId = chartInstance.value.createIndicator(config.name, false, config.paneOptions);
+    }
+    
+    console.log(`📊 核心图表createIndicator调用结果: ${config.name}`, {
+      inputParams: {
+        name: config.name,
+        isStack: false,
+        paneOptions: config.paneOptions || 'candle_pane'
+      },
+      paneId,
+      isMainPane: paneId === 'candle_pane',
+      paneType: paneId === 'candle_pane' ? '主图面板' : '副图面板'
+    });
+    
     if (paneId) {
       state.currentIndicators.set(config.name, paneId);
+      
+      // 如果有额外的配置需要覆盖，使用overrideIndicator
+      if (config.calcParams || config.shortName || config.precision !== undefined) {
+        const overrideConfig: any = { name: config.name };
+        if (config.calcParams) overrideConfig.calcParams = config.calcParams;
+        if (config.shortName) overrideConfig.shortName = config.shortName;
+        if (config.precision !== undefined) overrideConfig.precision = config.precision;
+        
+        console.log(`🔧 覆盖指标配置: ${config.name}`, overrideConfig);
+        chartInstance.value.overrideIndicator(overrideConfig, paneId);
+      }
+      
       return paneId;
     }
   }
