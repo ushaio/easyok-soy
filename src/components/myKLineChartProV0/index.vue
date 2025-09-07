@@ -1,20 +1,18 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { DefaultDatafeed, KLineChartPro } from '@/components/klinecharts-pro-v0';
+import { KLineChartPro } from '@/components/klinecharts-pro-v0';
 import type { ChartPro } from '@/components/klinecharts-pro-v0';
 
 // 导入类型定义
 import type {
-  CustomDatafeedConfig,
   Datafeed,
   KLineDataItem,
-  MockDataConfig,
   MyKLineChartProInstance,
   MyKLineChartProOptions,
   Period,
   SymbolInfo
 } from './types';
-import { DEFAULT_MOCK_CONFIG, DEFAULT_OPTIONS, DEFAULT_PERIODS, DEFAULT_SYMBOLS } from './types';
+import { DEFAULT_OPTIONS, DEFAULT_PERIODS, DEFAULT_SYMBOLS } from './types';
 
 defineOptions({
   name: 'MyKLineChartProV0'
@@ -23,25 +21,25 @@ defineOptions({
 interface Props {
   /** 组件配置选项 */
   options?: MyKLineChartProOptions;
-  /** 模拟数据配置 */
-  mockConfig?: MockDataConfig;
-  /** 是否使用模拟数据 */
-  useMockData?: boolean;
+  /** K线数据 */
+  data?: KLineDataItem[];
   /** 图表高度 */
   height?: string | number;
   /** 图表宽度 */
   width?: string | number;
   /** 是否自动调整大小 */
   autoResize?: boolean;
+  /** 默认周期 */
+  defaultPeriod?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   options: () => ({}),
-  mockConfig: () => DEFAULT_MOCK_CONFIG,
-  useMockData: true,
+  data: () => ([]),
   height: '600px',
   width: '100%',
-  autoResize: true
+  autoResize: true,
+  defaultPeriod: '1d'
 });
 
 const emit = defineEmits<{
@@ -82,16 +80,9 @@ const chartStyle = computed(() => ({
     typeof mergedOptions.value.height === 'number' ? `${mergedOptions.value.height}px` : mergedOptions.value.height
 }));
 
-// 模拟数据生成器
-class MockDatafeed implements Datafeed {
-  private config: MockDataConfig;
-
-  constructor(config: MockDataConfig) {
-    this.config = config;
-  }
-
+// 简化数据获取器，只提供基本结构
+class SimpleDatafeed implements Datafeed {
   async searchSymbols(search?: string): Promise<SymbolInfo[]> {
-    // 返回匹配的默认交易对
     return DEFAULT_SYMBOLS.filter(
       symbol =>
         !search ||
@@ -101,89 +92,16 @@ class MockDatafeed implements Datafeed {
   }
 
   async getHistoryKLineData(symbol: SymbolInfo, period: Period, from: number, to: number): Promise<KLineDataItem[]> {
-    const data: KLineDataItem[] = [];
-    const periodMs = this.getPeriodMs(period);
-    const { startPrice, volatility, volume, trend } = this.config;
-
-    let currentPrice = startPrice;
-    let currentTime = from;
-
-    // 趋势因子
-    const trendFactor = trend === 'up' ? 1.0001 : trend === 'down' ? 0.9999 : 1;
-
-    while (currentTime <= to) {
-      // 生成OHLC数据
-      const open = currentPrice;
-      const change = (Math.random() - 0.5) * volatility * currentPrice;
-      const close = Math.max(open + change, 0.01);
-
-      // 应用趋势
-      currentPrice = close * trendFactor;
-
-      const high = Math.max(open, close) * (1 + Math.random() * volatility * 0.5);
-      const low = Math.min(open, close) * (1 - Math.random() * volatility * 0.5);
-      const vol = Math.floor(Math.random() * (volume.max - volume.min) + volume.min);
-
-      data.push({
-        timestamp: currentTime,
-        open: Number(open.toFixed(2)),
-        close: Number(close.toFixed(2)),
-        high: Number(high.toFixed(2)),
-        low: Number(low.toFixed(2)),
-        volume: vol
-      });
-
-      currentTime += periodMs;
-    }
-
-    return data;
+    // 返回外部传入的数据，由业务页面负责数据获取
+    return [];
   }
 
   subscribe(symbol: SymbolInfo, period: Period, callback: (data: KLineDataItem) => void): void {
-    // 模拟实时数据推送
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const lastPrice = 50000; // 应该从最后一条数据获取
-      const change = (Math.random() - 0.5) * 0.01 * lastPrice;
-      const close = Math.max(lastPrice + change, 0.01);
-
-      const mockData: KLineDataItem = {
-        timestamp: now,
-        open: lastPrice,
-        close: Number(close.toFixed(2)),
-        high: Number((Math.max(lastPrice, close) * 1.001).toFixed(2)),
-        low: Number((Math.min(lastPrice, close) * 0.999).toFixed(2)),
-        volume: Math.floor(Math.random() * 100 + 50)
-      };
-
-      callback(mockData);
-    }, 5000); // 每5秒更新一次
-
-    // 存储interval用于清理
-    this.intervals.set(`${symbol.ticker}-${period.text}`, interval);
+    // 实时数据功能已移除，此处仅保留接口兼容性
   }
 
   unsubscribe(symbol: SymbolInfo, period: Period): void {
-    const key = `${symbol.ticker}-${period.text}`;
-    const interval = this.intervals.get(key);
-    if (interval) {
-      clearInterval(interval);
-      this.intervals.delete(key);
-    }
-  }
-
-  private intervals = new Map<string, NodeJS.Timeout>();
-
-  private getPeriodMs(period: Period): number {
-    const { multiplier, timespan } = period;
-    const baseMs = {
-      minute: 60 * 1000,
-      hour: 60 * 60 * 1000,
-      day: 24 * 60 * 60 * 1000,
-      week: 7 * 24 * 60 * 60 * 1000,
-      month: 30 * 24 * 60 * 60 * 1000
-    };
-    return (baseMs[timespan] || baseMs.day) * multiplier;
+    // 实时数据功能已移除，此处仅保留接口兼容性
   }
 }
 
@@ -210,14 +128,12 @@ async function initChart() {
     state.isLoading = true;
     state.error = null;
 
-    // 准备数据源
-    let datafeed: Datafeed;
-    if (props.useMockData) {
-      datafeed = new MockDatafeed(props.mockConfig);
-    } else if (mergedOptions.value.datafeed) {
-      datafeed = mergedOptions.value.datafeed;
-    } else {
-      throw new Error('No datafeed provided');
+    // 准备简化数据源
+    console.log('🔗 创建简化数据源...');
+    const datafeed = new SimpleDatafeed();
+    
+    if (!datafeed) {
+      throw new Error('Failed to create datafeed');
     }
 
     // 创建最简化的图表配置
@@ -330,6 +246,21 @@ function setTheme(theme: string) {
     }
   }
 }
+
+// 监听数据变化
+watch(
+  () => props.data,
+  (newData) => {
+    if (chartInstance.value && state.isReady && newData && newData.length > 0) {
+      console.log(`📊 接收到新数据 ${newData.length} 条，更新图表`);
+      // 更新图表数据
+      if (chartInstance.value.setData) {
+        chartInstance.value.setData(newData);
+      }
+    }
+  },
+  { deep: true }
+);
 
 // 监听配置变化
 watch(
