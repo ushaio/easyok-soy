@@ -183,6 +183,13 @@ const handleIndicatorToggle = (indicatorName: string, enabled: boolean) => {
 const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
   const commonConfig = COMMON_INDICATORS[indicatorName as keyof typeof COMMON_INDICATORS];
 
+  console.log(`📊 开始创建指标配置: ${indicatorName}`, {
+    mainChartIndicators: props.mainChartIndicators,
+    subChartIndicators: props.subChartIndicators,
+    isInMainChart: props.mainChartIndicators.includes(indicatorName),
+    isInSubChart: props.subChartIndicators.includes(indicatorName)
+  });
+
   if (!commonConfig) {
     // 基础配置
     return {
@@ -203,9 +210,11 @@ const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
     (config as any).series = commonConfig.series;
   }
 
-  // 副图指标需要单独面板
-  // 修正判断逻辑：使用指标列表来判断是否为副图指标
-  if (props.subChartIndicators.includes(indicatorName)) {
+  // 重要：只有明确在副图指标列表中的才添加paneOptions
+  const isSubChartIndicator = props.subChartIndicators.includes(indicatorName);
+  const isMainChartIndicator = props.mainChartIndicators.includes(indicatorName);
+  
+  if (isSubChartIndicator) {
     config.paneOptions = {
       height: 150,
       minHeight: 100,
@@ -214,8 +223,10 @@ const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
     };
   }
 
-  console.log(`📊 创建指标配置: ${indicatorName}`, {
-    isSubChart: props.subChartIndicators.includes(indicatorName),
+  console.log(`📊 指标配置创建完成: ${indicatorName}`, {
+    isMainChart: isMainChartIndicator,
+    isSubChart: isSubChartIndicator,
+    hasPaneOptions: !!config.paneOptions,
     config
   });
 

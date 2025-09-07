@@ -221,7 +221,8 @@ async function createIndicators() {
         hasPaneOptions: !!indicator.paneOptions,
         paneOptions: indicator.paneOptions,
         calcParams: indicator.calcParams,
-        series: (indicator as any).series
+        series: (indicator as any).series,
+        expectedPane: indicator.paneOptions ? '副图(新面板)' : '主图(candle_pane)'
       });
 
       const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions || null);
@@ -231,6 +232,7 @@ async function createIndicators() {
         emit('indicatorCreated', { name: indicator.name, paneId });
         console.log(`✅ 指标创建成功: ${indicator.name} -> ${paneId}`, {
           isMainPane: paneId === 'candle_pane',
+          paneType: paneId === 'candle_pane' ? '主图面板' : '副图面板',
           paneId
         });
       } else {
