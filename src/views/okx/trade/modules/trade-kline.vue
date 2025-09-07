@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { buildKLineParams, fetchKLineData } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
@@ -230,10 +230,56 @@ const handlePeriodChange = async (period: string) => {
   // 后台加载新周期数据，不显示加载状态
   await loadKLineDataSilently(period);
 };
-// 组件挂载后加载初始数据
-import { onMounted } from 'vue';
+
+// 处理组件可见性变化事件（如果需要的话）
+const handleVisibilityChange = async (visible: boolean, period: string) => {
+  console.log(`👁️ 接收到组件可见性变化: ${visible}, 周期: ${period}`);
+
+  if (visible && props.instId) {
+    // 组件显示时，清空数据状态并加载数据
+    console.log('🚀 组件显示，准备加载数据...');
+    chartState.klineData = [];
+    chartState.hasMore = true;
+    chartState.earliestTimestamp = 0;
+    chartState.currentTimeframe = period;
+
+    await loadKLineData(period);
+  } else if (!visible) {
+    // 组件隐藏时，清空数据状态（图表销毁由组件内部处理）
+    console.log('❌ 组件隐藏，清理数据状态');
+    chartState.klineData = [];
+    chartState.hasMore = true;
+    chartState.earliestTimestamp = 0;
+  }
+};
+
+// 处理图表销毁事件
+const handleChartDispose = () => {
+  console.log('🗑️ 接收到图表销毁事件');
+};
+
+// 监听交易对变化
+watch(
+  () => props.instId,
+  async newInstId => {
+    if (newInstId) {
+      console.log(`🔄 交易对变化: ${newInstId}`);
+      chartState.klineData = [];
+      chartState.hasMore = true;
+      chartState.earliestTimestamp = 0;
+      await loadKLineData();
+    }
+  }
+);
+
+// 组件挂载和卸载
 onMounted(async () => {
+  console.log('🔧 交易页K线组件挂载完成');
   await loadKLineData();
+});
+
+onUnmounted(() => {
+  console.log('🗑️ 交易页K线组件卸载');
 });
 
 // 暴露组件引用给父组件
@@ -277,6 +323,8 @@ defineExpose({
           @load-more-data="handleLoadMoreData"
           @period-change="handlePeriodChange"
           @period-loaded="handlePeriodLoaded"
+          @visibility-change="handleVisibilityChange"
+          @chart-dispose="handleChartDispose"
         />
       </div>
     </NCard>
