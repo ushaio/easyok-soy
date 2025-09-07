@@ -22,7 +22,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   login: () => import("@/views/_builtin/login/index.vue"),
   "social-callback": () => import("@/views/_builtin/social-callback/index.vue"),
   "user-center": () => import("@/views/_builtin/user-center/index.vue"),
-  "admin_instrument_admin-exchange-instrument": () => import("@/views/admin/instrument/admin-exchange-instrument/index.vue"),
   admin_instrument: () => import("@/views/admin/instrument/index.vue"),
   conn_userapi: () => import("@/views/conn/userapi/index.vue"),
   conn_ws: () => import("@/views/conn/ws/index.vue"),

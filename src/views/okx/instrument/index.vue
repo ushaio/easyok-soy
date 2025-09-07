@@ -144,7 +144,13 @@ const {
   searchParams,
   resetSearchParams
 } = useTable({
-  apiFn: (params: any) => fetchGetExchangeInstrumentList(selectedExchange.value, params),
+  apiFn: (params: any) => {
+    console.log('🌐 API调用参数:', {
+      exchange: selectedExchange.value,
+      params
+    });
+    return fetchGetExchangeInstrumentList(selectedExchange.value, params);
+  },
   apiParams: {
     pageNum: 1,
     pageSize: 20,
@@ -152,7 +158,7 @@ const {
     quoteCurrency: 'USDT', // 默认USDT，与activeQuoteCurrency保持一致
     searchValue: null
   },
-  immediate: true,
+  immediate: false, // 先设置为false，让我们在onMounted中手动调用
   columns: () => [
     {
       key: 'favorite',
@@ -471,10 +477,24 @@ function handleResetSearch() {
 }
 
 onMounted(async () => {
+  console.log('🔧 页面挂载开始');
+  console.log('📊 当前筛选状态:', {
+    activeMarket: activeMarket.value,
+    activeQuoteCurrency: activeQuoteCurrency.value,
+    activeInstType: activeInstType.value
+  });
+  
   // 确保初始筛选参数与默认值一致
-  Object.assign(searchParams, filteredSearchParams.value);
+  const finalParams = filteredSearchParams.value;
+  console.log('🔄 计算后的筛选参数:', finalParams);
+  
+  Object.assign(searchParams, finalParams);
+  console.log('✅ 最终searchParams:', JSON.parse(JSON.stringify(searchParams)));
+  
   // 重新获取数据
   await getData();
+  console.log('📈 数据获取完成，数据量:', data.value.length);
+  
   loadFavorites();
   startPriceUpdate();
 });
