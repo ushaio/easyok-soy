@@ -283,11 +283,7 @@ watch(
   async newShow => {
     if (newShow && props.instId) {
       // 等待Modal完全显示后再加载数据
-      await nextTick();
-      // 额外等待确保DOM完全渲染
-      setTimeout(async () => {
-        await loadKLineData();
-      }, 100);
+      await loadKLineData();
     }
   }
 );
