@@ -236,31 +236,18 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
   console.log('📊 Modal chart data loaded, count:', data.length);
 };
 
-// 处理周期加载完成事件（组件初始化时）
+// 处理周期加载完成事件（组件初始化时） - 组件内部会自动处理数据加载
 const handlePeriodLoaded = async (period: string) => {
   console.log('📅 弹窗接收到周期加载完成:', period);
-  chartState.currentTimeframe = period; // 保存周期状态
-
-  // 只有在弹窗显示状态下才加载数据
-  if (props.show && props.instId) {
-    // 清空当前数据并加载初始数据
-    chartState.klineData = [];
-    chartState.hasMore = true;
-    chartState.earliestTimestamp = 0;
-
-    await loadKLineData(period);
-  }
+  // 只需要更新本地状态，组件内部会处理数据加载
+  chartState.currentTimeframe = period;
 };
 
-// 处理周期变化事件（用户主动切换） - 无感切换
+// 处理周期变化事件（用户主动切换） - 组件内部会自动处理静默加载
 const handlePeriodChange = async (period: string) => {
   console.log('⏰ 弹窗接收到周期变化:', period);
-
-  // 保存新周期但不清空当前数据，保持图表显示
+  // 只需要更新本地状态，组件内部会处理静默加载
   chartState.currentTimeframe = period;
-
-  // 后台加载新周期数据，不显示加载状态
-  await loadKLineDataSilently(period);
 };
 
 // 处理组件可见性变化事件
