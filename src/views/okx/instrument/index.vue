@@ -589,12 +589,7 @@ onUnmounted(() => {
     </NCard>
 
     <!-- K线弹窗组件 -->
-    <KlineModal 
-      v-model:show="showKlineModal"
-      :instrument="currentInstrument"
-      :exchange="selectedExchange"
-      @close="showKlineModal = false"
-    />
+    <KlineModal v-model:show="showKlineModal" :inst-id="currentInstrument" :exchange-code="selectedExchange" />
   </div>
 </template>
 
