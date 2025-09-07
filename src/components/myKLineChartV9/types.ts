@@ -18,6 +18,16 @@ export interface KLineDataItem {
   turnover?: number;
 }
 
+// 数据加载器接口
+export interface DataLoader {
+  // 同步加载数据（显示加载状态）
+  loadData?: (period: string) => Promise<KLineDataItem[]>;
+  // 静默加载数据（无加载状态）
+  loadDataSilently?: (period: string) => Promise<KLineDataItem[]>;
+  // 历史数据加载
+  loadMoreData?: (period: string, afterTimestamp: number) => Promise<KLineDataItem[]>;
+}
+
 // 图表配置选项
 export interface MyKLineChartOptions {
   // 基础配置
@@ -49,6 +59,9 @@ export interface MyKLineChartOptions {
   // 最小可见蜡烛数
   leftMinVisibleBarCount?: number;
   rightMinVisibleBarCount?: number;
+
+  // 数据加载器配置
+  dataLoader?: DataLoader;
 }
 
 // 指标配置接口
