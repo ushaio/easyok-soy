@@ -189,11 +189,20 @@ class MockDatafeed implements Datafeed {
 
 // 初始化图表
 async function initChart() {
+  console.log('🔄 开始初始化图表...');
+  console.log('📍 chartContainer.value:', chartContainer.value);
+  
   if (!chartContainer.value) {
-    const error = new Error('Chart container not found');
-    state.error = error;
-    emit('error', error);
-    return;
+    console.error('❌ 图表容器未找到，等待DOM渲染...');
+    // 等待更长时间重试
+    await new Promise(resolve => setTimeout(resolve, 100));
+    if (!chartContainer.value) {
+      const error = new Error('Chart container not found after retry');
+      console.error('❌', error);
+      state.error = error;
+      emit('error', error);
+      return;
+    }
   }
 
   try {
@@ -342,7 +351,10 @@ watch(
 let resizeObserver: ResizeObserver | null = null;
 
 onMounted(async () => {
+  // 确保DOM完全渲染后再初始化
   await nextTick();
+  // 再等待一个微任务，确保所有响应式更新完成
+  await new Promise(resolve => setTimeout(resolve, 0));
   await initChart();
 
   // 设置自动调整大小
@@ -400,7 +412,10 @@ defineExpose({
 
 <template>
   <div class="my-kline-chart-pro-v0">
-    <!-- 加载状态 -->
+    <!-- 图表容器 - 始终渲染，避免DOM查找问题 -->
+    <div :id="chartId" ref="chartContainer" class="chart-container" :style="chartStyle" />
+    
+    <!-- 加载状态叠加层 -->
     <div v-if="state.isLoading" class="loading-overlay">
       <div class="loading-spinner">
         <div class="spinner"></div>
@@ -408,7 +423,7 @@ defineExpose({
       </div>
     </div>
 
-    <!-- 错误状态 -->
+    <!-- 错误状态叠加层 -->
     <div v-else-if="state.error" class="error-overlay">
       <div class="error-content">
         <h3>图表加载失败</h3>
@@ -416,9 +431,6 @@ defineExpose({
         <button class="retry-button" @click="initChart">重试</button>
       </div>
     </div>
-
-    <!-- 图表容器 -->
-    <div v-else :id="chartId" ref="chartContainer" class="chart-container" :style="chartStyle" />
   </div>
 </template>
 
