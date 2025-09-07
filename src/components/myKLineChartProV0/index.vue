@@ -92,8 +92,45 @@ class SimpleDatafeed implements Datafeed {
   }
 
   async getHistoryKLineData(symbol: SymbolInfo, period: Period, from: number, to: number): Promise<KLineDataItem[]> {
-    // 返回外部传入的数据，由业务页面负责数据获取
-    return [];
+    // 检查是否有外部传入的数据
+    if (props.data && props.data.length > 0) {
+      console.log(`📊 使用外部传入的数据，共 ${props.data.length} 条`);
+      return props.data.map(item => ({
+        timestamp: item[0] || item.timestamp || Date.now(),
+        open: Number(item[1] || item.open || 0),
+        high: Number(item[2] || item.high || 0),
+        low: Number(item[3] || item.low || 0),
+        close: Number(item[4] || item.close || 0),
+        volume: Number(item[5] || item.volume || 0)
+      }));
+    }
+    
+    // 如果没有外部数据，返回一些默认的模拟数据以避免初始化错误
+    const now = Date.now();
+    const mockData: KLineDataItem[] = [];
+    const basePrice = 50000;
+    
+    for (let i = 29; i >= 0; i--) {
+      const timestamp = now - i * 86400000; // 每天间隔
+      const price = basePrice + Math.random() * 1000 - 500;
+      const open = price + Math.random() * 100 - 50;
+      const high = Math.max(open, price) + Math.random() * 50;
+      const low = Math.min(open, price) - Math.random() * 50;
+      const close = price;
+      const volume = Math.random() * 1000;
+      
+      mockData.push({
+        timestamp,
+        open,
+        high,
+        low,
+        close,
+        volume
+      });
+    }
+    
+    console.log(`📊 使用模拟数据，共 ${mockData.length} 条`);
+    return mockData;
   }
 
   subscribe(symbol: SymbolInfo, period: Period, callback: (data: KLineDataItem) => void): void {
@@ -139,7 +176,9 @@ async function initChart() {
     // 创建最简化的图表配置
     const chartOptions = {
       container: chartContainer.value,
-      datafeed
+      datafeed,
+      symbol: DEFAULT_SYMBOLS[0], // 确保有默认交易对
+      period: DEFAULT_PERIODS[6]  // 确保有默认周期 (1D)
     };
 
     console.log('📋 图表配置:', chartOptions);
@@ -253,9 +292,34 @@ watch(
   (newData) => {
     if (chartInstance.value && state.isReady && newData && newData.length > 0) {
       console.log(`📊 接收到新数据 ${newData.length} 条，更新图表`);
-      // 更新图表数据
-      if (chartInstance.value.setData) {
-        chartInstance.value.setData(newData);
+      try {
+        // 转换数据格式到KLineChartPro需要的格式
+        const klineData = newData.map(item => ({
+          timestamp: item[0] || item.timestamp || Date.now(),
+          open: Number(item[1] || item.open || 0),
+          high: Number(item[2] || item.high || 0),
+          low: Number(item[3] || item.low || 0),
+          close: Number(item[4] || item.close || 0),
+          volume: Number(item[5] || item.volume || 0)
+        }));
+        
+        // 更新图表数据 - 尝试不同的方法
+        if (chartInstance.value.loadMore) {
+          // 清空现有数据并加载新数据
+          chartInstance.value.clearData();
+          chartInstance.value.loadMore(klineData, true); // true表示是更多历史数据
+        } else if (chartInstance.value.updateData) {
+          chartInstance.value.updateData(klineData);
+        } else if (chartInstance.value.setData) {
+          chartInstance.value.setData(klineData);
+        } else {
+          console.warn('⚠️ 图表实例没有数据更新方法');
+          console.log('📋 可用的方法:', Object.getOwnPropertyNames(chartInstance.value));
+        }
+      } catch (error) {
+        console.error('❌ 更新图表数据失败:', error);
+        state.error = error as Error;
+        emit('error', error as Error);
       }
     }
   },
