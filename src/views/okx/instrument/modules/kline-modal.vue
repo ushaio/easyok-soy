@@ -282,11 +282,8 @@ watch(
   () => props.show,
   async newShow => {
     if (newShow && props.instId) {
-      // 等待Modal动画完成后再初始化图表
-      await nextTick();
-      setTimeout(async () => {
-        await loadKLineData();
-      }, 300); // 等待300ms确保Modal完全显示
+      // Modal刚打开时立即加载数据
+      await loadKLineData();
     }
   }
 );
@@ -341,15 +338,15 @@ onUnmounted(() => {
     transform-origin="center"
   >
     <div class="modal-content">
-      <!-- 加载状态 -->
-      <div v-if="chartState.isLoadingData" class="loading-container">
+      <!-- 加载状态叠加层 -->
+      <div v-if="chartState.isLoadingData" class="loading-overlay">
         <NSpin size="large">
           <template #description>正在加载K线数据...</template>
         </NSpin>
       </div>
 
-      <!-- 图表容器 -->
-      <div v-else-if="chartState.klineData.length > 0" class="chart-wrapper">
+      <!-- 图表容器 - 总是渲染，避免重复创建销毁 -->
+      <div class="chart-wrapper">
         <MyKLineChartV9
           ref="chartRef"
           :data="chartState.klineData"
@@ -366,8 +363,8 @@ onUnmounted(() => {
         />
       </div>
 
-      <!-- 无数据提示 -->
-      <div v-else class="no-data-container">
+      <!-- 无数据提示叠加层 -->
+      <div v-if="!chartState.isLoadingData && chartState.klineData.length === 0" class="no-data-overlay">
         <NEmpty description="暂无K线数据" />
       </div>
     </div>
@@ -389,13 +386,24 @@ onUnmounted(() => {
   flex-direction: column;
   height: 700px;
   background: var(--modal-bg-color);
+  position: relative; /* 为叠加层提供定位基础 */
 }
 
-.loading-container {
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100%;
+  background: rgba(255, 255, 255, 0.8);
+  z-index: 10;
+}
+
+:global(.dark) .loading-overlay {
+  background: rgba(26, 26, 26, 0.8);
 }
 
 .chart-wrapper {
@@ -412,11 +420,17 @@ onUnmounted(() => {
   max-height: 600px;
 }
 
-.no-data-container {
+.no-data-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100%;
+  background: var(--chart-bg-color);
+  z-index: 5;
 }
 
 /* 暗色主题适配 - 支持系统主题和手动切换 */
