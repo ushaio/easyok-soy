@@ -225,7 +225,22 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
   console.log('📊 Modal chart data loaded, count:', data.length);
 };
 
-// 处理周期变化事件
+// 处理周期加载完成事件（组件初始化时）
+const handlePeriodLoaded = async (period: string) => {
+  console.log('📅 弹窗接收到周期加载完成:', period);
+  
+  // 只有在弹窗显示状态下才加载数据
+  if (props.show && props.instId) {
+    // 清空当前数据并加载初始数据
+    chartState.klineData = [];
+    chartState.hasMore = true;
+    chartState.earliestTimestamp = 0;
+    
+    await loadKLineData(period);
+  }
+};
+
+// 处理周期变化事件（用户主动切换）
 const handlePeriodChange = async (period: string) => {
   console.log('⏰ 弹窗接收到周期变化:', period);
 
@@ -243,8 +258,8 @@ watch(
   () => props.show,
   async newShow => {
     if (newShow && props.instId) {
-      // 等待Modal完全显示后再加载数据
-      await loadKLineData();
+      console.log('🚀 弹窗打开，等待周期组件加载完成...');
+      // 不在这里立即加载数据，等待periodLoaded事件触发
     }
   }
 );
@@ -329,6 +344,7 @@ onUnmounted(() => {
             @data-loaded="handleDataLoaded"
             @load-more-data="handleLoadMoreData"
             @period-change="handlePeriodChange"
+            @period-loaded="handlePeriodLoaded"
           />
         </div>
       </div>

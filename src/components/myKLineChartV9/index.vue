@@ -113,6 +113,7 @@ const emit = defineEmits<{
 
   // 新增容器级别事件
   periodChange: [period: string];
+  periodLoaded: [period: string];  // 新增：周期加载完成事件
   themeChange: [theme: string];
   chartTypeChange: [type: string];
   styleChange: [style: string, enabled: boolean];
@@ -164,8 +165,10 @@ const handlePeriodChange = (period: string) => {
 };
 
 const handlePeriodLoaded = (period: string) => {
+  // 周期加载完成，同步状态并发出loaded事件（区别于change事件）
+  console.log('📅 周期加载完成，同步状态:', period);
   currentPeriod.value = period;
-  emit('periodChange', period);
+  emit('periodLoaded', period); // 使用不同的事件名
 };
 
 // === 主题和样式相关事件处理 ===
