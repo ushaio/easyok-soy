@@ -481,69 +481,86 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-12px overflow-hidden lt-sm:overflow-auto">
-    <!-- 主体内容 -->
-    <NCard :bordered="false" size="small" class="flex-1-hidden card-wrapper">
-      <!-- 顶部操作栏 -->
+  <div class="instrument-page h-full flex flex-col overflow-hidden">
+    <!-- 主体内容区 -->
+    <NCard :bordered="false" size="small" class="flex-1 flex flex-col overflow-hidden">
+      <!-- 顶部操作栏 - 固定高度 -->
       <div class="market-header">
         <div class="header-left">
-          <NSelect
-            v-model:value="selectedExchange"
-            :options="exchangeOptions"
-            size="small"
-            style="width: 120px; margin-right: 16px"
-            @update:value="handleExchangeChange"
-          />
+          <!-- 交易所选择 -->
+          <div class="filter-section">
+            <span class="filter-label">交易所</span>
+            <NSelect
+              v-model:value="selectedExchange"
+              :options="exchangeOptions"
+              size="small"
+              style="width: 100px"
+              @update:value="handleExchangeChange"
+            />
+          </div>
 
           <!-- 市场类型 -->
-          <NTabs
-            v-model:value="activeMarket"
-            type="segment"
-            size="small"
-            style="margin-right: 16px"
-            @update:value="handleMarketChange"
-          >
-            <NTabPane v-for="market in marketTypes" :key="market.key" :name="market.key" :tab="market.label">
-              <template #tab>
-                <span class="tab-label">
-                  <span>{{ market.icon }}</span>
-                  <span>{{ market.label }}</span>
-                </span>
-              </template>
-            </NTabPane>
-          </NTabs>
+          <div class="filter-section">
+            <span class="filter-label">市场</span>
+            <NTabs
+              v-model:value="activeMarket"
+              type="segment"
+              size="small"
+              @update:value="handleMarketChange"
+            >
+              <NTabPane v-for="market in marketTypes" :key="market.key" :name="market.key">
+                <template #tab>
+                  <span class="tab-label">
+                    <span>{{ market.icon }}</span>
+                    <span>{{ market.label }}</span>
+                  </span>
+                </template>
+              </NTabPane>
+            </NTabs>
+          </div>
 
           <!-- 计价货币 -->
-          <NTabs
-            v-model:value="activeQuoteCurrency"
-            type="segment"
-            size="small"
-            style="margin-right: 16px"
-            @update:value="handleQuoteCurrencyChange"
-          >
-            <NTabPane v-for="quote in quoteCurrencyTypes" :key="quote.key" :name="quote.key" :tab="quote.label">
-              <template #tab>
-                <span class="tab-label">
-                  <span>{{ quote.icon }}</span>
-                  <span>{{ quote.label }}</span>
-                </span>
-              </template>
-            </NTabPane>
-          </NTabs>
+          <div class="filter-section">
+            <span class="filter-label">计价货币</span>
+            <NTabs
+              v-model:value="activeQuoteCurrency"
+              type="segment"
+              size="small"
+              @update:value="handleQuoteCurrencyChange"
+            >
+              <NTabPane v-for="quote in quoteCurrencyTypes" :key="quote.key" :name="quote.key">
+                <template #tab>
+                  <span class="tab-label">
+                    <span>{{ quote.icon }}</span>
+                    <span>{{ quote.label }}</span>
+                  </span>
+                </template>
+              </NTabPane>
+            </NTabs>
+          </div>
 
           <!-- 交易类型 -->
-          <NTabs v-model:value="activeInstType" type="segment" size="small" @update:value="handleInstTypeChange">
-            <NTabPane v-for="inst in instTypes" :key="inst.key" :name="inst.key" :tab="inst.label">
-              <template #tab>
-                <span class="tab-label">
-                  <span>{{ inst.icon }}</span>
-                  <span>{{ inst.label }}</span>
-                </span>
-              </template>
-            </NTabPane>
-          </NTabs>
+          <div class="filter-section">
+            <span class="filter-label">类型</span>
+            <NTabs 
+              v-model:value="activeInstType" 
+              type="segment" 
+              size="small" 
+              @update:value="handleInstTypeChange"
+            >
+              <NTabPane v-for="inst in instTypes" :key="inst.key" :name="inst.key">
+                <template #tab>
+                  <span class="tab-label">
+                    <span>{{ inst.icon }}</span>
+                    <span>{{ inst.label }}</span>
+                  </span>
+                </template>
+              </NTabPane>
+            </NTabs>
+          </div>
         </div>
 
+        <!-- 右侧操作区 -->
         <div class="market-controls">
           <NSpace align="center" size="small">
             <NInput
@@ -573,115 +590,225 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- 数据表格 -->
-      <NDataTable
-        :columns="columns"
-        :data="data"
-        size="small"
-        :scroll-x="1200"
-        :loading="loading"
-        remote
-        :row-key="row => row.instId"
-        :pagination="mobilePagination"
-        :row-class-name="() => 'market-row'"
-        class="modern-table"
-      />
+      <!-- 数据表格区域 - 自适应剩余高度 -->
+      <div class="table-container flex-1 overflow-hidden">
+        <NDataTable
+          :columns="columns"
+          :data="data"
+          size="small"
+          :scroll-x="1200"
+          :loading="loading"
+          remote
+          :row-key="row => row.instId"
+          :pagination="mobilePagination"
+          :row-class-name="() => 'market-row'"
+          class="modern-table"
+          :max-height="'100%'"
+          virtual-scroll
+        />
+      </div>
     </NCard>
 
     <!-- K线弹窗组件 -->
-    <KlineModal v-model:show="showKlineModal" :inst-id="currentInstrument" :exchange-code="selectedExchange" />
+    <KlineModal 
+      v-model:show="showKlineModal" 
+      :inst-id="currentInstrument" 
+      :exchange-code="selectedExchange" 
+    />
   </div>
 </template>
 
 <style scoped>
-.card-wrapper {
-  --n-color: var(--card-color);
+/* 页面整体布局 */
+.instrument-page {
+  background: var(--n-body-color);
+  padding: 12px;
 }
 
+/* 顶部操作栏样式 */
 .market-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 16px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--n-border-color);
-  background: var(--n-color);
+  background: var(--n-card-color);
   flex-shrink: 0;
+  min-height: 80px;
+  gap: 16px;
 }
 
 .header-left {
   display: flex;
   align-items: center;
+  gap: 24px;
+  flex: 1;
+}
+
+.filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.filter-label {
+  font-size: 12px;
+  color: var(--n-text-color-depth-3);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .tab-label {
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  padding: 0 6px;
+  gap: 4px;
+  font-size: 13px;
+  padding: 2px 8px;
+  font-weight: 500;
 }
 
 .market-controls {
-  flex: 0 0 auto;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
+/* 表格容器 */
+.table-container {
+  position: relative;
+  background: var(--n-card-color);
+}
+
+/* 表格样式优化 */
 :deep(.modern-table) {
+  height: 100%;
+  
+  .n-data-table-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .n-data-table-base-table-header {
+    flex-shrink: 0;
+    background: var(--n-color);
+    border-bottom: 2px solid var(--n-border-color);
+  }
+  
+  .n-data-table-base-table-body {
+    flex: 1;
+    min-height: 0;
+  }
+  
+  .n-data-table__pagination {
+    flex-shrink: 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--n-border-color);
+    background: var(--n-card-color);
+    justify-content: center;
+  }
+
+  /* 行样式 */
   .market-row {
-    transition: background-color 0.2s ease;
+    transition: all 0.2s ease;
     cursor: pointer;
+    border-bottom: 1px solid var(--n-border-color);
 
     &:hover {
       background: var(--n-color-hover) !important;
+      transform: translateZ(0);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
   }
 
-  /* 确保表格内容区域有正确的高度 */
-  .n-data-table-wrapper {
-    max-height: calc(100vh - 300px);
-    overflow: auto;
+  /* 表头样式 */
+  .n-data-table-th {
+    background: var(--n-color) !important;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--n-text-color-depth-2) !important;
+    border-bottom: 2px solid var(--n-border-color) !important;
   }
 
-  /* 确保分页器显示 */
-  .n-data-table__pagination {
-    flex-shrink: 0;
-    padding: 8px 0;
-    border-top: 1px solid var(--n-border-color);
+  /* 单元格样式 */
+  .n-data-table-td {
+    padding: 12px 16px !important;
+    font-size: 13px;
+    border-bottom: 1px solid var(--n-border-color-shallow) !important;
   }
 }
 
+/* 动画效果 */
 .animate-spin {
   animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* 响应式设计 */
+@media (max-width: 1200px) {
+  .header-left {
+    gap: 16px;
+  }
+  
+  .filter-section {
+    gap: 4px;
+  }
+  
+  .tab-label {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+}
+
 @media (max-width: 768px) {
+  .instrument-page {
+    padding: 8px;
+  }
+  
   .market-header {
     flex-direction: column;
-    gap: 8px;
     align-items: stretch;
+    padding: 12px 16px;
+    gap: 12px;
+    min-height: auto;
   }
 
   .header-left {
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
+    align-items: stretch;
+  }
+  
+  .filter-section {
+    gap: 6px;
   }
 
   .market-controls {
     width: 100%;
     justify-content: space-between;
+  }
+  
+  :deep(.modern-table) {
+    .n-data-table-td {
+      padding: 8px 12px !important;
+      font-size: 12px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .market-controls {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .market-controls :deep(.n-input) {
+    width: 100% !important;
   }
 }
 </style>
