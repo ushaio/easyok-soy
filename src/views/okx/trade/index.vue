@@ -32,7 +32,6 @@ import {
 } from '@vicons/antd';
 import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
-import { type SubscriptionCallback, okxWebSocketManager } from '@/utils/okxWebSocketManager';
 import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
 import TradeKLine from './modules/trade-kline.vue';
 
@@ -46,11 +45,6 @@ const route = useRoute();
 const router = useRouter();
 const tabStore = useTabStore();
 const { routerPushByKey } = useRouterPush();
-
-// WebSocket管理
-const componentName = 'OkxTrade';
-const subscriptionIds = ref<string[]>([]);
-const isComponentActive = ref(true);
 
 // 使用 computed 获取路由参数
 const routeQuery = computed(() => JSON.stringify(route.query));
@@ -103,37 +97,17 @@ function handleGoBack() {
 const loading = ref(false);
 const activeTab = ref('limit');
 
-// 优化后的路由参数变化监听
+// 简化的路由参数监听
 watch(
   routeQuery,
   () => {
-    console.log('路由参数变化，重新加载数据和订阅');
-
-    // 先清理之前的订阅
-    if (subscriptionIds.value.length > 0) {
-      try {
-        const wsManager = okxWebSocketManager.getInstance();
-        subscriptionIds.value.forEach(id => {
-          wsManager.unsubscribe(id, componentName);
-        });
-        subscriptionIds.value = [];
-        console.log('已清理之前的订阅');
-      } catch (error) {
-        console.error('清理之前的订阅失败:', error);
-      }
-    }
-
+    console.log('路由参数变化，重新加载数据');
+    
     // 更新Tab标题
     setTabTitle();
-
+    
     // 重新加载数据
     loadMarketData();
-
-    // 延迟订阅，确保数据加载完成
-    setTimeout(() => {
-      subscribeMarketData();
-    }, 500);
-
     loadPositions();
   },
   { immediate: true }
@@ -195,10 +169,6 @@ const aiSuggestion = ref({
   riskLevel: '中',
   updateTime: '14:32:15'
 });
-
-// WebSocket调试状态
-const debugInfo = ref<any>({});
-const showDebugPanel = ref(false);
 
 // 计算属性
 const instrumentInfo = computed(() => ({
@@ -286,25 +256,9 @@ onMounted(() => {
   console.log(`交易页面已加载: ${instId.value} (${instType.value}) - ${exchangeCode.value}`);
 });
 
-// 组件卸载时清理WebSocket订阅
+// 组件卸载时的清理
 onUnmounted(() => {
-  console.log('交易页面组件卸载，清理WebSocket订阅');
-
-  isComponentActive.value = false;
-
-  // 清理所有订阅
-  if (subscriptionIds.value.length > 0) {
-    try {
-      const wsManager = okxWebSocketManager.getInstance();
-      subscriptionIds.value.forEach(id => {
-        wsManager.unsubscribe(id, componentName);
-      });
-      subscriptionIds.value = [];
-      console.log('已清理所有WebSocket订阅');
-    } catch (error) {
-      console.error('清理WebSocket订阅失败:', error);
-    }
-  }
+  console.log('交易页面组件卸载');
 });
 
 // 加载市场数据
@@ -339,113 +293,6 @@ async function loadMarketData() {
     message.error('加载市场数据失败');
   } finally {
     loading.value = false;
-  }
-}
-
-// 优化后的订阅实时行情数据函数
-function subscribeMarketData() {
-  console.log('订阅实时行情数据:', instId.value);
-
-  if (!isComponentActive.value) {
-    console.log('组件未激活，跳过订阅');
-    return;
-  }
-
-  try {
-    const wsManager = okxWebSocketManager.getInstance();
-
-    // 清理之前的订阅
-    if (subscriptionIds.value.length > 0) {
-      subscriptionIds.value.forEach(id => {
-        wsManager.unsubscribe(id, componentName);
-      });
-      subscriptionIds.value = [];
-    }
-
-    // 订阅ticker数据
-    const tickerCallback: SubscriptionCallback = (data: any) => {
-      if (data && data.instId === instId.value) {
-        updateMarketData(data);
-      }
-    };
-
-    const tickerSubscriptionId = wsManager.subscribe(
-      {
-        channel: 'tickers',
-        instId: instId.value
-      },
-      tickerCallback,
-      componentName
-    );
-
-    subscriptionIds.value.push(tickerSubscriptionId);
-
-    // 如果是合约，还需要订阅资金费率
-    if (instType.value === 'FUTURES' || instType.value === 'SWAP') {
-      const fundingRateCallback: SubscriptionCallback = (data: any) => {
-        if (data && data.instId === instId.value) {
-          updateFundingRateData(data);
-        }
-      };
-
-      const fundingSubscriptionId = wsManager.subscribe(
-        {
-          channel: 'funding-rate',
-          instId: instId.value
-        },
-        fundingRateCallback,
-        componentName
-      );
-
-      subscriptionIds.value.push(fundingSubscriptionId);
-    }
-
-    console.log(`已订阅 ${subscriptionIds.value.length} 个频道`);
-  } catch (error) {
-    console.error('订阅实时行情数据失败:', error);
-  }
-}
-
-// 更新市场数据
-function updateMarketData(data: any) {
-  try {
-    marketData.value = {
-      ...marketData.value,
-      lastPrice: Number.parseFloat(data.last || data.lastPx || '0'),
-      priceChange: Number.parseFloat(data.change || '0'),
-      priceChangePercent: Number.parseFloat(data.changePercent || '0'),
-      high24h: Number.parseFloat(data.high24h || '0'),
-      low24h: Number.parseFloat(data.low24h || '0'),
-      volume24h: Number.parseFloat(data.vol24h || '0'),
-      turnover24h: Number.parseFloat(data.volCcy24h || '0'),
-      openInterest: Number.parseFloat(data.oi || '0'),
-      markPrice: Number.parseFloat(data.markPx || '0'),
-      indexPrice: Number.parseFloat(data.idxPx || '0')
-    };
-
-    // 更新交易表单的价格（如果用户没有手动设置）
-    if (tradeForm.value.orderType === 'market' || tradeForm.value.price === 0) {
-      tradeForm.value.price = marketData.value.lastPrice;
-    }
-
-    console.log(`更新市场数据: ${instId.value} 价格: ${marketData.value.lastPrice}`);
-  } catch (error) {
-    console.error('更新市场数据失败:', error);
-  }
-}
-
-// 更新资金费率数据
-function updateFundingRateData(data: any) {
-  try {
-    marketData.value = {
-      ...marketData.value,
-      fundingRate: Number.parseFloat(data.fundingRate || '0'),
-      nextFundingTime: data.nextFundingTime || ''
-    };
-
-    console.log(`更新资金费率: ${instId.value} 费率: ${marketData.value.fundingRate}`);
-  } catch (error) {
-    console.error('更新资金费率数据失败:', error);
   }
 }
 
@@ -511,59 +358,6 @@ function setQuickSize(percent: number) {
   // 这里应该根据账户余额计算
   const maxSize = 1000; // 示例最大数量
   tradeForm.value.size = (maxSize * percent) / 100;
-}
-
-// 优化后的WebSocket调试相关函数
-function updateDebugInfo() {
-  try {
-    const wsManager = okxWebSocketManager.getInstance();
-    debugInfo.value = {
-      连接状态: wsManager.isConnected() ? '已连接' : '未连接',
-      当前订阅数量: subscriptionIds.value.length,
-      订阅ID列表: subscriptionIds.value,
-      交易对: instId.value,
-      组件状态: isComponentActive.value ? '激活' : '未激活',
-      调试时间: new Date().toLocaleTimeString()
-    };
-  } catch (error) {
-    debugInfo.value = {
-      错误: error.message,
-      调试时间: new Date().toLocaleTimeString()
-    };
-  }
-}
-
-function toggleDebugPanel() {
-  showDebugPanel.value = !showDebugPanel.value;
-  if (showDebugPanel.value) {
-    updateDebugInfo();
-    const timer = setInterval(() => {
-      if (showDebugPanel.value) {
-        updateDebugInfo();
-      } else {
-        clearInterval(timer);
-      }
-    }, 2000);
-  }
-}
-
-function forceConnectWebSocket() {
-  console.log('强制连接WebSocket...');
-  try {
-    const wsManager = okxWebSocketManager.getInstance();
-    wsManager.initialize();
-
-    // 重新订阅市场数据
-    setTimeout(() => {
-      subscribeMarketData();
-      updateDebugInfo();
-    }, 1000);
-
-    console.log('WebSocket重新初始化完成');
-  } catch (error) {
-    console.error('强制连接WebSocket失败:', error);
-    updateDebugInfo();
-  }
 }
 
 // 刷新AI建议
@@ -677,9 +471,6 @@ function refreshAISuggestion() {
           </template>
           刷新
         </NButton>
-        <NButton size="small" quaternary @click="toggleDebugPanel">
-          {{ showDebugPanel ? '隐藏调试' : 'WebSocket调试' }}
-        </NButton>
         <NDivider vertical />
         <NTooltip trigger="hover">
           <template #trigger>
@@ -705,19 +496,6 @@ function refreshAISuggestion() {
         </NTooltip>
       </div>
     </div>
-
-    <!-- WebSocket调试面板 -->
-    <NCollapse v-if="showDebugPanel" class="debug-panel">
-      <NCollapseItem title="WebSocket连接状态" name="debug">
-        <div class="debug-content">
-          <pre>{{ JSON.stringify(debugInfo, null, 2) }}</pre>
-          <div class="debug-actions">
-            <NButton size="small" @click="forceConnectWebSocket">强制连接</NButton>
-            <NButton size="small" @click="updateDebugInfo">刷新状态</NButton>
-          </div>
-        </div>
-      </NCollapseItem>
-    </NCollapse>
 
     <!-- 实时行情和智能建议卡片 - 放在基础信息下方 -->
     <div class="market-insights-section">
@@ -849,8 +627,6 @@ function refreshAISuggestion() {
           :exchange-code="exchangeCode"
           height="500px"
           theme="light"
-          :enable-realtime="true"
-          realtime-data-type="index"
           default-period="1m"
         />
       </div>

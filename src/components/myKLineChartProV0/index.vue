@@ -191,7 +191,7 @@ class MockDatafeed implements Datafeed {
 async function initChart() {
   console.log('🔄 开始初始化图表...');
   console.log('📍 chartContainer.value:', chartContainer.value);
-  
+
   if (!chartContainer.value) {
     console.error('❌ 图表容器未找到，等待DOM渲染...');
     // 等待更长时间重试
@@ -414,7 +414,7 @@ defineExpose({
   <div class="my-kline-chart-pro-v0">
     <!-- 图表容器 - 始终渲染，避免DOM查找问题 -->
     <div :id="chartId" ref="chartContainer" class="chart-container" :style="chartStyle" />
-    
+
     <!-- 加载状态叠加层 -->
     <div v-if="state.isLoading" class="loading-overlay">
       <div class="loading-spinner">
@@ -480,6 +480,7 @@ defineExpose({
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }

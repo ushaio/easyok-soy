@@ -17,10 +17,6 @@ interface Props {
   height?: string;
   /** 主题 */
   theme?: string;
-  /** 是否启用实时数据 */
-  enableRealtime?: boolean;
-  /** 实时数据类型 */
-  realtimeDataType?: string;
   /** 默认周期 */
   defaultPeriod?: string;
 }
@@ -29,8 +25,6 @@ const props = withDefaults(defineProps<Props>(), {
   exchangeCode: 'okx',
   height: '500px',
   theme: 'light',
-  enableRealtime: true,
-  realtimeDataType: 'index',
   defaultPeriod: '1m'
 });
 
@@ -53,8 +47,6 @@ defineExpose({
         :height="props.height"
         :theme="props.theme"
         :exchange-code="props.exchangeCode"
-        :enable-realtime="props.enableRealtime"
-        :realtime-data-type="props.realtimeDataType"
         :default-period="props.defaultPeriod"
       />
     </NCard>
