@@ -7,7 +7,8 @@ import type {
   KLineDataItem,
   LoadDataParams,
   MyKLineChartInstance,
-  MyKLineChartOptions
+  MyKLineChartOptions,
+  DataLoader
 } from '@/components/myKLineChartV9/types';
 import { DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
 
@@ -58,7 +59,47 @@ const chartState = reactive({
 
 // 主题管理完全由组件内部处理，业务页面不再参与
 
-// 图表配置 - 组件内部自主管理主题
+// 加载历史数据
+const loadHistoryData = async (timeframe: string, afterTimestamp: number): Promise<KLineDataItem[]> => {
+  if (!props.instId) return [];
+
+  try {
+    console.log(`🔄 Loading history data for modal:`, {
+      exchangeCode: props.exchangeCode,
+      instId: props.instId,
+      timeframe,
+      afterTimestamp
+    });
+
+    const requestParams = buildKLineParams(
+      props.exchangeCode,
+      props.instId,
+      timeframe,
+      500,
+      afterTimestamp.toString()
+    );
+
+    const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
+
+    if (!apiData || apiData.length === 0) {
+      console.warn('⚠️ No history data returned for modal');
+      chartState.hasMore = false;
+      return [];
+    }
+
+    // 更新最早时间戳
+    const newEarliestTimestamp = Math.min(...apiData.map(item => item[0] || item.timestamp));
+    chartState.earliestTimestamp = newEarliestTimestamp;
+
+    console.log(`✅ Loaded ${apiData.length} history records for modal`);
+    return apiData;
+  } catch (error) {
+    console.error('❌ Error loading history data for modal:', error);
+    return [];
+  }
+};
+
+// 图表配置 - 包含数据加载器
 const chartOptions = computed((): MyKLineChartOptions => {
   const options = {
     ...DEFAULT_OPTIONS,
@@ -73,7 +114,25 @@ const chartOptions = computed((): MyKLineChartOptions => {
     // 调整柱子间距，让图表在更大高度下更舒适
     barSpace: 6, // 稍微增加柱子间距
     leftMinVisibleBarCount: 10, // 确保左侧有足够的可见柱子
-    rightMinVisibleBarCount: 10 // 确保右侧有足够的可见柱子
+    rightMinVisibleBarCount: 10, // 确保右侧有足够的可见柱子
+    // 添加数据加载器配置
+    dataLoader: {
+      // 同步加载函数（显示加载状态）
+      loadData: async (period: string) => {
+        console.log(`🔄 组件内部同步加载数据: ${period}`);
+        return await loadKLineData(period);
+      },
+      // 静默加载函数（无加载状态）
+      loadDataSilently: async (period: string) => {
+        console.log(`🔄 组件内部静默加载数据: ${period}`);
+        return await loadKLineDataSilently(period);
+      },
+      // 历史数据加载函数
+      loadMoreData: async (period: string, timestamp: number) => {
+        console.log(`🔄 组件内部加载历史数据: ${period}, ${timestamp}`);
+        return await loadHistoryData(period, timestamp);
+      }
+    }
   };
   console.log(`📋 弹窗图表配置更新`, options);
   return options;
@@ -84,9 +143,9 @@ const modalTitle = computed(() => {
   return `${props.title} - ${props.instId}`;
 });
 
-// 加载K线数据
-const loadKLineData = async (timeframe: string = '1d') => {
-  if (!props.instId) return;
+// 加载K线数据 - 返回数据供组件使用
+const loadKLineData = async (timeframe: string = '1d'): Promise<KLineDataItem[]> => {
+  if (!props.instId) return [];
 
   chartState.isLoadingData = true;
   chartState.currentTimeframe = timeframe; // 保存当前周期
@@ -105,7 +164,7 @@ const loadKLineData = async (timeframe: string = '1d') => {
       console.warn('⚠️ No K-line data returned for modal');
       chartState.hasMore = false;
       chartState.klineData = [];
-      return;
+      return [];
     }
 
     // 直接使用原始数据，让组件内部处理验证和转换
@@ -119,20 +178,22 @@ const loadKLineData = async (timeframe: string = '1d') => {
     }
 
     console.log(`✅ Loaded ${apiData.length} K-line records for modal with timeframe ${timeframe}`);
+    return apiData;
   } catch (error) {
     console.error('❌ Error loading K-line data for modal:', error);
     message.error('加载K线数据失败');
+    return [];
   } finally {
     chartState.isLoadingData = false;
   }
 };
 
-// 静默加载K线数据（无感切换专用）- 不显示加载状态
-const loadKLineDataSilently = async (timeframe: string) => {
-  if (!props.instId) return;
+// 静默加载K线数据（无感切换专用）- 返回数据供组件使用
+const loadKLineDataSilently = async (timeframe: string): Promise<KLineDataItem[]> => {
+  if (!props.instId) return [];
 
   try {
-    console.log(`🔄 Silently loading K-line data:`, {
+    console.log(`🔄 Silently loading K-line data for modal:`, {
       exchangeCode: props.exchangeCode,
       instId: props.instId,
       timeframe
@@ -143,76 +204,27 @@ const loadKLineDataSilently = async (timeframe: string) => {
     const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
     if (!apiData || apiData.length === 0) {
-      console.warn('⚠️ No K-line data returned for silent loading');
-      return;
+      console.warn('⚠️ No K-line data returned for silent loading in modal');
+      return [];
     }
 
     // 直接使用原始数据，让组件内部处理验证和转换
     chartState.hasMore = true;
     chartState.earliestTimestamp = apiData.length > 0 ? Math.min(...apiData.map(item => item[0] || item.timestamp)) : 0;
 
-    // 最后更新数据，实现瞬间切换效果
+    // 更新本地状态
     chartState.klineData = apiData;
+    chartState.currentTimeframe = timeframe;
 
-    console.log(`✅ Silently loaded ${apiData.length} K-line records with timeframe ${timeframe}`);
+    console.log(`✅ Silently loaded ${apiData.length} K-line records for modal with timeframe ${timeframe}`);
+    return apiData;
   } catch (error) {
-    console.error('❌ Error silently loading K-line data:', error);
-    // 静默失败时回退到显示加载状态的方式
-    console.log('🔄 Falling back to normal loading with loading state...');
-    chartState.klineData = [];
-    await loadKLineData(timeframe);
+    console.error('❌ Error silently loading K-line data for modal:', error);
+    return [];
   }
 };
 
-// 处理历史数据加载请求
-const handleLoadMoreData = async (params: LoadDataParams) => {
-  if (chartState.isLoadingHistory || !chartState.hasMore) {
-    params.callback([], chartState.hasMore);
-    return;
-  }
-
-  try {
-    if (params.type === 'forward') {
-      chartState.isLoadingHistory = true;
-
-      const afterTimestamp = chartState.earliestTimestamp;
-      if (!afterTimestamp) {
-        params.callback([], false);
-        return;
-      }
-
-      const requestParams = buildKLineParams(
-        props.exchangeCode,
-        props.instId,
-        chartState.currentTimeframe,
-        500,
-        afterTimestamp.toString()
-      );
-
-      const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
-
-      if (!apiData || apiData.length === 0) {
-        chartState.hasMore = false;
-        params.callback([], false);
-        return;
-      }
-
-      // 直接使用原始数据，让组件内部处理验证和转换
-      const newEarliestTimestamp = Math.min(...apiData.map(item => item[0] || item.timestamp));
-      chartState.earliestTimestamp = newEarliestTimestamp;
-
-      params.callback(apiData, chartState.hasMore);
-      console.log('✅ 模态框历史数据已加载');
-    } else {
-      params.callback([], false);
-    }
-  } catch (error) {
-    console.error('❌ Error loading more data in modal:', error);
-    params.callback([], chartState.hasMore);
-  } finally {
-    chartState.isLoadingHistory = false;
-  }
-};
+// handleLoadMoreData已迁移到DataLoader.loadMoreData，由组件内部处理
 
 // 图表事件处理
 const handleChartReady = (chart: any) => {
@@ -347,7 +359,6 @@ onUnmounted(() => {
             width="100%"
             @chart-ready="handleChartReady"
             @data-loaded="handleDataLoaded"
-            @load-more-data="handleLoadMoreData"
             @period-change="handlePeriodChange"
             @period-loaded="handlePeriodLoaded"
             @visibility-change="handleVisibilityChange"
