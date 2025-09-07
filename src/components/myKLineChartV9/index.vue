@@ -245,6 +245,48 @@ const handleIndicatorTabSwitch = (tab: 'main' | 'sub'): void => {
   emit('indicatorTabSwitch', tab);
 };
 
+// 加载更多数据事件处理
+const handleLoadMoreData = async (params: LoadDataParams): Promise<void> => {
+  console.log('触发加载更多数据请求:', params);
+  
+  if (!params || typeof params.callback !== 'function') {
+    console.warn('无效的loadMoreData参数');
+    return;
+  }
+
+  // 检查是否配置了dataLoader的loadMoreData方法
+  if (mergedOptions.value.dataLoader?.loadMoreData) {
+    try {
+      console.log('调用 dataLoader加载历史数据...');
+      
+      // 从params中提取时间戳
+      const timestamp = params.data ? (params.data[0] || params.data.timestamp) : 0;
+      const period = currentPeriod.value || '1d';
+      
+      const moreData = await mergedOptions.value.dataLoader.loadMoreData(period, timestamp);
+      
+      // 调用callback返回数据
+      const hasMore = moreData && moreData.length > 0;
+      params.callback(moreData || [], hasMore);
+      
+      if (hasMore) {
+        console.log(`通过DataLoader加载了 ${moreData.length} 条历史K线数据`);
+      } else {
+        console.log('没有更多历史数据可加载');
+      }
+      
+      return;
+    } catch (error) {
+      console.error('通过DataLoader加载历史数据失败:', error);
+      params.callback([], false);
+      return;
+    }
+  }
+  
+  // 如果没有配置dataLoader，发送事件通知父组件处理
+  emit('loadMoreData', params);
+};
+
 // 事件转发函数
 const forwardChartEvent = (eventName: string) => (data: any): void => {
   emit(eventName as any, data);
@@ -322,7 +364,7 @@ onMounted(() => {
         :auto-resize="autoResize"
         @chart-ready="handleChartReady"
         @data-loaded="forwardChartEvent('dataLoaded')"
-        @load-more-data="forwardChartEvent('loadMoreData')"
+        @load-more-data="handleLoadMoreData"
         @indicator-created="forwardChartEvent('indicatorCreated')"
         @overlay-created="forwardChartEvent('overlayCreated')"
         @zoom="forwardChartEvent('zoom')"
