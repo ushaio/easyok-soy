@@ -34,7 +34,7 @@ import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
 import { type SubscriptionCallback, okxWebSocketManager } from '@/utils/okxWebSocketManager';
 import { formatNumber, formatPercent, getPnlColor } from '@/utils/exchangeUtils';
-import KLineChart from '@/components/myKLineChartProV0/index.vue';
+import TradeKLine from './modules/trade-kline.vue';
 
 defineOptions({
   name: 'OkxTrade'
@@ -102,7 +102,6 @@ function handleGoBack() {
 // 页面状态
 const loading = ref(false);
 const activeTab = ref('limit');
-const chartHeight = ref('500px');
 
 // 优化后的路由参数变化监听
 watch(
@@ -200,9 +199,6 @@ const aiSuggestion = ref({
 // WebSocket调试状态
 const debugInfo = ref<any>({});
 const showDebugPanel = ref(false);
-
-// K线图组件引用
-const klineChartRef = ref<any>(null);
 
 // 计算属性
 const instrumentInfo = computed(() => ({
@@ -847,19 +843,16 @@ function refreshAISuggestion() {
     <div class="trade-content">
       <!-- 左侧：K线图 -->
       <div class="chart-section">
-        <NCard title="K线图表" class="chart-card">
-          <KLineChart
-            ref="klineChartRef"
-            :instrument-id="instId"
-            :instrument-type="instType"
-            :height="chartHeight"
-            theme="light"
-            :exchange-code="exchangeCode"
-            :enable-realtime="true"
-            realtime-data-type="index"
-            default-period="1m"
-          />
-        </NCard>
+        <TradeKLine
+          :inst-id="instId"
+          :inst-type="instType"
+          :exchange-code="exchangeCode"
+          height="500px"
+          theme="light"
+          :enable-realtime="true"
+          realtime-data-type="index"
+          default-period="1m"
+        />
       </div>
 
       <!-- 右侧：交易面板 -->
@@ -1103,10 +1096,6 @@ function refreshAISuggestion() {
 
 .chart-section {
   @apply lg:col-span-2 flex flex-col;
-}
-
-.chart-card {
-  @apply flex-1;
 }
 
 .trade-panel {

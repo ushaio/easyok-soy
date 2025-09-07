@@ -149,10 +149,8 @@ const loadKLineDataSilently = async (timeframe: string) => {
 
     // 直接使用原始数据，让组件内部处理验证和转换
     chartState.hasMore = true;
-    chartState.earliestTimestamp = apiData.length > 0 
-      ? Math.min(...apiData.map(item => item[0] || item.timestamp))
-      : 0;
-    
+    chartState.earliestTimestamp = apiData.length > 0 ? Math.min(...apiData.map(item => item[0] || item.timestamp)) : 0;
+
     // 最后更新数据，实现瞬间切换效果
     chartState.klineData = apiData;
 
@@ -183,7 +181,13 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
         return;
       }
 
-      const requestParams = buildKLineParams(props.exchangeCode, props.instId, chartState.currentTimeframe, 500, afterTimestamp.toString());
+      const requestParams = buildKLineParams(
+        props.exchangeCode,
+        props.instId,
+        chartState.currentTimeframe,
+        500,
+        afterTimestamp.toString()
+      );
 
       const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
@@ -224,14 +228,14 @@ const handleDataLoaded = (data: KLineDataItem[]) => {
 const handlePeriodLoaded = async (period: string) => {
   console.log('📅 弹窗接收到周期加载完成:', period);
   chartState.currentTimeframe = period; // 保存周期状态
-  
+
   // 只有在弹窗显示状态下才加载数据
   if (props.show && props.instId) {
     // 清空当前数据并加载初始数据
     chartState.klineData = [];
     chartState.hasMore = true;
     chartState.earliestTimestamp = 0;
-    
+
     await loadKLineData(period);
   }
 };
@@ -242,7 +246,7 @@ const handlePeriodChange = async (period: string) => {
 
   // 保存新周期但不清空当前数据，保持图表显示
   chartState.currentTimeframe = period;
-  
+
   // 后台加载新周期数据，不显示加载状态
   await loadKLineDataSilently(period);
 };
@@ -250,7 +254,7 @@ const handlePeriodChange = async (period: string) => {
 // 处理组件可见性变化事件
 const handleVisibilityChange = async (visible: boolean, period: string) => {
   console.log(`👁️ 接收到组件可见性变化: ${visible}, 周期: ${period}`);
-  
+
   if (visible && props.instId) {
     // 组件显示时，清空数据状态并加载数据
     console.log('🚀 组件显示，准备加载数据...');
@@ -258,7 +262,7 @@ const handleVisibilityChange = async (visible: boolean, period: string) => {
     chartState.hasMore = true;
     chartState.earliestTimestamp = 0;
     chartState.currentTimeframe = period;
-    
+
     await loadKLineData(period);
   } else if (!visible) {
     // 组件隐藏时，清空数据状态（图表销毁由组件内部处理）
