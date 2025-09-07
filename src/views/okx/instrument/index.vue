@@ -149,7 +149,7 @@ const {
     pageNum: 1,
     pageSize: 20,
     instType: null,
-    quoteCurrency: null,
+    quoteCurrency: 'USDT', // 默认USDT，与activeQuoteCurrency保持一致
     searchValue: null
   },
   immediate: true,
@@ -470,7 +470,11 @@ function handleResetSearch() {
   resetSearchParams();
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 确保初始筛选参数与默认值一致
+  Object.assign(searchParams, filteredSearchParams.value);
+  // 重新获取数据
+  await getData();
   loadFavorites();
   startPriceUpdate();
 });
