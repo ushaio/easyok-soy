@@ -144,40 +144,35 @@ const {
   searchParams,
   resetSearchParams
 } = useTable({
-  apiFn: async (params: any) => {
-    console.log('🌐 API调用开始:', {
-      exchange: selectedExchange.value,
-      params
-    });
-    
-    try {
-      const result = await fetchGetExchangeInstrumentList(selectedExchange.value, params);
-      console.log('✅ API调用成功:', {
-        success: !!result.data,
-        dataLength: result.data?.length || 0,
-        error: result.error,
-        result
-      });
-      
-      if (result.error) {
-        console.error('❌ API返回错误:', result.error);
-        return { data: [], error: result.error };
-      }
-      
-      return result;
-    } catch (error) {
-      console.error('❌ API调用异常:', error);
-      throw error;
-    }
-  },
+  apiFn: (params: any) => fetchGetExchangeInstrumentList(selectedExchange.value, params),
   apiParams: {
     pageNum: 1,
     pageSize: 20,
+    // 参考admin版本，设置完整的参数列表
+    exchangeCode: selectedExchange.value,
     instType: null,
-    quoteCurrency: 'USDT', // 默认USDT，与activeQuoteCurrency保持一致
-    searchValue: null
+    instId: null,
+    underlying: null,
+    instFamily: null, 
+    baseCurrency: null,
+    quoteCurrency: 'USDT', // 默认USDT
+    settlementCurrency: null,
+    contractValue: null,
+    contractMultiplier: null,
+    contractValueCurrency: null,
+    optionType: null,
+    strikePrice: null,
+    listTime: null,
+    auctionEndTime: null,
+    expireTime: null,
+    leverage: null,
+    contractType: null,
+    alias: null,
+    state: null,
+    ruleType: null,
+    searchValue: null,
+    params: {}
   },
-  immediate: false, // 先设置为false，让我们在onMounted中手动调用
   columns: () => [
     {
       key: 'favorite',
@@ -495,31 +490,7 @@ function handleResetSearch() {
   resetSearchParams();
 }
 
-onMounted(async () => {
-  console.log('🔧 页面挂载开始');
-  console.log('📊 当前筛选状态:', {
-    selectedExchange: selectedExchange.value,
-    activeMarket: activeMarket.value,
-    activeQuoteCurrency: activeQuoteCurrency.value,
-    activeInstType: activeInstType.value
-  });
-  
-  // 确保初始筛选参数与默认值一致
-  const finalParams = filteredSearchParams.value;
-  console.log('🔄 计算后的筛选参数:', finalParams);
-  
-  Object.assign(searchParams, finalParams);
-  console.log('✅ 最终searchParams:', JSON.parse(JSON.stringify(searchParams)));
-  
-  try {
-    // 重新获取数据
-    await getData();
-    console.log('📈 数据获取完成，数据量:', data.value.length);
-    console.log('📋 实际数据内容:', data.value.slice(0, 2)); // 显示前两条数据
-  } catch (error) {
-    console.error('❌ getData调用失败:', error);
-  }
-  
+onMounted(() => {
   loadFavorites();
   startPriceUpdate();
 });
@@ -532,7 +503,7 @@ onUnmounted(() => {
 <template>
   <div class="instrument-page h-full flex flex-col overflow-hidden">
     <!-- 主体内容区 -->
-    <NCard :bordered="false" size="small" class="flex-1 flex flex-col overflow-hidden">
+    <NCard :bordered="false" size="small" class="flex flex-col flex-1 overflow-hidden">
       <!-- 顶部操作栏 - 固定高度 -->
       <div class="market-header">
         <div class="header-left">
@@ -551,12 +522,7 @@ onUnmounted(() => {
           <!-- 市场类型 -->
           <div class="filter-section">
             <span class="filter-label">市场</span>
-            <NTabs
-              v-model:value="activeMarket"
-              type="segment"
-              size="small"
-              @update:value="handleMarketChange"
-            >
+            <NTabs v-model:value="activeMarket" type="segment" size="small" @update:value="handleMarketChange">
               <NTabPane v-for="market in marketTypes" :key="market.key" :name="market.key">
                 <template #tab>
                   <span class="tab-label">
@@ -591,12 +557,7 @@ onUnmounted(() => {
           <!-- 交易类型 -->
           <div class="filter-section">
             <span class="filter-label">类型</span>
-            <NTabs 
-              v-model:value="activeInstType" 
-              type="segment" 
-              size="small" 
-              @update:value="handleInstTypeChange"
-            >
+            <NTabs v-model:value="activeInstType" type="segment" size="small" @update:value="handleInstTypeChange">
               <NTabPane v-for="inst in instTypes" :key="inst.key" :name="inst.key">
                 <template #tab>
                   <span class="tab-label">
@@ -645,6 +606,7 @@ onUnmounted(() => {
           :columns="columns"
           :data="data"
           size="small"
+          :flex-height="!appStore.isMobile"
           :scroll-x="1200"
           :loading="loading"
           remote
@@ -652,17 +614,12 @@ onUnmounted(() => {
           :pagination="mobilePagination"
           :row-class-name="() => 'market-row'"
           class="modern-table"
-          :max-height="'calc(100vh - 200px)'"
         />
       </div>
     </NCard>
 
     <!-- K线弹窗组件 -->
-    <KlineModal 
-      v-model:show="showKlineModal" 
-      :inst-id="currentInstrument" 
-      :exchange-code="selectedExchange" 
-    />
+    <KlineModal v-model:show="showKlineModal" :inst-id="currentInstrument" :exchange-code="selectedExchange" />
   </div>
 </template>
 
@@ -728,54 +685,12 @@ onUnmounted(() => {
   background: var(--n-card-color);
 }
 
-/* 表格样式优化 */
+/* 表格样式优化 - 简化版本，参考admin */
 :deep(.modern-table) {
-  height: 100%;
-  
-  .n-data-table-wrapper {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100vh - 200px);
-  }
-  
-  .n-data-table-base-table-header {
-    flex-shrink: 0;
-    background: var(--n-color);
-    border-bottom: 2px solid var(--n-border-color);
-  }
-  
-  .n-data-table-base-table-body {
-    flex: 1;
-    overflow-y: auto; /* 只允许垂直滚动 */
-    min-height: 300px; /* 确保表格主体有足够高度 */
-  }
-  
-  /* 当没有数据时的占位空间 */
-  .n-data-table-empty {
-    min-height: 300px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  
-  /* 确保分页器固定在底部 */
-  .n-data-table__pagination {
-    flex-shrink: 0 !important;
-    padding: 12px 16px !important;
-    border-top: 1px solid var(--n-border-color) !important;
-    background: var(--n-card-color) !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    height: 60px !important; /* 固定高度 */
-  }
-
   /* 行样式 */
   .market-row {
     transition: all 0.2s ease;
     cursor: pointer;
-    border-bottom: 1px solid var(--n-border-color);
 
     &:hover {
       background: var(--n-color-hover) !important;
@@ -786,18 +701,13 @@ onUnmounted(() => {
 
   /* 表头样式 */
   .n-data-table-th {
-    background: var(--n-color) !important;
     font-weight: 600;
     font-size: 13px;
-    color: var(--n-text-color-depth-2) !important;
-    border-bottom: 2px solid var(--n-border-color) !important;
   }
 
   /* 单元格样式 */
   .n-data-table-td {
-    padding: 12px 16px !important;
     font-size: 13px;
-    border-bottom: 1px solid var(--n-border-color-shallow) !important;
   }
 }
 
@@ -807,8 +717,12 @@ onUnmounted(() => {
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 响应式设计 */
@@ -816,11 +730,11 @@ onUnmounted(() => {
   .header-left {
     gap: 16px;
   }
-  
+
   .filter-section {
     gap: 4px;
   }
-  
+
   .tab-label {
     font-size: 12px;
     padding: 2px 6px;
@@ -831,7 +745,7 @@ onUnmounted(() => {
   .instrument-page {
     padding: 8px;
   }
-  
+
   .market-header {
     flex-direction: column;
     align-items: stretch;
@@ -845,7 +759,7 @@ onUnmounted(() => {
     gap: 12px;
     align-items: stretch;
   }
-  
+
   .filter-section {
     gap: 6px;
   }
@@ -854,7 +768,7 @@ onUnmounted(() => {
     width: 100%;
     justify-content: space-between;
   }
-  
+
   :deep(.modern-table) {
     .n-data-table-td {
       padding: 8px 12px !important;
@@ -868,7 +782,7 @@ onUnmounted(() => {
     flex-direction: column;
     gap: 8px;
   }
-  
+
   .market-controls :deep(.n-input) {
     width: 100% !important;
   }
