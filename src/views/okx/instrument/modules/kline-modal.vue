@@ -282,8 +282,12 @@ watch(
   () => props.show,
   async newShow => {
     if (newShow && props.instId) {
-      // Modal刚打开时立即加载数据
-      await loadKLineData();
+      // 等待Modal完全显示后再加载数据
+      await nextTick();
+      // 额外等待确保DOM完全渲染
+      setTimeout(async () => {
+        await loadKLineData();
+      }, 100);
     }
   }
 );
@@ -338,34 +342,37 @@ onUnmounted(() => {
     transform-origin="center"
   >
     <div class="modal-content">
-      <!-- 加载状态叠加层 -->
-      <div v-if="chartState.isLoadingData" class="loading-overlay">
-        <NSpin size="large">
-          <template #description>正在加载K线数据...</template>
-        </NSpin>
-      </div>
+      <!-- 图表容器 - 始终渲染，避免重复创建销毁 -->
+      <div class="chart-wrapper">
+        <!-- 加载状态叠加层 -->
+        <div v-if="chartState.isLoadingData" class="loading-overlay">
+          <NSpin size="large">
+            <template #description>正在加载K线数据...</template>
+          </NSpin>
+        </div>
 
-      <!-- 图表容器 - 只在有数据时显示 -->
-      <div v-if="chartState.klineData.length > 0" class="chart-wrapper">
-        <MyKLineChartV9
-          ref="chartRef"
-          :data="chartState.klineData"
-          :options="chartOptions"
-          :indicators="indicators"
-          :load-more="true"
-          :auto-resize="true"
-          height="100%"
-          width="100%"
-          @chart-ready="handleChartReady"
-          @data-loaded="handleDataLoaded"
-          @load-more-data="handleLoadMoreData"
-          @period-change="handlePeriodChange"
-        />
-      </div>
+        <!-- 无数据提示叠加层 -->
+        <div v-else-if="chartState.klineData.length === 0" class="no-data-overlay">
+          <NEmpty description="暂无K线数据" />
+        </div>
 
-      <!-- 无数据提示 - 不加载时且无数据时显示 -->
-      <div v-else-if="!chartState.isLoadingData" class="no-data-container">
-        <NEmpty description="暂无K线数据" />
+        <!-- K线图组件 - 始终存在但可能透明 -->
+        <div class="chart-component" :class="{ 'chart-hidden': chartState.klineData.length === 0 }">
+          <MyKLineChartV9
+            ref="chartRef"
+            :data="chartState.klineData"
+            :options="chartOptions"
+            :indicators="indicators"
+            :load-more="true"
+            :auto-resize="true"
+            height="100%"
+            width="100%"
+            @chart-ready="handleChartReady"
+            @data-loaded="handleDataLoaded"
+            @load-more-data="handleLoadMoreData"
+            @period-change="handlePeriodChange"
+          />
+        </div>
       </div>
     </div>
   </NModal>
@@ -386,7 +393,19 @@ onUnmounted(() => {
   flex-direction: column;
   height: 700px;
   background: var(--modal-bg-color);
+}
+
+.chart-wrapper {
+  flex: 1;
+  min-height: 0;
+  background: var(--chart-bg-color);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--chart-shadow);
   position: relative; /* 为叠加层提供定位基础 */
+  /* 占满容器的100%高度和宽度 */
+  height: 100%;
+  width: 100%;
 }
 
 .loading-overlay {
@@ -406,18 +425,28 @@ onUnmounted(() => {
   background: rgba(26, 26, 26, 0.8);
 }
 
-.chart-wrapper {
-  flex: 1;
-  min-height: 0;
+.no-data-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   background: var(--chart-bg-color);
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: var(--chart-shadow);
-  /* 确保K线图组件的主题样式能正确应用 */
-  position: relative;
-  /* 占满容器的100%高度和宽度 */
-  height: 100%;
+  z-index: 5;
+}
+
+.chart-component {
   width: 100%;
+  height: 100%;
+  transition: opacity 0.3s ease;
+}
+
+.chart-component.chart-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .no-data-container {
