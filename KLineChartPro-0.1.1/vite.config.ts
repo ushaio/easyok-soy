@@ -5,6 +5,11 @@ import solidPlugin from 'vite-plugin-solid';
 
 export default defineConfig({
   plugins: [solidPlugin()],
+  resolve: {
+    alias: {
+      'klinecharts': '../src/components/klinecharts-v9'
+    }
+  },
   build: {
     cssTarget: 'chrome61',
     rollupOptions: {
