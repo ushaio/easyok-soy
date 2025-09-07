@@ -102,10 +102,9 @@ const chartState = reactive({
   earliestTimestamp: 0
 });
 
-// 图表配置
+// 图表配置 - 主题由组件内部管理
 const chartOptions: MyKLineChartOptions = {
   ...DEFAULT_OPTIONS,
-  theme: 'light',
   pricePrecision: 4,
   volumePrecision: 2,
   height: 600,

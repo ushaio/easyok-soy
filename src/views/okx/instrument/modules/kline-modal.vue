@@ -56,34 +56,12 @@ const chartState = reactive({
   currentTimeframe: '1d' // 新增：保存当前周期
 });
 
-// 检测系统主题
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-const systemTheme = prefersDark ? 'dark' : 'light';
+// 主题管理完全由组件内部处理，业务页面不再参与
 
-// 主题响应式管理
-const currentTheme = ref(systemTheme);
-
-// 监听系统主题变化
-const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-const handleThemeChange = (e: MediaQueryListEvent) => {
-  const newTheme = e.matches ? 'dark' : 'light';
-  currentTheme.value = newTheme;
-
-  // 主动更新图表主题
-  updateChartTheme(newTheme);
-};
-
-// 更新图表主题的函数 - 简化版本，让组件自己处理主题
-const updateChartTheme = (theme: string) => {
-  console.log(`🎨 弹窗更新主题到: ${theme}`);
-  // 组件应该通过props自动处理主题，不需要业务页面直接操作
-};
-
-// 图表配置 - 使用响应式主题
+// 图表配置 - 组件内部自主管理主题
 const chartOptions = computed((): MyKLineChartOptions => {
   const options = {
     ...DEFAULT_OPTIONS,
-    theme: currentTheme.value,
     pricePrecision: 4,
     volumePrecision: 2,
     // 移除固定高度，让组件自适应容器
@@ -97,7 +75,7 @@ const chartOptions = computed((): MyKLineChartOptions => {
     leftMinVisibleBarCount: 10, // 确保左侧有足够的可见柱子
     rightMinVisibleBarCount: 10 // 确保右侧有足够的可见柱子
   };
-  console.log(`📋 弹窗图表配置更新, 主题: ${currentTheme.value}`, options);
+  console.log(`📋 弹窗图表配置更新`, options);
   return options;
 });
 
@@ -235,9 +213,7 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
 // 图表事件处理
 const handleChartReady = (chart: any) => {
   console.log('🚀 Modal chart ready:', chart);
-
-  // 图表就绪后，立即应用当前主题
-  updateChartTheme(currentTheme.value);
+  // 图表主题由组件内部自主管理，业务页面不再干预
 };
 
 const handleDataLoaded = (data: KLineDataItem[]) => {
@@ -317,26 +293,13 @@ watch(
   }
 );
 
-// 监听主题变化并主动更新图表样式
-watch(currentTheme, newTheme => {
-  console.log(`👁️ 监听到主题变化: ${newTheme}`);
-  updateChartTheme(newTheme);
-});
-
-// 组件挂载时添加主题监听
+// 组件挂载和卸载 - 主题管理已移至组件内部
 onMounted(() => {
-  mediaQuery.addListener(handleThemeChange);
-
-  // 初始化时应用当前主题
-  console.log('🔧 组件挂载，应用初始主题:', currentTheme.value);
-  nextTick(() => {
-    updateChartTheme(currentTheme.value);
-  });
+  console.log('🔧 弹窗组件挂载完成');
 });
 
-// 组件卸载时清理主题监听
 onUnmounted(() => {
-  mediaQuery.removeListener(handleThemeChange);
+  console.log('🗑️ 弹窗组件卸载');
 });
 </script>
 
@@ -394,18 +357,13 @@ onUnmounted(() => {
 
 <style scoped>
 .kline-modal {
-  /* 模态框基础变量 */
-  --modal-bg-color: #ffffff;
-  --overlay-bg-color: rgba(255, 255, 255, 0.8);
-  --n-color: #ffffff;
-  --n-text-color: #333333;
+  /* 模态框基础样式，主题由组件内部管理 */
 }
 
 .modal-content {
   display: flex;
   flex-direction: column;
   height: 700px;
-  background: var(--modal-bg-color);
 }
 
 .chart-wrapper {
@@ -427,7 +385,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: var(--overlay-bg-color);
+  background: rgba(255, 255, 255, 0.8);
   z-index: 10;
 }
 
@@ -440,7 +398,6 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: var(--modal-bg-color);
   z-index: 5;
 }
 
@@ -453,17 +410,6 @@ onUnmounted(() => {
 .chart-component.chart-hidden {
   opacity: 0;
   pointer-events: none;
-}
-
-/* 暗色主题适配 */
-:global(.dark) .kline-modal,
-@media (prefers-color-scheme: dark) {
-  .kline-modal {
-    --modal-bg-color: #1a1a1a;
-    --overlay-bg-color: rgba(26, 26, 26, 0.8);
-    --n-color: #1a1a1a;
-    --n-text-color: #e2e8f0;
-  }
 }
 
 /* 响应式设计 */
