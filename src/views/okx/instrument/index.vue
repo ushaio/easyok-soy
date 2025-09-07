@@ -501,10 +501,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="instrument-page h-full flex flex-col overflow-hidden">
-    <!-- 主体内容区 -->
-    <NCard :bordered="false" size="small" class="flex flex-col flex-1 overflow-hidden">
-      <!-- 顶部操作栏 - 固定高度 -->
+  <div class="instrument-page h-full flex flex-col gap-3 overflow-hidden">
+    <!-- 筛选区域Card -->
+    <NCard :bordered="false" size="small" class="filter-card">
+      <!-- 顶部操作栏 -->
       <div class="market-header">
         <div class="header-left">
           <!-- 交易所选择 -->
@@ -599,23 +599,24 @@ onUnmounted(() => {
           </NSpace>
         </div>
       </div>
+    </NCard>
 
-      <!-- 数据表格区域 - 自适应剩余高度 -->
-      <div class="table-container flex-1 overflow-hidden">
-        <NDataTable
-          :columns="columns"
-          :data="data"
-          size="small"
-          :flex-height="!appStore.isMobile"
-          :scroll-x="1200"
-          :loading="loading"
-          remote
-          :row-key="row => row.instId"
-          :pagination="mobilePagination"
-          :row-class-name="() => 'market-row'"
-          class="modern-table"
-        />
-      </div>
+    <!-- 列表区域Card -->
+    <NCard :bordered="false" size="small" class="table-card flex-1 overflow-hidden">
+      <!-- 数据表格区域 -->
+      <NDataTable
+        :columns="columns"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="1200"
+        :loading="loading"
+        remote
+        :row-key="row => row.instId"
+        :pagination="mobilePagination"
+        :row-class-name="() => 'market-row'"
+        class="modern-table"
+      />
     </NCard>
 
     <!-- K线弹窗组件 -->
@@ -677,6 +678,16 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* 两个Card区域的样式 */
+.filter-card {
+  flex-shrink: 0;
+}
+
+.table-card {
+  flex: 1;
+  overflow: hidden;
 }
 
 /* 表格容器 */
