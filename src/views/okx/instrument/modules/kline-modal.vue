@@ -4,13 +4,12 @@ import { useMessage } from 'naive-ui';
 import { buildKLineParams, fetchKLineData } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
-  IndicatorConfig,
   KLineDataItem,
   LoadDataParams,
   MyKLineChartInstance,
   MyKLineChartOptions
 } from '@/components/myKLineChartV9/types';
-import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
+import { DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
 import { calculateKLineStats, transformKLineData, validateKLineData } from '@/components/myKLineChartV9/utils';
 
 defineOptions({
@@ -125,24 +124,6 @@ const chartOptions = computed((): MyKLineChartOptions => {
   };
   console.log(`📋 弹窗图表配置更新, 主题: ${currentTheme.value}`, options);
   return options;
-});
-
-// 预设指标 - 改为空数组，让用户通过指标面板控制
-const indicators: IndicatorConfig[] = [];
-
-// 主图和副图指标分类
-const mainChartIndicators = ['MA', 'EMA', 'BOLL', 'SAR', 'VWAP'];
-const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'WR', 'ATR'];
-
-// 如果需要默认指标，可以通过这个计算属性来管理
-const defaultIndicators = computed(() => {
-  // 可以根据需要动态添加指标
-  const result: IndicatorConfig[] = [];
-  
-  // 如果有指标面板，则由面板控制
-  // 如果没有指标面板，可以在这里根据某些条件添加默认指标
-  
-  return result;
 });
 
 // 计算属性 - 模态标题
@@ -363,13 +344,10 @@ onUnmounted(() => {
             ref="chartRef"
             :data="chartState.klineData"
             :options="chartOptions"
-            :indicators="indicators"
             :load-more="true"
             :auto-resize="true"
             :show-indicator-panel="true"
             :show-period-selector="true"
-            :main-chart-indicators="mainChartIndicators"
-            :sub-chart-indicators="subChartIndicators"
             height="100%"
             width="100%"
             @chart-ready="handleChartReady"
