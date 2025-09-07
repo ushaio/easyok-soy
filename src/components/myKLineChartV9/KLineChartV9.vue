@@ -375,9 +375,9 @@ function createIndicator(config: IndicatorConfig) {
     
     // 根据官方API：对于主图指标，明确指定在candle_pane创建
     if (!config.paneOptions) {
-      // 主图指标：直接在candle_pane创建
+      // 主图指标：必须使用 { id: 'candle_pane' } 对象格式
       console.log(`🎯 主图指标${config.name}：在candle_pane创建`);
-      paneId = chartInstance.value.createIndicator(config.name, false, 'candle_pane');
+      paneId = chartInstance.value.createIndicator(config.name, false, { id: 'candle_pane' });
     } else {
       // 副图指标：使用paneOptions创建新面板  
       console.log(`🎯 副图指标${config.name}：创建新面板`);
@@ -385,7 +385,7 @@ function createIndicator(config: IndicatorConfig) {
     }
     
     console.log(`📊 createIndicator API调用结果: ${config.name}`, {
-      targetPane: config.paneOptions ? '新面板' : 'candle_pane',
+      targetPane: config.paneOptions ? '新面板' : '{ id: "candle_pane" }',
       returnedPaneId: paneId,
       isMainPane: paneId === 'candle_pane',
       paneType: paneId === 'candle_pane' ? '主图面板' : '副图面板'
