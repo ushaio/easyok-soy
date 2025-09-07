@@ -12,14 +12,13 @@
  * limitations under the License.
  */
 
-import { formatValue } from '../../common/utils/format'
-
-import type { IndicatorTemplate } from '../../component/Indicator'
+import { formatValue } from '../../common/utils/format';
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Macd {
-  dif?: number
-  dea?: number
-  macd?: number
+  dif?: number;
+  dea?: number;
+  macd?: number;
 }
 
 /**
@@ -43,67 +42,71 @@ const movingAverageConvergenceDivergence: IndicatorTemplate<Macd, number> = {
       type: 'bar',
       baseValue: 0,
       styles: ({ data, indicator, defaultStyles }) => {
-        const { prev, current } = data
-        const prevMacd = prev?.macd ?? Number.MIN_SAFE_INTEGER
-        const currentMacd = current?.macd ?? Number.MIN_SAFE_INTEGER
-        let color = ''
+        const { prev, current } = data;
+        const prevMacd = prev?.macd ?? Number.MIN_SAFE_INTEGER;
+        const currentMacd = current?.macd ?? Number.MIN_SAFE_INTEGER;
+        let color = '';
         if (currentMacd > 0) {
-          color = formatValue(indicator.styles, 'bars[0].upColor', (defaultStyles!.bars)[0].upColor) as string
+          color = formatValue(indicator.styles, 'bars[0].upColor', defaultStyles!.bars[0].upColor) as string;
         } else if (currentMacd < 0) {
-          color = formatValue(indicator.styles, 'bars[0].downColor', (defaultStyles!.bars)[0].downColor) as string
+          color = formatValue(indicator.styles, 'bars[0].downColor', defaultStyles!.bars[0].downColor) as string;
         } else {
-          color = formatValue(indicator.styles, 'bars[0].noChangeColor', (defaultStyles!.bars)[0].noChangeColor) as string
+          color = formatValue(
+            indicator.styles,
+            'bars[0].noChangeColor',
+            defaultStyles!.bars[0].noChangeColor
+          ) as string;
         }
-        const style = prevMacd < currentMacd ? 'stroke' : 'fill'
-        return { style, color, borderColor: color }
+        const style = prevMacd < currentMacd ? 'stroke' : 'fill';
+        return { style, color, borderColor: color };
       }
     }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    let closeSum = 0
-    let emaShort = 0
-    let emaLong = 0
-    let dif = 0
-    let difSum = 0
-    let dea = 0
-    const maxPeriod = Math.max(params[0], params[1])
+    const params = indicator.calcParams;
+    let closeSum = 0;
+    let emaShort = 0;
+    let emaLong = 0;
+    let dif = 0;
+    let difSum = 0;
+    let dea = 0;
+    const maxPeriod = Math.max(params[0], params[1]);
     return dataList.reduce((prev, kLineData, i) => {
-      const macd: Macd = {}
-      const close = kLineData.close
-      closeSum += close
+      const macd: Macd = {};
+      const close = kLineData.close;
+      closeSum += close;
       if (i >= params[0] - 1) {
         if (i > params[0] - 1) {
-          emaShort = (2 * close + (params[0] - 1) * emaShort) / (params[0] + 1)
+          emaShort = (2 * close + (params[0] - 1) * emaShort) / (params[0] + 1);
         } else {
-          emaShort = closeSum / params[0]
+          emaShort = closeSum / params[0];
         }
       }
       if (i >= params[1] - 1) {
         if (i > params[1] - 1) {
-          emaLong = (2 * close + (params[1] - 1) * emaLong) / (params[1] + 1)
+          emaLong = (2 * close + (params[1] - 1) * emaLong) / (params[1] + 1);
         } else {
-          emaLong = closeSum / params[1]
+          emaLong = closeSum / params[1];
         }
       }
       if (i >= maxPeriod - 1) {
-        dif = emaShort - emaLong
-        macd.dif = dif
-        difSum += dif
+        dif = emaShort - emaLong;
+        macd.dif = dif;
+        difSum += dif;
         if (i >= maxPeriod + params[2] - 2) {
           if (i > maxPeriod + params[2] - 2) {
-            dea = (dif * 2 + dea * (params[2] - 1)) / (params[2] + 1)
+            dea = (dif * 2 + dea * (params[2] - 1)) / (params[2] + 1);
           } else {
-            dea = difSum / params[2]
+            dea = difSum / params[2];
           }
-          macd.macd = (dif - dea) * 2
-          macd.dea = dea
+          macd.macd = (dif - dea) * 2;
+          macd.dea = dea;
         }
       }
-      prev[kLineData.timestamp] = macd
-      return prev
-    }, {})
+      prev[kLineData.timestamp] = macd;
+      return prev;
+    }, {});
   }
-}
+};
 
-export default movingAverageConvergenceDivergence
+export default movingAverageConvergenceDivergence;

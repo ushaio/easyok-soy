@@ -12,21 +12,21 @@
  * limitations under the License.
  */
 
-import { isValid } from './typeChecks'
+import { isValid } from './typeChecks';
 
-let measureCtx: CanvasRenderingContext2D
+let measureCtx: CanvasRenderingContext2D;
 
 /**
  * Get pixel ratio
  * @param canvas
  * @returns {number}
  */
-export function getPixelRatio (canvas: HTMLCanvasElement): number {
-  return canvas.ownerDocument?.defaultView?.devicePixelRatio ?? 1
+export function getPixelRatio(canvas: HTMLCanvasElement): number {
+  return canvas.ownerDocument?.defaultView?.devicePixelRatio ?? 1;
 }
 
-export function createFont (size?: number, weight?: string | number, family?: string): string {
-  return `${weight ?? 'normal'} ${size ?? 12}px ${family ?? 'Helvetica Neue'}`
+export function createFont(size?: number, weight?: string | number, family?: string): string {
+  return `${weight ?? 'normal'} ${size ?? 12}px ${family ?? 'Helvetica Neue'}`;
 }
 
 /**
@@ -34,13 +34,13 @@ export function createFont (size?: number, weight?: string | number, family?: st
  * @param text
  * @returns {number}
  */
-export function calcTextWidth (text: string, size?: number, weight?: string | number, family?: string): number {
+export function calcTextWidth(text: string, size?: number, weight?: string | number, family?: string): number {
   if (!isValid(measureCtx)) {
-    const canvas = document.createElement('canvas')
-    const pixelRatio = getPixelRatio(canvas)
-    measureCtx = canvas.getContext('2d')!
-    measureCtx.scale(pixelRatio, pixelRatio)
+    const canvas = document.createElement('canvas');
+    const pixelRatio = getPixelRatio(canvas);
+    measureCtx = canvas.getContext('2d')!;
+    measureCtx.scale(pixelRatio, pixelRatio);
   }
-  measureCtx.font = createFont(size, weight, family)
-  return Math.round(measureCtx.measureText(text).width)
+  measureCtx.font = createFont(size, weight, family);
+  return Math.round(measureCtx.measureText(text).width);
 }

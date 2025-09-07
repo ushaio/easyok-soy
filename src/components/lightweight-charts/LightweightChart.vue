@@ -3,31 +3,13 @@
   基于TradingView的lightweight-charts库
   提供轻量级、高性能的金融图表功能
 -->
-<template>
-  <div 
-    ref="chartContainer" 
-    class="lightweight-chart-container"
-    :style="{ width, height }"
-  >
-    <!-- 图表将在这里渲染 -->
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
-import { 
-  createChart, 
-  IChartApi, 
-  ISeriesApi, 
-  CandlestickData, 
-  LineData, 
-  ColorType,
-  CandlestickSeries,
-  LineSeries,
-  AreaSeries,
-  HistogramSeries
-} from 'lightweight-charts';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import type { CandlestickData, IChartApi, ISeriesApi, LineData } from 'lightweight-charts';
+import { AreaSeries, CandlestickSeries, ColorType, HistogramSeries, LineSeries, createChart } from 'lightweight-charts';
+</script>
 
+<script lang="ts">
 // 定义组件名
 defineOptions({
   name: 'LightweightChart'
@@ -85,30 +67,30 @@ const createLightweightChart = async () => {
     // 基础图表配置
     const chartOptions = {
       layout: {
-        background: { 
-          type: ColorType.Solid, 
-          color: props.theme === 'dark' ? '#1e1e1e' : '#ffffff' 
+        background: {
+          type: ColorType.Solid,
+          color: props.theme === 'dark' ? '#1e1e1e' : '#ffffff'
         },
-        textColor: props.theme === 'dark' ? '#d1d4dc' : '#191919',
+        textColor: props.theme === 'dark' ? '#d1d4dc' : '#191919'
       },
       grid: {
         vertLines: {
-          color: props.theme === 'dark' ? '#2a2a2a' : '#e1e3e6',
+          color: props.theme === 'dark' ? '#2a2a2a' : '#e1e3e6'
         },
         horzLines: {
-          color: props.theme === 'dark' ? '#2a2a2a' : '#e1e3e6',
-        },
+          color: props.theme === 'dark' ? '#2a2a2a' : '#e1e3e6'
+        }
       },
       crosshair: {
-        mode: 0, // Normal crosshair mode
+        mode: 0 // Normal crosshair mode
       },
       rightPriceScale: {
-        borderColor: props.theme === 'dark' ? '#2a2a2a' : '#e1e3e6',
+        borderColor: props.theme === 'dark' ? '#2a2a2a' : '#e1e3e6'
       },
       timeScale: {
         borderColor: props.theme === 'dark' ? '#2a2a2a' : '#e1e3e6',
         timeVisible: true,
-        secondsVisible: false,
+        secondsVisible: false
       },
       ...props.options
     };
@@ -131,7 +113,6 @@ const createLightweightChart = async () => {
     emit('chart-ready', chart);
 
     console.log('✅ Lightweight Chart 创建成功');
-
   } catch (error) {
     console.error('❌ Lightweight Chart 创建失败:', error);
   }
@@ -157,41 +138,40 @@ const createSeries = () => {
           borderDownColor: '#FF4976',
           borderUpColor: '#00D562',
           wickDownColor: '#FF4976',
-          wickUpColor: '#00D562',
+          wickUpColor: '#00D562'
         });
         break;
-      
+
       case 'line':
         series = chart.addSeries(LineSeries, {
           color: '#2563eb',
-          lineWidth: 2,
+          lineWidth: 2
         });
         break;
-      
+
       case 'area':
         series = chart.addSeries(AreaSeries, {
           lineColor: '#2563eb',
           topColor: 'rgba(37, 99, 235, 0.4)',
-          bottomColor: 'rgba(37, 99, 235, 0.05)',
+          bottomColor: 'rgba(37, 99, 235, 0.05)'
         });
         break;
-      
+
       case 'histogram':
         series = chart.addSeries(HistogramSeries, {
           color: '#26a69a',
           priceFormat: {
-            type: 'volume',
+            type: 'volume'
           },
-          priceScaleId: '',
+          priceScaleId: ''
         });
         break;
-      
+
       default:
         series = chart.addSeries(CandlestickSeries);
     }
-    
+
     console.log(`📊 创建${props.chartType}系列成功`);
-    
   } catch (error) {
     console.error('❌ 创建图表系列失败:', error);
   }
@@ -221,7 +201,7 @@ const setData = (data: CandlestickData[] | LineData[]) => {
         time: normalizeTime(item.time)
       }))
       .sort((a, b) => a.time - b.time);
-    
+
     console.log(`🔄 数据排序前: ${data.length} 条，排序后: ${sortedData.length} 条`);
     if (sortedData.length > 0) {
       console.log('📅 时间范围:', {
@@ -231,16 +211,15 @@ const setData = (data: CandlestickData[] | LineData[]) => {
         lastFormatted: new Date(sortedData[sortedData.length - 1].time * 1000).toLocaleString()
       });
     }
-    
+
     series.setData(sortedData);
-    
+
     // 自动适配视图
     if (chart) {
       chart.timeScale().fitContent();
     }
-    
+
     console.log(`📈 设置图表数据成功: ${data.length}条`);
-    
   } catch (error) {
     console.error('❌ 设置图表数据失败:', error);
   }
@@ -262,17 +241,17 @@ const bindEvents = () => {
   if (!chart) return;
 
   // 图表点击事件
-  chart.subscribeClick((param) => {
+  chart.subscribeClick(param => {
     emit('chart-click', param);
   });
 
   // 十字线移动事件
-  chart.subscribeCrosshairMove((param) => {
+  chart.subscribeCrosshairMove(param => {
     emit('crosshair-move', param);
   });
 
   // 时间轴可见范围变化事件
-  chart.timeScale().subscribeVisibleTimeRangeChange((timeRange) => {
+  chart.timeScale().subscribeVisibleTimeRangeChange(timeRange => {
     emit('time-scale-visible-range-changed', timeRange);
   });
 };
@@ -280,24 +259,24 @@ const bindEvents = () => {
 // 调整图表大小
 const resizeChart = () => {
   if (!chart || !chartContainer.value) return;
-  
+
   // 获取容器的实际尺寸
   const containerWidth = chartContainer.value.clientWidth || chartContainer.value.offsetWidth;
   const containerHeight = chartContainer.value.clientHeight || chartContainer.value.offsetHeight;
-  
-  console.log('📏 调整图表尺寸:', { 
-    containerWidth, 
+
+  console.log('📏 调整图表尺寸:', {
+    containerWidth,
     containerHeight,
     clientWidth: chartContainer.value.clientWidth,
     offsetWidth: chartContainer.value.offsetWidth
   });
-  
+
   if (containerWidth > 0 && containerHeight > 0) {
     chart.applyOptions({
       width: containerWidth,
-      height: containerHeight,
+      height: containerHeight
     });
-    
+
     // 确保图表重新绘制
     chart.timeScale().fitContent();
     console.log('✅ 图表尺寸已调整');
@@ -317,39 +296,49 @@ const destroyChart = () => {
 };
 
 // 监听数据变化
-watch(() => props.data, (newData) => {
-  if (newData && newData.length > 0) {
-    setData(newData);
-  }
-}, { deep: true });
+watch(
+  () => props.data,
+  newData => {
+    if (newData && newData.length > 0) {
+      setData(newData);
+    }
+  },
+  { deep: true }
+);
 
 // 监听图表类型变化
-watch(() => props.chartType, () => {
-  if (chart) {
-    // 重新创建系列
-    createSeries();
-    if (props.data && props.data.length > 0) {
-      setData(props.data);
+watch(
+  () => props.chartType,
+  () => {
+    if (chart) {
+      // 重新创建系列
+      createSeries();
+      if (props.data && props.data.length > 0) {
+        setData(props.data);
+      }
     }
   }
-});
+);
 
 // 监听主题变化
-watch(() => props.theme, () => {
-  if (chart) {
-    // 重新创建图表以应用新主题
-    destroyChart();
-    nextTick(() => {
-      createLightweightChart();
-    });
+watch(
+  () => props.theme,
+  () => {
+    if (chart) {
+      // 重新创建图表以应用新主题
+      destroyChart();
+      nextTick(() => {
+        createLightweightChart();
+      });
+    }
   }
-});
+);
 
 // 组件挂载
 onMounted(async () => {
   await nextTick();
   createLightweightChart();
-  
+
   // 监听窗口大小变化
   window.addEventListener('resize', resizeChart);
 });
@@ -371,9 +360,11 @@ defineExpose({
 });
 </script>
 
-<script lang="ts">
-import { computed } from 'vue';
-</script>
+<template>
+  <div ref="chartContainer" class="lightweight-chart-container" :style="{ width, height }">
+    <!-- 图表将在这里渲染 -->
+  </div>
+</template>
 
 <style scoped>
 .lightweight-chart-container {

@@ -13,13 +13,13 @@
  */
 
 export interface PaneGap {
-  top?: number
-  bottom?: number
+  top?: number;
+  bottom?: number;
 }
 
 export interface PaneAxisOptions {
-  name?: string
-  scrollZoomEnabled?: boolean
+  name?: string;
+  scrollZoomEnabled?: boolean;
 }
 
 export const enum PanePosition {
@@ -28,21 +28,21 @@ export const enum PanePosition {
 }
 
 export interface PaneOptions {
-  id?: string
-  height?: number
-  minHeight?: number
-  dragEnabled?: boolean
-  position?: PanePosition
-  gap?: PaneGap
-  axisOptions?: PaneAxisOptions
+  id?: string;
+  height?: number;
+  minHeight?: number;
+  dragEnabled?: boolean;
+  position?: PanePosition;
+  gap?: PaneGap;
+  axisOptions?: PaneAxisOptions;
 }
 
-export const PANE_MIN_HEIGHT = 30
+export const PANE_MIN_HEIGHT = 30;
 
-export const PANE_DEFAULT_HEIGHT = 100
+export const PANE_DEFAULT_HEIGHT = 100;
 
 export const PaneIdConstants = {
   CANDLE: 'candle_pane',
   INDICATOR: 'indicator_pane_',
   X_AXIS: 'x_axis_pane'
-}
+};

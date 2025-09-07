@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Vr {
-  vr?: number
-  maVr?: number
+  vr?: number;
+  maVr?: number;
 }
 
 /**
@@ -36,55 +36,55 @@ const volumeRatio: IndicatorTemplate<Vr, number> = {
     { key: 'maVr', title: 'MAVR: ', type: 'line' }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    let uvs = 0
-    let dvs = 0
-    let pvs = 0
-    let vrSum = 0
-    const vrList: Vr[] = []
-    const result: Record<number, Vr> = {}
+    const params = indicator.calcParams;
+    let uvs = 0;
+    let dvs = 0;
+    let pvs = 0;
+    let vrSum = 0;
+    const vrList: Vr[] = [];
+    const result: Record<number, Vr> = {};
     dataList.forEach((kLineData, i) => {
-      const vr: Vr = {}
-      const close = kLineData.close
-      const preClose = (dataList[i - 1] ?? kLineData).close
-      const volume = kLineData.volume ?? 0
+      const vr: Vr = {};
+      const close = kLineData.close;
+      const preClose = (dataList[i - 1] ?? kLineData).close;
+      const volume = kLineData.volume ?? 0;
       if (close > preClose) {
-        uvs += volume
+        uvs += volume;
       } else if (close < preClose) {
-        dvs += volume
+        dvs += volume;
       } else {
-        pvs += volume
+        pvs += volume;
       }
       if (i >= params[0] - 1) {
-        const halfPvs = pvs / 2
+        const halfPvs = pvs / 2;
         if (dvs + halfPvs === 0) {
-          vr.vr = 0
+          vr.vr = 0;
         } else {
-          vr.vr = (uvs + halfPvs) / (dvs + halfPvs) * 100
+          vr.vr = ((uvs + halfPvs) / (dvs + halfPvs)) * 100;
         }
-        vrSum += vr.vr
+        vrSum += vr.vr;
         if (i >= params[0] + params[1] - 2) {
-          vr.maVr = vrSum / params[1]
-          vrSum -= (vrList[i - (params[1] - 1)].vr ?? 0)
+          vr.maVr = vrSum / params[1];
+          vrSum -= vrList[i - (params[1] - 1)].vr ?? 0;
         }
 
-        const agoData = dataList[i - (params[0] - 1)]
-        const agoPreData = dataList[i - params[0]] ?? agoData
-        const agoClose = agoData.close
-        const agoVolume = agoData.volume ?? 0
+        const agoData = dataList[i - (params[0] - 1)];
+        const agoPreData = dataList[i - params[0]] ?? agoData;
+        const agoClose = agoData.close;
+        const agoVolume = agoData.volume ?? 0;
         if (agoClose > agoPreData.close) {
-          uvs -= agoVolume
+          uvs -= agoVolume;
         } else if (agoClose < agoPreData.close) {
-          dvs -= agoVolume
+          dvs -= agoVolume;
         } else {
-          pvs -= agoVolume
+          pvs -= agoVolume;
         }
       }
-      vrList.push(vr)
-      result[kLineData.timestamp] = vr
-    })
-    return result
+      vrList.push(vr);
+      result[kLineData.timestamp] = vr;
+    });
+    return result;
   }
-}
+};
 
-export default volumeRatio
+export default volumeRatio;

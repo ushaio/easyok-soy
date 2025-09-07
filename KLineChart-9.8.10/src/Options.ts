@@ -12,12 +12,11 @@
  * limitations under the License.
  */
 
-import type DeepPartial from './common/DeepPartial'
-import { type Styles } from './common/Styles'
-import { formatDate, formatBigNumber } from './common/utils/format'
-
-import { type IndicatorCreate } from './component/Indicator'
-import { type PaneOptions } from './pane/types'
+import type DeepPartial from './common/DeepPartial';
+import { type Styles } from './common/Styles';
+import { formatBigNumber, formatDate } from './common/utils/format';
+import { type IndicatorCreate } from './component/Indicator';
+import { type PaneOptions } from './pane/types';
 
 export enum FormatDateType {
   Tooltip,
@@ -25,34 +24,39 @@ export enum FormatDateType {
   XAxis
 }
 
-export type FormatDate = (dateTimeFormat: Intl.DateTimeFormat, timestamp: number, format: string, type: FormatDateType) => string
+export type FormatDate = (
+  dateTimeFormat: Intl.DateTimeFormat,
+  timestamp: number,
+  format: string,
+  type: FormatDateType
+) => string;
 
-export type FormatBigNumber = (value: string | number) => string
+export type FormatBigNumber = (value: string | number) => string;
 
 export interface CustomApi {
-  formatDate: FormatDate
-  formatBigNumber: FormatBigNumber
+  formatDate: FormatDate;
+  formatBigNumber: FormatBigNumber;
 }
 
-export function getDefaultCustomApi (): CustomApi {
+export function getDefaultCustomApi(): CustomApi {
   return {
     formatDate,
     formatBigNumber
-  }
+  };
 }
 
-export const defaultLocale = 'en-US'
+export const defaultLocale = 'en-US';
 
 export interface Locales {
-  time: string
-  open: string
-  high: string
-  low: string
-  close: string
-  volume: string
-  change: string
-  turnover: string
-  [key: string]: string
+  time: string;
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+  volume: string;
+  change: string;
+  turnover: string;
+  [key: string]: string;
 }
 
 export const enum LayoutChildType {
@@ -62,17 +66,17 @@ export const enum LayoutChildType {
 }
 
 export interface LayoutChild {
-  type: LayoutChildType
-  content?: Array<string | IndicatorCreate>
-  options?: PaneOptions
+  type: LayoutChildType;
+  content?: Array<string | IndicatorCreate>;
+  options?: PaneOptions;
 }
 
 export interface Options {
-  layout?: LayoutChild[]
-  locale?: string
-  timezone?: string
-  styles?: string | DeepPartial<Styles>
-  customApi?: Partial<CustomApi>
-  thousandsSeparator?: string
-  decimalFoldThreshold?: number
+  layout?: LayoutChild[];
+  locale?: string;
+  timezone?: string;
+  styles?: string | DeepPartial<Styles>;
+  customApi?: Partial<CustomApi>;
+  thousandsSeparator?: string;
+  decimalFoldThreshold?: number;
 }

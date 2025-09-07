@@ -12,13 +12,13 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Rsi {
-  rsi1?: number
-  rsi2?: number
-  rsi3?: number
+  rsi1?: number;
+  rsi2?: number;
+  rsi3?: number;
 }
 
 /**
@@ -36,43 +36,43 @@ const relativeStrengthIndex: IndicatorTemplate<Rsi> = {
   ],
   regenerateFigures: (params: any[]) => {
     return params.map((_: any, index: number) => {
-      const num = index + 1
-      return { key: `rsi${num}`, title: `RSI${num}: `, type: 'line' }
-    })
+      const num = index + 1;
+      return { key: `rsi${num}`, title: `RSI${num}: `, type: 'line' };
+    });
   },
   calc: (dataList: KLineData[], indicator: Indicator<Rsi>) => {
-    const { calcParams: params, figures } = indicator
-    const sumCloseAs: number[] = []
-    const sumCloseBs: number[] = []
+    const { calcParams: params, figures } = indicator;
+    const sumCloseAs: number[] = [];
+    const sumCloseBs: number[] = [];
     return dataList.map((kLineData, i) => {
-      const rsi = {}
-      const prevClose = (dataList[i - 1] ?? kLineData).close
-      const tmp = kLineData.close - prevClose
+      const rsi = {};
+      const prevClose = (dataList[i - 1] ?? kLineData).close;
+      const tmp = kLineData.close - prevClose;
       params.forEach((p, index) => {
         if (tmp > 0) {
-          sumCloseAs[index] = (sumCloseAs[index] ?? 0) + tmp
+          sumCloseAs[index] = (sumCloseAs[index] ?? 0) + tmp;
         } else {
-          sumCloseBs[index] = (sumCloseBs[index] ?? 0) + Math.abs(tmp)
+          sumCloseBs[index] = (sumCloseBs[index] ?? 0) + Math.abs(tmp);
         }
         if (i >= p - 1) {
           if (sumCloseBs[index] !== 0) {
-            rsi[figures[index].key] = 100 - (100.0 / (1 + sumCloseAs[index] / sumCloseBs[index]))
+            rsi[figures[index].key] = 100 - 100.0 / (1 + sumCloseAs[index] / sumCloseBs[index]);
           } else {
-            rsi[figures[index].key] = 0
+            rsi[figures[index].key] = 0;
           }
-          const agoData = dataList[i - (p - 1)]
-          const agoPreData = dataList[i - p] ?? agoData
-          const agoTmp = agoData.close - agoPreData.close
+          const agoData = dataList[i - (p - 1)];
+          const agoPreData = dataList[i - p] ?? agoData;
+          const agoTmp = agoData.close - agoPreData.close;
           if (agoTmp > 0) {
-            sumCloseAs[index] -= agoTmp
+            sumCloseAs[index] -= agoTmp;
           } else {
-            sumCloseBs[index] -= Math.abs(agoTmp)
+            sumCloseBs[index] -= Math.abs(agoTmp);
           }
         }
-      })
-      return rsi
-    })
+      });
+      return rsi;
+    });
   }
-}
+};
 
-export default relativeStrengthIndex
+export default relativeStrengthIndex;

@@ -12,9 +12,8 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate } from 'klinecharts'
-
-import { getDistance } from './utils'
+import type { OverlayTemplate } from 'klinecharts';
+import { getDistance } from './utils';
 
 const circle: OverlayTemplate = {
   name: 'circle',
@@ -29,7 +28,7 @@ const circle: OverlayTemplate = {
   },
   createPointFigures: ({ coordinates }) => {
     if (coordinates.length > 1) {
-      const radius = getDistance(coordinates[0], coordinates[1])
+      const radius = getDistance(coordinates[0], coordinates[1]);
       return {
         type: 'circle',
         attrs: {
@@ -37,10 +36,10 @@ const circle: OverlayTemplate = {
           r: radius
         },
         styles: { style: 'stroke_fill' }
-      }
+      };
     }
-    return []
+    return [];
   }
-}
+};
 
-export default circle
+export default circle;

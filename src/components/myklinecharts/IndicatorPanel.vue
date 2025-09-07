@@ -1,60 +1,6 @@
-<template>
-  <!-- 指标开关tab -->
-  <div class="indicator-tabs">
-    <!-- 分页切换 -->
-    <div class="tab-switcher">
-      <div
-        class="tab-switch-item"
-        :class="{ 'tab-switch-item--active': currentTab === 'main' }"
-        @click="handleTabSwitch('main')"
-      >
-        主图指标
-      </div>
-      <div
-        class="tab-switch-item"
-        :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
-        @click="handleTabSwitch('sub')"
-      >
-        副图指标
-      </div>
-    </div>
-
-    <!-- 指标内容区 -->
-    <div class="indicator-tabs-container">
-      <!-- 主图指标 -->
-      <div v-show="currentTab === 'main'" class="indicator-group">
-        <div
-          v-for="indicatorName in mainChartIndicators"
-          :key="indicatorName"
-          class="indicator-tab"
-          :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-          :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
-          @click="handleIndicatorToggle(indicatorName, !indicators[indicatorName])"
-        >
-          <span class="indicator-tab-text">{{ indicatorName }}</span>
-        </div>
-      </div>
-
-      <!-- 副图指标 -->
-      <div v-show="currentTab === 'sub'" class="indicator-group">
-        <div
-          v-for="indicatorName in subChartIndicators"
-          :key="indicatorName"
-          class="indicator-tab"
-          :class="{ 'indicator-tab--active': indicators[indicatorName] }"
-          :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
-          @click="handleIndicatorToggle(indicatorName, !indicators[indicatorName])"
-        >
-          <span class="indicator-tab-text">{{ indicatorName }}</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
-import { getIndicatorChineseName, saveToStorage, loadFromStorage } from '@/utils/myKLineChartsUtil';
+import { onMounted, ref, watch } from 'vue';
+import { getIndicatorChineseName, loadFromStorage, saveToStorage } from '@/utils/myKLineChartsUtil';
 
 // 持久化存储键
 const STORAGE_KEYS = {
@@ -109,13 +55,37 @@ const currentTab = ref<TabType>(props.currentTab || 'main');
 function getDefaultIndicators(): IndicatorMap {
   const defaultIndicators: IndicatorMap = {
     // 主图指标
-    MA: false, EMA: false, SMA: false, BOLL: false, SAR: false, AVP: false, BBI: false, VWAP: false,
+    MA: false,
+    EMA: false,
+    SMA: false,
+    BOLL: false,
+    SAR: false,
+    AVP: false,
+    BBI: false,
+    VWAP: false,
     // 副图指标
-    VOL: false, MACD: false, RSI: false, KDJ: false, WR: false, CCI: false, DMI: false, BIAS: false,
-    BRAR: false, PSY: false, MTM: false, ROC: false, CR: false, DMA: false, TRIX: false, OBV: false,
-    VR: false, EMV: false, PVT: false, AO: false
+    VOL: false,
+    MACD: false,
+    RSI: false,
+    KDJ: false,
+    WR: false,
+    CCI: false,
+    DMI: false,
+    BIAS: false,
+    BRAR: false,
+    PSY: false,
+    MTM: false,
+    ROC: false,
+    CR: false,
+    DMA: false,
+    TRIX: false,
+    OBV: false,
+    VR: false,
+    EMV: false,
+    PVT: false,
+    AO: false
   };
-  
+
   // 合并外部传入的指标状态
   return { ...defaultIndicators, ...props.enabledIndicators };
 }
@@ -123,12 +93,12 @@ function getDefaultIndicators(): IndicatorMap {
 // 处理标签页切换
 const handleTabSwitch = (tab: TabType) => {
   currentTab.value = tab;
-  
+
   // 保存到本地存储（如果启用了持久化）
   if (props.enablePersistence) {
     saveToStorage(STORAGE_KEYS.CURRENT_TAB, tab);
   }
-  
+
   emit('tab-switch', tab);
 };
 
@@ -136,13 +106,13 @@ const handleTabSwitch = (tab: TabType) => {
 const handleIndicatorToggle = (indicatorName: string, enabled: boolean) => {
   // 更新内部状态
   indicators.value[indicatorName] = enabled;
-  
+
   // 发出指标切换事件
   emit('indicator-toggle', indicatorName, enabled);
-  
+
   // 发出指标状态变化事件
   emit('indicators-changed', { ...indicators.value });
-  
+
   // 保存到本地存储
   if (props.enablePersistence) {
     saveToStorage(STORAGE_KEYS.INDICATORS, indicators.value);
@@ -159,7 +129,7 @@ const saveActiveSubIndicators = (activeSubIndicators: string[]) => {
 // 从本地存储加载指标状态
 const loadPersistedIndicators = () => {
   if (!props.enablePersistence) return;
-  
+
   const savedIndicators = loadFromStorage(STORAGE_KEYS.INDICATORS, {});
   if (Object.keys(savedIndicators).length > 0) {
     // 合并保存的指标状态到内部状态
@@ -172,7 +142,7 @@ const loadPersistedIndicators = () => {
 // 从本地存储加载当前标签页
 const loadPersistedTab = () => {
   if (!props.enablePersistence) return;
-  
+
   const savedTab = loadFromStorage(STORAGE_KEYS.CURRENT_TAB, 'main') as TabType;
   if (savedTab && savedTab !== currentTab.value) {
     currentTab.value = savedTab;
@@ -202,23 +172,29 @@ const setCurrentTab = (tab: TabType) => {
 };
 
 // 监听外部props变化
-watch(() => props.enabledIndicators, (newIndicators) => {
-  if (newIndicators && Object.keys(newIndicators).length > 0) {
-    indicators.value = { ...indicators.value, ...newIndicators };
-    emit('indicators-changed', { ...indicators.value });
+watch(
+  () => props.enabledIndicators,
+  newIndicators => {
+    if (newIndicators && Object.keys(newIndicators).length > 0) {
+      indicators.value = { ...indicators.value, ...newIndicators };
+      emit('indicators-changed', { ...indicators.value });
+    }
   }
-});
+);
 
-watch(() => props.currentTab, (newTab) => {
-  if (newTab && newTab !== currentTab.value) {
-    currentTab.value = newTab;
+watch(
+  () => props.currentTab,
+  newTab => {
+    if (newTab && newTab !== currentTab.value) {
+      currentTab.value = newTab;
+    }
   }
-});
+);
 
 // 从本地存储加载活跃副图指标
 const loadPersistedSubIndicators = () => {
   if (!props.enablePersistence) return;
-  
+
   const savedSubIndicators = loadFromStorage(STORAGE_KEYS.ACTIVE_SUB_INDICATORS, []);
   if (savedSubIndicators.length > 0) {
     emit('sub-indicators-loaded', savedSubIndicators);
@@ -263,16 +239,16 @@ defineExpose({
   setIndicators,
   getSavedIndicators,
   saveIndicators,
-  
+
   // 标签页管理
   getCurrentTab,
   setCurrentTab,
   getSavedTab,
-  
+
   // 副图指标管理
   getSavedSubIndicators,
   saveActiveSubIndicators,
-  
+
   // 持久化相关
   clearPersistence,
   loadPersistedIndicators,
@@ -287,6 +263,60 @@ onMounted(() => {
   loadPersistedSubIndicators();
 });
 </script>
+
+<template>
+  <!-- 指标开关tab -->
+  <div class="indicator-tabs">
+    <!-- 分页切换 -->
+    <div class="tab-switcher">
+      <div
+        class="tab-switch-item"
+        :class="{ 'tab-switch-item--active': currentTab === 'main' }"
+        @click="handleTabSwitch('main')"
+      >
+        主图指标
+      </div>
+      <div
+        class="tab-switch-item"
+        :class="{ 'tab-switch-item--active': currentTab === 'sub' }"
+        @click="handleTabSwitch('sub')"
+      >
+        副图指标
+      </div>
+    </div>
+
+    <!-- 指标内容区 -->
+    <div class="indicator-tabs-container">
+      <!-- 主图指标 -->
+      <div v-show="currentTab === 'main'" class="indicator-group">
+        <div
+          v-for="indicatorName in mainChartIndicators"
+          :key="indicatorName"
+          class="indicator-tab"
+          :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+          :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+          @click="handleIndicatorToggle(indicatorName, !indicators[indicatorName])"
+        >
+          <span class="indicator-tab-text">{{ indicatorName }}</span>
+        </div>
+      </div>
+
+      <!-- 副图指标 -->
+      <div v-show="currentTab === 'sub'" class="indicator-group">
+        <div
+          v-for="indicatorName in subChartIndicators"
+          :key="indicatorName"
+          class="indicator-tab"
+          :class="{ 'indicator-tab--active': indicators[indicatorName] }"
+          :title="`${indicatorName} - ${getIndicatorChineseName(indicatorName)}`"
+          @click="handleIndicatorToggle(indicatorName, !indicators[indicatorName])"
+        >
+          <span class="indicator-tab-text">{{ indicatorName }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 /* 指标开关tab样式 - 类似时间周期tab + 夜间模式适配 */

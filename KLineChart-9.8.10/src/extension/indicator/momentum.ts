@@ -12,12 +12,12 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Mtm {
-  mtm?: number
-  maMtm?: number
+  mtm?: number;
+  maMtm?: number;
 }
 
 /**
@@ -33,25 +33,25 @@ const momentum: IndicatorTemplate<Mtm> = {
     { key: 'maMtm', title: 'MAMTM: ', type: 'line' }
   ],
   calc: (dataList: KLineData[], indicator: Indicator<Mtm>) => {
-    const params = indicator.calcParams as number[]
-    let mtmSum = 0
-    const result: Mtm[] = []
+    const params = indicator.calcParams as number[];
+    let mtmSum = 0;
+    const result: Mtm[] = [];
     dataList.forEach((kLineData: KLineData, i: number) => {
-      const mtm: Mtm = {}
+      const mtm: Mtm = {};
       if (i >= params[0]) {
-        const close = kLineData.close
-        const agoClose = dataList[i - params[0]].close
-        mtm.mtm = close - agoClose
-        mtmSum += mtm.mtm
+        const close = kLineData.close;
+        const agoClose = dataList[i - params[0]].close;
+        mtm.mtm = close - agoClose;
+        mtmSum += mtm.mtm;
         if (i >= params[0] + params[1] - 1) {
-          mtm.maMtm = mtmSum / params[1]
-          mtmSum -= (result[i - (params[1] - 1)].mtm ?? 0)
+          mtm.maMtm = mtmSum / params[1];
+          mtmSum -= result[i - (params[1] - 1)].mtm ?? 0;
         }
       }
-      result.push(mtm)
-    })
-    return result
+      result.push(mtm);
+    });
+    return result;
   }
-}
+};
 
-export default momentum
+export default momentum;

@@ -19,7 +19,7 @@ type DeepRequired<T> = {
       ? ReadonlyArray<DeepRequired<X>>
       : T[P] extends object
         ? DeepRequired<T[P]>
-        : T[P]
-}
+        : T[P];
+};
 
-export default DeepRequired
+export default DeepRequired;

@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-export type PeriodType = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year'
+export type PeriodType = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
 
 export interface Period {
-  type: PeriodType
-  span: number
+  type: PeriodType;
+  span: number;
 }
 
 export const PeriodTypeXAxisFormat: Record<PeriodType, string> = {
@@ -27,7 +27,7 @@ export const PeriodTypeXAxisFormat: Record<PeriodType, string> = {
   week: 'YYYY-MM-DD',
   month: 'YYYY-MM',
   year: 'YYYY'
-}
+};
 
 export const PeriodTypeCrosshairTooltipFormat: Record<PeriodType, string> = {
   second: 'HH:mm:ss',
@@ -37,4 +37,4 @@ export const PeriodTypeCrosshairTooltipFormat: Record<PeriodType, string> = {
   week: 'YYYY-MM-DD',
   month: 'YYYY-MM',
   year: 'YYYY'
-}
+};

@@ -15,16 +15,16 @@ export interface KLineData {
 
 // K线请求参数 - 统一格式
 export interface KLineParams {
-  symbol: string;     // 交易对 (统一格式)
-  timeframe: string;  // 时间粒度 (统一格式) 
-  limit?: number;     // 返回数据条数，默认100，最大1000
-  after?: string;     // 分页游标-请求此时间戳之前的数据
-  before?: string;    // 分页游标-请求此时间戳之后的数据
+  symbol: string; // 交易对 (统一格式)
+  timeframe: string; // 时间粒度 (统一格式)
+  limit?: number; // 返回数据条数，默认100，最大1000
+  after?: string; // 分页游标-请求此时间戳之前的数据
+  before?: string; // 分页游标-请求此时间戳之后的数据
 }
 
 // API响应数据结构 - 更宽松的类型定义，支持多种响应格式
 export interface KLineApiResponse {
-  code?: string | number | null;  // 支持字符串、数字和null类型
+  code?: string | number | null; // 支持字符串、数字和null类型
   msg?: string;
   message?: string;
   exchange?: string;
@@ -85,7 +85,7 @@ export function fetchHistoryCandles(exchangeCode: string, params: KLineParams) {
   return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/data`,
     method: 'get',
-    params: params // 使用 params 传递查询参数
+    params // 使用 params 传递查询参数
   });
 }
 
@@ -164,16 +164,20 @@ function processKLineResponse(response: KLineApiResponse): KLineData[] {
 /**
  * 获取现货K线数据（通用方法，根据K线类型调用相应接口）
  * @param exchangeCode 交易所代码
- * @param klineType K线类型: 'spot'(现货), 'index'(指数), 'mark'(标记价格)  
+ * @param klineType K线类型: 'spot'(现货), 'index'(指数), 'mark'(标记价格)
  * @param params 请求参数
  * @returns 处理后的K线数据数组
  */
-export async function fetchKLineData(exchangeCode: string, klineType: string, params: KLineParams): Promise<KLineData[]> {
+export async function fetchKLineData(
+  exchangeCode: string,
+  klineType: string,
+  params: KLineParams
+): Promise<KLineData[]> {
   try {
     console.log('🔄 Fetching K-line data:', { exchangeCode, klineType, params });
-    
+
     let response: KLineApiResponse;
-    
+
     switch (klineType) {
       case 'index':
         response = await fetchIndexCandles(exchangeCode, params);
@@ -189,7 +193,7 @@ export async function fetchKLineData(exchangeCode: string, klineType: string, pa
     }
 
     const data = processKLineResponse(response);
-    
+
     console.log('✅ K-line data fetched successfully:', {
       count: data.length,
       firstItem: data[0],

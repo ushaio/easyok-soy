@@ -43,8 +43,8 @@ export function getKlineData(params: {
   symbol: string;
   timeframe: string;
   limit?: number;
-  after?: string;   // OKX: 请求此时间戳之前（更旧的数据）的分页内容
-  before?: string;  // OKX: 请求此时间戳之后（更新的数据）的分页内容 
+  after?: string; // OKX: 请求此时间戳之前（更旧的数据）的分页内容
+  before?: string; // OKX: 请求此时间戳之后（更新的数据）的分页内容
   forceRefresh?: boolean;
 }) {
   const requestParams: any = {
@@ -52,7 +52,7 @@ export function getKlineData(params: {
     forceRefresh: false,
     ...params
   };
-  
+
   // OKX交易所特殊处理：确保分页参数正确传递
   if (params.exchange?.toLowerCase() === 'okx') {
     if (params.after) {
@@ -62,11 +62,11 @@ export function getKlineData(params: {
       requestParams.before = params.before;
     }
   }
-  
+
   return request<{
     data: KlineData[];
     hasMore?: {
-      forward: boolean;  // 是否还有更早的数据
+      forward: boolean; // 是否还有更早的数据
       backward: boolean; // 是否还有更新的数据
     };
   }>({
@@ -84,8 +84,8 @@ export function getPaginatedKlineData(params: {
   symbol: string;
   timeframe: string;
   limit?: number;
-  after?: string;   // 获取此时间戳之前的数据（历史数据）
-  before?: string;  // 获取此时间戳之后的数据（最新数据）
+  after?: string; // 获取此时间戳之前的数据（历史数据）
+  before?: string; // 获取此时间戳之后的数据（最新数据）
   type?: 'init' | 'forward' | 'backward'; // 加载类型
 }) {
   return getKlineData(params);

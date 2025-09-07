@@ -12,72 +12,72 @@
  * limitations under the License.
  */
 
-import type Bounding from '../common/Bounding'
-import { createDefaultBounding } from '../common/Bounding'
-import type Updater from '../common/Updater'
-import { UpdateLevel } from '../common/Updater'
-import Eventful from '../common/Eventful'
-
-import type Pane from '../pane/Pane'
-
-import { merge } from '../common/utils/typeChecks'
+import type Bounding from '../common/Bounding';
+import { createDefaultBounding } from '../common/Bounding';
+import type Updater from '../common/Updater';
+import { UpdateLevel } from '../common/Updater';
+import Eventful from '../common/Eventful';
+import type Pane from '../pane/Pane';
+import { merge } from '../common/utils/typeChecks';
 
 export default abstract class Widget<P extends Pane = Pane> extends Eventful implements Updater {
   /**
    * root container
    */
-  private _rootContainer: HTMLElement
+  private _rootContainer: HTMLElement;
 
   /**
    * Parent pane
    */
-  private readonly _pane: P
+  private readonly _pane: P;
 
   /**
    * wrapper container
    */
-  private _container: HTMLElement
+  private _container: HTMLElement;
 
-  private readonly _bounding: Bounding = createDefaultBounding()
+  private readonly _bounding: Bounding = createDefaultBounding();
 
-  constructor (rootContainer: HTMLElement, pane: P) {
-    super()
-    this._pane = pane
-    this.init(rootContainer)
+  constructor(rootContainer: HTMLElement, pane: P) {
+    super();
+    this._pane = pane;
+    this.init(rootContainer);
   }
 
-  init (rootContainer: HTMLElement): void {
-    this._rootContainer = rootContainer
-    this._container = this.createContainer()
-    rootContainer.appendChild(this._container)
+  init(rootContainer: HTMLElement): void {
+    this._rootContainer = rootContainer;
+    this._container = this.createContainer();
+    rootContainer.appendChild(this._container);
   }
 
-  setBounding (bounding: Partial<Bounding>): this {
-    merge(this._bounding, bounding)
-    return this
+  setBounding(bounding: Partial<Bounding>): this {
+    merge(this._bounding, bounding);
+    return this;
   }
 
-  getContainer (): HTMLElement { return this._container }
-
-  getBounding (): Bounding {
-    return this._bounding
+  getContainer(): HTMLElement {
+    return this._container;
   }
 
-  getPane (): P {
-    return this._pane
+  getBounding(): Bounding {
+    return this._bounding;
   }
 
-  update (level?: UpdateLevel): void {
-    this.updateImp(this._container, this._bounding, level ?? UpdateLevel.Drawer)
+  getPane(): P {
+    return this._pane;
   }
 
-  destroy (): void {
-    this._rootContainer.removeChild(this._container)
+  update(level?: UpdateLevel): void {
+    this.updateImp(this._container, this._bounding, level ?? UpdateLevel.Drawer);
   }
 
-  abstract getName (): string
+  destroy(): void {
+    this._rootContainer.removeChild(this._container);
+  }
 
-  protected abstract createContainer (): HTMLElement
+  abstract getName(): string;
 
-  protected abstract updateImp (container: HTMLElement, bounding: Bounding, level: UpdateLevel): void
+  protected abstract createContainer(): HTMLElement;
+
+  protected abstract updateImp(container: HTMLElement, bounding: Bounding, level: UpdateLevel): void;
 }

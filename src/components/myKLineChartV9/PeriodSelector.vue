@@ -2,119 +2,9 @@
   KLineChart V9 时间周期选择器组件
   基于 myklinecharts/PeriodSelector.vue 适配 KLineChart V9 API
 -->
-<template>
-  <!-- 时间周期tab切换和图表操作按钮 -->
-  <!-- 使用v-if而不是v-show，仅在显示时才挂载组件并加载持久化逻辑，否则使用默认配置 -->
-  <div class="period-tabs" v-if="isShow">
-    <div class="period-tabs-container">
-      <div
-        v-for="period in periodOptions"
-        :key="period.value"
-        class="period-tab"
-        :class="{ 'period-tab--active': selectedPeriod === period.value }"
-        @click="handlePeriodChange(period.value)"
-      >
-        <span class="period-tab-text">{{ period.label }}</span>
-      </div>
-    </div>
-
-    <!-- 时间周期选择器和图表操作 -->
-    <div class="period-actions">
-      <!-- 主题切换按钮 -->
-      <div class="theme-btn" :class="{ 'theme-btn--dark': themeConfig === 'dark' }" @click="handleThemeToggle">
-        <div class="icon-carbon-moon theme-icon" v-if="themeConfig === 'light'"></div>
-        <div class="icon-carbon-sun theme-icon" v-else></div>
-      </div>
-      
-      <!-- 导出图表按钮 -->
-      <div class="export-btn" @click="handleExportChart" title="导出图片">
-        <div class="icon-carbon-camera export-icon"></div>
-      </div>
-      
-      <!-- 配置弹窗按钮 -->
-      <div class="config-btn" @click="showConfigModal = true">
-        <div class="icon-carbon-settings config-icon"></div>
-      </div>
-      
-      <!-- 操作下拉菜单 -->
-      <n-dropdown
-        :options="operationMenuOptions"
-        @select="handleOperationAction"
-        trigger="click"
-        placement="bottom-end"
-      >
-        <div class="operation-menu-trigger">
-          <div class="icon-carbon-chevron-down menu-arrow"></div>
-        </div>
-      </n-dropdown>
-    </div>
-
-    <!-- 配置弹窗 -->
-    <n-modal 
-      v-model:show="showConfigModal" 
-      preset="card" 
-      title="图表配置" 
-      style="width: 720px;"
-      :mask-closable="true"
-      :closable="true"
-    >
-      <div class="config-form">
-        <!-- 图表类型配置 -->
-        <div class="config-group">
-          <div class="config-group-title">图表类型</div>
-          <n-radio-group v-model:value="chartTypeConfig" @update:value="handleChartTypeChange">
-            <div class="radio-options-horizontal">
-              <n-radio value="candle_solid">
-                <span class="radio-label">蜡烛图</span>
-              </n-radio>
-              <n-radio value="candle_stroke">
-                <span class="radio-label">空心蜡烛图</span>
-              </n-radio>
-              <n-radio value="candle_up_stroke">
-                <span class="radio-label">美国线</span>
-              </n-radio>
-              <n-radio value="ohlc">
-                <span class="radio-label">OHLC柱状图</span>
-              </n-radio>
-              <n-radio value="area">
-                <span class="radio-label">面积图</span>
-              </n-radio>
-            </div>
-          </n-radio-group>
-        </div>
-
-        <!-- 显示设置 -->
-        <div class="config-group">
-          <div class="config-group-title">显示设置</div>
-          <div class="checkbox-options-horizontal">
-            <n-checkbox v-model:checked="gridConfig" @update:checked="handleGridChange">
-              <span class="checkbox-label">显示网格线</span>
-            </n-checkbox>
-            <n-checkbox v-model:checked="crosshairConfig" @update:checked="handleCrosshairChange">
-              <span class="checkbox-label">显示十字线</span>
-            </n-checkbox>
-            <n-checkbox v-model:checked="yAxisConfig" @update:checked="handleYAxisChange">
-              <span class="checkbox-label">显示右侧价格轴</span>
-            </n-checkbox>
-            <n-checkbox v-model:checked="xAxisConfig" @update:checked="handleXAxisChange">
-              <span class="checkbox-label">显示底部时间轴</span>
-            </n-checkbox>
-          </div>
-        </div>
-      </div>
-      
-      <template #footer>
-        <div class="config-modal-footer">
-          <n-button @click="handleResetConfig">重置配置</n-button>
-        </div>
-      </template>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, h, watch } from 'vue';
-import { NDropdown, NModal, NButton, NRadioGroup, NRadio, NCheckbox } from 'naive-ui';
+import { computed, h, onMounted, ref, watch } from 'vue';
+import { NButton, NCheckbox, NDropdown, NModal, NRadio, NRadioGroup } from 'naive-ui';
 
 // 响应式数据
 const showConfigModal = ref(false);
@@ -195,9 +85,9 @@ const emit = defineEmits<{
   'chart-type-change': [type: string];
   'theme-change': [theme: string];
   'style-change': [style: string, enabled: boolean];
-  'period-loaded': [period: string]; 
-  'config-loaded': [config: any]; 
-  'period-options-changed': [periodOptions: PeriodOption[]]; 
+  'period-loaded': [period: string];
+  'config-loaded': [config: any];
+  'period-options-changed': [periodOptions: PeriodOption[]];
 }>();
 
 // 内部管理的时间周期选项和当前选中的周期
@@ -207,12 +97,12 @@ const selectedPeriod = ref<string>(props.selectedPeriod || '1d');
 // 处理周期变化
 const handlePeriodChange = (periodValue: string) => {
   selectedPeriod.value = periodValue;
-  
+
   // 保存到本地存储（如果启用了持久化）
   if (props.enablePersistence) {
     saveToStorage(STORAGE_KEYS.PERIOD, periodValue);
   }
-  
+
   emit('period-change', periodValue);
 };
 
@@ -225,7 +115,7 @@ const operationMenuOptions = computed(() => [
   },
   {
     label: '滚动到最新',
-    key: 'scrollToLatest', 
+    key: 'scrollToLatest',
     icon: () => h('div', { class: 'icon-carbon-arrow-right' })
   },
   {
@@ -279,19 +169,19 @@ const handleXAxisChange = (value: boolean) => {
 const handleThemeToggle = () => {
   const newTheme = themeConfig.value === 'dark' ? 'light' : 'dark';
   console.log(`🎨 K线图V9主题切换，切换到: ${newTheme}`);
-  
+
   // 只更新K线图内部主题状态，不影响全局
   themeConfig.value = newTheme;
-  
+
   // 发出主题变化事件
   emit('theme-change', newTheme);
   emit('chart-action', `theme-${newTheme}`);
-  
+
   // 单独保存主题到本地存储
   if (props.enablePersistence) {
     saveToStorage(STORAGE_KEYS.THEME, newTheme);
   }
-  
+
   saveConfigToStorage();
 };
 
@@ -309,7 +199,7 @@ const handleResetConfig = () => {
   yAxisConfig.value = true;
   xAxisConfig.value = true;
   themeConfig.value = 'dark';
-  
+
   emit('chart-action', 'resetAllConfig');
   saveConfigToStorage();
 };
@@ -352,7 +242,7 @@ const saveConfigToStorage = () => {
 // 从本地存储加载配置
 const loadPersistedConfig = () => {
   if (!props.enablePersistence) return;
-  
+
   const savedConfig = loadFromStorage(STORAGE_KEYS.CONFIG, {
     chartType: 'candle_solid',
     grid: true,
@@ -361,24 +251,24 @@ const loadPersistedConfig = () => {
     xAxis: true,
     theme: 'dark'
   });
-  
+
   // 优先从单独的主题存储加载主题设置
   const savedTheme = loadFromStorage(STORAGE_KEYS.THEME, savedConfig.theme);
-  
+
   if (savedConfig) {
     chartTypeConfig.value = savedConfig.chartType;
     gridConfig.value = savedConfig.grid;
     crosshairConfig.value = savedConfig.crosshair;
     yAxisConfig.value = savedConfig.yAxis;
     xAxisConfig.value = savedConfig.xAxis;
-    
+
     if (savedTheme) {
       console.log(`🎨 从存储恢复K线图V9主题: ${savedTheme}`);
       themeConfig.value = savedTheme;
       emit('theme-change', savedTheme);
       emit('chart-action', `theme-${savedTheme}`);
     }
-    
+
     emit('config-loaded', { ...savedConfig, theme: savedTheme });
   }
 };
@@ -386,7 +276,7 @@ const loadPersistedConfig = () => {
 // 从本地存储加载时间周期
 const loadPersistedPeriod = () => {
   if (!props.enablePersistence) return;
-  
+
   const savedPeriod = loadFromStorage(STORAGE_KEYS.PERIOD, '1d');
   if (savedPeriod && savedPeriod !== selectedPeriod.value) {
     selectedPeriod.value = savedPeriod;
@@ -395,35 +285,43 @@ const loadPersistedPeriod = () => {
 };
 
 // 监听外部props变化
-watch(() => props.selectedPeriod, (newPeriod) => {
-  if (newPeriod && newPeriod !== selectedPeriod.value) {
-    selectedPeriod.value = newPeriod;
+watch(
+  () => props.selectedPeriod,
+  newPeriod => {
+    if (newPeriod && newPeriod !== selectedPeriod.value) {
+      selectedPeriod.value = newPeriod;
+    }
   }
-});
+);
 
-watch(() => props.periodOptions, (newOptions) => {
-  if (newOptions && newOptions.length > 0) {
-    periodOptions.value = [...newOptions];
-    emit('period-options-changed', [...periodOptions.value]);
+watch(
+  () => props.periodOptions,
+  newOptions => {
+    if (newOptions && newOptions.length > 0) {
+      periodOptions.value = [...newOptions];
+      emit('period-options-changed', [...periodOptions.value]);
+    }
   }
-});
+);
 
 // 暴露方法
 defineExpose({
   // 时间周期管理
   getSelectedPeriod: () => selectedPeriod.value,
-  setSelectedPeriod: (period: string) => { selectedPeriod.value = period; },
-  
+  setSelectedPeriod: (period: string) => {
+    selectedPeriod.value = period;
+  },
+
   // 主题管理
   getCurrentTheme: () => themeConfig.value,
-  setCurrentTheme: (theme: string) => { 
+  setCurrentTheme: (theme: string) => {
     themeConfig.value = theme;
     if (props.enablePersistence) {
       saveToStorage(STORAGE_KEYS.THEME, theme);
     }
     emit('theme-change', theme);
   },
-  
+
   // 配置管理
   getConfig: () => ({
     chartType: chartTypeConfig.value,
@@ -433,7 +331,7 @@ defineExpose({
     xAxis: xAxisConfig.value,
     theme: themeConfig.value
   }),
-  
+
   // 持久化相关
   loadPersistedPeriod,
   loadPersistedConfig
@@ -445,6 +343,111 @@ onMounted(() => {
   loadPersistedConfig();
 });
 </script>
+
+<template>
+  <!-- 时间周期tab切换和图表操作按钮 -->
+  <!-- 使用v-if而不是v-show，仅在显示时才挂载组件并加载持久化逻辑，否则使用默认配置 -->
+  <div v-if="isShow" class="period-tabs">
+    <div class="period-tabs-container">
+      <div
+        v-for="period in periodOptions"
+        :key="period.value"
+        class="period-tab"
+        :class="{ 'period-tab--active': selectedPeriod === period.value }"
+        @click="handlePeriodChange(period.value)"
+      >
+        <span class="period-tab-text">{{ period.label }}</span>
+      </div>
+    </div>
+
+    <!-- 时间周期选择器和图表操作 -->
+    <div class="period-actions">
+      <!-- 主题切换按钮 -->
+      <div class="theme-btn" :class="{ 'theme-btn--dark': themeConfig === 'dark' }" @click="handleThemeToggle">
+        <div v-if="themeConfig === 'light'" class="icon-carbon-moon theme-icon"></div>
+        <div v-else class="icon-carbon-sun theme-icon"></div>
+      </div>
+
+      <!-- 导出图表按钮 -->
+      <div class="export-btn" title="导出图片" @click="handleExportChart">
+        <div class="icon-carbon-camera export-icon"></div>
+      </div>
+
+      <!-- 配置弹窗按钮 -->
+      <div class="config-btn" @click="showConfigModal = true">
+        <div class="icon-carbon-settings config-icon"></div>
+      </div>
+
+      <!-- 操作下拉菜单 -->
+      <NDropdown :options="operationMenuOptions" trigger="click" placement="bottom-end" @select="handleOperationAction">
+        <div class="operation-menu-trigger">
+          <div class="icon-carbon-chevron-down menu-arrow"></div>
+        </div>
+      </NDropdown>
+    </div>
+
+    <!-- 配置弹窗 -->
+    <NModal
+      v-model:show="showConfigModal"
+      preset="card"
+      title="图表配置"
+      style="width: 720px"
+      :mask-closable="true"
+      :closable="true"
+    >
+      <div class="config-form">
+        <!-- 图表类型配置 -->
+        <div class="config-group">
+          <div class="config-group-title">图表类型</div>
+          <NRadioGroup v-model:value="chartTypeConfig" @update:value="handleChartTypeChange">
+            <div class="radio-options-horizontal">
+              <NRadio value="candle_solid">
+                <span class="radio-label">蜡烛图</span>
+              </NRadio>
+              <NRadio value="candle_stroke">
+                <span class="radio-label">空心蜡烛图</span>
+              </NRadio>
+              <NRadio value="candle_up_stroke">
+                <span class="radio-label">美国线</span>
+              </NRadio>
+              <NRadio value="ohlc">
+                <span class="radio-label">OHLC柱状图</span>
+              </NRadio>
+              <NRadio value="area">
+                <span class="radio-label">面积图</span>
+              </NRadio>
+            </div>
+          </NRadioGroup>
+        </div>
+
+        <!-- 显示设置 -->
+        <div class="config-group">
+          <div class="config-group-title">显示设置</div>
+          <div class="checkbox-options-horizontal">
+            <NCheckbox v-model:checked="gridConfig" @update:checked="handleGridChange">
+              <span class="checkbox-label">显示网格线</span>
+            </NCheckbox>
+            <NCheckbox v-model:checked="crosshairConfig" @update:checked="handleCrosshairChange">
+              <span class="checkbox-label">显示十字线</span>
+            </NCheckbox>
+            <NCheckbox v-model:checked="yAxisConfig" @update:checked="handleYAxisChange">
+              <span class="checkbox-label">显示右侧价格轴</span>
+            </NCheckbox>
+            <NCheckbox v-model:checked="xAxisConfig" @update:checked="handleXAxisChange">
+              <span class="checkbox-label">显示底部时间轴</span>
+            </NCheckbox>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="config-modal-footer">
+          <NButton @click="handleResetConfig">重置配置</NButton>
+        </div>
+      </template>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 /* 时间周期tab样式 - 交易所风格 + 夜间模式适配 */

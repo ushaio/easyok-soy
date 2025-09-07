@@ -12,27 +12,19 @@
  * limitations under the License.
  */
 
-import { registerOverlay } from 'klinecharts'
+import { registerOverlay } from 'klinecharts';
+import overlays from './extension';
+import DefaultDatafeed from './DefaultDatafeed';
+import KLineChartPro from './KLineChartPro';
+import { load } from './i18n';
+import type { ChartPro, ChartProOptions, Datafeed, DatafeedSubscribeCallback, Period, SymbolInfo } from './types';
 
-import overlays from './extension'
+import './index.less';
 
-import DefaultDatafeed from './DefaultDatafeed'
-import KLineChartPro from './KLineChartPro'
+overlays.forEach(o => {
+  registerOverlay(o);
+});
 
-import { load } from './i18n'
+export { DefaultDatafeed, KLineChartPro, load as loadLocales };
 
-import { Datafeed, SymbolInfo, Period, DatafeedSubscribeCallback, ChartProOptions, ChartPro } from './types'
-
-import './index.less'
-
-overlays.forEach(o => { registerOverlay(o) })
-
-export {
-  DefaultDatafeed,
-  KLineChartPro,
-  load as loadLocales
-}
-
-export type {
-  Datafeed, SymbolInfo, Period, DatafeedSubscribeCallback, ChartProOptions, ChartPro
-}
+export type { Datafeed, SymbolInfo, Period, DatafeedSubscribeCallback, ChartProOptions, ChartPro };

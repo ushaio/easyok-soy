@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Brar {
-  br?: number
-  ar?: number
+  br?: number;
+  ar?: number;
 }
 
 /**
@@ -37,46 +37,46 @@ const brar: IndicatorTemplate<Brar, number> = {
     { key: 'ar', title: 'AR: ', type: 'line' }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    let hcy = 0
-    let cyl = 0
-    let ho = 0
-    let ol = 0
+    const params = indicator.calcParams;
+    let hcy = 0;
+    let cyl = 0;
+    let ho = 0;
+    let ol = 0;
     return dataList.reduce((prev, kLineData, i) => {
-      const brar: Brar = {}
-      const high = kLineData.high
-      const low = kLineData.low
-      const open = kLineData.open
-      const prevClose = (dataList[i - 1] ?? kLineData).close
-      ho += (high - open)
-      ol += (open - low)
-      hcy += (high - prevClose)
-      cyl += (prevClose - low)
+      const brar: Brar = {};
+      const high = kLineData.high;
+      const low = kLineData.low;
+      const open = kLineData.open;
+      const prevClose = (dataList[i - 1] ?? kLineData).close;
+      ho += high - open;
+      ol += open - low;
+      hcy += high - prevClose;
+      cyl += prevClose - low;
       if (i >= params[0] - 1) {
         if (ol !== 0) {
-          brar.ar = ho / ol * 100
+          brar.ar = (ho / ol) * 100;
         } else {
-          brar.ar = 0
+          brar.ar = 0;
         }
         if (cyl !== 0) {
-          brar.br = hcy / cyl * 100
+          brar.br = (hcy / cyl) * 100;
         } else {
-          brar.br = 0
+          brar.br = 0;
         }
-        const agoKLineData = dataList[i - (params[0] - 1)]
-        const agoHigh = agoKLineData.high
-        const agoLow = agoKLineData.low
-        const agoOpen = agoKLineData.open
-        const agoPreClose = (dataList[i - params[0]] ?? dataList[i - (params[0] - 1)]).close
-        hcy -= (agoHigh - agoPreClose)
-        cyl -= (agoPreClose - agoLow)
-        ho -= (agoHigh - agoOpen)
-        ol -= (agoOpen - agoLow)
+        const agoKLineData = dataList[i - (params[0] - 1)];
+        const agoHigh = agoKLineData.high;
+        const agoLow = agoKLineData.low;
+        const agoOpen = agoKLineData.open;
+        const agoPreClose = (dataList[i - params[0]] ?? dataList[i - (params[0] - 1)]).close;
+        hcy -= agoHigh - agoPreClose;
+        cyl -= agoPreClose - agoLow;
+        ho -= agoHigh - agoOpen;
+        ol -= agoOpen - agoLow;
       }
-      prev[kLineData.timestamp] = brar
-      return prev
-    }, {})
+      prev[kLineData.timestamp] = brar;
+      return prev;
+    }, {});
   }
-}
+};
 
-export default brar
+export default brar;

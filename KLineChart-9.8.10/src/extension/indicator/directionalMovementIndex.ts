@@ -12,14 +12,14 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Dmi {
-  pdi?: number
-  mdi?: number
-  adx?: number
-  adxr?: number
+  pdi?: number;
+  mdi?: number;
+  adx?: number;
+  adxr?: number;
 }
 
 /**
@@ -58,72 +58,72 @@ const directionalMovementIndex: IndicatorTemplate<Dmi> = {
     { key: 'adxr', title: 'ADXR: ', type: 'line' }
   ],
   calc: (dataList: KLineData[], indicator: Indicator<Dmi>) => {
-    const params = indicator.calcParams as number[]
-    let trSum = 0
-    let hSum = 0
-    let lSum = 0
-    let mtr = 0
-    let dmp = 0
-    let dmm = 0
-    let dxSum = 0
-    let adx = 0
-    const result: Dmi[] = []
+    const params = indicator.calcParams as number[];
+    let trSum = 0;
+    let hSum = 0;
+    let lSum = 0;
+    let mtr = 0;
+    let dmp = 0;
+    let dmm = 0;
+    let dxSum = 0;
+    let adx = 0;
+    const result: Dmi[] = [];
     dataList.forEach((kLineData: KLineData, i: number) => {
-      const dmi: Dmi = {}
-      const prevKLineData = dataList[i - 1] ?? kLineData
-      const preClose = prevKLineData.close
-      const high = kLineData.high
-      const low = kLineData.low
-      const hl = high - low
-      const hcy = Math.abs(high - preClose)
-      const lcy = Math.abs(preClose - low)
-      const hhy = high - prevKLineData.high
-      const lyl = prevKLineData.low - low
-      const tr = Math.max(Math.max(hl, hcy), lcy)
-      const h = (hhy > 0 && hhy > lyl) ? hhy : 0
-      const l = (lyl > 0 && lyl > hhy) ? lyl : 0
-      trSum += tr
-      hSum += h
-      lSum += l
+      const dmi: Dmi = {};
+      const prevKLineData = dataList[i - 1] ?? kLineData;
+      const preClose = prevKLineData.close;
+      const high = kLineData.high;
+      const low = kLineData.low;
+      const hl = high - low;
+      const hcy = Math.abs(high - preClose);
+      const lcy = Math.abs(preClose - low);
+      const hhy = high - prevKLineData.high;
+      const lyl = prevKLineData.low - low;
+      const tr = Math.max(Math.max(hl, hcy), lcy);
+      const h = hhy > 0 && hhy > lyl ? hhy : 0;
+      const l = lyl > 0 && lyl > hhy ? lyl : 0;
+      trSum += tr;
+      hSum += h;
+      lSum += l;
       if (i >= params[0] - 1) {
         if (i > params[0] - 1) {
-          mtr = mtr - mtr / params[0] + tr
-          dmp = dmp - dmp / params[0] + h
-          dmm = dmm - dmm / params[0] + l
+          mtr = mtr - mtr / params[0] + tr;
+          dmp = dmp - dmp / params[0] + h;
+          dmm = dmm - dmm / params[0] + l;
         } else {
-          mtr = trSum
-          dmp = hSum
-          dmm = lSum
+          mtr = trSum;
+          dmp = hSum;
+          dmm = lSum;
         }
-        let pdi = 0
-        let mdi = 0
+        let pdi = 0;
+        let mdi = 0;
         if (mtr !== 0) {
-          pdi = dmp * 100 / mtr
-          mdi = dmm * 100 / mtr
+          pdi = (dmp * 100) / mtr;
+          mdi = (dmm * 100) / mtr;
         }
-        dmi.pdi = pdi
-        dmi.mdi = mdi
-        let dx = 0
+        dmi.pdi = pdi;
+        dmi.mdi = mdi;
+        let dx = 0;
         if (mdi + pdi !== 0) {
-          dx = Math.abs((mdi - pdi)) / (mdi + pdi) * 100
+          dx = (Math.abs(mdi - pdi) / (mdi + pdi)) * 100;
         }
-        dxSum += dx
+        dxSum += dx;
         if (i >= params[0] * 2 - 2) {
           if (i > params[0] * 2 - 2) {
-            adx = (adx * (params[0] - 1) + dx) / params[0]
+            adx = (adx * (params[0] - 1) + dx) / params[0];
           } else {
-            adx = dxSum / params[0]
+            adx = dxSum / params[0];
           }
-          dmi.adx = adx
+          dmi.adx = adx;
           if (i >= params[0] * 2 + params[1] - 3) {
-            dmi.adxr = ((result[i - (params[1] - 1)].adx ?? 0) + adx) / 2
+            dmi.adxr = ((result[i - (params[1] - 1)].adx ?? 0) + adx) / 2;
           }
         }
       }
-      result.push(dmi)
-    })
-    return result
+      result.push(dmi);
+    });
+    return result;
   }
-}
+};
 
-export default directionalMovementIndex
+export default directionalMovementIndex;

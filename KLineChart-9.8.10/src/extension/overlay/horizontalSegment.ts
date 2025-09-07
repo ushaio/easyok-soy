@@ -12,9 +12,8 @@
  * limitations under the License.
  */
 
-import { type OverlayTemplate } from '../../component/Overlay'
-
-import { type LineAttrs } from '../figure/line'
+import { type OverlayTemplate } from '../../component/Overlay';
+import { type LineAttrs } from '../figure/line';
 
 const horizontalSegment: OverlayTemplate = {
   name: 'horizontalSegment',
@@ -23,26 +22,26 @@ const horizontalSegment: OverlayTemplate = {
   needDefaultXAxisFigure: true,
   needDefaultYAxisFigure: true,
   createPointFigures: ({ coordinates }) => {
-    const lines: LineAttrs[] = []
+    const lines: LineAttrs[] = [];
     if (coordinates.length === 2) {
-      lines.push({ coordinates })
+      lines.push({ coordinates });
     }
     return [
       {
         type: 'line',
         attrs: lines
       }
-    ]
+    ];
   },
   performEventPressedMove: ({ points, performPoint }) => {
-    points[0].value = performPoint.value
-    points[1].value = performPoint.value
+    points[0].value = performPoint.value;
+    points[1].value = performPoint.value;
   },
   performEventMoveForDrawing: ({ currentStep, points, performPoint }) => {
     if (currentStep === 2) {
-      points[0].value = performPoint.value
+      points[0].value = performPoint.value;
     }
   }
-}
+};
 
-export default horizontalSegment
+export default horizontalSegment;

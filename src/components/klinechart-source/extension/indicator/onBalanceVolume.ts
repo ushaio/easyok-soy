@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Obv {
-  obv?: number
-  maObv?: number
+  obv?: number;
+  maObv?: number;
 }
 
 /**
@@ -32,29 +32,29 @@ const onBalanceVolume: IndicatorTemplate<Obv, number> = {
     { key: 'maObv', title: 'MAOBV: ', type: 'line' }
   ],
   calc: (dataList, indicator) => {
-    const params = indicator.calcParams
-    let obvSum = 0
-    let oldObv = 0
-    const obvList: Obv[] = []
-    const result: Record<number, Obv> = {}
+    const params = indicator.calcParams;
+    let obvSum = 0;
+    let oldObv = 0;
+    const obvList: Obv[] = [];
+    const result: Record<number, Obv> = {};
     dataList.forEach((kLineData, i) => {
-      const prevKLineData = dataList[i - 1] ?? kLineData
+      const prevKLineData = dataList[i - 1] ?? kLineData;
       if (kLineData.close < prevKLineData.close) {
-        oldObv -= (kLineData.volume ?? 0)
+        oldObv -= kLineData.volume ?? 0;
       } else if (kLineData.close > prevKLineData.close) {
-        oldObv += (kLineData.volume ?? 0)
+        oldObv += kLineData.volume ?? 0;
       }
-      const obv: Obv = { obv: oldObv }
-      obvSum += oldObv
+      const obv: Obv = { obv: oldObv };
+      obvSum += oldObv;
       if (i >= params[0] - 1) {
-        obv.maObv = obvSum / params[0]
-        obvSum -= (obvList[i - (params[0] - 1)].obv ?? 0)
+        obv.maObv = obvSum / params[0];
+        obvSum -= obvList[i - (params[0] - 1)].obv ?? 0;
       }
-      obvList.push(obv)
-      result[kLineData.timestamp] = obv
-    })
-    return result
+      obvList.push(obv);
+      result[kLineData.timestamp] = obv;
+    });
+    return result;
   }
-}
+};
 
-export default onBalanceVolume
+export default onBalanceVolume;

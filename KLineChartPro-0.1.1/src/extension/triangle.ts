@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate } from 'klinecharts'
+import type { OverlayTemplate } from 'klinecharts';
 
 const triangle: OverlayTemplate = {
   name: 'triangle',
@@ -32,8 +32,8 @@ const triangle: OverlayTemplate = {
         attrs: { coordinates },
         styles: { style: 'stroke_fill' }
       }
-    ]
+    ];
   }
-}
+};
 
-export default triangle
+export default triangle;

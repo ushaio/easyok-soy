@@ -12,31 +12,34 @@
  * limitations under the License.
  */
 
-import type Coordinate from '../../common/Coordinate'
-import { type PolygonStyle, PolygonType, LineType } from '../../common/Styles'
-import { isString } from '../../common/utils/typeChecks'
-import { isTransparent } from '../../common/utils/color'
+import type Coordinate from '../../common/Coordinate';
+import { LineType, type PolygonStyle, PolygonType } from '../../common/Styles';
+import { isString } from '../../common/utils/typeChecks';
+import { isTransparent } from '../../common/utils/color';
+import { type FigureTemplate } from '../../component/Figure';
 
-import { type FigureTemplate } from '../../component/Figure'
-
-export function checkCoordinateOnCircle (coordinate: Coordinate, attrs: CircleAttrs | CircleAttrs[]): boolean {
-  let circles: CircleAttrs[] = []
-  circles = circles.concat(attrs)
+export function checkCoordinateOnCircle(coordinate: Coordinate, attrs: CircleAttrs | CircleAttrs[]): boolean {
+  let circles: CircleAttrs[] = [];
+  circles = circles.concat(attrs);
 
   for (let i = 0; i < circles.length; i++) {
-    const { x, y, r } = circles[i]
-    const difX = coordinate.x - x
-    const difY = coordinate.y - y
+    const { x, y, r } = circles[i];
+    const difX = coordinate.x - x;
+    const difY = coordinate.y - y;
     if (!(difX * difX + difY * difY > r * r)) {
-      return true
+      return true;
     }
   }
-  return false
+  return false;
 }
 
-export function drawCircle (ctx: CanvasRenderingContext2D, attrs: CircleAttrs | CircleAttrs[], styles: Partial<PolygonStyle>): void {
-  let circles: CircleAttrs[] = []
-  circles = circles.concat(attrs)
+export function drawCircle(
+  ctx: CanvasRenderingContext2D,
+  attrs: CircleAttrs | CircleAttrs[],
+  styles: Partial<PolygonStyle>
+): void {
+  let circles: CircleAttrs[] = [];
+  circles = circles.concat(attrs);
 
   const {
     style = PolygonType.Fill,
@@ -45,49 +48,55 @@ export function drawCircle (ctx: CanvasRenderingContext2D, attrs: CircleAttrs | 
     borderColor = 'currentColor',
     borderStyle = LineType.Solid,
     borderDashedValue = [2, 2]
-  } = styles
+  } = styles;
 
-  const solid = (style === PolygonType.Fill || styles.style === PolygonType.StrokeFill) && (!isString(color) || !isTransparent(color))
+  const solid =
+    (style === PolygonType.Fill || styles.style === PolygonType.StrokeFill) &&
+    (!isString(color) || !isTransparent(color));
   if (solid) {
-    ctx.fillStyle = color
+    ctx.fillStyle = color;
     circles.forEach(({ x, y, r }) => {
-      ctx.beginPath()
-      ctx.arc(x, y, r, 0, Math.PI * 2)
-      ctx.closePath()
-      ctx.fill()
-    })
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+    });
   }
-  if ((style === PolygonType.Stroke || styles.style === PolygonType.StrokeFill) && borderSize > 0 && !isTransparent(borderColor)) {
-    ctx.strokeStyle = borderColor
-    ctx.lineWidth = borderSize
+  if (
+    (style === PolygonType.Stroke || styles.style === PolygonType.StrokeFill) &&
+    borderSize > 0 &&
+    !isTransparent(borderColor)
+  ) {
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = borderSize;
     if (borderStyle === LineType.Dashed) {
-      ctx.setLineDash(borderDashedValue)
+      ctx.setLineDash(borderDashedValue);
     } else {
-      ctx.setLineDash([])
+      ctx.setLineDash([]);
     }
     circles.forEach(({ x, y, r }) => {
       if (!solid || r > borderSize) {
-        ctx.beginPath()
-        ctx.arc(x, y, r, 0, Math.PI * 2)
-        ctx.closePath()
-        ctx.stroke()
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.stroke();
       }
-    })
+    });
   }
 }
 
 export interface CircleAttrs {
-  x: number
-  y: number
-  r: number
+  x: number;
+  y: number;
+  r: number;
 }
 
 const circle: FigureTemplate<CircleAttrs | CircleAttrs[], Partial<PolygonStyle>> = {
   name: 'circle',
   checkEventOn: checkCoordinateOnCircle,
   draw: (ctx: CanvasRenderingContext2D, attrs: CircleAttrs | CircleAttrs[], styles: Partial<PolygonStyle>) => {
-    drawCircle(ctx, attrs, styles)
+    drawCircle(ctx, attrs, styles);
   }
-}
+};
 
-export default circle
+export default circle;

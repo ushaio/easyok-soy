@@ -7,9 +7,9 @@
  * Colors
  * -------------------------------------------------------------------------- */
 
- :root {
-  --vp-c-brand: #1677FF;
-  --vp-c-brand-dark: #1677FF;
+:root {
+  --vp-c-brand: #1677ff;
+  --vp-c-brand-dark: #1677ff;
   --vp-c-brand-light: #3086ff;
   --vp-c-brand-lighter: #4995ff;
   --vp-c-brand-lightest: #afd0ff;
@@ -40,11 +40,7 @@
 
 :root {
   --vp-home-hero-name-color: transparent;
- --vp-home-hero-name-background: -webkit-linear-gradient(
-    120deg,
-    #1677FF 30%,
-    #26A69A
-  );
+  --vp-home-hero-name-background: -webkit-linear-gradient(120deg, #1677ff 30%, #26a69a);
 }
 
 /**
@@ -69,7 +65,7 @@
   align-items: center;
 }
 
-.VPHomeHero .main  .name {
+.VPHomeHero .main .name {
   margin-top: 8vh;
 }
 
@@ -77,7 +73,6 @@
   margin-top: 12px;
   text-align: center;
 }
-
 
 /**
  * Component: Algolia
@@ -117,4 +112,3 @@
 .dark .vp-doc .custom-block a {
   transition: color 0.25s;
 }
-

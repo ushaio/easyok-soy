@@ -12,31 +12,28 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import type Coordinate from '../common/Coordinate'
-import type Bounding from '../common/Bounding'
-import type BarSpace from '../common/BarSpace'
-import { type OverlayStyle } from '../common/Styles'
-import { type CustomApi } from '../Options'
-import { formatPrecision, formatThousands, formatFoldDecimal } from '../common/utils/format'
-import { isNumber } from '../common/utils/typeChecks'
-
-import type Axis from '../component/Axis'
-import type XAxis from '../component/XAxis'
-import type YAxis from '../component/YAxis'
-import { type OverlayPrecision, type OverlayFigure } from '../component/Overlay'
-import type Overlay from '../component/Overlay'
-
-import { type EventOverlayInfo } from '../store/OverlayStore'
-
-import OverlayView from './OverlayView'
+import type Nullable from '../common/Nullable';
+import type Coordinate from '../common/Coordinate';
+import type Bounding from '../common/Bounding';
+import type BarSpace from '../common/BarSpace';
+import { type OverlayStyle } from '../common/Styles';
+import { type CustomApi } from '../Options';
+import { formatFoldDecimal, formatPrecision, formatThousands } from '../common/utils/format';
+import { isNumber } from '../common/utils/typeChecks';
+import type Axis from '../component/Axis';
+import type XAxis from '../component/XAxis';
+import type YAxis from '../component/YAxis';
+import { type OverlayFigure, type OverlayPrecision } from '../component/Overlay';
+import type Overlay from '../component/Overlay';
+import { type EventOverlayInfo } from '../store/OverlayStore';
+import OverlayView from './OverlayView';
 
 export default class OverlayYAxisView<C extends Axis = YAxis> extends OverlayView<C> {
-  override coordinateToPointTimestampDataIndexFlag (): boolean {
-    return false
+  override coordinateToPointTimestampDataIndexFlag(): boolean {
+    return false;
   }
 
-  override drawDefaultFigures (
+  override drawDefaultFigures(
     ctx: CanvasRenderingContext2D,
     overlay: Overlay,
     coordinates: Coordinate[],
@@ -55,12 +52,24 @@ export default class OverlayYAxisView<C extends Axis = YAxis> extends OverlayVie
     this.drawFigures(
       ctx,
       overlay,
-      this.getDefaultFigures(overlay, coordinates, bounding, precision, dateTimeFormat, customApi, thousandsSeparator, decimalFoldThreshold, xAxis, yAxis, clickInstanceInfo),
+      this.getDefaultFigures(
+        overlay,
+        coordinates,
+        bounding,
+        precision,
+        dateTimeFormat,
+        customApi,
+        thousandsSeparator,
+        decimalFoldThreshold,
+        xAxis,
+        yAxis,
+        clickInstanceInfo
+      ),
       defaultStyles
-    )
+    );
   }
 
-  protected getDefaultFigures (
+  protected getDefaultFigures(
     overlay: Overlay,
     coordinates: Coordinate[],
     bounding: Bounding,
@@ -73,41 +82,52 @@ export default class OverlayYAxisView<C extends Axis = YAxis> extends OverlayVie
     yAxis: Nullable<YAxis>,
     clickInstanceInfo: EventOverlayInfo
   ): OverlayFigure[] {
-    const figures: OverlayFigure[] = []
+    const figures: OverlayFigure[] = [];
     if (
       overlay.needDefaultYAxisFigure &&
       overlay.id === clickInstanceInfo.instance?.id &&
       clickInstanceInfo.paneId === this.getWidget().getPane().getId()
     ) {
-      let topY = Number.MAX_SAFE_INTEGER
-      let bottomY = Number.MIN_SAFE_INTEGER
-      const isFromZero = yAxis?.isFromZero() ?? false
-      let textAlign: CanvasTextAlign
-      let x: number
+      let topY = Number.MAX_SAFE_INTEGER;
+      let bottomY = Number.MIN_SAFE_INTEGER;
+      const isFromZero = yAxis?.isFromZero() ?? false;
+      let textAlign: CanvasTextAlign;
+      let x: number;
       if (isFromZero) {
-        textAlign = 'left'
-        x = 0
+        textAlign = 'left';
+        x = 0;
       } else {
-        textAlign = 'right'
-        x = bounding.width
+        textAlign = 'right';
+        x = bounding.width;
       }
       coordinates.forEach((coordinate, index) => {
-        const point = overlay.points[index]
+        const point = overlay.points[index];
         if (isNumber(point.value)) {
-          topY = Math.min(topY, coordinate.y)
-          bottomY = Math.max(bottomY, coordinate.y)
-          const text = formatFoldDecimal(formatThousands(formatPrecision(point.value, precision.price), thousandsSeparator), decimalFoldThreshold)
-          figures.push({ type: 'text', attrs: { x, y: coordinate.y, text, align: textAlign, baseline: 'middle' }, ignoreEvent: true })
+          topY = Math.min(topY, coordinate.y);
+          bottomY = Math.max(bottomY, coordinate.y);
+          const text = formatFoldDecimal(
+            formatThousands(formatPrecision(point.value, precision.price), thousandsSeparator),
+            decimalFoldThreshold
+          );
+          figures.push({
+            type: 'text',
+            attrs: { x, y: coordinate.y, text, align: textAlign, baseline: 'middle' },
+            ignoreEvent: true
+          });
         }
-      })
+      });
       if (coordinates.length > 1) {
-        figures.unshift({ type: 'rect', attrs: { x: 0, y: topY, width: bounding.width, height: bottomY - topY }, ignoreEvent: true })
+        figures.unshift({
+          type: 'rect',
+          attrs: { x: 0, y: topY, width: bounding.width, height: bottomY - topY },
+          ignoreEvent: true
+        });
       }
     }
-    return figures
+    return figures;
   }
 
-  override getFigures (
+  override getFigures(
     overlay: Overlay,
     coordinates: Coordinate[],
     bounding: Bounding,
@@ -120,6 +140,20 @@ export default class OverlayYAxisView<C extends Axis = YAxis> extends OverlayVie
     xAxis: Nullable<XAxis>,
     yAxis: Nullable<YAxis>
   ): OverlayFigure | OverlayFigure[] {
-    return overlay.createYAxisFigures?.({ overlay, coordinates, bounding, barSpace, precision, thousandsSeparator, decimalFoldThreshold, dateTimeFormat, defaultStyles, xAxis, yAxis }) ?? []
+    return (
+      overlay.createYAxisFigures?.({
+        overlay,
+        coordinates,
+        bounding,
+        barSpace,
+        precision,
+        thousandsSeparator,
+        decimalFoldThreshold,
+        dateTimeFormat,
+        defaultStyles,
+        xAxis,
+        yAxis
+      }) ?? []
+    );
   }
 }

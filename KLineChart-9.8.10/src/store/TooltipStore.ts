@@ -12,64 +12,61 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import type KLineData from '../common/KLineData'
-import type Crosshair from '../common/Crosshair'
-import { UpdateLevel } from '../common/Updater'
-import { isNumber } from '../common/utils/typeChecks'
-
-import type ChartStore from './ChartStore'
+import type Nullable from '../common/Nullable';
+import type KLineData from '../common/KLineData';
+import type Crosshair from '../common/Crosshair';
+import { UpdateLevel } from '../common/Updater';
+import { isNumber } from '../common/utils/typeChecks';
+import type ChartStore from './ChartStore';
 
 export interface TooltipIcon {
-  paneId: string
-  indicatorName: string
-  iconId: string
+  paneId: string;
+  indicatorName: string;
+  iconId: string;
 }
 
 export default class TooltipStore {
-  private readonly _chartStore: ChartStore
-  private _crosshair: Crosshair = {}
-  private _activeIcon: Nullable<TooltipIcon> = null
+  private readonly _chartStore: ChartStore;
+  private _crosshair: Crosshair = {};
+  private _activeIcon: Nullable<TooltipIcon> = null;
 
-  constructor (chartStore: ChartStore) {
-    this._chartStore = chartStore
+  constructor(chartStore: ChartStore) {
+    this._chartStore = chartStore;
   }
 
   /**
-    * 设置十字光标点信息
-    * @param crosshair
-    * @param notInvalidate
-    */
-  setCrosshair (crosshair?: Crosshair, notInvalidate?: boolean): void {
-    const dataList = this._chartStore.getDataList()
-    const cr = crosshair ?? {}
-    let realDataIndex: number
-    let dataIndex: number
+   * 设置十字光标点信息
+   * @param crosshair
+   * @param notInvalidate
+   */
+  setCrosshair(crosshair?: Crosshair, notInvalidate?: boolean): void {
+    const dataList = this._chartStore.getDataList();
+    const cr = crosshair ?? {};
+    let realDataIndex: number;
+    let dataIndex: number;
     if (isNumber(cr.x)) {
-      realDataIndex = this._chartStore.getTimeScaleStore().coordinateToDataIndex(cr.x)
+      realDataIndex = this._chartStore.getTimeScaleStore().coordinateToDataIndex(cr.x);
       if (realDataIndex < 0) {
-        dataIndex = 0
+        dataIndex = 0;
       } else if (realDataIndex > dataList.length - 1) {
-        dataIndex = dataList.length - 1
+        dataIndex = dataList.length - 1;
       } else {
-        dataIndex = realDataIndex
+        dataIndex = realDataIndex;
       }
     } else {
-      realDataIndex = dataList.length - 1
-      dataIndex = realDataIndex
+      realDataIndex = dataList.length - 1;
+      dataIndex = realDataIndex;
     }
-    const kLineData: Nullable<KLineData> = dataList[dataIndex]
-    const realX = this._chartStore.getTimeScaleStore().dataIndexToCoordinate(realDataIndex)
-    const prevCrosshair = { x: this._crosshair.x, y: this._crosshair.y, paneId: this._crosshair.paneId }
-    this._crosshair = { ...cr, realX, kLineData, realDataIndex, dataIndex }
-    if (
-      prevCrosshair.x !== cr.x || prevCrosshair.y !== cr.y || prevCrosshair.paneId !== cr.paneId
-    ) {
+    const kLineData: Nullable<KLineData> = dataList[dataIndex];
+    const realX = this._chartStore.getTimeScaleStore().dataIndexToCoordinate(realDataIndex);
+    const prevCrosshair = { x: this._crosshair.x, y: this._crosshair.y, paneId: this._crosshair.paneId };
+    this._crosshair = { ...cr, realX, kLineData, realDataIndex, dataIndex };
+    if (prevCrosshair.x !== cr.x || prevCrosshair.y !== cr.y || prevCrosshair.paneId !== cr.paneId) {
       if (kLineData !== null) {
-        this._chartStore.getChart().crosshairChange(this._crosshair)
+        this._chartStore.getChart().crosshairChange(this._crosshair);
       }
       if (!(notInvalidate ?? false)) {
-        this._chartStore.getChart().updatePane(UpdateLevel.Overlay)
+        this._chartStore.getChart().updatePane(UpdateLevel.Overlay);
       }
     }
   }
@@ -78,28 +75,28 @@ export default class TooltipStore {
    * 重新计算十字光标
    * @param notInvalidate
    */
-  recalculateCrosshair (notInvalidate: boolean): void {
-    this.setCrosshair(this._crosshair, notInvalidate)
+  recalculateCrosshair(notInvalidate: boolean): void {
+    this.setCrosshair(this._crosshair, notInvalidate);
   }
 
   /**
    * 获取crosshair信息
    * @returns
    */
-  getCrosshair (): Crosshair {
-    return this._crosshair
+  getCrosshair(): Crosshair {
+    return this._crosshair;
   }
 
-  setActiveIcon (icon?: TooltipIcon): void {
-    this._activeIcon = icon ?? null
+  setActiveIcon(icon?: TooltipIcon): void {
+    this._activeIcon = icon ?? null;
   }
 
-  getActiveIcon (): Nullable<TooltipIcon> {
-    return this._activeIcon
+  getActiveIcon(): Nullable<TooltipIcon> {
+    return this._activeIcon;
   }
 
-  clear (): void {
-    this.setCrosshair({}, true)
-    this.setActiveIcon()
+  clear(): void {
+    this.setCrosshair({}, true);
+    this.setActiveIcon();
   }
 }

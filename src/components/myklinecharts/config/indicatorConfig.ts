@@ -7,113 +7,114 @@
 export const INDICATOR_CATEGORIES = {
   // 主图指标（叠加在K线图上）
   MAIN_CHART: ['MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'AVP', 'BBI', 'VWAP'],
-  
+
   // 副图指标（独立窗格）
   SUB_CHART: [
-    'VOL', 'MACD', 'RSI', 'KDJ', 'WR', 'CCI', 'DMI', 'BIAS', 
-    'BRAR', 'PSY', 'MTM', 'ROC', 'CR', 'DMA', 'TRIX', 'OBV', 
-    'VR', 'EMV', 'PVT', 'AO'
+    'VOL',
+    'MACD',
+    'RSI',
+    'KDJ',
+    'WR',
+    'CCI',
+    'DMI',
+    'BIAS',
+    'BRAR',
+    'PSY',
+    'MTM',
+    'ROC',
+    'CR',
+    'DMA',
+    'TRIX',
+    'OBV',
+    'VR',
+    'EMV',
+    'PVT',
+    'AO'
   ]
 } as const;
 
 // 指标参数配置
 export const INDICATOR_CONFIGS = {
   // === 主图指标配置 ===
-  MA: { 
+  MA: {
     periods: [5, 10, 20, 30],
     styles: {
       lines: [
         { color: '#FF6600' }, // MA5 橙色
-        { color: '#9932CC' }, // MA10 紫色  
+        { color: '#9932CC' }, // MA10 紫色
         { color: '#32CD32' }, // MA20 绿色
-        { color: '#1E90FF' }  // MA30 蓝色
+        { color: '#1E90FF' } // MA30 蓝色
       ]
     }
   },
-  
-  EMA: { 
+
+  EMA: {
     periods: [5, 10, 20, 30],
     styles: {
-      lines: [
-        { color: '#FF6600' },
-        { color: '#9932CC' },
-        { color: '#32CD32' },
-        { color: '#1E90FF' }
-      ]
-    }
-  }, 
-  
-  SMA: { 
-    periods: [5, 10, 20, 30],
-    styles: {
-      lines: [
-        { color: '#FF6600' },
-        { color: '#9932CC' },
-        { color: '#32CD32' },
-        { color: '#1E90FF' }
-      ]
+      lines: [{ color: '#FF6600' }, { color: '#9932CC' }, { color: '#32CD32' }, { color: '#1E90FF' }]
     }
   },
-  
-  BOLL: { 
-    period: 20, 
+
+  SMA: {
+    periods: [5, 10, 20, 30],
+    styles: {
+      lines: [{ color: '#FF6600' }, { color: '#9932CC' }, { color: '#32CD32' }, { color: '#1E90FF' }]
+    }
+  },
+
+  BOLL: {
+    period: 20,
     standardDeviation: 2,
     styles: {
       lines: [
         { color: '#1E90FF' }, // 上轨
-        { color: '#FF6600' }, // 中轨  
-        { color: '#32CD32' }  // 下轨
+        { color: '#FF6600' }, // 中轨
+        { color: '#32CD32' } // 下轨
       ]
     }
   },
-  
-  SAR: { 
-    step: 0.02, 
+
+  SAR: {
+    step: 0.02,
     max: 0.2,
     styles: {
       circles: [
-        { 
+        {
           color: '#FF6600',
           size: 2
         }
       ]
     }
   },
-  
-  AVP: { 
+
+  AVP: {
     period: 14,
     styles: {
-      lines: [
-        { color: '#9932CC' }
-      ]
+      lines: [{ color: '#9932CC' }]
     }
   },
-  
+
   // 修复BBI配置 - 使用源码默认参数
-  BBI: { 
+  BBI: {
     periods: [3, 6, 12, 24], // 使用数组而不是对象
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  VWAP: { 
+
+  VWAP: {
     period: 14,
     styles: {
-      lines: [
-        { color: '#32CD32' }
-      ]
+      lines: [{ color: '#32CD32' }]
     }
   },
-  
+
   // === 副图指标配置 ===
-  VOL: { 
+  VOL: {
     periods: [5, 10, 20],
     styles: {
       bars: [
-        { 
+        {
           upColor: '#FF6B6B',
           downColor: '#4ECDC4',
           noChangeColor: '#888888'
@@ -122,18 +123,18 @@ export const INDICATOR_CONFIGS = {
       lines: [
         { color: '#FF6600' }, // VOL5
         { color: '#9932CC' }, // VOL10
-        { color: '#32CD32' }  // VOL20
+        { color: '#32CD32' } // VOL20
       ]
     }
   },
-  
-  MACD: { 
-    fast: 12, 
-    slow: 26, 
+
+  MACD: {
+    fast: 12,
+    slow: 26,
     signal: 9,
     styles: {
       bars: [
-        { 
+        {
           upColor: '#FF6B6B',
           downColor: '#4ECDC4',
           noChangeColor: '#888888'
@@ -142,182 +143,160 @@ export const INDICATOR_CONFIGS = {
       lines: [
         { color: '#1E90FF' }, // DIF
         { color: '#FF6600' }, // DEA
-        { color: '#32CD32' }  // MACD
+        { color: '#32CD32' } // MACD
       ]
     }
   },
-  
-  RSI: { 
+
+  RSI: {
     period: 14,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  KDJ: { 
-    kPeriod: 14, 
-    dPeriod: 3, 
+
+  KDJ: {
+    kPeriod: 14,
+    dPeriod: 3,
     jPeriod: 3,
     styles: {
       lines: [
         { color: '#1E90FF' }, // K线
         { color: '#FF6600' }, // D线
-        { color: '#32CD32' }  // J线
+        { color: '#32CD32' } // J线
       ]
     }
   },
-  
-  WR: { 
+
+  WR: {
     period: 14,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  CCI: { 
+
+  CCI: {
     period: 14,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  DMI: { 
+
+  DMI: {
     period: 14,
     styles: {
       lines: [
         { color: '#1E90FF' }, // +DI
         { color: '#FF6B6B' }, // -DI
-        { color: '#32CD32' }  // ADX
+        { color: '#32CD32' } // ADX
       ]
     }
   },
-  
-  BIAS: { 
+
+  BIAS: {
     periods: [6, 12, 24],
     styles: {
       lines: [
         { color: '#FF6600' }, // BIAS6
         { color: '#9932CC' }, // BIAS12
-        { color: '#32CD32' }  // BIAS24
+        { color: '#32CD32' } // BIAS24
       ]
     }
   },
-  
-  BRAR: { 
+
+  BRAR: {
     period: 26,
     styles: {
       lines: [
         { color: '#1E90FF' }, // BR
-        { color: '#FF6600' }  // AR
+        { color: '#FF6600' } // AR
       ]
     }
   },
-  
-  PSY: { 
+
+  PSY: {
     period: 12,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  MTM: { 
+
+  MTM: {
     period: 12,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  ROC: { 
+
+  ROC: {
     period: 12,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  CR: { 
+
+  CR: {
     period: 26,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  DMA: { 
-    short: 10, 
-    long: 50, 
+
+  DMA: {
+    short: 10,
+    long: 50,
     mid: 10,
     styles: {
       lines: [
         { color: '#1E90FF' }, // DMA
-        { color: '#FF6600' }  // AMA
+        { color: '#FF6600' } // AMA
       ]
     }
   },
-  
-  TRIX: { 
-    period: 12, 
+
+  TRIX: {
+    period: 12,
     signalPeriod: 9,
     styles: {
       lines: [
         { color: '#1E90FF' }, // TRIX
-        { color: '#FF6600' }  // TRIX Signal
+        { color: '#FF6600' } // TRIX Signal
       ]
     }
   },
-  
+
   OBV: {
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  VR: { 
+
+  VR: {
     period: 24,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  EMV: { 
+
+  EMV: {
     period: 14,
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
+
   PVT: {
     styles: {
-      lines: [
-        { color: '#FF6600' }
-      ]
+      lines: [{ color: '#FF6600' }]
     }
   },
-  
-  AO: { 
-    shortPeriod: 5, 
+
+  AO: {
+    shortPeriod: 5,
     longPeriod: 34,
     styles: {
       bars: [
-        { 
+        {
           upColor: '#FF6B6B',
           downColor: '#4ECDC4',
           noChangeColor: '#888888'
@@ -365,7 +344,7 @@ export function getMainChartIndicators(): string[] {
   return [...INDICATOR_CATEGORIES.MAIN_CHART];
 }
 
-// 工具函数：获取所有副图指标  
+// 工具函数：获取所有副图指标
 export function getSubChartIndicators(): string[] {
   return [...INDICATOR_CATEGORIES.SUB_CHART];
 }

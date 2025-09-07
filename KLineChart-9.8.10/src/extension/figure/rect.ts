@@ -12,45 +12,43 @@
  * limitations under the License.
  */
 
-import type Coordinate from '../../common/Coordinate'
-import { type RectStyle, PolygonType, LineType } from '../../common/Styles'
-import { isTransparent } from '../../common/utils/color'
-import { isString } from '../../common/utils/typeChecks'
+import type Coordinate from '../../common/Coordinate';
+import { LineType, PolygonType, type RectStyle } from '../../common/Styles';
+import { isTransparent } from '../../common/utils/color';
+import { isString } from '../../common/utils/typeChecks';
+import { DEVIATION, type FigureTemplate } from '../../component/Figure';
 
-import { type FigureTemplate, DEVIATION } from '../../component/Figure'
-
-export function checkCoordinateOnRect (coordinate: Coordinate, attrs: RectAttrs | RectAttrs[]): boolean {
-  let rects: RectAttrs[] = []
-  rects = rects.concat(attrs)
+export function checkCoordinateOnRect(coordinate: Coordinate, attrs: RectAttrs | RectAttrs[]): boolean {
+  let rects: RectAttrs[] = [];
+  rects = rects.concat(attrs);
   for (let i = 0; i < rects.length; i++) {
-    const rect = rects[i]
-    let x = rect.x
-    let width = rect.width
+    const rect = rects[i];
+    let x = rect.x;
+    let width = rect.width;
     if (width < DEVIATION * 2) {
-      x -= DEVIATION
-      width = DEVIATION * 2
+      x -= DEVIATION;
+      width = DEVIATION * 2;
     }
-    let y = rect.y
-    let height = rect.height
+    let y = rect.y;
+    let height = rect.height;
     if (height < DEVIATION * 2) {
-      y -= DEVIATION
-      height = DEVIATION * 2
+      y -= DEVIATION;
+      height = DEVIATION * 2;
     }
-    if (
-      coordinate.x >= x &&
-      coordinate.x <= x + width &&
-      coordinate.y >= y &&
-      coordinate.y <= y + height
-    ) {
-      return true
+    if (coordinate.x >= x && coordinate.x <= x + width && coordinate.y >= y && coordinate.y <= y + height) {
+      return true;
     }
   }
-  return false
+  return false;
 }
 
-export function drawRect (ctx: CanvasRenderingContext2D, attrs: RectAttrs | RectAttrs[], styles: Partial<RectStyle>): void {
-  let rects: RectAttrs[] = []
-  rects = rects.concat(attrs)
+export function drawRect(
+  ctx: CanvasRenderingContext2D,
+  attrs: RectAttrs | RectAttrs[],
+  styles: Partial<RectStyle>
+): void {
+  let rects: RectAttrs[] = [];
+  rects = rects.concat(attrs);
   const {
     style = PolygonType.Fill,
     color = 'transparent',
@@ -59,58 +57,62 @@ export function drawRect (ctx: CanvasRenderingContext2D, attrs: RectAttrs | Rect
     borderStyle = LineType.Solid,
     borderRadius: r = 0,
     borderDashedValue = [2, 2]
-  } = styles
+  } = styles;
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const draw = ctx.roundRect ?? ctx.rect
-  const solid = (style === PolygonType.Fill || styles.style === PolygonType.StrokeFill) && (!isString(color) || !isTransparent(color))
+  const draw = ctx.roundRect ?? ctx.rect;
+  const solid =
+    (style === PolygonType.Fill || styles.style === PolygonType.StrokeFill) &&
+    (!isString(color) || !isTransparent(color));
   if (solid) {
-    ctx.fillStyle = color
+    ctx.fillStyle = color;
     rects.forEach(({ x, y, width: w, height: h }) => {
-      ctx.beginPath()
-      draw.call(ctx, x, y, w, h, r)
-      ctx.closePath()
-      ctx.fill()
-    })
+      ctx.beginPath();
+      draw.call(ctx, x, y, w, h, r);
+      ctx.closePath();
+      ctx.fill();
+    });
   }
-  if ((style === PolygonType.Stroke || styles.style === PolygonType.StrokeFill) && borderSize > 0 && !isTransparent(borderColor)) {
-    ctx.strokeStyle = borderColor
-    ctx.fillStyle = borderColor
-    ctx.lineWidth = borderSize
+  if (
+    (style === PolygonType.Stroke || styles.style === PolygonType.StrokeFill) &&
+    borderSize > 0 &&
+    !isTransparent(borderColor)
+  ) {
+    ctx.strokeStyle = borderColor;
+    ctx.fillStyle = borderColor;
+    ctx.lineWidth = borderSize;
     if (borderStyle === LineType.Dashed) {
-      ctx.setLineDash(borderDashedValue)
+      ctx.setLineDash(borderDashedValue);
     } else {
-      ctx.setLineDash([])
+      ctx.setLineDash([]);
     }
-    const correction = borderSize % 2 === 1 ? 0.5 : 0
-    const doubleCorrection = Math.round(correction * 2)
+    const correction = borderSize % 2 === 1 ? 0.5 : 0;
+    const doubleCorrection = Math.round(correction * 2);
     rects.forEach(({ x, y, width: w, height: h }) => {
       if (w > borderSize * 2 && h > borderSize * 2) {
-        ctx.beginPath()
-        draw.call(ctx, x + correction, y + correction, w - doubleCorrection, h - doubleCorrection, r)
-        ctx.closePath()
-        ctx.stroke()
-      } else {
-        if (!solid) {
-          ctx.fillRect(x, y, w, h)
-        }
+        ctx.beginPath();
+        draw.call(ctx, x + correction, y + correction, w - doubleCorrection, h - doubleCorrection, r);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (!solid) {
+        ctx.fillRect(x, y, w, h);
       }
-    })
+    });
   }
 }
 
 export interface RectAttrs {
-  x: number
-  y: number
-  width: number
-  height: number
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 const rect: FigureTemplate<RectAttrs | RectAttrs[], Partial<RectStyle>> = {
   name: 'rect',
   checkEventOn: checkCoordinateOnRect,
   draw: (ctx: CanvasRenderingContext2D, attrs: RectAttrs | RectAttrs[], styles: Partial<RectStyle>) => {
-    drawRect(ctx, attrs, styles)
+    drawRect(ctx, attrs, styles);
   }
-}
+};
 
-export default rect
+export default rect;

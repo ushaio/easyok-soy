@@ -12,56 +12,57 @@
  * limitations under the License.
  */
 
-import { YAxisType } from '../common/Styles'
-import { formatPrecision, formatThousands, formatFoldDecimal } from '../common/utils/format'
-import { isValid } from '../common/utils/typeChecks'
-
-import View from './View'
-
-import type YAxis from '../component/YAxis'
+import { YAxisType } from '../common/Styles';
+import { formatFoldDecimal, formatPrecision, formatThousands } from '../common/utils/format';
+import { isValid } from '../common/utils/typeChecks';
+import type YAxis from '../component/YAxis';
+import View from './View';
 
 export default class CandleLastPriceLabelView extends View {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const bounding = widget.getBounding()
-    const chartStore = pane.getChart().getChartStore()
-    const priceMarkStyles = chartStore.getStyles().candle.priceMark
-    const lastPriceMarkStyles = priceMarkStyles.last
-    const lastPriceMarkTextStyles = lastPriceMarkStyles.text
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const bounding = widget.getBounding();
+    const chartStore = pane.getChart().getChartStore();
+    const priceMarkStyles = chartStore.getStyles().candle.priceMark;
+    const lastPriceMarkStyles = priceMarkStyles.last;
+    const lastPriceMarkTextStyles = lastPriceMarkStyles.text;
     if (priceMarkStyles.show && lastPriceMarkStyles.show && lastPriceMarkTextStyles.show) {
-      const precision = chartStore.getPrecision()
-      const yAxis = pane.getAxisComponent() as YAxis
-      const dataList = chartStore.getDataList()
-      const data = dataList[dataList.length - 1]
+      const precision = chartStore.getPrecision();
+      const yAxis = pane.getAxisComponent() as YAxis;
+      const dataList = chartStore.getDataList();
+      const data = dataList[dataList.length - 1];
       if (isValid(data)) {
-        const { close, open } = data
-        const priceY = yAxis.convertToNicePixel(close)
-        let backgroundColor: string
+        const { close, open } = data;
+        const priceY = yAxis.convertToNicePixel(close);
+        let backgroundColor: string;
         if (close > open) {
-          backgroundColor = lastPriceMarkStyles.upColor
+          backgroundColor = lastPriceMarkStyles.upColor;
         } else if (close < open) {
-          backgroundColor = lastPriceMarkStyles.downColor
+          backgroundColor = lastPriceMarkStyles.downColor;
         } else {
-          backgroundColor = lastPriceMarkStyles.noChangeColor
+          backgroundColor = lastPriceMarkStyles.noChangeColor;
         }
-        let text: string
+        let text: string;
         if (yAxis.getType() === YAxisType.Percentage) {
-          const fromData = chartStore.getVisibleFirstData()
-          const fromClose = fromData!.close
-          text = `${((close - fromClose) / fromClose * 100).toFixed(2)}%`
+          const fromData = chartStore.getVisibleFirstData();
+          const fromClose = fromData!.close;
+          text = `${(((close - fromClose) / fromClose) * 100).toFixed(2)}%`;
         } else {
-          text = formatPrecision(close, precision.price)
+          text = formatPrecision(close, precision.price);
         }
-        text = formatFoldDecimal(formatThousands(text, chartStore.getThousandsSeparator()), chartStore.getDecimalFoldThreshold())
-        let x: number
-        let textAlgin: CanvasTextAlign
+        text = formatFoldDecimal(
+          formatThousands(text, chartStore.getThousandsSeparator()),
+          chartStore.getDecimalFoldThreshold()
+        );
+        let x: number;
+        let textAlgin: CanvasTextAlign;
         if (yAxis.isFromZero()) {
-          x = 0
-          textAlgin = 'left'
+          x = 0;
+          textAlgin = 'left';
         } else {
-          x = bounding.width
-          textAlgin = 'right'
+          x = bounding.width;
+          textAlgin = 'right';
         }
         this.createFigure({
           name: 'text',
@@ -76,7 +77,7 @@ export default class CandleLastPriceLabelView extends View {
             ...lastPriceMarkTextStyles,
             backgroundColor
           }
-        })?.draw(ctx)
+        })?.draw(ctx);
       }
     }
   }

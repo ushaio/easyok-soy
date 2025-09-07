@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate } from 'klinecharts'
+import type { OverlayTemplate } from 'klinecharts';
 
 const fiveWaves: OverlayTemplate = {
   name: 'fiveWaves',
@@ -25,7 +25,7 @@ const fiveWaves: OverlayTemplate = {
       ...coordinate,
       text: `(${i})`,
       baseline: 'bottom'
-    }))
+    }));
     return [
       {
         type: 'line',
@@ -36,8 +36,8 @@ const fiveWaves: OverlayTemplate = {
         ignoreEvent: true,
         attrs: texts
       }
-    ]
+    ];
   }
-}
+};
 
-export default fiveWaves
+export default fiveWaves;

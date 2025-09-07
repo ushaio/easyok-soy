@@ -1,7 +1,7 @@
 <script setup>
-import { defineProps } from 'vue'
+import { defineProps } from 'vue';
 
-const props = defineProps(['tip'])
+const props = defineProps(['tip']);
 </script>
 
 <template>
@@ -27,7 +27,9 @@ const props = defineProps(['tip'])
   left: 50%;
   transform: translateX(-50%);
   opacity: 0;
-  transition: opacity ease-in-out .2s, bottom ease-in-out .2s;
+  transition:
+    opacity ease-in-out 0.2s,
+    bottom ease-in-out 0.2s;
 }
 
 .tip {
@@ -39,12 +41,12 @@ const props = defineProps(['tip'])
   border-radius: 4px;
   color: var(--vp-c-text-1);
   font-weight: normal;
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .5);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.5);
 }
 
 .tip:after {
   display: inline-block;
-  content: "";
+  content: '';
   width: 0;
   height: 0;
   position: absolute;
@@ -64,6 +66,4 @@ const props = defineProps(['tip'])
   opacity: 1;
   bottom: calc(100% + 10px);
 }
-
-
 </style>

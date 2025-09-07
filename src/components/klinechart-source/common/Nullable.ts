@@ -12,6 +12,6 @@
  * limitations under the License.
  */
 
-type Nullable<T> = T | null
+type Nullable<T> = T | null;
 
-export default Nullable
+export default Nullable;

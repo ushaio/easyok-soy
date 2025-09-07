@@ -12,12 +12,12 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Emv {
-  emv?: number
-  maEmv?: number
+  emv?: number;
+  maEmv?: number;
 }
 
 /**
@@ -41,34 +41,34 @@ const easeOfMovementValue: IndicatorTemplate<Emv> = {
     { key: 'maEmv', title: 'MAEMV: ', type: 'line' }
   ],
   calc: (dataList: KLineData[], indicator: Indicator<Emv>) => {
-    const params = indicator.calcParams as number[]
-    let emvValueSum = 0
-    const emvValueList: number[] = []
+    const params = indicator.calcParams as number[];
+    let emvValueSum = 0;
+    const emvValueList: number[] = [];
     return dataList.map((kLineData: KLineData, i: number) => {
-      const emv: Emv = {}
+      const emv: Emv = {};
       if (i > 0) {
-        const prevKLineData = dataList[i - 1]
-        const high = kLineData.high
-        const low = kLineData.low
-        const volume = kLineData.volume ?? 0
-        const distanceMoved = (high + low) / 2 - (prevKLineData.high + prevKLineData.low) / 2
+        const prevKLineData = dataList[i - 1];
+        const high = kLineData.high;
+        const low = kLineData.low;
+        const volume = kLineData.volume ?? 0;
+        const distanceMoved = (high + low) / 2 - (prevKLineData.high + prevKLineData.low) / 2;
 
         if (volume === 0 || high - low === 0) {
-          emv.emv = 0
+          emv.emv = 0;
         } else {
-          const ratio = volume / 100000000 / (high - low)
-          emv.emv = distanceMoved / ratio
+          const ratio = volume / 100000000 / (high - low);
+          emv.emv = distanceMoved / ratio;
         }
-        emvValueSum += emv.emv
-        emvValueList.push(emv.emv)
+        emvValueSum += emv.emv;
+        emvValueList.push(emv.emv);
         if (i >= params[0]) {
-          emv.maEmv = emvValueSum / params[0]
-          emvValueSum -= emvValueList[i - params[0]]
+          emv.maEmv = emvValueSum / params[0];
+          emvValueSum -= emvValueList[i - params[0]];
         }
       }
-      return emv
-    })
+      return emv;
+    });
   }
-}
+};
 
-export default easeOfMovementValue
+export default easeOfMovementValue;

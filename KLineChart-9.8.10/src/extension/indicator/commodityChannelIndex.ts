@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Cci {
-  cci?: number
+  cci?: number;
 }
 
 /**
@@ -31,34 +31,32 @@ const commodityChannelIndex: IndicatorTemplate<Cci> = {
   name: 'CCI',
   shortName: 'CCI',
   calcParams: [20],
-  figures: [
-    { key: 'cci', title: 'CCI: ', type: 'line' }
-  ],
+  figures: [{ key: 'cci', title: 'CCI: ', type: 'line' }],
   calc: (dataList: KLineData[], indicator: Indicator<Cci>) => {
-    const params = indicator.calcParams
-    const p = params[0] - 1
-    let tpSum = 0
-    const tpList: number[] = []
+    const params = indicator.calcParams;
+    const p = params[0] - 1;
+    let tpSum = 0;
+    const tpList: number[] = [];
     return dataList.map((kLineData: KLineData, i: number) => {
-      const cci: Cci = {}
-      const tp = (kLineData.high + kLineData.low + kLineData.close) / 3
-      tpSum += tp
-      tpList.push(tp)
+      const cci: Cci = {};
+      const tp = (kLineData.high + kLineData.low + kLineData.close) / 3;
+      tpSum += tp;
+      tpList.push(tp);
       if (i >= p) {
-        const maTp = tpSum / params[0]
-        const sliceTpList = tpList.slice(i - p, i + 1)
-        let sum = 0
+        const maTp = tpSum / params[0];
+        const sliceTpList = tpList.slice(i - p, i + 1);
+        let sum = 0;
         sliceTpList.forEach(tp => {
-          sum += Math.abs(tp - maTp)
-        })
-        const md = sum / params[0]
-        cci.cci = md !== 0 ? (tp - maTp) / md / 0.015 : 0
-        const agoTp = (dataList[i - p].high + dataList[i - p].low + dataList[i - p].close) / 3
-        tpSum -= agoTp
+          sum += Math.abs(tp - maTp);
+        });
+        const md = sum / params[0];
+        cci.cci = md !== 0 ? (tp - maTp) / md / 0.015 : 0;
+        const agoTp = (dataList[i - p].high + dataList[i - p].low + dataList[i - p].close) / 3;
+        tpSum -= agoTp;
       }
-      return cci
-    })
+      return cci;
+    });
   }
-}
+};
 
-export default commodityChannelIndex
+export default commodityChannelIndex;

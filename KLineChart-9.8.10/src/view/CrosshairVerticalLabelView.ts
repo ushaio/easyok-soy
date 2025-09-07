@@ -12,48 +12,58 @@
  * limitations under the License.
  */
 
-import type Bounding from '../common/Bounding'
-import type Crosshair from '../common/Crosshair'
-import { type CrosshairStyle, type CrosshairDirectionStyle, type StateTextStyle } from '../common/Styles'
-import { isValid } from '../common/utils/typeChecks'
-
-import { FormatDateType } from '../Options'
-
-import type Axis from '../component/Axis'
-import type XAxis from '../component/XAxis'
-
-import type ChartStore from '../store/ChartStore'
-
-import CrosshairHorizontalLabelView from './CrosshairHorizontalLabelView'
-import { type TextAttrs } from '../extension/figure/text'
+import type Bounding from '../common/Bounding';
+import type Crosshair from '../common/Crosshair';
+import { type CrosshairDirectionStyle, type CrosshairStyle, type StateTextStyle } from '../common/Styles';
+import { isValid } from '../common/utils/typeChecks';
+import { FormatDateType } from '../Options';
+import type Axis from '../component/Axis';
+import type XAxis from '../component/XAxis';
+import type ChartStore from '../store/ChartStore';
+import { type TextAttrs } from '../extension/figure/text';
+import CrosshairHorizontalLabelView from './CrosshairHorizontalLabelView';
 
 export default class CrosshairVerticalLabelView extends CrosshairHorizontalLabelView<XAxis> {
-  override compare (crosshair: Crosshair): boolean {
-    return isValid(crosshair.kLineData) && crosshair.dataIndex === crosshair.realDataIndex
+  override compare(crosshair: Crosshair): boolean {
+    return isValid(crosshair.kLineData) && crosshair.dataIndex === crosshair.realDataIndex;
   }
 
-  override getDirectionStyles (styles: CrosshairStyle): CrosshairDirectionStyle {
-    return styles.vertical
+  override getDirectionStyles(styles: CrosshairStyle): CrosshairDirectionStyle {
+    return styles.vertical;
   }
 
-  override getText (crosshair: Crosshair, chartStore: ChartStore): string {
-    const timestamp = crosshair.kLineData?.timestamp
-    return chartStore.getCustomApi().formatDate(chartStore.getTimeScaleStore().getDateTimeFormat(), timestamp!, 'YYYY-MM-DD HH:mm', FormatDateType.Crosshair)
+  override getText(crosshair: Crosshair, chartStore: ChartStore): string {
+    const timestamp = crosshair.kLineData?.timestamp;
+    return chartStore
+      .getCustomApi()
+      .formatDate(
+        chartStore.getTimeScaleStore().getDateTimeFormat(),
+        timestamp!,
+        'YYYY-MM-DD HH:mm',
+        FormatDateType.Crosshair
+      );
   }
 
-  override getTextAttrs (text: string, textWidth: number, crosshair: Crosshair, bounding: Bounding, _axis: Axis, styles: StateTextStyle): TextAttrs {
-    const x = crosshair.realX!
-    let optimalX: number
-    let align: CanvasTextAlign = 'center'
+  override getTextAttrs(
+    text: string,
+    textWidth: number,
+    crosshair: Crosshair,
+    bounding: Bounding,
+    _axis: Axis,
+    styles: StateTextStyle
+  ): TextAttrs {
+    const x = crosshair.realX!;
+    let optimalX: number;
+    let align: CanvasTextAlign = 'center';
     if (x - textWidth / 2 - styles.paddingLeft < 0) {
-      optimalX = 0
-      align = 'left'
+      optimalX = 0;
+      align = 'left';
     } else if (x + textWidth / 2 + styles.paddingRight > bounding.width) {
-      optimalX = bounding.width
-      align = 'right'
+      optimalX = bounding.width;
+      align = 'right';
     } else {
-      optimalX = x
+      optimalX = x;
     }
-    return { x: optimalX, y: 0, text, align, baseline: 'top' }
+    return { x: optimalX, y: 0, text, align, baseline: 'top' };
   }
 }

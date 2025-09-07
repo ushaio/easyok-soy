@@ -12,23 +12,26 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<!DOCTYPE html>
-<html lang="en" >
+<!doctype html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-    <meta name="keywords" content="kline time-line candlestick stock chart canvas k线 行情 蜡烛图 分时图 技术指标 图表"/>
-    <meta name="description" content="shape test"/>
+    <meta
+      name="keywords"
+      content="kline time-line candlestick stock chart canvas k线 行情 蜡烛图 分时图 技术指标 图表"
+    />
+    <meta name="description" content="shape test" />
     <title>KLineChart test cases</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <style>
       h1 {
-        padding-left: 0.7em
+        padding-left: 0.7em;
       }
-  </style>
+    </style>
     <h1>Test cases</h1>
     <div id="case-list"></div>
     <script>
@@ -88,38 +91,37 @@ limitations under the License.
             children: [
               { title: 'Use built-in overlays', link: './html/overlay/1.html' },
               { title: 'Use built-in overlays, specify points', link: './html/overlay/2.html' },
-              { title: 'Overlay override', link: './html/overlay/3.html' },
+              { title: 'Overlay override', link: './html/overlay/3.html' }
             ]
           },
           {
             title: 'Figures',
-            children: [
-              { title: 'Rect bounding', link: './html/figure/1.html' },
-            ]
+            children: [{ title: 'Rect bounding', link: './html/figure/1.html' }]
           },
           { title: 'Set precision', link: './html/set-precision.html' },
           { title: 'Set bar width', link: './html/set-bar-width.html' },
           { title: 'Set pane options', link: './html/set-pane-options.html' }
-        ]
-        var html = '<ul>'
+        ];
+        var html = '<ul>';
         cases.forEach(function (child) {
-          var childHtml = '<li>'
+          var childHtml = '<li>';
           if (child.children) {
-            var grandsonHtml = '<p>' + child.title + '</p>' + '<ul>'
+            var grandsonHtml = '<p>' + child.title + '</p>' + '<ul>';
             child.children.forEach(function (grandson) {
-              grandsonHtml += '<li>' + '<a target="_blank" href="' + grandson.link + '">' + grandson.title + '</a>' + '</li>'
-            })
-            grandsonHtml += '</ul>'
-            childHtml += grandsonHtml
+              grandsonHtml +=
+                '<li>' + '<a target="_blank" href="' + grandson.link + '">' + grandson.title + '</a>' + '</li>';
+            });
+            grandsonHtml += '</ul>';
+            childHtml += grandsonHtml;
           } else {
-            childHtml += ('<a target="_blank" href="' + child.link + '">' + child.title + '</a>')
+            childHtml += '<a target="_blank" href="' + child.link + '">' + child.title + '</a>';
           }
-          childHtml += '</li>'
-          html += childHtml
-        })
-        html += '</ul>'
-        document.getElementById('case-list').innerHTML = html
-      }
+          childHtml += '</li>';
+          html += childHtml;
+        });
+        html += '</ul>';
+        document.getElementById('case-list').innerHTML = html;
+      };
     </script>
   </body>
 </html>

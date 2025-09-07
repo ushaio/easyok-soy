@@ -12,56 +12,55 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import { type EventHandler, type EventName } from '../common/SyntheticEvent'
-import Eventful from '../common/Eventful'
-import { isValid } from '../common/utils/typeChecks'
-
-import type Figure from '../component/Figure'
-import type Axis from '../component/Axis'
-import { type FigureCreate } from '../component/Figure'
-
-import { getInnerFigureClass } from '../extension/figure/index'
-
-import type DrawWidget from '../widget/DrawWidget'
-import type DrawPane from '../pane/DrawPane'
+import type Nullable from '../common/Nullable';
+import { type EventHandler, type EventName } from '../common/SyntheticEvent';
+import Eventful from '../common/Eventful';
+import { isValid } from '../common/utils/typeChecks';
+import type Figure from '../component/Figure';
+import type Axis from '../component/Axis';
+import { type FigureCreate } from '../component/Figure';
+import { getInnerFigureClass } from '../extension/figure/index';
+import type DrawWidget from '../widget/DrawWidget';
+import type DrawPane from '../pane/DrawPane';
 
 export default abstract class View<C extends Axis = Axis> extends Eventful {
   /**
    * Parent widget
    */
-  private readonly _widget: DrawWidget<DrawPane<C>>
+  private readonly _widget: DrawWidget<DrawPane<C>>;
 
-  constructor (widget: DrawWidget<DrawPane<C>>) {
-    super()
-    this._widget = widget
+  constructor(widget: DrawWidget<DrawPane<C>>) {
+    super();
+    this._widget = widget;
   }
 
-  getWidget (): DrawWidget<DrawPane<C>> { return this._widget }
+  getWidget(): DrawWidget<DrawPane<C>> {
+    return this._widget;
+  }
 
-  protected createFigure (figure: FigureCreate, eventHandler?: EventHandler): Nullable<Figure> {
-    const FigureClazz = getInnerFigureClass(figure.name)
+  protected createFigure(figure: FigureCreate, eventHandler?: EventHandler): Nullable<Figure> {
+    const FigureClazz = getInnerFigureClass(figure.name);
     if (FigureClazz !== null) {
-      const instance = new FigureClazz(figure)
+      const instance = new FigureClazz(figure);
       if (isValid(eventHandler)) {
         for (const key in eventHandler) {
           // eslint-disable-next-line no-prototype-builtins
           if (eventHandler.hasOwnProperty(key)) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-            instance.registerEvent(key as EventName, eventHandler[key])
+            instance.registerEvent(key as EventName, eventHandler[key]);
           }
         }
-        this.addChild(instance)
+        this.addChild(instance);
       }
-      return instance
+      return instance;
     }
-    return null
+    return null;
   }
 
-  draw (ctx: CanvasRenderingContext2D): void {
-    this.clear()
-    this.drawImp(ctx)
+  draw(ctx: CanvasRenderingContext2D): void {
+    this.clear();
+    this.drawImp(ctx);
   }
 
-  protected abstract drawImp (ctx: CanvasRenderingContext2D): void
+  protected abstract drawImp(ctx: CanvasRenderingContext2D): void;
 }

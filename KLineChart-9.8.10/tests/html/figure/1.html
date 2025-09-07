@@ -12,7 +12,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -23,10 +23,7 @@ limitations under the License.
       content="kline time-line candlestick stock chart canvas k线 行情 蜡烛图 分时图 技术指标 图表"
     />
     <meta name="description" content="shape test" />
-    <script
-      type="text/javascript"
-      src="../../../dist/klinecharts.min.js"
-    ></script>
+    <script type="text/javascript" src="../../../dist/klinecharts.min.js"></script>
     <script type="text/javascript" src="../../js/dataSource.js"></script>
     <link rel="stylesheet" type="text/css" href="../../css/chart.css" />
     <title>Figure -- Use built-in figures</title>
@@ -38,7 +35,7 @@ limitations under the License.
       // Testing figure bounding box with 0 width or height
 
       klinecharts.registerOverlay({
-        name: "rect",
+        name: 'rect',
         totalStep: 3,
         needDefaultPointFigure: true,
         needDefaultXAxisFigure: true,
@@ -47,34 +44,34 @@ limitations under the License.
           if (coordinates.length > 1) {
             return [
               {
-                type: "rect",
+                type: 'rect',
                 attrs: {
                   x: coordinates[0].x,
                   y: coordinates[0].y,
                   width: coordinates[1].x - coordinates[0].x,
-                  height: coordinates[1].y - coordinates[0].y,
+                  height: coordinates[1].y - coordinates[0].y
                 },
-                styles: { style: "stroke_fill" },
-              },
+                styles: { style: 'stroke_fill' }
+              }
             ];
           }
           return [];
-        },
+        }
       });
 
       window.onload = function () {
-        var chart = klinecharts.init("chart");
-        chart.createIndicator("EMA");
+        var chart = klinecharts.init('chart');
+        chart.createIndicator('EMA');
         chart.applyNewData(generated());
         // Create any
         chart.createOverlay({
-          name: "rect",
-          onDrawEnd: (coordinates) => {
+          name: 'rect',
+          onDrawEnd: coordinates => {
             // Create one more to test vertical and horizontal 1px lines
             chart.createOverlay({
-              name: "rect",
+              name: 'rect'
             });
-          },
+          }
         });
       };
     </script>

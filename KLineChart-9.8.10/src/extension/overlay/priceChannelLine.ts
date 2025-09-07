@@ -12,9 +12,8 @@
  * limitations under the License.
  */
 
-import { type OverlayTemplate } from '../../component/Overlay'
-
-import { getParallelLines } from './parallelStraightLine'
+import { type OverlayTemplate } from '../../component/Overlay';
+import { getParallelLines } from './parallelStraightLine';
 
 const priceChannelLine: OverlayTemplate = {
   name: 'priceChannelLine',
@@ -28,8 +27,8 @@ const priceChannelLine: OverlayTemplate = {
         type: 'line',
         attrs: getParallelLines(coordinates, bounding, 1)
       }
-    ]
+    ];
   }
-}
+};
 
-export default priceChannelLine
+export default priceChannelLine;

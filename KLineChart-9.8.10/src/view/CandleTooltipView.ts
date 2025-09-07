@@ -12,125 +12,200 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import type Bounding from '../common/Bounding'
-import type KLineData from '../common/KLineData'
-import type Precision from '../common/Precision'
-import type Crosshair from '../common/Crosshair'
+import type Nullable from '../common/Nullable';
+import type Bounding from '../common/Bounding';
+import type KLineData from '../common/KLineData';
+import type Precision from '../common/Precision';
+import type Crosshair from '../common/Crosshair';
 import {
-  type Styles, type CandleStyle, type TooltipLegend, type TooltipLegendChild, TooltipShowType, CandleTooltipRectPosition,
-  type CandleTooltipCustomCallbackData, YAxisPosition, PolygonType
-} from '../common/Styles'
-import { formatPrecision, formatThousands, formatFoldDecimal } from '../common/utils/format'
-import { createFont } from '../common/utils/canvas'
-import { isFunction, isObject, isValid } from '../common/utils/typeChecks'
-
-import { type CustomApi, FormatDateType } from '../Options'
-
-import { PaneIdConstants } from '../pane/types'
-
-import type Indicator from '../component/Indicator'
-
-import IndicatorTooltipView from './IndicatorTooltipView'
-
-import { type TooltipIcon } from '../store/TooltipStore'
-
-import { i18n } from '../extension/i18n/index'
+  type CandleStyle,
+  type CandleTooltipCustomCallbackData,
+  CandleTooltipRectPosition,
+  PolygonType,
+  type Styles,
+  type TooltipLegend,
+  type TooltipLegendChild,
+  TooltipShowType,
+  YAxisPosition
+} from '../common/Styles';
+import { formatFoldDecimal, formatPrecision, formatThousands } from '../common/utils/format';
+import { createFont } from '../common/utils/canvas';
+import { isFunction, isObject, isValid } from '../common/utils/typeChecks';
+import { type CustomApi, FormatDateType } from '../Options';
+import { PaneIdConstants } from '../pane/types';
+import type Indicator from '../component/Indicator';
+import { type TooltipIcon } from '../store/TooltipStore';
+import { i18n } from '../extension/i18n/index';
+import IndicatorTooltipView from './IndicatorTooltipView';
 
 export default class CandleTooltipView extends IndicatorTooltipView {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const paneId = pane.getId()
-    const chartStore = pane.getChart().getChartStore()
-    const crosshair = chartStore.getTooltipStore().getCrosshair()
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const paneId = pane.getId();
+    const chartStore = pane.getChart().getChartStore();
+    const crosshair = chartStore.getTooltipStore().getCrosshair();
     if (isValid(crosshair.kLineData)) {
-      const bounding = widget.getBounding()
-      const yAxisBounding = pane.getYAxisWidget()!.getBounding()
-      const dataList = chartStore.getDataList()
-      const precision = chartStore.getPrecision()
-      const locale = chartStore.getLocale()
-      const customApi = chartStore.getCustomApi()
-      const thousandsSeparator = chartStore.getThousandsSeparator()
-      const decimalFoldThreshold = chartStore.getDecimalFoldThreshold()
-      const activeIcon = chartStore.getTooltipStore().getActiveIcon()
-      const indicators = chartStore.getIndicatorStore().getInstances(pane.getId())
-      const dateTimeFormat = chartStore.getTimeScaleStore().getDateTimeFormat()
-      const styles = chartStore.getStyles()
-      const candleStyles = styles.candle
-      const indicatorStyles = styles.indicator
+      const bounding = widget.getBounding();
+      const yAxisBounding = pane.getYAxisWidget()!.getBounding();
+      const dataList = chartStore.getDataList();
+      const precision = chartStore.getPrecision();
+      const locale = chartStore.getLocale();
+      const customApi = chartStore.getCustomApi();
+      const thousandsSeparator = chartStore.getThousandsSeparator();
+      const decimalFoldThreshold = chartStore.getDecimalFoldThreshold();
+      const activeIcon = chartStore.getTooltipStore().getActiveIcon();
+      const indicators = chartStore.getIndicatorStore().getInstances(pane.getId());
+      const dateTimeFormat = chartStore.getTimeScaleStore().getDateTimeFormat();
+      const styles = chartStore.getStyles();
+      const candleStyles = styles.candle;
+      const indicatorStyles = styles.indicator;
       if (
         candleStyles.tooltip.showType === TooltipShowType.Rect &&
         indicatorStyles.tooltip.showType === TooltipShowType.Rect
       ) {
-        const isDrawCandleTooltip = this.isDrawTooltip(crosshair, candleStyles.tooltip)
-        const isDrawIndicatorTooltip = this.isDrawTooltip(crosshair, indicatorStyles.tooltip)
+        const isDrawCandleTooltip = this.isDrawTooltip(crosshair, candleStyles.tooltip);
+        const isDrawIndicatorTooltip = this.isDrawTooltip(crosshair, indicatorStyles.tooltip);
         this._drawRectTooltip(
-          ctx, dataList, indicators,
-          bounding, yAxisBounding,
-          crosshair, precision,
-          dateTimeFormat, locale, customApi, thousandsSeparator, decimalFoldThreshold,
-          isDrawCandleTooltip, isDrawIndicatorTooltip,
-          candleStyles.tooltip.offsetTop, styles
-        )
+          ctx,
+          dataList,
+          indicators,
+          bounding,
+          yAxisBounding,
+          crosshair,
+          precision,
+          dateTimeFormat,
+          locale,
+          customApi,
+          thousandsSeparator,
+          decimalFoldThreshold,
+          isDrawCandleTooltip,
+          isDrawIndicatorTooltip,
+          candleStyles.tooltip.offsetTop,
+          styles
+        );
       } else if (
         candleStyles.tooltip.showType === TooltipShowType.Standard &&
         indicatorStyles.tooltip.showType === TooltipShowType.Standard
       ) {
-        const { offsetLeft, offsetTop, offsetRight } = candleStyles.tooltip
-        const maxWidth = bounding.width - offsetRight
+        const { offsetLeft, offsetTop, offsetRight } = candleStyles.tooltip;
+        const maxWidth = bounding.width - offsetRight;
         const top = this._drawCandleStandardTooltip(
-          ctx, dataList, paneId, crosshair, activeIcon, precision,
-          dateTimeFormat, locale, customApi, thousandsSeparator, decimalFoldThreshold,
-          offsetLeft, offsetTop, maxWidth, candleStyles
-        )
+          ctx,
+          dataList,
+          paneId,
+          crosshair,
+          activeIcon,
+          precision,
+          dateTimeFormat,
+          locale,
+          customApi,
+          thousandsSeparator,
+          decimalFoldThreshold,
+          offsetLeft,
+          offsetTop,
+          maxWidth,
+          candleStyles
+        );
         this.drawIndicatorTooltip(
-          ctx, paneId, dataList, crosshair,
-          activeIcon, indicators, customApi,
-          thousandsSeparator, decimalFoldThreshold,
-          offsetLeft, top, maxWidth, indicatorStyles
-        )
+          ctx,
+          paneId,
+          dataList,
+          crosshair,
+          activeIcon,
+          indicators,
+          customApi,
+          thousandsSeparator,
+          decimalFoldThreshold,
+          offsetLeft,
+          top,
+          maxWidth,
+          indicatorStyles
+        );
       } else if (
         candleStyles.tooltip.showType === TooltipShowType.Rect &&
         indicatorStyles.tooltip.showType === TooltipShowType.Standard
       ) {
-        const { offsetLeft, offsetTop, offsetRight } = candleStyles.tooltip
-        const maxWidth = bounding.width - offsetRight
+        const { offsetLeft, offsetTop, offsetRight } = candleStyles.tooltip;
+        const maxWidth = bounding.width - offsetRight;
         const top = this.drawIndicatorTooltip(
-          ctx, paneId, dataList, crosshair,
-          activeIcon, indicators, customApi,
-          thousandsSeparator, decimalFoldThreshold,
-          offsetLeft, offsetTop, maxWidth, indicatorStyles
-        )
-        const isDrawCandleTooltip = this.isDrawTooltip(crosshair, candleStyles.tooltip)
+          ctx,
+          paneId,
+          dataList,
+          crosshair,
+          activeIcon,
+          indicators,
+          customApi,
+          thousandsSeparator,
+          decimalFoldThreshold,
+          offsetLeft,
+          offsetTop,
+          maxWidth,
+          indicatorStyles
+        );
+        const isDrawCandleTooltip = this.isDrawTooltip(crosshair, candleStyles.tooltip);
         this._drawRectTooltip(
-          ctx, dataList, indicators,
-          bounding, yAxisBounding,
-          crosshair, precision, dateTimeFormat,
-          locale, customApi, thousandsSeparator, decimalFoldThreshold,
-          isDrawCandleTooltip, false, top, styles
-        )
+          ctx,
+          dataList,
+          indicators,
+          bounding,
+          yAxisBounding,
+          crosshair,
+          precision,
+          dateTimeFormat,
+          locale,
+          customApi,
+          thousandsSeparator,
+          decimalFoldThreshold,
+          isDrawCandleTooltip,
+          false,
+          top,
+          styles
+        );
       } else {
-        const { offsetLeft, offsetTop, offsetRight } = candleStyles.tooltip
-        const maxWidth = bounding.width - offsetRight
+        const { offsetLeft, offsetTop, offsetRight } = candleStyles.tooltip;
+        const maxWidth = bounding.width - offsetRight;
         const top = this._drawCandleStandardTooltip(
-          ctx, dataList, paneId, crosshair, activeIcon, precision,
-          dateTimeFormat, locale, customApi, thousandsSeparator, decimalFoldThreshold,
-          offsetLeft, offsetTop, maxWidth, candleStyles
-        )
-        const isDrawIndicatorTooltip = this.isDrawTooltip(crosshair, indicatorStyles.tooltip)
+          ctx,
+          dataList,
+          paneId,
+          crosshair,
+          activeIcon,
+          precision,
+          dateTimeFormat,
+          locale,
+          customApi,
+          thousandsSeparator,
+          decimalFoldThreshold,
+          offsetLeft,
+          offsetTop,
+          maxWidth,
+          candleStyles
+        );
+        const isDrawIndicatorTooltip = this.isDrawTooltip(crosshair, indicatorStyles.tooltip);
         this._drawRectTooltip(
-          ctx, dataList, indicators,
-          bounding, yAxisBounding,
-          crosshair, precision, dateTimeFormat,
-          locale, customApi, thousandsSeparator, decimalFoldThreshold,
-          false, isDrawIndicatorTooltip, top, styles
-        )
+          ctx,
+          dataList,
+          indicators,
+          bounding,
+          yAxisBounding,
+          crosshair,
+          precision,
+          dateTimeFormat,
+          locale,
+          customApi,
+          thousandsSeparator,
+          decimalFoldThreshold,
+          false,
+          isDrawIndicatorTooltip,
+          top,
+          styles
+        );
       }
     }
   }
 
-  private _drawCandleStandardTooltip (
+  private _drawCandleStandardTooltip(
     ctx: CanvasRenderingContext2D,
     dataList: KLineData[],
     paneId: string,
@@ -147,45 +222,77 @@ export default class CandleTooltipView extends IndicatorTooltipView {
     maxWidth: number,
     styles: CandleStyle
   ): number {
-    const tooltipStyles = styles.tooltip
-    const tooltipTextStyles = tooltipStyles.text
-    let prevRowHeight = 0
-    const coordinate = { x: left, y: top }
+    const tooltipStyles = styles.tooltip;
+    const tooltipTextStyles = tooltipStyles.text;
+    let prevRowHeight = 0;
+    const coordinate = { x: left, y: top };
     if (this.isDrawTooltip(crosshair, tooltipStyles)) {
-      const dataIndex = crosshair.dataIndex ?? 0
+      const dataIndex = crosshair.dataIndex ?? 0;
       const legends = this._getCandleTooltipLegends(
         { prev: dataList[dataIndex - 1] ?? null, current: crosshair.kLineData!, next: dataList[dataIndex + 1] ?? null },
-        precision, dateTimeFormat, locale, customApi, thousandsSeparator, decimalFoldThreshold, styles
-      )
+        precision,
+        dateTimeFormat,
+        locale,
+        customApi,
+        thousandsSeparator,
+        decimalFoldThreshold,
+        styles
+      );
 
-      const [leftIcons, middleIcons, rightIcons] = this.classifyTooltipIcons(tooltipStyles.icons)
+      const [leftIcons, middleIcons, rightIcons] = this.classifyTooltipIcons(tooltipStyles.icons);
 
       prevRowHeight = this.drawStandardTooltipIcons(
-        ctx, activeTooltipIcon, leftIcons, coordinate,
-        paneId, '', left, prevRowHeight, maxWidth
-      )
+        ctx,
+        activeTooltipIcon,
+        leftIcons,
+        coordinate,
+        paneId,
+        '',
+        left,
+        prevRowHeight,
+        maxWidth
+      );
 
       prevRowHeight = this.drawStandardTooltipIcons(
-        ctx, activeTooltipIcon, middleIcons, coordinate,
-        paneId, '', left, prevRowHeight, maxWidth
-      )
+        ctx,
+        activeTooltipIcon,
+        middleIcons,
+        coordinate,
+        paneId,
+        '',
+        left,
+        prevRowHeight,
+        maxWidth
+      );
 
       if (legends.length > 0) {
         prevRowHeight = this.drawStandardTooltipLegends(
-          ctx, legends, coordinate, left,
-          prevRowHeight, maxWidth, tooltipTextStyles
-        )
+          ctx,
+          legends,
+          coordinate,
+          left,
+          prevRowHeight,
+          maxWidth,
+          tooltipTextStyles
+        );
       }
 
       prevRowHeight = this.drawStandardTooltipIcons(
-        ctx, activeTooltipIcon, rightIcons, coordinate,
-        paneId, '', left, prevRowHeight, maxWidth
-      )
+        ctx,
+        activeTooltipIcon,
+        rightIcons,
+        coordinate,
+        paneId,
+        '',
+        left,
+        prevRowHeight,
+        maxWidth
+      );
     }
-    return coordinate.y + prevRowHeight
+    return coordinate.y + prevRowHeight;
   }
 
-  private _drawRectTooltip (
+  private _drawRectTooltip(
     ctx: CanvasRenderingContext2D,
     dataList: KLineData[],
     indicators: Indicator[],
@@ -203,18 +310,24 @@ export default class CandleTooltipView extends IndicatorTooltipView {
     top: number,
     styles: Styles
   ): void {
-    const candleStyles = styles.candle
-    const indicatorStyles = styles.indicator
-    const candleTooltipStyles = candleStyles.tooltip
-    const indicatorTooltipStyles = indicatorStyles.tooltip
+    const candleStyles = styles.candle;
+    const indicatorStyles = styles.indicator;
+    const candleTooltipStyles = candleStyles.tooltip;
+    const indicatorTooltipStyles = indicatorStyles.tooltip;
     if (isDrawCandleTooltip || isDrawIndicatorTooltip) {
-      const dataIndex = crosshair.dataIndex ?? 0
+      const dataIndex = crosshair.dataIndex ?? 0;
       const candleLegends = this._getCandleTooltipLegends(
         { prev: dataList[dataIndex - 1] ?? null, current: crosshair.kLineData!, next: dataList[dataIndex + 1] ?? null },
-        precision, dateTimeFormat, locale, customApi, thousandsSeparator, decimalFoldThreshold, candleStyles
-      )
+        precision,
+        dateTimeFormat,
+        locale,
+        customApi,
+        thousandsSeparator,
+        decimalFoldThreshold,
+        candleStyles
+      );
 
-      const { offsetLeft, offsetTop, offsetRight, offsetBottom } = candleTooltipStyles
+      const { offsetLeft, offsetTop, offsetRight, offsetBottom } = candleTooltipStyles;
 
       const {
         marginLeft: baseTextMarginLeft,
@@ -224,7 +337,7 @@ export default class CandleTooltipView extends IndicatorTooltipView {
         size: baseTextSize,
         weight: baseTextWeight,
         family: baseTextFamily
-      } = candleTooltipStyles.text
+      } = candleTooltipStyles.text;
 
       const {
         position: rectPosition,
@@ -240,21 +353,21 @@ export default class CandleTooltipView extends IndicatorTooltipView {
         borderRadius: rectBorderRadius,
         borderColor: rectBorderColor,
         color: rectBackgroundColor
-      } = candleTooltipStyles.rect
+      } = candleTooltipStyles.rect;
 
-      let maxTextWidth = 0
-      let rectWidth = 0
-      let rectHeight = 0
+      let maxTextWidth = 0;
+      let rectWidth = 0;
+      let rectHeight = 0;
       if (isDrawCandleTooltip) {
-        ctx.font = createFont(baseTextSize, baseTextWeight, baseTextFamily)
+        ctx.font = createFont(baseTextSize, baseTextWeight, baseTextFamily);
         candleLegends.forEach(data => {
-          const title = data.title as TooltipLegendChild
-          const value = data.value as TooltipLegendChild
-          const text = `${title.text}${value.text}`
-          const labelWidth = ctx.measureText(text).width + baseTextMarginLeft + baseTextMarginRight
-          maxTextWidth = Math.max(maxTextWidth, labelWidth)
-        })
-        rectHeight += ((baseTextMarginBottom + baseTextMarginTop + baseTextSize) * candleLegends.length)
+          const title = data.title as TooltipLegendChild;
+          const value = data.value as TooltipLegendChild;
+          const text = `${title.text}${value.text}`;
+          const labelWidth = ctx.measureText(text).width + baseTextMarginLeft + baseTextMarginRight;
+          maxTextWidth = Math.max(maxTextWidth, labelWidth);
+        });
+        rectHeight += (baseTextMarginBottom + baseTextMarginTop + baseTextSize) * candleLegends.length;
       }
 
       const {
@@ -265,61 +378,69 @@ export default class CandleTooltipView extends IndicatorTooltipView {
         size: indicatorTextSize,
         weight: indicatorTextWeight,
         family: indicatorTextFamily
-      } = indicatorTooltipStyles.text
-      const indicatorLegendsArray: TooltipLegend[][] = []
+      } = indicatorTooltipStyles.text;
+      const indicatorLegendsArray: TooltipLegend[][] = [];
       if (isDrawIndicatorTooltip) {
-        ctx.font = createFont(indicatorTextSize, indicatorTextWeight, indicatorTextFamily)
+        ctx.font = createFont(indicatorTextSize, indicatorTextWeight, indicatorTextFamily);
         indicators.forEach(indicator => {
-          const tooltipDataValues = this.getIndicatorTooltipData(dataList, crosshair, indicator, customApi, thousandsSeparator, decimalFoldThreshold, indicatorStyles).values ?? []
-          indicatorLegendsArray.push(tooltipDataValues)
+          const tooltipDataValues =
+            this.getIndicatorTooltipData(
+              dataList,
+              crosshair,
+              indicator,
+              customApi,
+              thousandsSeparator,
+              decimalFoldThreshold,
+              indicatorStyles
+            ).values ?? [];
+          indicatorLegendsArray.push(tooltipDataValues);
           tooltipDataValues.forEach(data => {
-            const title = data.title as TooltipLegendChild
-            const value = data.value as TooltipLegendChild
-            const text = `${title.text}${value.text}`
-            const textWidth = ctx.measureText(text).width + indicatorTextMarginLeft + indicatorTextMarginRight
-            maxTextWidth = Math.max(maxTextWidth, textWidth)
-            rectHeight += (indicatorTextMarginTop + indicatorTextMarginBottom + indicatorTextSize)
-          })
-        })
+            const title = data.title as TooltipLegendChild;
+            const value = data.value as TooltipLegendChild;
+            const text = `${title.text}${value.text}`;
+            const textWidth = ctx.measureText(text).width + indicatorTextMarginLeft + indicatorTextMarginRight;
+            maxTextWidth = Math.max(maxTextWidth, textWidth);
+            rectHeight += indicatorTextMarginTop + indicatorTextMarginBottom + indicatorTextSize;
+          });
+        });
       }
-      rectWidth += maxTextWidth
+      rectWidth += maxTextWidth;
       if (rectWidth !== 0 && rectHeight !== 0) {
-        rectWidth += (rectBorderSize * 2 + rectPaddingLeft + rectPaddingRight)
-        rectHeight += (rectBorderSize * 2 + rectPaddingTop + rectPaddingBottom)
-        const centerX = bounding.width / 2
-        const isPointer = rectPosition === CandleTooltipRectPosition.Pointer && crosshair.paneId === PaneIdConstants.CANDLE
-        const isLeft = (crosshair.realX ?? 0) > centerX
-        let rectX: number = 0
+        rectWidth += rectBorderSize * 2 + rectPaddingLeft + rectPaddingRight;
+        rectHeight += rectBorderSize * 2 + rectPaddingTop + rectPaddingBottom;
+        const centerX = bounding.width / 2;
+        const isPointer =
+          rectPosition === CandleTooltipRectPosition.Pointer && crosshair.paneId === PaneIdConstants.CANDLE;
+        const isLeft = (crosshair.realX ?? 0) > centerX;
+        let rectX: number = 0;
         if (isPointer) {
-          const realX = crosshair.realX!
+          const realX = crosshair.realX!;
           if (isLeft) {
-            rectX = realX - rectOffsetRight - rectWidth
+            rectX = realX - rectOffsetRight - rectWidth;
           } else {
-            rectX = realX + rectOffsetLeft
+            rectX = realX + rectOffsetLeft;
+          }
+        } else if (isLeft) {
+          rectX = rectOffsetLeft + offsetLeft;
+          if (styles.yAxis.inside && styles.yAxis.position === YAxisPosition.Left) {
+            rectX += yAxisBounding.width;
           }
         } else {
-          if (isLeft) {
-            rectX = rectOffsetLeft + offsetLeft
-            if (styles.yAxis.inside && styles.yAxis.position === YAxisPosition.Left) {
-              rectX += yAxisBounding.width
-            }
-          } else {
-            rectX = bounding.width - rectOffsetRight - rectWidth - offsetRight
-            if (styles.yAxis.inside && styles.yAxis.position === YAxisPosition.Right) {
-              rectX -= yAxisBounding.width
-            }
+          rectX = bounding.width - rectOffsetRight - rectWidth - offsetRight;
+          if (styles.yAxis.inside && styles.yAxis.position === YAxisPosition.Right) {
+            rectX -= yAxisBounding.width;
           }
         }
 
-        let rectY = top + rectOffsetTop
+        let rectY = top + rectOffsetTop;
         if (isPointer) {
-          const y = crosshair.y!
-          rectY = y - rectHeight / 2
+          const y = crosshair.y!;
+          rectY = y - rectHeight / 2;
           if (rectY + rectHeight > bounding.height - rectOffsetBottom - offsetBottom) {
-            rectY = bounding.height - rectOffsetBottom - rectHeight - offsetBottom
+            rectY = bounding.height - rectOffsetBottom - rectHeight - offsetBottom;
           }
           if (rectY < top + rectOffsetTop) {
-            rectY = top + rectOffsetTop + offsetTop
+            rectY = top + rectOffsetTop + offsetTop;
           }
         }
         this.createFigure({
@@ -337,14 +458,14 @@ export default class CandleTooltipView extends IndicatorTooltipView {
             borderSize: rectBorderSize,
             borderRadius: rectBorderRadius
           }
-        })?.draw(ctx)
-        const candleTextX = rectX + rectBorderSize + rectPaddingLeft + baseTextMarginLeft
-        let textY = rectY + rectBorderSize + rectPaddingTop
+        })?.draw(ctx);
+        const candleTextX = rectX + rectBorderSize + rectPaddingLeft + baseTextMarginLeft;
+        let textY = rectY + rectBorderSize + rectPaddingTop;
         if (isDrawCandleTooltip) {
           // render candle texts
           candleLegends.forEach(data => {
-            textY += baseTextMarginTop
-            const title = data.title as TooltipLegendChild
+            textY += baseTextMarginTop;
+            const title = data.title as TooltipLegendChild;
             this.createFigure({
               name: 'text',
               attrs: {
@@ -358,8 +479,8 @@ export default class CandleTooltipView extends IndicatorTooltipView {
                 family: baseTextFamily,
                 weight: baseTextWeight
               }
-            })?.draw(ctx)
-            const value = data.value as TooltipLegendChild
+            })?.draw(ctx);
+            const value = data.value as TooltipLegendChild;
             this.createFigure({
               name: 'text',
               attrs: {
@@ -374,18 +495,18 @@ export default class CandleTooltipView extends IndicatorTooltipView {
                 family: baseTextFamily,
                 weight: baseTextWeight
               }
-            })?.draw(ctx)
-            textY += (baseTextSize + baseTextMarginBottom)
-          })
+            })?.draw(ctx);
+            textY += baseTextSize + baseTextMarginBottom;
+          });
         }
         if (isDrawIndicatorTooltip) {
           // render indicator texts
-          const indicatorTextX = rectX + rectBorderSize + rectPaddingLeft + indicatorTextMarginLeft
+          const indicatorTextX = rectX + rectBorderSize + rectPaddingLeft + indicatorTextMarginLeft;
           indicatorLegendsArray.forEach(legends => {
             legends.forEach(data => {
-              textY += indicatorTextMarginTop
-              const title = data.title as TooltipLegendChild
-              const value = data.value as TooltipLegendChild
+              textY += indicatorTextMarginTop;
+              const title = data.title as TooltipLegendChild;
+              const value = data.value as TooltipLegendChild;
               this.createFigure({
                 name: 'text',
                 attrs: {
@@ -399,7 +520,7 @@ export default class CandleTooltipView extends IndicatorTooltipView {
                   family: indicatorTextFamily,
                   weight: indicatorTextWeight
                 }
-              })?.draw(ctx)
+              })?.draw(ctx);
 
               this.createFigure({
                 name: 'text',
@@ -415,16 +536,16 @@ export default class CandleTooltipView extends IndicatorTooltipView {
                   family: indicatorTextFamily,
                   weight: indicatorTextWeight
                 }
-              })?.draw(ctx)
-              textY += (indicatorTextSize + indicatorTextMarginBottom)
-            })
-          })
+              })?.draw(ctx);
+              textY += indicatorTextSize + indicatorTextMarginBottom;
+            });
+          });
         }
       }
     }
   }
 
-  private _getCandleTooltipLegends (
+  private _getCandleTooltipLegends(
     data: CandleTooltipCustomCallbackData,
     precision: Precision,
     dateTimeFormat: Intl.DateTimeFormat,
@@ -434,58 +555,81 @@ export default class CandleTooltipView extends IndicatorTooltipView {
     decimalFoldThreshold: number,
     styles: CandleStyle
   ): TooltipLegend[] {
-    const tooltipStyles = styles.tooltip
-    const textColor = tooltipStyles.text.color
-    const current = data.current
-    const prevClose = data.prev?.close ?? current.close
-    const changeValue = current.close - prevClose
-    const { price: pricePrecision, volume: volumePrecision } = precision
+    const tooltipStyles = styles.tooltip;
+    const textColor = tooltipStyles.text.color;
+    const current = data.current;
+    const prevClose = data.prev?.close ?? current.close;
+    const changeValue = current.close - prevClose;
+    const { price: pricePrecision, volume: volumePrecision } = precision;
     const mapping = {
       '{time}': customApi.formatDate(dateTimeFormat, current.timestamp, 'YYYY-MM-DD HH:mm', FormatDateType.Tooltip),
-      '{open}': formatFoldDecimal(formatThousands(formatPrecision(current.open, pricePrecision), thousandsSeparator), decimalFoldThreshold),
-      '{high}': formatFoldDecimal(formatThousands(formatPrecision(current.high, pricePrecision), thousandsSeparator), decimalFoldThreshold),
-      '{low}': formatFoldDecimal(formatThousands(formatPrecision(current.low, pricePrecision), thousandsSeparator), decimalFoldThreshold),
-      '{close}': formatFoldDecimal(formatThousands(formatPrecision(current.close, pricePrecision), thousandsSeparator), decimalFoldThreshold),
-      '{volume}': formatFoldDecimal(formatThousands(
-        customApi.formatBigNumber(formatPrecision(current.volume ?? tooltipStyles.defaultValue, volumePrecision)),
-        thousandsSeparator
-      ), decimalFoldThreshold),
-      '{turnover}': formatFoldDecimal(formatThousands(
-        formatPrecision(current.turnover ?? tooltipStyles.defaultValue, pricePrecision),
-        thousandsSeparator
-      ), decimalFoldThreshold),
-      '{change}': prevClose === 0 ? tooltipStyles.defaultValue : `${formatThousands(formatPrecision(changeValue / prevClose * 100), thousandsSeparator)}%`
-    }
-    const legends = (
-      isFunction(tooltipStyles.custom)
-        ? tooltipStyles.custom(data, styles)
-        : tooltipStyles.custom
-    ) ?? []
+      '{open}': formatFoldDecimal(
+        formatThousands(formatPrecision(current.open, pricePrecision), thousandsSeparator),
+        decimalFoldThreshold
+      ),
+      '{high}': formatFoldDecimal(
+        formatThousands(formatPrecision(current.high, pricePrecision), thousandsSeparator),
+        decimalFoldThreshold
+      ),
+      '{low}': formatFoldDecimal(
+        formatThousands(formatPrecision(current.low, pricePrecision), thousandsSeparator),
+        decimalFoldThreshold
+      ),
+      '{close}': formatFoldDecimal(
+        formatThousands(formatPrecision(current.close, pricePrecision), thousandsSeparator),
+        decimalFoldThreshold
+      ),
+      '{volume}': formatFoldDecimal(
+        formatThousands(
+          customApi.formatBigNumber(formatPrecision(current.volume ?? tooltipStyles.defaultValue, volumePrecision)),
+          thousandsSeparator
+        ),
+        decimalFoldThreshold
+      ),
+      '{turnover}': formatFoldDecimal(
+        formatThousands(
+          formatPrecision(current.turnover ?? tooltipStyles.defaultValue, pricePrecision),
+          thousandsSeparator
+        ),
+        decimalFoldThreshold
+      ),
+      '{change}':
+        prevClose === 0
+          ? tooltipStyles.defaultValue
+          : `${formatThousands(formatPrecision((changeValue / prevClose) * 100), thousandsSeparator)}%`
+    };
+    const legends =
+      (isFunction(tooltipStyles.custom) ? tooltipStyles.custom(data, styles) : tooltipStyles.custom) ?? [];
     return legends.map(({ title, value }) => {
-      let t: TooltipLegendChild = { text: '', color: '' }
+      let t: TooltipLegendChild = { text: '', color: '' };
       if (isObject(title)) {
-        t = { ...title }
+        t = { ...title };
       } else {
-        t.text = title
-        t.color = textColor
+        t.text = title;
+        t.color = textColor;
       }
-      t.text = i18n(t.text, locale)
-      let v: TooltipLegendChild = { text: tooltipStyles.defaultValue, color: '' }
+      t.text = i18n(t.text, locale);
+      let v: TooltipLegendChild = { text: tooltipStyles.defaultValue, color: '' };
       if (isObject(value)) {
-        v = { ...value }
+        v = { ...value };
       } else {
-        v.text = value
-        v.color = textColor
+        v.text = value;
+        v.color = textColor;
       }
-      const match = v.text.match(/{(\S*)}/)
+      const match = v.text.match(/{(\S*)}/);
       if (match !== null && match.length > 1) {
-        const key = `{${match[1]}}`
-        v.text = v.text.replace(key, (mapping[key] ?? tooltipStyles.defaultValue) as string)
+        const key = `{${match[1]}}`;
+        v.text = v.text.replace(key, (mapping[key] ?? tooltipStyles.defaultValue) as string);
         if (key === '{change}') {
-          v.color = changeValue === 0 ? styles.priceMark.last.noChangeColor : (changeValue > 0 ? styles.priceMark.last.upColor : styles.priceMark.last.downColor)
+          v.color =
+            changeValue === 0
+              ? styles.priceMark.last.noChangeColor
+              : changeValue > 0
+                ? styles.priceMark.last.upColor
+                : styles.priceMark.last.downColor;
         }
       }
-      return { title: t, value: v }
-    })
+      return { title: t, value: v };
+    });
   }
 }

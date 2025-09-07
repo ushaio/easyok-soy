@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { CheckCircleOutlined, DownloadOutlined, ReloadOutlined } from '@vicons/antd';
 import {
@@ -25,8 +25,6 @@ const message = useMessage();
 
 // 图表实例引用
 const chartRef = ref<MyKLineChartInstance>();
-
-// 移除自定义类型，使用现有接口类型
 
 // 交易所配置
 const EXCHANGE_OPTIONS = [
@@ -73,6 +71,18 @@ const POPULAR_SYMBOLS = {
     'avaxusdt',
     'dotusdt',
     'linkusdt'
+  ],
+  bybit: [
+    'BTCUSDT',
+    'ETHUSDT',
+    'BNBUSDT',
+    'SOLUSDT',
+    'XRPUSDT',
+    'ADAUSDT',
+    'DOGEUSDT',
+    'AVAXUSDT',
+    'DOTUSDT',
+    'LINKUSDT'
   ]
 } as const;
 
@@ -127,29 +137,6 @@ const currentSymbols = computed(() => {
 const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
-
-// 为组件提供数据获取函数
-const fetchDataForChart = async (timeframe: string) => {
-  const requestParams = buildKLineParams(
-    filterState.exchangeCode,
-    currentSymbol.value,
-    timeframe,
-    500
-  );
-  return await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
-};
-
-// 为组件提供历史数据获取函数
-const fetchHistoryDataForChart = async (timeframe: string, afterTimestamp: string) => {
-  const requestParams = buildKLineParams(
-    filterState.exchangeCode,
-    currentSymbol.value,
-    timeframe,
-    500,
-    afterTimestamp
-  );
-  return await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
-};
 
 // 加载K线数据（初始加载）
 const loadKLineData = async () => {
@@ -403,11 +390,6 @@ watch(() => filterState.exchangeCode, handleExchangeChange);
 onMounted(async () => {
   await nextTick();
   await loadKLineData();
-});
-
-// 清理
-onUnmounted(() => {
-  // 清理逻辑
 });
 </script>
 

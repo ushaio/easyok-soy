@@ -12,26 +12,24 @@
  * limitations under the License.
  */
 
-import text, { drawText } from './text'
+import text, { drawText } from './text';
 
 /**
  * @deprecated
  * Starting from v10, it will be deleted
  */
-const rectText = text
+const rectText = text;
 
 /**
  * @deprecated
  * Starting from v10, it will be deleted
  */
-const drawRectText = drawText
+const drawRectText = drawText;
 
 /**
  * @deprecated
  * Starting from v10, it will be deleted
  */
-export {
-  drawRectText
-}
+export { drawRectText };
 
-export default rectText
+export default rectText;

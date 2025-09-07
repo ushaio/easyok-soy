@@ -1,48 +1,6 @@
-<template>
-  <!-- 状态信息卡片（底部，紧凑布局） -->
-  <n-card class="status-info-card">
-    <template #header>
-      <div class="flex items-center justify-between">
-        <span class="text-sm font-medium">状态信息</span>
-        <div class="text-xs text-gray-500">
-          图表: {{ chartInstance ? '✅' : '❌' }} | v{{ version }}
-        </div>
-      </div>
-    </template>
-    
-    <div class="status-content">
-      <!-- 错误/成功提示（紧凑行内显示） -->
-      <div v-if="error || success" class="alert-row">
-        <n-alert v-if="error" type="error" :title="error" size="small" />
-        <n-alert v-if="success" type="success" :title="success" size="small" />
-      </div>
-      
-      <!-- 数据加载状态信息（紧凑版） -->
-      <div v-if="dataLoadingInfo.totalData > 0" class="loading-info">
-        <div class="info-row">
-          <span class="label">📊 加载进度:</span>
-          <span class="value">{{ dataLoadingInfo.currentlyLoaded }}/{{ dataLoadingInfo.totalData }} ({{ loadingProgress }}%)</span>
-        </div>
-        <div class="info-row">
-          <span class="label">最后操作:</span>
-          <span class="value">{{ dataLoadingInfo.lastLoadType }} - {{ dataLoadingInfo.lastLoadTime }}</span>
-        </div>
-        <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData" class="info-row warning">
-          <span class="label">⚠️ 提示:</span>
-          <span class="value">还有 {{ remainingDataCount }} 条数据，请滚动查看</span>
-        </div>
-        <div v-else class="info-row success">
-          <span class="label">✅ 状态:</span>
-          <span class="value">所有数据已加载完成</span>
-        </div>
-      </div>
-    </div>
-  </n-card>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue';
-import { NCard, NSpace, NAlert } from 'naive-ui';
+import { NAlert, NCard, NSpace } from 'naive-ui';
 
 // 定义类型
 interface DataLoadingInfo {
@@ -87,6 +45,48 @@ const remainingDataCount = computed(() => {
   return totalData - currentlyLoaded;
 });
 </script>
+
+<template>
+  <!-- 状态信息卡片（底部，紧凑布局） -->
+  <NCard class="status-info-card">
+    <template #header>
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-medium">状态信息</span>
+        <div class="text-xs text-gray-500">图表: {{ chartInstance ? '✅' : '❌' }} | v{{ version }}</div>
+      </div>
+    </template>
+
+    <div class="status-content">
+      <!-- 错误/成功提示（紧凑行内显示） -->
+      <div v-if="error || success" class="alert-row">
+        <NAlert v-if="error" type="error" :title="error" size="small" />
+        <NAlert v-if="success" type="success" :title="success" size="small" />
+      </div>
+
+      <!-- 数据加载状态信息（紧凑版） -->
+      <div v-if="dataLoadingInfo.totalData > 0" class="loading-info">
+        <div class="info-row">
+          <span class="label">📊 加载进度:</span>
+          <span class="value">
+            {{ dataLoadingInfo.currentlyLoaded }}/{{ dataLoadingInfo.totalData }} ({{ loadingProgress }}%)
+          </span>
+        </div>
+        <div class="info-row">
+          <span class="label">最后操作:</span>
+          <span class="value">{{ dataLoadingInfo.lastLoadType }} - {{ dataLoadingInfo.lastLoadTime }}</span>
+        </div>
+        <div v-if="dataLoadingInfo.currentlyLoaded < dataLoadingInfo.totalData" class="info-row warning">
+          <span class="label">⚠️ 提示:</span>
+          <span class="value">还有 {{ remainingDataCount }} 条数据，请滚动查看</span>
+        </div>
+        <div v-else class="info-row success">
+          <span class="label">✅ 状态:</span>
+          <span class="value">所有数据已加载完成</span>
+        </div>
+      </div>
+    </div>
+  </NCard>
+</template>
 
 <style scoped>
 /* 状态信息卡片样式 - 紧凑布局 */

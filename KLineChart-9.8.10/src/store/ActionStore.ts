@@ -12,24 +12,24 @@
  * limitations under the License.
  */
 
-import Action, { type ActionType, type ActionCallback } from '../common/Action'
-import { isValid } from '../common/utils/typeChecks'
+import Action, { type ActionCallback, type ActionType } from '../common/Action';
+import { isValid } from '../common/utils/typeChecks';
 
 export default class ActionStore {
   /**
    * Chart action map
    */
-  private readonly _actions = new Map<ActionType, Action>()
+  private readonly _actions = new Map<ActionType, Action>();
 
-  execute (type: ActionType, data?: any): void {
-    this._actions.get(type)?.execute(data)
+  execute(type: ActionType, data?: any): void {
+    this._actions.get(type)?.execute(data);
   }
 
-  subscribe (type: ActionType, callback: ActionCallback): void {
+  subscribe(type: ActionType, callback: ActionCallback): void {
     if (!this._actions.has(type)) {
-      this._actions.set(type, new Action())
+      this._actions.set(type, new Action());
     }
-    this._actions.get(type)?.subscribe(callback)
+    this._actions.get(type)?.subscribe(callback);
   }
 
   /**
@@ -38,18 +38,18 @@ export default class ActionStore {
    * @param callback
    * @return {boolean}
    */
-  unsubscribe (type: ActionType, callback?: ActionCallback): void {
-    const action = this._actions.get(type)
+  unsubscribe(type: ActionType, callback?: ActionCallback): void {
+    const action = this._actions.get(type);
     if (isValid(action)) {
-      action.unsubscribe(callback)
+      action.unsubscribe(callback);
       if (action.isEmpty()) {
-        this._actions.delete(type)
+        this._actions.delete(type);
       }
     }
   }
 
-  has (type: ActionType): boolean {
-    const action = this._actions.get(type)
-    return isValid(action) && !action.isEmpty()
+  has(type: ActionType): boolean {
+    const action = this._actions.get(type);
+    return isValid(action) && !action.isEmpty();
   }
 }

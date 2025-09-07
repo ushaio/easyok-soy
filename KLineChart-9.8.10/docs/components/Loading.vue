@@ -23,8 +23,9 @@
   aspect-ratio: 1;
   position: relative;
 }
-.loader::before, .loader::after {
-  content: "";
+.loader::before,
+.loader::after {
+  content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
@@ -40,10 +41,13 @@
 }
 
 @keyframes l8-1 {
-    100% {transform: translateX(18px)}
+  100% {
+    transform: translateX(18px);
+  }
 }
 @keyframes l8-2 {
-    100% {transform: rotate(-180deg) translateX(18px)}
+  100% {
+    transform: rotate(-180deg) translateX(18px);
+  }
 }
 </style>
-

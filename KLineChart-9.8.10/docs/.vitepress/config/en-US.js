@@ -1,6 +1,5 @@
-import { defineConfig } from 'vitepress'
-
-import pkg from '../../../package.json'
+import { defineConfig } from 'vitepress';
+import pkg from '../../../package.json';
 
 export default defineConfig({
   label: '🇬🇧 English',
@@ -25,9 +24,7 @@ export default defineConfig({
           },
           {
             text: 'Development Guide',
-            items: [
-              { text: 'Local Development', link: '/en-US/more/local-development' },
-            ]
+            items: [{ text: 'Local Development', link: '/en-US/more/local-development' }]
           },
           {
             text: 'Community',
@@ -41,7 +38,7 @@ export default defineConfig({
       {
         text: `V${pkg.version}`,
         items: [{ text: 'V8 Docs', link: 'https://v8.klinecharts.com' }]
-      },
+      }
     ],
     sidebar: {
       '/en-US/guide/': [
@@ -50,7 +47,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: 'Introduction', link: '/en-US/guide/introduction' },
-            { text: 'Quick Start', link: '/en-US/guide/quick-start' },
+            { text: 'Quick Start', link: '/en-US/guide/quick-start' }
           ]
         },
         {
@@ -101,7 +98,7 @@ export default defineConfig({
         { text: 'Data', link: '/en-US/sample/data' },
         { text: 'Theme', link: '/en-US/sample/theme' },
         { text: 'Timezone', link: '/en-US/sample/timezone' },
-        { text: 'I18n', link: '/en-US/sample/i18n' },
+        { text: 'I18n', link: '/en-US/sample/i18n' }
       ]
     },
     editLink: {
@@ -109,7 +106,7 @@ export default defineConfig({
       text: 'Edit this page on GitHub'
     }
   }
-})
+});
 
 export const search = {
   'en-US': {
@@ -125,9 +122,9 @@ export const search = {
         footer: {
           selectText: 'to select',
           navigateText: 'to navigate',
-          closeText: 'to close',
+          closeText: 'to close'
         }
       }
     }
   }
-}
+};

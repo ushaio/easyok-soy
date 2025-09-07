@@ -11,119 +11,39 @@
   - 状态信息展示
   - WebSocket实时数据支持（替代轮询机制）
 -->
-<template>
-  <div class="my-kline-chart">
-    <!-- 智能分页加载器组件（逻辑服务，无UI） -->
-    <SmartPaginationLoader 
-      ref="smartLoaderRef" 
-      :chart-instance="chartInstance" 
-      :period="selectedPeriod"
-      :symbol="currentSymbol"
-      :klineData="klineData"
-      @loading-status="onLoadingStatus" 
-      @loading-info="onLoadingInfo" 
-      @loading-error="onLoadingError" 
-      @request-more-data="requestMoreData"
-    />
-
-    <!-- 主体K线图卡片 -->
-    <n-card class="kline-chart-card" :bordered="showBorder">
-      <!-- 交易对信息头部 -->
-      <TradingInfoHeader :trading-pair-info="props.tradingPairInfo" />
-
-      <!-- 时间周期选择器和图表操作 -->
-      <PeriodSelector 
-        ref="periodSelectorRef" 
-        :selected-period="selectedPeriod" 
-        @period-change="changePeriod" 
-        @chart-action="handleChartAction"
-        @period-loaded="onPeriodLoaded"
-      />
-
-      <!-- K线图表核心组件 -->
-      <div class="chart-main-area">
-        <KLineChart 
-          ref="klineChartRef" 
-          :symbol="currentSymbol"
-          :period="currentPeriod"
-          :chart-type="chartType" 
-          :show-grid="showGrid" 
-          :show-crosshair="showCrosshair"
-          :data-loader="dataLoaderInstance" 
-          :loading="loading" 
-          :error="error" 
-          :theme="theme"
-          :width="chartWidth"
-          :height="chartHeight"
-          class="kline-chart-core"
-          @chart-ready="onChartReady" 
-          @chart-error="onChartError" 
-          @chart-destroyed="onChartDestroyed"
-          @retry="onChartRetry" 
-        />
-      </div>
-
-      <!-- 技术指标管理面板 -->
-      <div class="indicator-panel-area">
-        <IndicatorPanel 
-          ref="indicatorPanelRef" 
-          :main-chart-indicators="mainChartIndicators" 
-          :sub-chart-indicators="subChartIndicators"
-          @tab-switch="switchTab" 
-          @indicator-toggle="toggleIndicator" 
-          @indicators-loaded="onIndicatorsLoaded"
-          @tab-loaded="onTabLoaded" 
-          @sub-indicators-loaded="onSubIndicatorsLoaded"
-          @indicators-changed="onIndicatorsChanged"
-        />
-      </div>
-    </n-card>
-
-    <!-- 状态信息面板（可选显示） -->
-    <StatusPanel 
-      v-if="showStatusPanel"
-      :error="error" 
-      :success="success" 
-      :chart-instance="chartInstance" 
-      :version="version"
-      :data-loading-info="dataLoadingInfo" 
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard } from 'naive-ui';
-import { init, dispose, version, getSupportedIndicators } from '@/components/klinechart-source';
+import {
+  debounce,
+  formatPercent,
+  formatPrice,
+  formatPriceChange,
+  formatVolume,
+  getIndicatorChineseName,
+  loadFromStorage,
+  saveToStorage
+} from '@/utils/myKLineChartsUtil';
+import { dispose, getSupportedIndicators, init, version } from '@/components/klinechart-source';
 import TradingInfoHeader from './TradingInfoHeader.vue';
 import PeriodSelector from './PeriodSelector.vue';
 import IndicatorPanel from './IndicatorPanel.vue';
 import KLineChart from './KLineChart.vue';
 import SmartPaginationLoader from './SmartPaginationLoader.vue';
 import StatusPanel from './StatusPanel.vue';
-import {
-  formatPrice,
-  formatPercent,
-  formatPriceChange,
-  formatVolume,
-  saveToStorage,
-  loadFromStorage,
-  debounce,
-  getIndicatorChineseName
-} from '@/utils/myKLineChartsUtil';
 
 // 导入指标配置
 import {
   INDICATOR_CATEGORIES,
   INDICATOR_CONFIGS,
-  SUB_PANE_CONFIG,
   MAIN_PANE_CONFIG,
   SUB_INDICATOR_LIMITS,
-  isMainIndicator,
-  isSubIndicator,
+  SUB_PANE_CONFIG,
   getIndicatorConfig,
   getMainChartIndicators,
-  getSubChartIndicators
+  getSubChartIndicators,
+  isMainIndicator,
+  isSubIndicator
 } from './config/indicatorConfig';
 
 // 定义组件名
@@ -157,16 +77,16 @@ interface Props {
   height?: string | number;
   showBorder?: boolean;
   showStatusPanel?: boolean;
-  
+
   // 交易对数据（封装为对象）
   tradingPairInfo?: TradingPairInfo;
-  
+
   // K线数据（由业务页面提供）
   klineData?: any[]; // K线数据数组
-  
+
   // 图表配置（封装为对象）
   chartConfig?: ChartConfig;
-  
+
   // 功能开关
   enablePersistence?: boolean;
 }
@@ -179,10 +99,10 @@ const props = withDefaults(defineProps<Props>(), {
   showStatusPanel: false,
   tradingPairInfo: () => ({
     symbol: 'BTC-USDT',
-    currentPrice: 43250.50,
-    priceChange: 1325.40,
+    currentPrice: 43250.5,
+    priceChange: 1325.4,
     priceChangePercent: 3.17,
-    high24h: 44180.00,
+    high24h: 44180.0,
     low24h: 41900.25,
     volume24h: 125480000
   }),
@@ -202,26 +122,26 @@ const emit = defineEmits<{
   'chart-ready': [chartInstance: any];
   'chart-error': [error: string];
   'chart-destroyed': [];
-  
+
   // 数据事件
   'data-loaded': [data: any[]];
   'loading-status': [status: string];
   'loading-error': [error: string];
-  
+
   // 数据请求事件（业务页面处理）
-  'request-more-data': [params: { symbol: string; period: string; before?: number; limit?: number; }];
-  
+  'request-more-data': [params: { symbol: string; period: string; before?: number; limit?: number }];
+
   // 交互事件
   'period-changed': [period: string];
   'chart-type-changed': [chartType: string];
   'indicator-toggled': [indicatorName: string, enabled: boolean];
-  
+
   // 主题事件
   'theme-change': [theme: string];
-  
+
   // 状态事件
-  'success': [message: string];
-  'error': [error: string];
+  success: [message: string];
+  error: [error: string];
 }>();
 
 // ===== 响应式数据 =====
@@ -329,7 +249,7 @@ const onChartReady = (chart: any) => {
   console.log('📈 MyKLineChart 图表组件就绪');
   chartInstance.value = chart;
   dataLoaderInstance = smartLoaderRef.value?.getDataLoader();
-  
+
   // 图表就绪后，从IndicatorPanel获取当前指标状态并恢复
   setTimeout(() => {
     if (indicatorPanelRef.value?.getIndicators) {
@@ -338,7 +258,7 @@ const onChartReady = (chart: any) => {
       restoreIndicatorsFromState(currentIndicators);
     }
   }, 100); // 短暂延迟，确保IndicatorPanel完全就绪
-  
+
   success.value = 'K线图初始化成功！';
   emit('chart-ready', chart);
   emit('success', 'K线图初始化成功！');
@@ -375,7 +295,7 @@ const changePeriod = async (periodValue: string) => {
 
   try {
     selectedPeriod.value = periodValue;
-    
+
     // 从PeriodSelector获取周期配置
     const periodOptions = periodSelectorRef.value?.getPeriodOptions() || [];
     const periodConfig = periodOptions.find(p => p.value === periodValue);
@@ -384,7 +304,7 @@ const changePeriod = async (periodValue: string) => {
         type: periodConfig.type,
         span: periodConfig.span
       });
-      
+
       success.value = `时间周期已切换为: ${periodConfig.label}`;
       emit('period-changed', periodValue);
       emit('success', success.value);
@@ -399,7 +319,7 @@ const changePeriod = async (periodValue: string) => {
 // 图表操作处理
 const handleChartAction = (key: string) => {
   console.log(`📊 收到图表操作事件: ${key}`);
-  
+
   // 处理图表类型切换
   if (key.startsWith('chartType-')) {
     const newChartType = key.replace('chartType-', '');
@@ -428,7 +348,7 @@ const handleChartAction = (key: string) => {
         toggleCrosshair(!showCrosshair.value);
         break;
     }
-    
+
     // 处理带参数的样式设置
     if (styleType.includes(':')) {
       const [type, value] = styleType.split(':');
@@ -471,7 +391,7 @@ const handleChartAction = (key: string) => {
 // IndicatorPanel事件
 const onIndicatorsLoaded = (savedIndicators: any) => {
   console.log('📊 从存储加载指标状态:', savedIndicators);
-  
+
   // 重要：加载状态后需要实际创建指标（延迟执行，确保图表已就绪）
   if (chartInstance.value) {
     console.log('📊 图表已就绪，立即恢复指标');
@@ -491,37 +411,37 @@ const onSubIndicatorsLoaded = (subIndicators: string[]) => {
 };
 
 // 从状态恢复指标（实际创建K线图中的指标）
-const restoreIndicatorsFromState = (indicatorStates) => {
+const restoreIndicatorsFromState = indicatorStates => {
   if (!chartInstance.value) return;
-  
+
   console.log('🔄 开始从持久化状态恢复指标...');
-  
+
   // 清空当前副图指标列表
   activeSubIndicators.value = [];
-  
+
   Object.keys(indicatorStates).forEach(indicatorName => {
     if (indicatorStates[indicatorName]) {
       try {
         // 静默创建指标，不触发额外的状态更新
         createIndicatorByName(indicatorName);
-        
+
         // 如果是副图指标，添加到激活列表
         if (isSubIndicator(indicatorName)) {
           activeSubIndicators.value.push(indicatorName);
         }
-        
+
         console.log(`✅ 恢复指标: ${indicatorName}`);
       } catch (err) {
         console.error(`❌ 恢复指标${indicatorName}失败:`, err);
       }
     }
   });
-  
+
   console.log('✅ 指标恢复完成, 当前副图指标:', activeSubIndicators.value);
 };
 
 // 新增：处理指标状态变化
-const onIndicatorsChanged = (newIndicators) => {
+const onIndicatorsChanged = newIndicators => {
   console.log('📊 指标状态变化:', newIndicators);
   // 这里可以添加额外的处理逻辑，比如统计活跃指标数量等
 };
@@ -542,40 +462,40 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
     if (enabled) {
       // 检查副图指标数量限制
       const isSubChart = isSubIndicator(indicatorName);
-      
+
       if (isSubChart && activeSubIndicators.value.length >= maxSubIndicators) {
         // 超出限制，关闭最早的副图指标
         const oldestIndicator = activeSubIndicators.value[0];
         console.log(`⚠️ 副图指标已达上限(${maxSubIndicators}个)，自动关闭最早的指标: ${oldestIndicator}`);
-        
+
         // 关闭最早的指标
         removeIndicatorByName(oldestIndicator);
         activeSubIndicators.value.shift(); // 移除第一个
-        
+
         // 更新IndicatorPanel的状态
         if (indicatorPanelRef.value?.setIndicators) {
           const currentIndicators = indicatorPanelRef.value.getIndicators();
           currentIndicators[oldestIndicator] = false;
           indicatorPanelRef.value.setIndicators(currentIndicators);
         }
-        
+
         success.value = `已关闭 ${oldestIndicator} 指标为 ${indicatorName} 让出空间`;
       }
-      
+
       // 创建指标
       createIndicatorByName(indicatorName);
-      
+
       // 如果是副图指标，添加到激活列表
       if (isSubChart) {
         activeSubIndicators.value.push(indicatorName);
       }
-      
+
       console.log(`✅ 已创建${indicatorName}指标`);
       success.value = `${indicatorName}指标已开启`;
     } else {
       // 移除指标
       removeIndicatorByName(indicatorName);
-      
+
       // 如果是副图指标，从激活列表中移除
       if (isSubIndicator(indicatorName)) {
         const index = activeSubIndicators.value.indexOf(indicatorName);
@@ -583,16 +503,15 @@ const toggleIndicator = (indicatorName: string, enabled: boolean) => {
           activeSubIndicators.value.splice(index, 1);
         }
       }
-      
+
       console.log(`❌ 已移除${indicatorName}指标`);
       success.value = `${indicatorName}指标已关闭`;
     }
 
     emit('indicator-toggled', indicatorName, enabled);
     emit('success', success.value);
-    
+
     console.log('📊 当前副图指标列表:', activeSubIndicators.value);
-    
   } catch (err) {
     const errorMsg = `指标${indicatorName}操作失败: ${err}`;
     error.value = errorMsg;
@@ -618,7 +537,7 @@ const getSubIndicatorHeight = (indicatorName: string): number => {
 // 创建指标（使用配置文件）
 const createIndicatorByName = (indicatorName: string) => {
   const config = getIndicatorConfig(indicatorName);
-  
+
   if (!config) {
     console.error(`未找到${indicatorName}指标的配置`);
     return;
@@ -633,7 +552,7 @@ const createIndicatorByName = (indicatorName: string) => {
     // 根据不同指标设置参数
     switch (indicatorName) {
       case 'MA':
-      case 'EMA': 
+      case 'EMA':
       case 'SMA':
         indicatorParams.calcParams = config.periods;
         break;
@@ -653,7 +572,9 @@ const createIndicatorByName = (indicatorName: string) => {
         break;
       default:
         // 其他主图指标的通用处理
-        indicatorParams.calcParams = Object.values(config).filter(v => typeof v === 'number' || Array.isArray(v)).flat();
+        indicatorParams.calcParams = Object.values(config)
+          .filter(v => typeof v === 'number' || Array.isArray(v))
+          .flat();
         break;
     }
 
@@ -738,11 +659,11 @@ const removeIndicatorByName = (indicatorName: string) => {
   // 获取所有指标
   const indicators = chartInstance.value.getIndicators();
   console.log('当前所有指标:', indicators);
-  
+
   // 找到要移除的指标
   const targetIndicators = indicators.filter(ind => ind.name === indicatorName);
   console.log(`找到的${indicatorName}指标:`, targetIndicators);
-  
+
   // 移除找到的所有同名指标
   targetIndicators.forEach(ind => {
     const removed = chartInstance.value.removeIndicator({ name: indicatorName, paneId: ind.paneId });
@@ -756,11 +677,11 @@ const removeIndicatorByName = (indicatorName: string) => {
 const handleWindowResize = () => {
   windowWidth.value = window.innerWidth;
   windowHeight.value = window.innerHeight;
-  
+
   // 直接调用resize，无延迟
   if (klineChartRef.value) {
     klineChartRef.value.resize();
-    console.log('🔄 K线图响应窗口大小变化:', windowWidth.value + 'x' + windowHeight.value);
+    console.log('🔄 K线图响应窗口大小变化:', `${windowWidth.value}x${windowHeight.value}`);
   }
 };
 
@@ -833,7 +754,7 @@ const handleYAxisToggle = (show: boolean) => {
   }
 };
 
-// X轴显示切换  
+// X轴显示切换
 const handleXAxisToggle = (show: boolean) => {
   if (!klineChartRef.value) return;
   try {
@@ -855,13 +776,13 @@ const handleThemeChange = (newTheme: string) => {
     // 发出主题变更事件，由父组件处理实际的主题切换
     emit('theme-change', newTheme);
     console.log(`🎨 已发出theme-change事件: ${newTheme}`);
-    
+
     // 设置全局主题类
     const body = document.body;
     body.classList.remove('light', 'dark');
     body.classList.add(newTheme);
     console.log(`🎨 已设置全局主题类: ${newTheme}`);
-    
+
     // 直接更新K线图组件的主题
     if (klineChartRef.value && klineChartRef.value.updateTheme) {
       console.log(`🎨 调用KLineChart.updateTheme: ${newTheme}`);
@@ -869,7 +790,7 @@ const handleThemeChange = (newTheme: string) => {
     } else {
       console.warn(`⚠️ klineChartRef或updateTheme方法不存在`);
     }
-    
+
     success.value = `主题已切换为${newTheme === 'dark' ? '暗色' : '亮色'}`;
     emit('success', success.value);
   } catch (err) {
@@ -916,7 +837,7 @@ const exportChart = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     success.value = '图表已导出为PNG格式';
     emit('success', success.value);
   } catch (err) {
@@ -930,10 +851,10 @@ const exportChart = () => {
 const setKLineData = (data: any[]) => {
   if (Array.isArray(data) && data.length > 0) {
     console.log('📊 设置K线数据:', data.length, '条记录');
-    
+
     // 更新内部数据引用
     klineData.value = data;
-    
+
     // 通过SmartPaginationLoader设置数据
     if (smartLoaderRef.value && smartLoaderRef.value.setKLineData) {
       smartLoaderRef.value.setKLineData(data);
@@ -964,7 +885,7 @@ const requestMoreData = (params: { symbol: string; period: string; before?: numb
 defineExpose({
   // 图表实例
   getChartInstance: () => chartInstance.value,
-  
+
   // 图表操作
   changeChartType,
   changePeriod,
@@ -974,20 +895,20 @@ defineExpose({
   scrollToLatest,
   exportChart,
   resizeChart,
-  
-  // 指标操作  
+
+  // 指标操作
   toggleIndicator,
   switchTab,
-  
+
   // K线数据方法
   setKLineData,
   updateKLineData,
   requestMoreData,
-  
+
   // 状态获取
   getCurrentPeriod: () => selectedPeriod.value,
   getCurrentChartType: () => chartType.value,
-  
+
   // 内部组件引用（高级用法）
   klineChartRef: () => klineChartRef.value,
   smartLoaderRef: () => smartLoaderRef.value,
@@ -998,26 +919,26 @@ defineExpose({
 // ===== 生命周期 =====
 onMounted(() => {
   console.log('🚀 MyKLineChart 统一组件开始初始化...');
-  
+
   // K线图主题独立，不设置全局主题类
-  
+
   // 添加窗口大小变化监听
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', handleWindowResize);
     console.log('📊 已添加窗口resize监听');
   }
-  
+
   // 所有子组件会自动初始化，无需页面级干预
   console.log('✅ MyKLineChart 统一组件初始化完成，等待子组件就绪');
 });
 
 onUnmounted(() => {
   console.log('🧹 MyKLineChart 统一组件已卸载');
-  
+
   // 清理主题类（可选，如果其他组件也需要使用全局主题类则保留）
   // const body = document.body;
   // body.classList.remove('light', 'dark');
-  
+
   // 移除窗口大小变化监听
   if (typeof window !== 'undefined') {
     window.removeEventListener('resize', handleWindowResize);
@@ -1027,48 +948,140 @@ onUnmounted(() => {
 
 // ===== 监听Props变化 =====
 // 监听交易对信息变化
-watch(() => props.tradingPairInfo, (newTradingPairInfo) => {
-  if (newTradingPairInfo) {
-    const oldSymbol = currentSymbol.value;
-    
-    // 更新内部状态
-    currentSymbol.value = newTradingPairInfo.symbol;
-    currentPrice.value = newTradingPairInfo.currentPrice;
-    priceChange.value = newTradingPairInfo.priceChange;
-    priceChangePercent.value = newTradingPairInfo.priceChangePercent;
-    high24h.value = newTradingPairInfo.high24h;
-    low24h.value = newTradingPairInfo.low24h;
-    volume24h.value = newTradingPairInfo.volume24h;
-    
-    // 如果交易对变化，请求新的数据
-    if (chartInstance.value && oldSymbol !== newTradingPairInfo.symbol) {
-      requestMoreData({
-        symbol: newTradingPairInfo.symbol,
-        period: selectedPeriod.value,
-        limit: 500
-      });
+watch(
+  () => props.tradingPairInfo,
+  newTradingPairInfo => {
+    if (newTradingPairInfo) {
+      const oldSymbol = currentSymbol.value;
+
+      // 更新内部状态
+      currentSymbol.value = newTradingPairInfo.symbol;
+      currentPrice.value = newTradingPairInfo.currentPrice;
+      priceChange.value = newTradingPairInfo.priceChange;
+      priceChangePercent.value = newTradingPairInfo.priceChangePercent;
+      high24h.value = newTradingPairInfo.high24h;
+      low24h.value = newTradingPairInfo.low24h;
+      volume24h.value = newTradingPairInfo.volume24h;
+
+      // 如果交易对变化，请求新的数据
+      if (chartInstance.value && oldSymbol !== newTradingPairInfo.symbol) {
+        requestMoreData({
+          symbol: newTradingPairInfo.symbol,
+          period: selectedPeriod.value,
+          limit: 500
+        });
+      }
     }
-  }
-}, { deep: true });
+  },
+  { deep: true }
+);
 
 // 监听K线数据变化
-watch(() => props.klineData, (newKLineData) => {
-  if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0) {
-    klineData.value = newKLineData; // 更新内部引用
-    setKLineData(newKLineData);
-  }
-}, { deep: true });
+watch(
+  () => props.klineData,
+  newKLineData => {
+    if (newKLineData && Array.isArray(newKLineData) && newKLineData.length > 0) {
+      klineData.value = newKLineData; // 更新内部引用
+      setKLineData(newKLineData);
+    }
+  },
+  { deep: true }
+);
 
 // 监听图表配置变化
-watch(() => props.chartConfig, (newChartConfig) => {
-  if (newChartConfig) {
-    selectedPeriod.value = newChartConfig.initialPeriod;
-    chartType.value = newChartConfig.initialChartType;
-    showGrid.value = newChartConfig.showGrid;
-    showCrosshair.value = newChartConfig.showCrosshair;
-  }
-}, { deep: true });
+watch(
+  () => props.chartConfig,
+  newChartConfig => {
+    if (newChartConfig) {
+      selectedPeriod.value = newChartConfig.initialPeriod;
+      chartType.value = newChartConfig.initialChartType;
+      showGrid.value = newChartConfig.showGrid;
+      showCrosshair.value = newChartConfig.showCrosshair;
+    }
+  },
+  { deep: true }
+);
 </script>
+
+<template>
+  <div class="my-kline-chart">
+    <!-- 智能分页加载器组件（逻辑服务，无UI） -->
+    <SmartPaginationLoader
+      ref="smartLoaderRef"
+      :chart-instance="chartInstance"
+      :period="selectedPeriod"
+      :symbol="currentSymbol"
+      :kline-data="klineData"
+      @loading-status="onLoadingStatus"
+      @loading-info="onLoadingInfo"
+      @loading-error="onLoadingError"
+      @request-more-data="requestMoreData"
+    />
+
+    <!-- 主体K线图卡片 -->
+    <NCard class="kline-chart-card" :bordered="showBorder">
+      <!-- 交易对信息头部 -->
+      <TradingInfoHeader :trading-pair-info="props.tradingPairInfo" />
+
+      <!-- 时间周期选择器和图表操作 -->
+      <PeriodSelector
+        ref="periodSelectorRef"
+        :selected-period="selectedPeriod"
+        @period-change="changePeriod"
+        @chart-action="handleChartAction"
+        @period-loaded="onPeriodLoaded"
+      />
+
+      <!-- K线图表核心组件 -->
+      <div class="chart-main-area">
+        <KLineChart
+          ref="klineChartRef"
+          :symbol="currentSymbol"
+          :period="currentPeriod"
+          :chart-type="chartType"
+          :show-grid="showGrid"
+          :show-crosshair="showCrosshair"
+          :data-loader="dataLoaderInstance"
+          :loading="loading"
+          :error="error"
+          :theme="theme"
+          :width="chartWidth"
+          :height="chartHeight"
+          class="kline-chart-core"
+          @chart-ready="onChartReady"
+          @chart-error="onChartError"
+          @chart-destroyed="onChartDestroyed"
+          @retry="onChartRetry"
+        />
+      </div>
+
+      <!-- 技术指标管理面板 -->
+      <div class="indicator-panel-area">
+        <IndicatorPanel
+          ref="indicatorPanelRef"
+          :main-chart-indicators="mainChartIndicators"
+          :sub-chart-indicators="subChartIndicators"
+          @tab-switch="switchTab"
+          @indicator-toggle="toggleIndicator"
+          @indicators-loaded="onIndicatorsLoaded"
+          @tab-loaded="onTabLoaded"
+          @sub-indicators-loaded="onSubIndicatorsLoaded"
+          @indicators-changed="onIndicatorsChanged"
+        />
+      </div>
+    </NCard>
+
+    <!-- 状态信息面板（可选显示） -->
+    <StatusPanel
+      v-if="showStatusPanel"
+      :error="error"
+      :success="success"
+      :chart-instance="chartInstance"
+      :version="version"
+      :data-loading-info="dataLoadingInfo"
+    />
+  </div>
+</template>
 
 <style scoped>
 .my-kline-chart {
@@ -1139,11 +1152,11 @@ watch(() => props.chartConfig, (newChartConfig) => {
   .my-kline-chart {
     gap: 8px; /* 移动端使用较小的间距 */
   }
-  
+
   .kline-chart-card {
     min-height: 600px; /* 移动端也增加最小高度 */
   }
-  
+
   .kline-chart-card :deep(.n-card__content) {
     padding: 0; /* 移动端也移除内边距 */
   }

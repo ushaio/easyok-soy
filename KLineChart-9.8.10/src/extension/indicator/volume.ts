@@ -12,39 +12,44 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type IndicatorStyle } from '../../common/Styles'
-import { formatValue } from '../../common/utils/format'
-import { isValid } from '../../common/utils/typeChecks'
-
-import { type Indicator, type IndicatorTemplate, type IndicatorFigureStylesCallbackData, IndicatorSeries, type IndicatorFigure } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type IndicatorStyle } from '../../common/Styles';
+import { formatValue } from '../../common/utils/format';
+import { isValid } from '../../common/utils/typeChecks';
+import {
+  type Indicator,
+  type IndicatorFigure,
+  type IndicatorFigureStylesCallbackData,
+  IndicatorSeries,
+  type IndicatorTemplate
+} from '../../component/Indicator';
 
 interface Vol {
-  volume?: number
-  ma1?: number
-  ma2?: number
-  ma3?: number
+  volume?: number;
+  ma1?: number;
+  ma2?: number;
+  ma3?: number;
 }
 
-function getVolumeFigure (): IndicatorFigure<Vol> {
+function getVolumeFigure(): IndicatorFigure<Vol> {
   return {
     key: 'volume',
     title: 'VOLUME: ',
     type: 'bar',
     baseValue: 0,
     styles: (data: IndicatorFigureStylesCallbackData<Vol>, indicator: Indicator, defaultStyles: IndicatorStyle) => {
-      const kLineData = data.current.kLineData
-      let color = formatValue(indicator.styles, 'bars[0].noChangeColor', (defaultStyles.bars)[0].noChangeColor)
+      const kLineData = data.current.kLineData;
+      let color = formatValue(indicator.styles, 'bars[0].noChangeColor', defaultStyles.bars[0].noChangeColor);
       if (isValid(kLineData)) {
         if (kLineData.close > kLineData.open) {
-          color = formatValue(indicator.styles, 'bars[0].upColor', (defaultStyles.bars)[0].upColor)
+          color = formatValue(indicator.styles, 'bars[0].upColor', defaultStyles.bars[0].upColor);
         } else if (kLineData.close < kLineData.open) {
-          color = formatValue(indicator.styles, 'bars[0].downColor', (defaultStyles.bars)[0].downColor)
+          color = formatValue(indicator.styles, 'bars[0].downColor', defaultStyles.bars[0].downColor);
         }
       }
-      return { color: color as string }
+      return { color: color as string };
     }
-  }
+  };
 }
 
 const volume: IndicatorTemplate<Vol> = {
@@ -63,27 +68,27 @@ const volume: IndicatorTemplate<Vol> = {
   ],
   regenerateFigures: (params: any[]) => {
     const figures: Array<IndicatorFigure<Vol>> = params.map((p: number, i: number) => {
-      return { key: `ma${i + 1}`, title: `MA${p}: `, type: 'line' }
-    })
-    figures.push(getVolumeFigure())
-    return figures
+      return { key: `ma${i + 1}`, title: `MA${p}: `, type: 'line' };
+    });
+    figures.push(getVolumeFigure());
+    return figures;
   },
   calc: (dataList: KLineData[], indicator: Indicator<Vol>) => {
-    const { calcParams: params, figures } = indicator
-    const volSums: number[] = []
+    const { calcParams: params, figures } = indicator;
+    const volSums: number[] = [];
     return dataList.map((kLineData: KLineData, i: number) => {
-      const volume = kLineData.volume ?? 0
-      const vol: Vol = { volume }
+      const volume = kLineData.volume ?? 0;
+      const vol: Vol = { volume };
       params.forEach((p, index) => {
-        volSums[index] = (volSums[index] ?? 0) + volume
+        volSums[index] = (volSums[index] ?? 0) + volume;
         if (i >= p - 1) {
-          vol[figures[index].key] = volSums[index] / p
-          volSums[index] -= (dataList[i - (p - 1)].volume ?? 0)
+          vol[figures[index].key] = volSums[index] / p;
+          volSums[index] -= dataList[i - (p - 1)].volume ?? 0;
         }
-      })
-      return vol
-    })
+      });
+      return vol;
+    });
   }
-}
+};
 
-export default volume
+export default volume;

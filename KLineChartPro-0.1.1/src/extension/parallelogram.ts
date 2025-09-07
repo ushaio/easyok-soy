@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate } from 'klinecharts'
+import type { OverlayTemplate } from 'klinecharts';
 
 const parallelogram: OverlayTemplate = {
   name: 'parallelogram',
@@ -33,34 +33,34 @@ const parallelogram: OverlayTemplate = {
           ignoreEvent: true,
           attrs: { coordinates }
         }
-      ]
+      ];
     }
     if (coordinates.length === 3) {
-      const coordinate = { x: coordinates[0].x + (coordinates[2].x - coordinates[1].x), y: coordinates[2].y }
+      const coordinate = { x: coordinates[0].x + (coordinates[2].x - coordinates[1].x), y: coordinates[2].y };
       return [
         {
           type: 'polygon',
           attrs: { coordinates: [coordinates[0], coordinates[1], coordinates[2], coordinate] },
           styles: { style: 'stroke_fill' }
         }
-      ]
+      ];
     }
-    return []
+    return [];
   },
   performEventPressedMove: ({ points, performPointIndex, performPoint }) => {
     if (performPointIndex < 2) {
       // @ts-expect-error
-      points[0].price = performPoint.price
+      points[0].price = performPoint.price;
       // @ts-expect-error
-      points[1].price = performPoint.price
+      points[1].price = performPoint.price;
     }
   },
   performEventMoveForDrawing: ({ currentStep, points, performPoint }) => {
     if (currentStep === 2) {
       // @ts-expect-error
-      points[0].price = performPoint.price
+      points[0].price = performPoint.price;
     }
   }
-}
+};
 
-export default parallelogram
+export default parallelogram;

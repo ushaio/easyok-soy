@@ -19,7 +19,7 @@ type DeepPartial<T> = {
       ? ReadonlyArray<DeepPartial<X>>
       : T[P] extends object
         ? DeepPartial<T[P]>
-        : T[P]
-}
+        : T[P];
+};
 
-export default DeepPartial
+export default DeepPartial;

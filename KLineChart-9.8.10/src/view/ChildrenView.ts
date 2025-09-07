@@ -12,25 +12,21 @@
  * limitations under the License.
  */
 
-import View from './View'
-import type VisibleData from '../common/VisibleData'
-import type BarSpace from '../common/BarSpace'
-import type YAxis from '../component/YAxis'
+import type VisibleData from '../common/VisibleData';
+import type BarSpace from '../common/BarSpace';
+import type YAxis from '../component/YAxis';
+import View from './View';
 
-export type EachChildCallback = (
-  data: VisibleData,
-  barSpace: BarSpace,
-  index: number
-) => void
+export type EachChildCallback = (data: VisibleData, barSpace: BarSpace, index: number) => void;
 
 export default abstract class ChildrenView extends View<YAxis> {
-  protected eachChildren (childCallback: EachChildCallback): void {
-    const pane = this.getWidget().getPane()
-    const chartStore = pane.getChart().getChartStore()
-    const visibleDataList = chartStore.getVisibleDataList()
-    const barSpace = chartStore.getTimeScaleStore().getBarSpace()
+  protected eachChildren(childCallback: EachChildCallback): void {
+    const pane = this.getWidget().getPane();
+    const chartStore = pane.getChart().getChartStore();
+    const visibleDataList = chartStore.getVisibleDataList();
+    const barSpace = chartStore.getTimeScaleStore().getBarSpace();
     visibleDataList.forEach((data: VisibleData, index: number) => {
-      childCallback(data, barSpace, index)
-    })
+      childCallback(data, barSpace, index);
+    });
   }
 }

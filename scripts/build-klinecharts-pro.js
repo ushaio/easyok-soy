@@ -2,14 +2,14 @@
 
 /**
  * KLineChartPro 构建脚本
- * 
+ *
  * 使用官方 CDN 版本构建本地组件
  */
 
-import { copyFileSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'fs';
-import { join, dirname } from 'path';
-import { execSync } from 'child_process';
-import { fileURLToPath } from 'url';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -27,10 +27,10 @@ if (!existsSync(OUTPUT_DIR)) {
 
 try {
   console.log('📦 下载 KLineChartPro CDN 文件...');
-  
+
   const version = '0.1.1';
   const baseUrl = `https://cdn.jsdelivr.net/npm/@klinecharts/pro@${version}/dist`;
-  
+
   // 下载文件
   const files = [
     { name: 'klinecharts-pro.umd.js', url: `${baseUrl}/klinecharts-pro.umd.js` },
@@ -38,7 +38,7 @@ try {
     { name: 'klinecharts-pro.css', url: `${baseUrl}/klinecharts-pro.css` },
     { name: 'index.d.ts', url: `${baseUrl}/index.d.ts` }
   ];
-  
+
   for (const file of files) {
     try {
       const outputPath = join(OUTPUT_DIR, file.name);
@@ -48,7 +48,7 @@ try {
       console.warn(`⚠️ 下载失败: ${file.name}`);
     }
   }
-  
+
   // 修复类型定义文件中的导入路径
   console.log('🔧 修复导入路径...');
   const dtsPath = join(OUTPUT_DIR, 'index.d.ts');
@@ -67,10 +67,10 @@ try {
     writeFileSync(esmPath, content);
     console.log('✅ ESM 模块文件路径修复完成');
   }
-  
+
   // 创建入口文件
   console.log('📝 创建入口文件...');
-  
+
   const jsEntryContent = `/**
  * KLineChartPro v${version} - ESM 入口文件
  * 
@@ -97,15 +97,14 @@ export * from './index.d.ts';
 
   writeFileSync(join(OUTPUT_DIR, 'index.js'), jsEntryContent);
   writeFileSync(join(OUTPUT_DIR, 'index.ts'), tsEntryContent);
-  
+
   console.log('✅ 入口文件创建成功');
-  
+
   console.log('🎉 KLineChartPro 构建完成!');
   console.log('📁 输出目录:', OUTPUT_DIR);
   console.log('');
   console.log('🔧 使用方法:');
   console.log('import { KLineChartPro } from "@/components/klinecharts-pro-v0"');
-  
 } catch (error) {
   console.error('❌ 构建过程中出现错误:');
   console.error(error.message);

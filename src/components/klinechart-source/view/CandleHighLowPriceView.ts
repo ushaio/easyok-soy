@@ -12,34 +12,32 @@
  * limitations under the License.
  */
 
-import type Coordinate from '../common/Coordinate'
-import type { CandleHighLowPriceMarkStyle } from '../common/Styles'
-import { formatPrecision } from '../common/utils/format'
-import { SymbolDefaultPrecisionConstants } from '../common/SymbolInfo'
-
-import View from './View'
-
-import type { YAxis } from '../component/YAxis'
+import type Coordinate from '../common/Coordinate';
+import type { CandleHighLowPriceMarkStyle } from '../common/Styles';
+import { formatPrecision } from '../common/utils/format';
+import { SymbolDefaultPrecisionConstants } from '../common/SymbolInfo';
+import type { YAxis } from '../component/YAxis';
+import View from './View';
 
 export default class CandleHighLowPriceView extends View<YAxis> {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const chartStore = pane.getChart().getChartStore()
-    const priceMarkStyles = chartStore.getStyles().candle.priceMark
-    const highPriceMarkStyles = priceMarkStyles.high
-    const lowPriceMarkStyles = priceMarkStyles.low
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const chartStore = pane.getChart().getChartStore();
+    const priceMarkStyles = chartStore.getStyles().candle.priceMark;
+    const highPriceMarkStyles = priceMarkStyles.high;
+    const lowPriceMarkStyles = priceMarkStyles.low;
     if (priceMarkStyles.show && (highPriceMarkStyles.show || lowPriceMarkStyles.show)) {
-      const highestLowestPrice = chartStore.getVisibleRangeHighLowPrice()
-      const precision = chartStore.getSymbol()?.pricePrecision ?? SymbolDefaultPrecisionConstants.PRICE
-      const yAxis = pane.getAxisComponent()
+      const highestLowestPrice = chartStore.getVisibleRangeHighLowPrice();
+      const precision = chartStore.getSymbol()?.pricePrecision ?? SymbolDefaultPrecisionConstants.PRICE;
+      const yAxis = pane.getAxisComponent();
 
-      const { price: high, x: highX } = highestLowestPrice[0]
-      const { price: low, x: lowX } = highestLowestPrice[1]
-      const highY = yAxis.convertToPixel(high)
-      const lowY = yAxis.convertToPixel(low)
-      const decimalFold = chartStore.getDecimalFold()
-      const thousandsSeparator = chartStore.getThousandsSeparator()
+      const { price: high, x: highX } = highestLowestPrice[0];
+      const { price: low, x: lowX } = highestLowestPrice[1];
+      const highY = yAxis.convertToPixel(high);
+      const lowY = yAxis.convertToPixel(low);
+      const decimalFold = chartStore.getDecimalFold();
+      const thousandsSeparator = chartStore.getThousandsSeparator();
       if (highPriceMarkStyles.show && high !== Number.MIN_SAFE_INTEGER) {
         this._drawMark(
           ctx,
@@ -47,7 +45,7 @@ export default class CandleHighLowPriceView extends View<YAxis> {
           { x: highX, y: highY },
           highY < lowY ? [-2, -5] : [2, 5],
           highPriceMarkStyles
-        )
+        );
       }
       if (lowPriceMarkStyles.show && low !== Number.MAX_SAFE_INTEGER) {
         this._drawMark(
@@ -56,20 +54,20 @@ export default class CandleHighLowPriceView extends View<YAxis> {
           { x: lowX, y: lowY },
           highY < lowY ? [2, 5] : [-2, -5],
           lowPriceMarkStyles
-        )
+        );
       }
     }
   }
 
-  private _drawMark (
+  private _drawMark(
     ctx: CanvasRenderingContext2D,
     text: string,
     coordinate: Coordinate,
     offsets: number[],
     styles: CandleHighLowPriceMarkStyle
   ): void {
-    const startX = coordinate.x
-    const startY = coordinate.y + offsets[0]
+    const startX = coordinate.x;
+    const startY = coordinate.y + offsets[0];
     this.createFigure({
       name: 'line',
       attrs: {
@@ -80,23 +78,23 @@ export default class CandleHighLowPriceView extends View<YAxis> {
         ]
       },
       styles: { color: styles.color }
-    })?.draw(ctx)
+    })?.draw(ctx);
 
-    let lineEndX = 0
-    let textStartX = 0
-    let textAlign = 'left'
-    const { width } = this.getWidget().getBounding()
+    let lineEndX = 0;
+    let textStartX = 0;
+    let textAlign = 'left';
+    const { width } = this.getWidget().getBounding();
     if (startX > width / 2) {
-      lineEndX = startX - 5
-      textStartX = lineEndX - styles.textOffset
-      textAlign = 'right'
+      lineEndX = startX - 5;
+      textStartX = lineEndX - styles.textOffset;
+      textAlign = 'right';
     } else {
-      lineEndX = startX + 5
-      textAlign = 'left'
-      textStartX = lineEndX + styles.textOffset
+      lineEndX = startX + 5;
+      textAlign = 'left';
+      textStartX = lineEndX + styles.textOffset;
     }
 
-    const y = startY + offsets[1]
+    const y = startY + offsets[1];
     this.createFigure({
       name: 'line',
       attrs: {
@@ -107,7 +105,7 @@ export default class CandleHighLowPriceView extends View<YAxis> {
         ]
       },
       styles: { color: styles.color }
-    })?.draw(ctx)
+    })?.draw(ctx);
     this.createFigure({
       name: 'text',
       attrs: {
@@ -123,6 +121,6 @@ export default class CandleHighLowPriceView extends View<YAxis> {
         family: styles.textFamily,
         weight: styles.textWeight
       }
-    })?.draw(ctx)
+    })?.draw(ctx);
   }
 }

@@ -345,8 +345,8 @@ onUnmounted(() => {
         </NSpin>
       </div>
 
-      <!-- 图表容器 - 总是渲染，避免重复创建销毁 -->
-      <div class="chart-wrapper">
+      <!-- 图表容器 - 只在有数据时显示 -->
+      <div v-if="chartState.klineData.length > 0" class="chart-wrapper">
         <MyKLineChartV9
           ref="chartRef"
           :data="chartState.klineData"
@@ -363,8 +363,8 @@ onUnmounted(() => {
         />
       </div>
 
-      <!-- 无数据提示叠加层 -->
-      <div v-if="!chartState.isLoadingData && chartState.klineData.length === 0" class="no-data-overlay">
+      <!-- 无数据提示 - 不加载时且无数据时显示 -->
+      <div v-else-if="!chartState.isLoadingData" class="no-data-container">
         <NEmpty description="暂无K线数据" />
       </div>
     </div>
@@ -420,17 +420,11 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.no-data-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+.no-data-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: var(--chart-bg-color);
-  z-index: 5;
+  height: 100%;
 }
 
 /* 暗色主题适配 - 支持系统主题和手动切换 */

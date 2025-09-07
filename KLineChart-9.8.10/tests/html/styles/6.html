@@ -12,17 +12,20 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-<!DOCTYPE html>
-<html lang="en" >
+<!doctype html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-    <meta name="keywords" content="kline time-line candlestick stock chart canvas k线 行情 蜡烛图 分时图 技术指标 图表"/>
-    <meta name="description" content="shape test"/>
+    <meta
+      name="keywords"
+      content="kline time-line candlestick stock chart canvas k线 行情 蜡烛图 分时图 技术指标 图表"
+    />
+    <meta name="description" content="shape test" />
     <script type="text/javascript" src="../../../dist/klinecharts.min.js"></script>
     <script type="text/javascript" src="../../js/dataSource.js"></script>
-    <link rel="stylesheet" type="text/css" href="../../css/chart.css"/>
+    <link rel="stylesheet" type="text/css" href="../../css/chart.css" />
     <title>Styles -- Tooltip</title>
   </head>
   <body>
@@ -41,7 +44,7 @@ limitations under the License.
                     { title: 'high', value: { text: data.high, color: 'red' } },
                     { title: { text: 'low', color: 'green' }, value: { text: data.low, color: 'green' } },
                     { title: { text: 'close', color: 'blue' }, value: data.close }
-                  ]
+                  ];
                 }
               }
             },
@@ -51,13 +54,13 @@ limitations under the License.
               }
             }
           }
-        })
-        chart.createIndicator('MA', false, { id: 'candle_pane' })
-        chart.createIndicator('EMA', true, { id: 'candle_pane' })
-        chart.createIndicator('VOL')
-        chart.createIndicator('MACD')
-        chart.applyNewData(generated(), true)
-      }
+        });
+        chart.createIndicator('MA', false, { id: 'candle_pane' });
+        chart.createIndicator('EMA', true, { id: 'candle_pane' });
+        chart.createIndicator('VOL');
+        chart.createIndicator('MACD');
+        chart.applyNewData(generated(), true);
+      };
     </script>
   </body>
 </html>

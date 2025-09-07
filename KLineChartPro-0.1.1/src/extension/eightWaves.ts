@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate } from 'klinecharts'
+import type { OverlayTemplate } from 'klinecharts';
 
 const eightWaves: OverlayTemplate = {
   name: 'eightWaves',
@@ -25,7 +25,7 @@ const eightWaves: OverlayTemplate = {
       ...coordinate,
       text: `(${i})`,
       baseline: 'bottom'
-    }))
+    }));
     return [
       {
         type: 'line',
@@ -36,8 +36,8 @@ const eightWaves: OverlayTemplate = {
         ignoreEvent: true,
         attrs: texts
       }
-    ]
+    ];
   }
-}
+};
 
-export default eightWaves
+export default eightWaves;

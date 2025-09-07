@@ -12,22 +12,19 @@
  * limitations under the License.
  */
 
-import type DrawWidget from '../widget/DrawWidget'
-import XAxisWidget from '../widget/XAxisWidget'
-
-import type XAxis from '../component/XAxis'
-
-import DrawPane from './DrawPane'
-
-import { getXAxisClass } from '../extension/x-axis'
+import type DrawWidget from '../widget/DrawWidget';
+import XAxisWidget from '../widget/XAxisWidget';
+import type XAxis from '../component/XAxis';
+import { getXAxisClass } from '../extension/x-axis';
+import DrawPane from './DrawPane';
 
 export default class XAxisPane extends DrawPane<XAxis> {
-  override createAxisComponent (name: string): XAxis {
-    const XAxisClass = getXAxisClass(name)
-    return new XAxisClass(this)
+  override createAxisComponent(name: string): XAxis {
+    const XAxisClass = getXAxisClass(name);
+    return new XAxisClass(this);
   }
 
-  override createMainWidget (container: HTMLElement): DrawWidget<DrawPane<XAxis>> {
-    return new XAxisWidget(container, this)
+  override createMainWidget(container: HTMLElement): DrawWidget<DrawPane<XAxis>> {
+    return new XAxisWidget(container, this);
   }
 }

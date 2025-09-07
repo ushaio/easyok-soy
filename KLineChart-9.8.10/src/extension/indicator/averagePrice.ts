@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type IndicatorTemplate, IndicatorSeries } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { IndicatorSeries, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Avp {
-  avp?: number
+  avp?: number;
 }
 
 /**
@@ -27,24 +27,22 @@ const averagePrice: IndicatorTemplate<Avp> = {
   shortName: 'AVP',
   series: IndicatorSeries.Price,
   precision: 2,
-  figures: [
-    { key: 'avp', title: 'AVP: ', type: 'line' }
-  ],
+  figures: [{ key: 'avp', title: 'AVP: ', type: 'line' }],
   calc: (dataList: KLineData[]) => {
-    let totalTurnover = 0
-    let totalVolume = 0
+    let totalTurnover = 0;
+    let totalVolume = 0;
     return dataList.map((kLineData: KLineData) => {
-      const avp: Avp = {}
-      const turnover = kLineData?.turnover ?? 0
-      const volume = kLineData?.volume ?? 0
-      totalTurnover += turnover
-      totalVolume += volume
+      const avp: Avp = {};
+      const turnover = kLineData?.turnover ?? 0;
+      const volume = kLineData?.volume ?? 0;
+      totalTurnover += turnover;
+      totalVolume += volume;
       if (totalVolume !== 0) {
-        avp.avp = totalTurnover / totalVolume
+        avp.avp = totalTurnover / totalVolume;
       }
-      return avp
-    })
+      return avp;
+    });
   }
-}
+};
 
-export default averagePrice
+export default averagePrice;

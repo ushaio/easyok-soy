@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate } from 'klinecharts'
+import type { OverlayTemplate } from 'klinecharts';
 
 const rect: OverlayTemplate = {
   name: 'rect',
@@ -40,10 +40,10 @@ const rect: OverlayTemplate = {
           },
           styles: { style: 'stroke_fill' }
         }
-      ]
+      ];
     }
-    return []
+    return [];
   }
-}
+};
 
-export default rect
+export default rect;

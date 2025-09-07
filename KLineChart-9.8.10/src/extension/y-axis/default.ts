@@ -12,11 +12,11 @@
  * limitations under the License.
  */
 
-import { type AxisTemplate } from '../../component/Axis'
+import { type AxisTemplate } from '../../component/Axis';
 
 const defaultYAxis: AxisTemplate = {
   name: 'default',
   createTicks: ({ defaultTicks }) => defaultTicks
-}
+};
 
-export default defaultYAxis
+export default defaultYAxis;

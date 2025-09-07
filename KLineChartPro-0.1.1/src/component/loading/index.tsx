@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { VoidComponent } from "solid-js";
+import type { VoidComponent } from 'solid-js';
 
 const Loding: VoidComponent = () => {
   return (
@@ -21,7 +21,7 @@ const Loding: VoidComponent = () => {
       <i class="circle2" />
       <i class="circle3" />
     </div>
-  )
-}
+  );
+};
 
-export default Loding
+export default Loding;

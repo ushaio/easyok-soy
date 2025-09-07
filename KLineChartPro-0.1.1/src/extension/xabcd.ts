@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate, PolygonAttrs, LineAttrs } from 'klinecharts'
+import type { LineAttrs, OverlayTemplate, PolygonAttrs } from 'klinecharts';
 
 const xabcd: OverlayTemplate = {
   name: 'xabcd',
@@ -26,22 +26,22 @@ const xabcd: OverlayTemplate = {
     }
   },
   createPointFigures: ({ coordinates, overlay }) => {
-    const dashedLines: LineAttrs[] = []
-    const polygons: PolygonAttrs[] = []
-    const tags = ['X', 'A', 'B', 'C', 'D']
+    const dashedLines: LineAttrs[] = [];
+    const polygons: PolygonAttrs[] = [];
+    const tags = ['X', 'A', 'B', 'C', 'D'];
     const texts = coordinates.map((coordinate, i) => ({
       ...coordinate,
       baseline: 'bottom',
       text: `(${tags[i]})`
-    }))
+    }));
     if (coordinates.length > 2) {
-      dashedLines.push({ coordinates: [coordinates[0], coordinates[2]] })
-      polygons.push({ coordinates: [coordinates[0], coordinates[1], coordinates[2]] })
+      dashedLines.push({ coordinates: [coordinates[0], coordinates[2]] });
+      polygons.push({ coordinates: [coordinates[0], coordinates[1], coordinates[2]] });
       if (coordinates.length > 3) {
-        dashedLines.push({ coordinates: [coordinates[1], coordinates[3]] })
+        dashedLines.push({ coordinates: [coordinates[1], coordinates[3]] });
         if (coordinates.length > 4) {
-          dashedLines.push({ coordinates: [coordinates[2], coordinates[4]] })
-          polygons.push({ coordinates: [coordinates[2], coordinates[3], coordinates[4]] })
+          dashedLines.push({ coordinates: [coordinates[2], coordinates[4]] });
+          polygons.push({ coordinates: [coordinates[2], coordinates[3], coordinates[4]] });
         }
       }
     }
@@ -65,8 +65,8 @@ const xabcd: OverlayTemplate = {
         ignoreEvent: true,
         attrs: texts
       }
-    ]
+    ];
   }
-}
+};
 
-export default xabcd
+export default xabcd;

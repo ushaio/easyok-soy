@@ -1,3 +1,10 @@
+<script setup>
+import { useData } from 'vitepress';
+import FeatureList from './FeatureList.vue';
+
+const { lang } = useData();
+</script>
+
 <template>
   <div class="customize">
     <h1 class="customize-title">{{ lang === 'zh-CN' ? '定制化服务' : 'Customized Service' }}</h1>
@@ -5,39 +12,89 @@
       <div class="customize-content-item customize-content-free-item">
         <div class="customize-content-item-title-container">
           <h3 class="customize-content-item-title">{{ lang === 'zh-CN' ? '免费版' : 'Free' }}</h3>
-          <p class="customize-content-item-sub-title">{{ lang === 'zh-CN' ? '免费的专业级K线组件' : 'Free professional K Line component' }}</p>
+          <p class="customize-content-item-sub-title">
+            {{ lang === 'zh-CN' ? '免费的专业级K线组件' : 'Free professional K Line component' }}
+          </p>
           <p class="customize-content-item-price">
             {{ lang === 'zh-CN' ? '¥ 0' : '$ 0' }}
           </p>
         </div>
-        <FeatureList :features="lang === 'zh-CN' ? ['高度可扩展的核心图表', '功能完善的Pro版图表', '完善的开发文档', '开发讨论微信群'] : ['Highly scalable core chart', 'Full features Pro version chart', 'Complete development documents', 'Development discussion WeChat group']"/>
+        <FeatureList
+          :features="
+            lang === 'zh-CN'
+              ? ['高度可扩展的核心图表', '功能完善的Pro版图表', '完善的开发文档', '开发讨论微信群']
+              : [
+                  'Highly scalable core chart',
+                  'Full features Pro version chart',
+                  'Complete development documents',
+                  'Development discussion WeChat group'
+                ]
+          "
+        />
         <p class="customize-content-item-tip">
-          {{ lang === 'zh-CN' ? '联系开发者加入开发讨论群。' : 'Contact the developer to join the development discussion group.' }}
+          {{
+            lang === 'zh-CN'
+              ? '联系开发者加入开发讨论群。'
+              : 'Contact the developer to join the development discussion group.'
+          }}
         </p>
       </div>
       <div class="customize-content-item customize-content-qa-item">
         <div class="customize-content-item-title-container">
           <h3 class="customize-content-item-title">{{ lang === 'zh-CN' ? '赞助版' : 'Sponsor' }}</h3>
-            <p class="customize-content-item-sub-title">{{ lang === 'zh-CN' ? '全方位解答遇到的问题' : 'Comprehensive answers to development issues' }}</p>
-            <p class="customize-content-item-price">
-              <span style="font-size: 14px; padding-right: 6px; padding-top: 4px; font-weight: normal;">{{ lang === 'zh-CN' ? '赞助' : 'Sponsor' }}</span>{{ lang === 'zh-CN' ? `¥ 500` : '$ 78' }}
-            </p>
+          <p class="customize-content-item-sub-title">
+            {{ lang === 'zh-CN' ? '全方位解答遇到的问题' : 'Comprehensive answers to development issues' }}
+          </p>
+          <p class="customize-content-item-price">
+            <span style="font-size: 14px; padding-right: 6px; padding-top: 4px; font-weight: normal">
+              {{ lang === 'zh-CN' ? '赞助' : 'Sponsor' }}
+            </span>
+            {{ lang === 'zh-CN' ? `¥ 500` : '$ 78' }}
+          </p>
         </div>
-        
-        <FeatureList :features="lang === 'zh-CN' ? ['免费版所有服务', '更多的示例代码', '首页赞助商广告位', '专属答疑微信群'] : ['All services in the free version', 'More sample codes', 'Homepage sponsor advertising space', 'Exclusive Q&A WeChat group']"/>
+
+        <FeatureList
+          :features="
+            lang === 'zh-CN'
+              ? ['免费版所有服务', '更多的示例代码', '首页赞助商广告位', '专属答疑微信群']
+              : [
+                  'All services in the free version',
+                  'More sample codes',
+                  'Homepage sponsor advertising space',
+                  'Exclusive Q&A WeChat group'
+                ]
+          "
+        />
         <p class="customize-content-item-tip">
-          {{ lang === 'zh-CN' ? '在赞助页对项目进行捐赠，完成之后联系开发者加入专属答疑群。' : 'Sponsor to the project on the sponsorship page, and after completion, contact the developer to join the exclusive Q&A group.' }}
+          {{
+            lang === 'zh-CN'
+              ? '在赞助页对项目进行捐赠，完成之后联系开发者加入专属答疑群。'
+              : 'Sponsor to the project on the sponsorship page, and after completion, contact the developer to join the exclusive Q&A group.'
+          }}
         </p>
       </div>
       <div class="customize-content-item customize-content-custom-item">
         <div class="customize-content-item-title-container">
           <h3 class="customize-content-item-title">{{ lang === 'zh-CN' ? '定制版' : 'Customized' }}</h3>
-          <p class="customize-content-item-sub-title">{{ lang === 'zh-CN' ? '专属定制，扩展开发' : 'Exclusive customization and extended development' }}</p>
+          <p class="customize-content-item-sub-title">
+            {{ lang === 'zh-CN' ? '专属定制，扩展开发' : 'Exclusive customization and extended development' }}
+          </p>
           <p class="customize-content-item-price">
             {{ lang === 'zh-CN' ? '¥ 面议' : '$ Discussion' }}
           </p>
         </div>
-        <FeatureList :features="lang === 'zh-CN' ? ['赞助版所有服务', 'UI定制开发', '扩展定制开发', '其它图表相关定制开发'] : ['All services of the sponsored version', 'UI custom development', 'Extended custom development', 'Other chart custom development']"/>
+        <FeatureList
+          :features="
+            lang === 'zh-CN'
+              ? ['赞助版所有服务', 'UI定制开发', '扩展定制开发', '其它图表相关定制开发']
+              : [
+                  'All services of the sponsored version',
+                  'UI custom development',
+                  'Extended custom development',
+                  'Other chart custom development'
+                ]
+          "
+        />
         <p class="customize-content-item-tip">
           {{ lang === 'zh-CN' ? '联系开发者，讨论具体需求。' : 'Contact developers to discuss specific requirements.' }}
         </p>
@@ -46,16 +103,7 @@
   </div>
 </template>
 
-<script setup>
-import { useData } from 'vitepress'
-
-import FeatureList from './FeatureList.vue'
-
-const { lang } = useData()
-
-</script>
 <style scoped>
-
 .customize {
   padding-top: 80px;
   box-sizing: border-box;
@@ -103,7 +151,10 @@ const { lang } = useData()
 
 .customize-content-item:hover {
   transform: scale(1.02);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 1px 2px 0 rgba(0, 0, 0, 0.03),
+    0 1px 6px -1px rgba(0, 0, 0, 0.02),
+    0 2px 4px 0 rgba(0, 0, 0, 0.02);
 }
 
 .customize-content-free-item {
@@ -218,5 +269,4 @@ const { lang } = useData()
     padding-right: 20px;
   }
 }
-
 </style>

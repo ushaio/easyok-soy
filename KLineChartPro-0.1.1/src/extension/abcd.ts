@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { OverlayTemplate, Coordinate } from 'klinecharts'
+import type { Coordinate, OverlayTemplate } from 'klinecharts';
 
 const abcd: OverlayTemplate = {
   name: 'abcd',
@@ -21,19 +21,19 @@ const abcd: OverlayTemplate = {
   needDefaultXAxisFigure: true,
   needDefaultYAxisFigure: true,
   createPointFigures: ({ coordinates }) => {
-    let acLineCoordinates: Coordinate[] = []
-    let bdLineCoordinates: Coordinate[] = []
-   
-    const tags = ['A', 'B', 'C', 'D']
+    let acLineCoordinates: Coordinate[] = [];
+    let bdLineCoordinates: Coordinate[] = [];
+
+    const tags = ['A', 'B', 'C', 'D'];
     const texts = coordinates.map((coordinate, i) => ({
       ...coordinate,
       baseline: 'bottom',
       text: `(${tags[i]})`
-    }))
+    }));
     if (coordinates.length > 2) {
-      acLineCoordinates = [coordinates[0], coordinates[2]]
+      acLineCoordinates = [coordinates[0], coordinates[2]];
       if (coordinates.length > 3) {
-        bdLineCoordinates = [coordinates[1], coordinates[3]]
+        bdLineCoordinates = [coordinates[1], coordinates[3]];
       }
     }
     return [
@@ -51,8 +51,8 @@ const abcd: OverlayTemplate = {
         ignoreEvent: true,
         attrs: texts
       }
-    ]
+    ];
   }
-}
+};
 
-export default abcd
+export default abcd;

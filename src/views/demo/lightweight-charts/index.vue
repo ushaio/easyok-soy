@@ -2,128 +2,11 @@
   Lightweight Charts Demo 页面
   测试封装的 LightweightChart 组件功能
 -->
-<template>
-  <div class="p-4">
-    <!-- 页面标题 -->
-    <div class="mb-6">
-      <h1 class="text-2xl font-bold mb-2">Lightweight Charts 演示</h1>
-      <p class="text-gray-600 dark:text-gray-400">
-        基于 TradingView Lightweight Charts 的高性能金融图表组件测试
-      </p>
-    </div>
-
-    <!-- 控制面板 -->
-    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 mb-6 shadow">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <!-- 图表类型选择 -->
-        <div>
-          <label class="block text-sm font-medium mb-2">图表类型</label>
-          <NSelect 
-            v-model:value="chartConfig.chartType" 
-            :options="chartTypeOptions"
-            @update:value="onChartTypeChange"
-          />
-        </div>
-
-        <!-- 主题选择 -->
-        <div>
-          <label class="block text-sm font-medium mb-2">主题</label>
-          <NSelect 
-            v-model:value="chartConfig.theme" 
-            :options="themeOptions"
-          />
-        </div>
-
-        <!-- 图表尺寸 -->
-        <div>
-          <label class="block text-sm font-medium mb-2">图表高度</label>
-          <NInputNumber
-            v-model:value="chartConfig.height"
-            :min="300"
-            :max="800"
-            :step="50"
-            suffix="px"
-          />
-        </div>
-
-        <!-- 数据操作 -->
-        <div>
-          <label class="block text-sm font-medium mb-2">数据操作</label>
-          <div class="flex gap-2">
-            <NButton size="small" @click="generateRandomData">随机数据</NButton>
-            <NButton size="small" @click="loadRealTimeData" :loading="isLoading">实时数据</NButton>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 图表容器 -->
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-      <LightweightChart
-        ref="chartRef"
-        :width="'100%'"
-        :height="chartConfig.height"
-        :data="chartData"
-        :chart-type="chartConfig.chartType"
-        :theme="chartConfig.theme"
-        :options="chartOptions"
-        @chart-ready="onChartReady"
-        @chart-click="onChartClick"
-        @crosshair-move="onCrosshairMove"
-        @time-scale-visible-range-changed="onTimeRangeChanged"
-      />
-    </div>
-
-    <!-- 状态信息 -->
-    <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-      <!-- 图表状态 -->
-      <NCard title="图表状态" size="small">
-        <div class="space-y-2 text-sm">
-          <div>数据点数: {{ chartData.length }}</div>
-          <div>图表类型: {{ chartConfig.chartType }}</div>
-          <div>主题: {{ chartConfig.theme }}</div>
-          <div>就绪状态: {{ isChartReady ? '已就绪' : '加载中' }}</div>
-        </div>
-      </NCard>
-
-      <!-- 当前价格信息 -->
-      <NCard title="价格信息" size="small">
-        <div class="space-y-2 text-sm">
-          <div v-if="currentPrice">
-            <div>时间: {{ formatTime(currentPrice.time) }}</div>
-            <div v-if="chartConfig.chartType === 'candlestick' && 'open' in currentPrice">
-              <div>开盘: {{ currentPrice.open }}</div>
-              <div>最高: {{ currentPrice.high }}</div>
-              <div>最低: {{ currentPrice.low }}</div>
-              <div>收盘: {{ currentPrice.close }}</div>
-            </div>
-            <div v-else-if="'value' in currentPrice">
-              价格: {{ currentPrice.value }}
-            </div>
-          </div>
-          <div v-else class="text-gray-500">暂无数据</div>
-        </div>
-      </NCard>
-
-      <!-- 可见时间范围 -->
-      <NCard title="时间范围" size="small">
-        <div class="space-y-2 text-sm">
-          <div v-if="visibleTimeRange">
-            <div>开始: {{ formatTime(visibleTimeRange.from) }}</div>
-            <div>结束: {{ formatTime(visibleTimeRange.to) }}</div>
-          </div>
-          <div v-else class="text-gray-500">暂无数据</div>
-        </div>
-      </NCard>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick } from 'vue';
-import { NSelect, NInputNumber, NButton, NCard, useMessage } from 'naive-ui';
+import { computed, nextTick, reactive, ref } from 'vue';
+import { NButton, NCard, NInputNumber, NSelect, useMessage } from 'naive-ui';
+import type { CandlestickData, IChartApi, LineData } from 'lightweight-charts';
 import LightweightChart from '@/components/lightweight-charts/LightweightChart.vue';
-import { CandlestickData, LineData, IChartApi } from 'lightweight-charts';
 
 // 页面配置
 defineOptions({
@@ -168,26 +51,26 @@ const chartOptions = computed(() => ({
     horzAlign: 'center',
     vertAlign: 'center',
     color: 'rgba(171, 71, 188, 0.3)',
-    text: 'Lightweight Charts Demo',
+    text: 'Lightweight Charts Demo'
   },
   handleScroll: {
     mouseWheel: true,
     pressedMouseMove: true,
     horzTouchDrag: true,
-    vertTouchDrag: true,
+    vertTouchDrag: true
   },
   handleScale: {
     axisPressedMouseMove: {
       time: true,
-      price: true,
+      price: true
     },
     axisDoubleClickReset: {
       time: true,
-      price: true,
+      price: true
     },
     mouseWheel: true,
-    pinch: true,
-  },
+    pinch: true
+  }
 }));
 
 // 生成随机K线数据
@@ -203,7 +86,7 @@ const generateCandlestickData = (count: number = 100): CandlestickData[] => {
     const high = open + Math.random() * volatility;
     const low = open - Math.random() * volatility;
     const close = low + Math.random() * (high - low);
-    
+
     data.push({
       time,
       open: Number(open.toFixed(2)),
@@ -211,10 +94,10 @@ const generateCandlestickData = (count: number = 100): CandlestickData[] => {
       low: Number(low.toFixed(2)),
       close: Number(close.toFixed(2))
     });
-    
+
     lastClose = close;
   }
-  
+
   return data;
 };
 
@@ -227,15 +110,15 @@ const generateLineData = (count: number = 100): LineData[] => {
   for (let i = 0; i < count; i++) {
     const time = baseTime + i * 24 * 3600;
     const value = lastValue + (Math.random() - 0.5) * 5;
-    
+
     data.push({
       time,
       value: Number(value.toFixed(2))
     });
-    
+
     lastValue = value;
   }
-  
+
   return data;
 };
 
@@ -243,16 +126,15 @@ const generateLineData = (count: number = 100): LineData[] => {
 const generateRandomData = () => {
   try {
     let newData;
-    
+
     if (chartConfig.chartType === 'candlestick') {
       newData = generateCandlestickData(50);
     } else {
       newData = generateLineData(50);
     }
-    
+
     chartData.value = newData;
     message.success(`生成了 ${newData.length} 条随机数据`);
-    
   } catch (error) {
     console.error('生成随机数据失败:', error);
     message.error('生成随机数据失败');
@@ -262,21 +144,20 @@ const generateRandomData = () => {
 // 加载实时数据 (模拟)
 const loadRealTimeData = async () => {
   isLoading.value = true;
-  
+
   try {
     // 模拟API请求延迟
     await new Promise(resolve => setTimeout(resolve, 1000));
-    
+
     let newData;
     if (chartConfig.chartType === 'candlestick') {
       newData = generateCandlestickData(30);
     } else {
       newData = generateLineData(30);
     }
-    
+
     chartData.value = newData;
     message.success('实时数据加载成功');
-    
   } catch (error) {
     console.error('加载实时数据失败:', error);
     message.error('加载实时数据失败');
@@ -332,6 +213,110 @@ nextTick(() => {
 });
 </script>
 
+<template>
+  <div class="p-4">
+    <!-- 页面标题 -->
+    <div class="mb-6">
+      <h1 class="mb-2 text-2xl font-bold">Lightweight Charts 演示</h1>
+      <p class="text-gray-600 dark:text-gray-400">基于 TradingView Lightweight Charts 的高性能金融图表组件测试</p>
+    </div>
+
+    <!-- 控制面板 -->
+    <div class="mb-6 rounded-lg bg-white p-4 shadow dark:bg-gray-800">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <!-- 图表类型选择 -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">图表类型</label>
+          <NSelect
+            v-model:value="chartConfig.chartType"
+            :options="chartTypeOptions"
+            @update:value="onChartTypeChange"
+          />
+        </div>
+
+        <!-- 主题选择 -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">主题</label>
+          <NSelect v-model:value="chartConfig.theme" :options="themeOptions" />
+        </div>
+
+        <!-- 图表尺寸 -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">图表高度</label>
+          <NInputNumber v-model:value="chartConfig.height" :min="300" :max="800" :step="50" suffix="px" />
+        </div>
+
+        <!-- 数据操作 -->
+        <div>
+          <label class="mb-2 block text-sm font-medium">数据操作</label>
+          <div class="flex gap-2">
+            <NButton size="small" @click="generateRandomData">随机数据</NButton>
+            <NButton size="small" :loading="isLoading" @click="loadRealTimeData">实时数据</NButton>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图表容器 -->
+    <div class="overflow-hidden rounded-lg bg-white shadow dark:bg-gray-800">
+      <LightweightChart
+        ref="chartRef"
+        width="100%"
+        :height="chartConfig.height"
+        :data="chartData"
+        :chart-type="chartConfig.chartType"
+        :theme="chartConfig.theme"
+        :options="chartOptions"
+        @chart-ready="onChartReady"
+        @chart-click="onChartClick"
+        @crosshair-move="onCrosshairMove"
+        @time-scale-visible-range-changed="onTimeRangeChanged"
+      />
+    </div>
+
+    <!-- 状态信息 -->
+    <div class="grid grid-cols-1 mt-6 gap-4 md:grid-cols-3">
+      <!-- 图表状态 -->
+      <NCard title="图表状态" size="small">
+        <div class="text-sm space-y-2">
+          <div>数据点数: {{ chartData.length }}</div>
+          <div>图表类型: {{ chartConfig.chartType }}</div>
+          <div>主题: {{ chartConfig.theme }}</div>
+          <div>就绪状态: {{ isChartReady ? '已就绪' : '加载中' }}</div>
+        </div>
+      </NCard>
+
+      <!-- 当前价格信息 -->
+      <NCard title="价格信息" size="small">
+        <div class="text-sm space-y-2">
+          <div v-if="currentPrice">
+            <div>时间: {{ formatTime(currentPrice.time) }}</div>
+            <div v-if="chartConfig.chartType === 'candlestick' && 'open' in currentPrice">
+              <div>开盘: {{ currentPrice.open }}</div>
+              <div>最高: {{ currentPrice.high }}</div>
+              <div>最低: {{ currentPrice.low }}</div>
+              <div>收盘: {{ currentPrice.close }}</div>
+            </div>
+            <div v-else-if="'value' in currentPrice">价格: {{ currentPrice.value }}</div>
+          </div>
+          <div v-else class="text-gray-500">暂无数据</div>
+        </div>
+      </NCard>
+
+      <!-- 可见时间范围 -->
+      <NCard title="时间范围" size="small">
+        <div class="text-sm space-y-2">
+          <div v-if="visibleTimeRange">
+            <div>开始: {{ formatTime(visibleTimeRange.from) }}</div>
+            <div>结束: {{ formatTime(visibleTimeRange.to) }}</div>
+          </div>
+          <div v-else class="text-gray-500">暂无数据</div>
+        </div>
+      </NCard>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 .p-4 {
   padding: 1rem;
@@ -383,7 +368,9 @@ nextTick(() => {
 }
 
 .shadow {
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 1px 3px 0 rgba(0, 0, 0, 0.1),
+    0 1px 2px 0 rgba(0, 0, 0, 0.06);
 }
 
 .grid {
@@ -435,7 +422,7 @@ nextTick(() => {
   .md\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  
+
   .md\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

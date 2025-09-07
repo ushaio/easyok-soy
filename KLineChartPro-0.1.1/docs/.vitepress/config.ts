@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitepress'
+import { defineConfig } from 'vitepress';
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -86,17 +86,15 @@ export default defineConfig({
           }
         ]
       }
-    },
+    }
   },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/klinecharts/pro' }
-    ],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/klinecharts/pro' }],
 
     footer: {
       message: 'Released under the Apache License V2.',
       copyright: 'Copyright © 2018-present liihuu'
     }
   }
-})
+});

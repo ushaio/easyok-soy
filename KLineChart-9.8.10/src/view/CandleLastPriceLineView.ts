@@ -12,33 +12,32 @@
  * limitations under the License.
  */
 
-import type YAxis from '../component/YAxis'
-
-import View from './View'
+import type YAxis from '../component/YAxis';
+import View from './View';
 
 export default class CandleLastPriceView extends View {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const bounding = widget.getBounding()
-    const chartStore = pane.getChart().getChartStore()
-    const priceMarkStyles = chartStore.getStyles().candle.priceMark
-    const lastPriceMarkStyles = priceMarkStyles.last
-    const lastPriceMarkLineStyles = lastPriceMarkStyles.line
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const bounding = widget.getBounding();
+    const chartStore = pane.getChart().getChartStore();
+    const priceMarkStyles = chartStore.getStyles().candle.priceMark;
+    const lastPriceMarkStyles = priceMarkStyles.last;
+    const lastPriceMarkLineStyles = lastPriceMarkStyles.line;
     if (priceMarkStyles.show && lastPriceMarkStyles.show && lastPriceMarkLineStyles.show) {
-      const yAxis = pane.getAxisComponent() as YAxis
-      const dataList = chartStore.getDataList()
-      const data = dataList[dataList.length - 1]
+      const yAxis = pane.getAxisComponent() as YAxis;
+      const dataList = chartStore.getDataList();
+      const data = dataList[dataList.length - 1];
       if (data != null) {
-        const { close, open } = data
-        const priceY = yAxis.convertToNicePixel(close)
-        let color: string
+        const { close, open } = data;
+        const priceY = yAxis.convertToNicePixel(close);
+        let color: string;
         if (close > open) {
-          color = lastPriceMarkStyles.upColor
+          color = lastPriceMarkStyles.upColor;
         } else if (close < open) {
-          color = lastPriceMarkStyles.downColor
+          color = lastPriceMarkStyles.downColor;
         } else {
-          color = lastPriceMarkStyles.noChangeColor
+          color = lastPriceMarkStyles.noChangeColor;
         }
         this.createFigure({
           name: 'line',
@@ -54,7 +53,7 @@ export default class CandleLastPriceView extends View {
             size: lastPriceMarkLineStyles.size,
             dashedValue: lastPriceMarkLineStyles.dashedValue
           }
-        })?.draw(ctx)
+        })?.draw(ctx);
       }
     }
   }

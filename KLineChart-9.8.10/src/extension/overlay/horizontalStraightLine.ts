@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { type OverlayTemplate } from '../../component/Overlay'
+import { type OverlayTemplate } from '../../component/Overlay';
 
 const horizontalStraightLine: OverlayTemplate = {
   name: 'horizontalStraightLine',
@@ -21,21 +21,24 @@ const horizontalStraightLine: OverlayTemplate = {
   needDefaultXAxisFigure: true,
   needDefaultYAxisFigure: true,
   createPointFigures: ({ coordinates, bounding }) => {
-    return [{
-      type: 'line',
-      attrs: {
-        coordinates: [
-          {
-            x: 0,
-            y: coordinates[0].y
-          }, {
-            x: bounding.width,
-            y: coordinates[0].y
-          }
-        ]
+    return [
+      {
+        type: 'line',
+        attrs: {
+          coordinates: [
+            {
+              x: 0,
+              y: coordinates[0].y
+            },
+            {
+              x: bounding.width,
+              y: coordinates[0].y
+            }
+          ]
+        }
       }
-    }]
+    ];
   }
-}
+};
 
-export default horizontalStraightLine
+export default horizontalStraightLine;

@@ -12,14 +12,14 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate, IndicatorSeries } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, IndicatorSeries, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Ma {
-  ma1?: number
-  ma2?: number
-  ma3?: number
-  ma4?: number
+  ma1?: number;
+  ma2?: number;
+  ma3?: number;
+  ma4?: number;
 }
 
 /**
@@ -40,25 +40,25 @@ const movingAverage: IndicatorTemplate<Ma> = {
   ],
   regenerateFigures: (params: any[]) => {
     return params.map((p: number, i: number) => {
-      return { key: `ma${i + 1}`, title: `MA${p}: `, type: 'line' }
-    })
+      return { key: `ma${i + 1}`, title: `MA${p}: `, type: 'line' };
+    });
   },
   calc: (dataList: KLineData[], indicator: Indicator<Ma>) => {
-    const { calcParams: params, figures } = indicator
-    const closeSums: number[] = []
+    const { calcParams: params, figures } = indicator;
+    const closeSums: number[] = [];
     return dataList.map((kLineData: KLineData, i: number) => {
-      const ma = {}
-      const close = kLineData.close
+      const ma = {};
+      const close = kLineData.close;
       params.forEach((p: number, index: number) => {
-        closeSums[index] = (closeSums[index] ?? 0) + close
+        closeSums[index] = (closeSums[index] ?? 0) + close;
         if (i >= p - 1) {
-          ma[figures[index].key] = closeSums[index] / p
-          closeSums[index] -= dataList[i - (p - 1)].close
+          ma[figures[index].key] = closeSums[index] / p;
+          closeSums[index] -= dataList[i - (p - 1)].close;
         }
-      })
-      return ma
-    })
+      });
+      return ma;
+    });
   }
-}
+};
 
-export default movingAverage
+export default movingAverage;

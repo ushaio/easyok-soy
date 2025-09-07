@@ -12,13 +12,13 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate, IndicatorSeries } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, IndicatorSeries, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Ema {
-  ema1?: number
-  ema2?: number
-  ema3?: number
+  ema1?: number;
+  ema2?: number;
+  ema3?: number;
 }
 
 /**
@@ -38,30 +38,30 @@ const exponentialMovingAverage: IndicatorTemplate<Ema> = {
   ],
   regenerateFigures: (params: any[]) => {
     return params.map((p: number, i: number) => {
-      return { key: `ema${i + 1}`, title: `EMA${p}: `, type: 'line' }
-    })
+      return { key: `ema${i + 1}`, title: `EMA${p}: `, type: 'line' };
+    });
   },
   calc: (dataList: KLineData[], indicator: Indicator<Ema>) => {
-    const { calcParams: params, figures } = indicator
-    let closeSum = 0
-    const emaValues: number[] = []
+    const { calcParams: params, figures } = indicator;
+    let closeSum = 0;
+    const emaValues: number[] = [];
     return dataList.map((kLineData: KLineData, i: number) => {
-      const ema = {}
-      const close = kLineData.close
-      closeSum += close
+      const ema = {};
+      const close = kLineData.close;
+      closeSum += close;
       params.forEach((p: number, index: number) => {
         if (i >= p - 1) {
           if (i > p - 1) {
-            emaValues[index] = (2 * close + (p - 1) * emaValues[index]) / (p + 1)
+            emaValues[index] = (2 * close + (p - 1) * emaValues[index]) / (p + 1);
           } else {
-            emaValues[index] = closeSum / p
+            emaValues[index] = closeSum / p;
           }
-          ema[figures[index].key] = emaValues[index]
+          ema[figures[index].key] = emaValues[index];
         }
-      })
-      return ema
-    })
+      });
+      return ema;
+    });
   }
-}
+};
 
-export default exponentialMovingAverage
+export default exponentialMovingAverage;

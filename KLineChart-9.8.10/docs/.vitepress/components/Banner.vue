@@ -1,32 +1,46 @@
+<script setup>
+import { useData } from 'vitepress';
+import { onMounted, ref } from 'vue';
+
+const isVisible = ref(true);
+
+const { lang } = useData();
+
+const closeBanner = () => {
+  isVisible.value = false;
+  document.documentElement.classList.remove('banner-fixed');
+};
+
+onMounted(() => {
+  if (isVisible.value) {
+    document.documentElement.classList.add('banner-fixed');
+  }
+});
+</script>
+
 <template>
-  <div class="banner" role="banner" v-if="isVisible">
-    <span v-if="lang === 'zh-CN'">💼&nbsp;&nbsp;作者正在寻找一份web前端开发的工作，如果觉得合适，可以联系作者&nbsp;<strong>微信(274082897)</strong>&nbsp;或者&nbsp;<strong>邮箱(hu_li888@foxmail.com)</strong>&nbsp;。</span>
-    <span v-else>💼  The author is looking for a job in web front-end development and if you think the author is suitable, you can contact the author <strong>WeChat(274082897)</strong> or <strong>Email(hu_li888@foxmail.com)</strong> .</span>
+  <div v-if="isVisible" class="banner" role="banner">
+    <span v-if="lang === 'zh-CN'">
+      💼&nbsp;&nbsp;作者正在寻找一份web前端开发的工作，如果觉得合适，可以联系作者&nbsp;
+      <strong>微信(274082897)</strong>
+      &nbsp;或者&nbsp;
+      <strong>邮箱(hu_li888@foxmail.com)</strong>
+      &nbsp;。
+    </span>
+    <span v-else>
+      💼 The author is looking for a job in web front-end development and if you think the author is suitable, you can
+      contact the author
+      <strong>WeChat(274082897)</strong>
+      or
+      <strong>Email(hu_li888@foxmail.com)</strong>
+      .
+    </span>
     <button class="banner-close" @click.prevent="closeBanner">
       <span class="close">&times;</span>
     </button>
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
-import { useData } from 'vitepress'
-
-const isVisible = ref(true)
-
-const { lang } = useData()
-
-const closeBanner = () => {
-  isVisible.value = false
-  document.documentElement.classList.remove('banner-fixed')
-}
-
-onMounted(() => {
-  if (isVisible.value) {
-    document.documentElement.classList.add('banner-fixed')
-  }
-})
-</script>
 <style scoped>
 .banner {
   display: flex;
@@ -46,7 +60,7 @@ onMounted(() => {
   background: var(--vp-c-bg);
   overflow: hidden;
   margin: 0;
-  color: #F92855;
+  color: #f92855;
   font-size: 14px;
   border-bottom: solid 1px var(--vp-c-gutter);
 }

@@ -12,72 +12,8 @@
     3. 只有当 isShow=true 时才挂载子组件，加载持久化配置
     4. 隐藏时使用默认配置，避免不必要的存储操作和性能开销
 -->
-<template>
-  <div class="my-kline-chart-v9-container">
-    <!-- 时间周期选择器 -->
-    <div class="period-selector-wrapper" v-if="showPeriodSelector">
-      <PeriodSelector
-        :isShow="showPeriodSelector"
-        :selectedPeriod="currentPeriod"
-        :periodOptions="periodOptions"
-        :enablePersistence="enablePersistence"
-        @period-change="handlePeriodChange"
-        @theme-change="handleThemeChange"
-        @chart-type-change="handleChartTypeChange"
-        @style-change="handleStyleChange"
-        @chart-action="handleChartAction"
-        @period-loaded="handlePeriodLoaded"
-        @config-loaded="handleConfigLoaded"
-      />
-    </div>
-
-    <!-- K线图表核心组件 -->
-    <div class="kline-chart-wrapper">
-      <KLineChartV9
-        ref="chartRef"
-        :data="data"
-        :options="mergedOptions"
-        :indicators="indicators"
-        :overlays="overlays"
-        :height="height"
-        :width="width"
-        :loadMore="loadMore"
-        :events="events"
-        :autoResize="autoResize"
-        @chartReady="handleChartReady"
-        @dataLoaded="handleDataLoaded"
-        @loadMoreData="handleLoadMoreData"
-        @indicatorCreated="handleIndicatorCreated"
-        @overlayCreated="handleOverlayCreated"
-        @zoom="handleZoom"
-        @scroll="handleScroll"
-        @crosshairChange="handleCrosshairChange"
-        @candleClick="handleCandleClick"
-      />
-    </div>
-
-    <!-- 指标面板 -->
-    <div class="indicator-panel-wrapper" v-if="showIndicatorPanel">
-      <IndicatorPanel
-        :isShow="showIndicatorPanel"
-        :currentTab="indicatorTab"
-        :mainChartIndicators="mainChartIndicators"
-        :subChartIndicators="subChartIndicators"
-        :enablePersistence="enablePersistence"
-        :enabledIndicators="enabledIndicators"
-        @tab-switch="handleIndicatorTabSwitch"
-        @indicator-create="handleIndicatorCreate"
-        @indicator-remove="handleIndicatorRemove"
-        @indicator-toggle="handleIndicatorToggle"
-        @indicators-changed="handleIndicatorsChanged"
-        @indicators-loaded="handleIndicatorsLoaded"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, reactive, readonly } from 'vue';
+import { computed, nextTick, onMounted, reactive, readonly, ref, watch } from 'vue';
 import KLineChartV9 from './KLineChartV9.vue';
 import PeriodSelector from './PeriodSelector.vue';
 import IndicatorPanel from './IndicatorPanel.vue';
@@ -174,7 +110,7 @@ const emit = defineEmits<{
   scroll: [data: any];
   crosshairChange: [data: any];
   candleClick: [data: any];
-  
+
   // 新增容器级别事件
   periodChange: [period: string];
   themeChange: [theme: string];
@@ -210,14 +146,14 @@ const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'WR', 'ATR'];
 // 合并图表配置
 const mergedOptions = computed(() => {
   const baseOptions = { ...DEFAULT_OPTIONS, ...props.options };
-  
+
   // 应用主题配置
   if (containerState.currentTheme === 'dark') {
     baseOptions.theme = 'dark';
   } else {
     baseOptions.theme = 'light';
   }
-  
+
   return baseOptions;
 });
 
@@ -236,7 +172,7 @@ const handlePeriodLoaded = (period: string) => {
 const handleThemeChange = (theme: string) => {
   containerState.currentTheme = theme;
   emit('themeChange', theme);
-  
+
   // 应用主题到图表
   if (chartRef.value?.chartInstance) {
     // 这里可以添加主题切换的具体逻辑
@@ -247,7 +183,7 @@ const handleThemeChange = (theme: string) => {
 const handleChartTypeChange = (type: string) => {
   containerState.currentChartType = type;
   emit('chartTypeChange', type);
-  
+
   // 应用图表类型到图表
   if (chartRef.value?.chartInstance) {
     // 这里可以添加图表类型切换的具体逻辑
@@ -257,7 +193,7 @@ const handleChartTypeChange = (type: string) => {
 
 const handleStyleChange = (style: string, enabled: boolean) => {
   emit('styleChange', style, enabled);
-  
+
   // 应用样式变更到图表
   if (chartRef.value?.chartInstance) {
     console.log(`🎨 样式变更: ${style} = ${enabled}`);
@@ -266,11 +202,11 @@ const handleStyleChange = (style: string, enabled: boolean) => {
 
 const handleChartAction = (action: string) => {
   emit('chartAction', action);
-  
+
   // 处理图表操作
   if (chartRef.value?.chartInstance) {
     const chart = chartRef.value.chartInstance;
-    
+
     switch (action) {
       case 'resetZoom':
         // 重置缩放逻辑
@@ -309,7 +245,7 @@ const handleConfigLoaded = (config: any) => {
   if (config.chartType) {
     containerState.currentChartType = config.chartType;
   }
-  
+
   emit('configChange', config);
 };
 
@@ -476,11 +412,11 @@ defineExpose({
   getCurrentPeriod,
   getCurrentTheme,
   getEnabledIndicators,
-  
+
   // 图表组件引用
   getChartInstance,
   getChartRef,
-  
+
   // 代理图表组件方法
   resize,
   loadData,
@@ -498,11 +434,75 @@ defineExpose({
   getDataList,
   getVisibleRange,
   getConvertPictureUrl,
-  
+
   // 容器状态（只读）
   containerState: readonly(containerState)
 });
 </script>
+
+<template>
+  <div class="my-kline-chart-v9-container">
+    <!-- 时间周期选择器 -->
+    <div v-if="showPeriodSelector" class="period-selector-wrapper">
+      <PeriodSelector
+        :is-show="showPeriodSelector"
+        :selected-period="currentPeriod"
+        :period-options="periodOptions"
+        :enable-persistence="enablePersistence"
+        @period-change="handlePeriodChange"
+        @theme-change="handleThemeChange"
+        @chart-type-change="handleChartTypeChange"
+        @style-change="handleStyleChange"
+        @chart-action="handleChartAction"
+        @period-loaded="handlePeriodLoaded"
+        @config-loaded="handleConfigLoaded"
+      />
+    </div>
+
+    <!-- K线图表核心组件 -->
+    <div class="kline-chart-wrapper">
+      <KLineChartV9
+        ref="chartRef"
+        :data="data"
+        :options="mergedOptions"
+        :indicators="indicators"
+        :overlays="overlays"
+        :height="height"
+        :width="width"
+        :load-more="loadMore"
+        :events="events"
+        :auto-resize="autoResize"
+        @chart-ready="handleChartReady"
+        @data-loaded="handleDataLoaded"
+        @load-more-data="handleLoadMoreData"
+        @indicator-created="handleIndicatorCreated"
+        @overlay-created="handleOverlayCreated"
+        @zoom="handleZoom"
+        @scroll="handleScroll"
+        @crosshair-change="handleCrosshairChange"
+        @candle-click="handleCandleClick"
+      />
+    </div>
+
+    <!-- 指标面板 -->
+    <div v-if="showIndicatorPanel" class="indicator-panel-wrapper">
+      <IndicatorPanel
+        :is-show="showIndicatorPanel"
+        :current-tab="indicatorTab"
+        :main-chart-indicators="mainChartIndicators"
+        :sub-chart-indicators="subChartIndicators"
+        :enable-persistence="enablePersistence"
+        :enabled-indicators="enabledIndicators"
+        @tab-switch="handleIndicatorTabSwitch"
+        @indicator-create="handleIndicatorCreate"
+        @indicator-remove="handleIndicatorRemove"
+        @indicator-toggle="handleIndicatorToggle"
+        @indicators-changed="handleIndicatorsChanged"
+        @indicators-loaded="handleIndicatorsLoaded"
+      />
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .my-kline-chart-v9-container {
@@ -556,11 +556,11 @@ defineExpose({
   .my-kline-chart-v9-container {
     border-radius: 0;
   }
-  
+
   .period-selector-wrapper {
     height: 36px;
   }
-  
+
   .indicator-panel-wrapper {
     height: 50px;
   }

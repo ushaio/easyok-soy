@@ -12,8 +12,8 @@
  * limitations under the License.
  */
 
-import type Nullable from './Nullable'
-import type KLineData from './KLineData'
+import type Nullable from './Nullable';
+import type KLineData from './KLineData';
 
 enum LoadDataType {
   Init = 'init',
@@ -22,13 +22,13 @@ enum LoadDataType {
 }
 
 interface LoadDataParams {
-  type: LoadDataType
-  data: Nullable<KLineData>
-  callback: (dataList: KLineData[], more?: boolean) => void
+  type: LoadDataType;
+  data: Nullable<KLineData>;
+  callback: (dataList: KLineData[], more?: boolean) => void;
 }
 
-export { LoadDataType, type LoadDataParams }
+export { LoadDataType, type LoadDataParams };
 
-type LoadDataCallback = (params: LoadDataParams) => void
+type LoadDataCallback = (params: LoadDataParams) => void;
 
-export default LoadDataCallback
+export default LoadDataCallback;

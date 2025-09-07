@@ -12,13 +12,10 @@
  * limitations under the License.
  */
 
-import { formatPrecision } from '../../common/utils/format'
-
-import { type OverlayTemplate } from '../../component/Overlay'
-
-import { isFunction, isNumber, isValid } from '../../common/utils/typeChecks'
-
-import { LineType } from '../../common/Styles'
+import { formatPrecision } from '../../common/utils/format';
+import { type OverlayTemplate } from '../../component/Overlay';
+import { isFunction, isNumber, isValid } from '../../common/utils/typeChecks';
+import { LineType } from '../../common/Styles';
 
 const simpleTag: OverlayTemplate = {
   name: 'simpleTag',
@@ -36,32 +33,32 @@ const simpleTag: OverlayTemplate = {
         ]
       },
       ignoreEvent: true
-    }
+    };
   },
   createYAxisFigures: ({ overlay, coordinates, bounding, yAxis, precision }) => {
-    const isFromZero = yAxis?.isFromZero() ?? false
-    let textAlign: CanvasTextAlign
-    let x: number
+    const isFromZero = yAxis?.isFromZero() ?? false;
+    let textAlign: CanvasTextAlign;
+    let x: number;
     if (isFromZero) {
-      textAlign = 'left'
-      x = 0
+      textAlign = 'left';
+      x = 0;
     } else {
-      textAlign = 'right'
-      x = bounding.width
+      textAlign = 'right';
+      x = bounding.width;
     }
-    let text
+    let text;
     if (isValid(overlay.extendData)) {
       if (!isFunction(overlay.extendData)) {
-        text = overlay.extendData ?? ''
+        text = overlay.extendData ?? '';
       } else {
-        text = overlay.extendData(overlay)
+        text = overlay.extendData(overlay);
       }
     }
     if (!isValid(text) && isNumber(overlay.points[0].value)) {
-      text = formatPrecision(overlay.points[0].value, precision.price)
+      text = formatPrecision(overlay.points[0].value, precision.price);
     }
-    return { type: 'text', attrs: { x, y: coordinates[0].y, text: text ?? '', align: textAlign, baseline: 'middle' } }
+    return { type: 'text', attrs: { x, y: coordinates[0].y, text: text ?? '', align: textAlign, baseline: 'middle' } };
   }
-}
+};
 
-export default simpleTag
+export default simpleTag;

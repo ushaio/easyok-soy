@@ -12,44 +12,40 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import type Coordinate from '../common/Coordinate'
-import type Bounding from '../common/Bounding'
-import type BarSpace from '../common/BarSpace'
-import type Precision from '../common/Precision'
-import { type OverlayStyle } from '../common/Styles'
-import { isNumber } from '../common/utils/typeChecks'
-
-import { type CustomApi, FormatDateType } from '../Options'
-
-import type XAxis from '../component/XAxis'
-import type YAxis from '../component/YAxis'
-import { type OverlayPrecision, type OverlayFigure } from '../component/Overlay'
-import type Overlay from '../component/Overlay'
-
-import { type EventOverlayInfo, type ProgressOverlayInfo } from '../store/OverlayStore'
-import type OverlayStore from '../store/OverlayStore'
-
-import OverlayYAxisView from './OverlayYAxisView'
+import type Nullable from '../common/Nullable';
+import type Coordinate from '../common/Coordinate';
+import type Bounding from '../common/Bounding';
+import type BarSpace from '../common/BarSpace';
+import type Precision from '../common/Precision';
+import { type OverlayStyle } from '../common/Styles';
+import { isNumber } from '../common/utils/typeChecks';
+import { type CustomApi, FormatDateType } from '../Options';
+import type XAxis from '../component/XAxis';
+import type YAxis from '../component/YAxis';
+import { type OverlayFigure, type OverlayPrecision } from '../component/Overlay';
+import type Overlay from '../component/Overlay';
+import { type EventOverlayInfo, type ProgressOverlayInfo } from '../store/OverlayStore';
+import type OverlayStore from '../store/OverlayStore';
+import OverlayYAxisView from './OverlayYAxisView';
 
 export default class OverlayXAxisView extends OverlayYAxisView<XAxis> {
-  override coordinateToPointTimestampDataIndexFlag (): boolean {
-    return true
+  override coordinateToPointTimestampDataIndexFlag(): boolean {
+    return true;
   }
 
-  override coordinateToPointValueFlag (): boolean {
-    return false
+  override coordinateToPointValueFlag(): boolean {
+    return false;
   }
 
-  override getCompleteOverlays (overlayStore: OverlayStore): Overlay[] {
-    return overlayStore.getInstances()
+  override getCompleteOverlays(overlayStore: OverlayStore): Overlay[] {
+    return overlayStore.getInstances();
   }
 
-  override getProgressOverlay (info: ProgressOverlayInfo): Overlay {
-    return info.instance
+  override getProgressOverlay(info: ProgressOverlayInfo): Overlay {
+    return info.instance;
   }
 
-  override getDefaultFigures (
+  override getDefaultFigures(
     overlay: Overlay,
     coordinates: Coordinate[],
     bounding: Bounding,
@@ -62,27 +58,36 @@ export default class OverlayXAxisView extends OverlayYAxisView<XAxis> {
     _yAxis: Nullable<YAxis>,
     clickInstanceInfo: EventOverlayInfo
   ): OverlayFigure[] {
-    const figures: OverlayFigure[] = []
+    const figures: OverlayFigure[] = [];
     if (overlay.needDefaultXAxisFigure && overlay.id === clickInstanceInfo.instance?.id) {
-      let leftX = Number.MAX_SAFE_INTEGER
-      let rightX = Number.MIN_SAFE_INTEGER
+      let leftX = Number.MAX_SAFE_INTEGER;
+      let rightX = Number.MIN_SAFE_INTEGER;
       coordinates.forEach((coordinate, index) => {
-        leftX = Math.min(leftX, coordinate.x)
-        rightX = Math.max(rightX, coordinate.x)
-        const point = overlay.points[index]
+        leftX = Math.min(leftX, coordinate.x);
+        rightX = Math.max(rightX, coordinate.x);
+        const point = overlay.points[index];
         if (isNumber(point.timestamp)) {
-          const text = customApi.formatDate(dateTimeFormat, point.timestamp, 'YYYY-MM-DD HH:mm', FormatDateType.Crosshair)
-          figures.push({ type: 'text', attrs: { x: coordinate.x, y: 0, text, align: 'center' }, ignoreEvent: true })
+          const text = customApi.formatDate(
+            dateTimeFormat,
+            point.timestamp,
+            'YYYY-MM-DD HH:mm',
+            FormatDateType.Crosshair
+          );
+          figures.push({ type: 'text', attrs: { x: coordinate.x, y: 0, text, align: 'center' }, ignoreEvent: true });
         }
-      })
+      });
       if (coordinates.length > 1) {
-        figures.unshift({ type: 'rect', attrs: { x: leftX, y: 0, width: rightX - leftX, height: bounding.height }, ignoreEvent: true })
+        figures.unshift({
+          type: 'rect',
+          attrs: { x: leftX, y: 0, width: rightX - leftX, height: bounding.height },
+          ignoreEvent: true
+        });
       }
     }
-    return figures
+    return figures;
   }
 
-  override getFigures (
+  override getFigures(
     overlay: Overlay,
     coordinates: Coordinate[],
     bounding: Bounding,
@@ -95,6 +100,20 @@ export default class OverlayXAxisView extends OverlayYAxisView<XAxis> {
     xAxis: Nullable<XAxis>,
     yAxis: Nullable<YAxis>
   ): OverlayFigure | OverlayFigure[] {
-    return overlay.createXAxisFigures?.({ overlay, coordinates, bounding, barSpace, precision, thousandsSeparator, decimalFoldThreshold, dateTimeFormat, defaultStyles, xAxis, yAxis }) ?? []
+    return (
+      overlay.createXAxisFigures?.({
+        overlay,
+        coordinates,
+        bounding,
+        barSpace,
+        precision,
+        thousandsSeparator,
+        decimalFoldThreshold,
+        dateTimeFormat,
+        defaultStyles,
+        xAxis,
+        yAxis
+      }) ?? []
+    );
   }
 }

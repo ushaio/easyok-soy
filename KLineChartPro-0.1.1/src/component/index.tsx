@@ -12,17 +12,16 @@
  * limitations under the License.
  */
 
-import Button from './button'
-import Checkbox from './checkbox'
-import List from './list'
-import Modal from './modal'
-import Select, { SelectDataSourceItem } from './select'
-import Input from './input'
-import Loading from './loading'
-import Switch from './switch'
+import Button from './button';
+import Checkbox from './checkbox';
+import List from './list';
+import Modal from './modal';
+import type { SelectDataSourceItem } from './select';
+import Select from './select';
+import Input from './input';
+import Loading from './loading';
+import Switch from './switch';
 
-export {
-  Button, Checkbox, List, Modal, Select, Input, Loading, Switch
-}
+export { Button, Checkbox, List, Modal, Select, Input, Loading, Switch };
 
-export type { SelectDataSourceItem }
+export type { SelectDataSourceItem };

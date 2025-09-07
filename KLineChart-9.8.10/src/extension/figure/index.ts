@@ -12,39 +12,41 @@
  * limitations under the License.
  */
 
-import type Nullable from '../../common/Nullable'
+import type Nullable from '../../common/Nullable';
+import FigureImp, {
+  type FigureConstructor,
+  type FigureInnerConstructor,
+  type FigureTemplate
+} from '../../component/Figure';
+import circle from './circle';
+import line from './line';
+import polygon from './polygon';
+import rect from './rect';
+import text from './text';
+import rectText from './rectText';
+import arc from './arc';
 
-import FigureImp, { type FigureTemplate, type FigureConstructor, type FigureInnerConstructor } from '../../component/Figure'
+const figures: Record<string, FigureInnerConstructor> = {};
 
-import circle from './circle'
-import line from './line'
-import polygon from './polygon'
-import rect from './rect'
-import text from './text'
-import rectText from './rectText'
-import arc from './arc'
-
-const figures: Record<string, FigureInnerConstructor> = {}
-
-const extensions = [circle, line, polygon, rect, text, rectText, arc]
+const extensions = [circle, line, polygon, rect, text, rectText, arc];
 extensions.forEach((figure: FigureTemplate) => {
-  figures[figure.name] = FigureImp.extend(figure)
-})
+  figures[figure.name] = FigureImp.extend(figure);
+});
 
-function getSupportedFigures (): string[] {
-  return Object.keys(figures)
+function getSupportedFigures(): string[] {
+  return Object.keys(figures);
 }
 
-function registerFigure<A = any, S = any> (figure: FigureTemplate<A, S>): void {
-  figures[figure.name] = FigureImp.extend(figure)
+function registerFigure<A = any, S = any>(figure: FigureTemplate<A, S>): void {
+  figures[figure.name] = FigureImp.extend(figure);
 }
 
-function getInnerFigureClass<A = any, S = any> (name: string): Nullable<FigureInnerConstructor<A, S>> {
-  return figures[name] ?? null
+function getInnerFigureClass<A = any, S = any>(name: string): Nullable<FigureInnerConstructor<A, S>> {
+  return figures[name] ?? null;
 }
 
-function getFigureClass<A = any, S = any> (name: string): Nullable<FigureConstructor<A, S>> {
-  return figures[name] ?? null
+function getFigureClass<A = any, S = any>(name: string): Nullable<FigureConstructor<A, S>> {
+  return figures[name] ?? null;
 }
 
-export { getSupportedFigures, getFigureClass, getInnerFigureClass, registerFigure }
+export { getSupportedFigures, getFigureClass, getInnerFigureClass, registerFigure };

@@ -12,15 +12,15 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Cr {
-  cr?: number
-  ma1?: number
-  ma2?: number
-  ma3?: number
-  ma4?: number
+  cr?: number;
+  ma1?: number;
+  ma2?: number;
+  ma3?: number;
+  ma4?: number;
 }
 
 /**
@@ -50,72 +50,72 @@ const currentRatio: IndicatorTemplate<Cr> = {
     { key: 'ma4', title: 'MA4: ', type: 'line' }
   ],
   calc: (dataList: KLineData[], indicator: Indicator<Cr>) => {
-    const params = indicator.calcParams as number[]
+    const params = indicator.calcParams as number[];
 
-    const ma1ForwardPeriod = Math.ceil(params[1] / 2.5 + 1)
-    const ma2ForwardPeriod = Math.ceil(params[2] / 2.5 + 1)
-    const ma3ForwardPeriod = Math.ceil(params[3] / 2.5 + 1)
-    const ma4ForwardPeriod = Math.ceil(params[4] / 2.5 + 1)
-    let ma1Sum = 0
-    const ma1List: number[] = []
-    let ma2Sum = 0
-    const ma2List: number[] = []
-    let ma3Sum = 0
-    const ma3List: number[] = []
-    let ma4Sum = 0
-    const ma4List: number[] = []
-    const result: Cr[] = []
+    const ma1ForwardPeriod = Math.ceil(params[1] / 2.5 + 1);
+    const ma2ForwardPeriod = Math.ceil(params[2] / 2.5 + 1);
+    const ma3ForwardPeriod = Math.ceil(params[3] / 2.5 + 1);
+    const ma4ForwardPeriod = Math.ceil(params[4] / 2.5 + 1);
+    let ma1Sum = 0;
+    const ma1List: number[] = [];
+    let ma2Sum = 0;
+    const ma2List: number[] = [];
+    let ma3Sum = 0;
+    const ma3List: number[] = [];
+    let ma4Sum = 0;
+    const ma4List: number[] = [];
+    const result: Cr[] = [];
     dataList.forEach((kLineData: KLineData, i: number) => {
-      const cr: Cr = {}
-      const prevData = dataList[i - 1] ?? kLineData
-      const prevMid = (prevData.high + prevData.close + prevData.low + prevData.open) / 4
+      const cr: Cr = {};
+      const prevData = dataList[i - 1] ?? kLineData;
+      const prevMid = (prevData.high + prevData.close + prevData.low + prevData.open) / 4;
 
-      const highSubPreMid = Math.max(0, kLineData.high - prevMid)
+      const highSubPreMid = Math.max(0, kLineData.high - prevMid);
 
-      const preMidSubLow = Math.max(0, prevMid - kLineData.low)
+      const preMidSubLow = Math.max(0, prevMid - kLineData.low);
 
       if (i >= params[0] - 1) {
         if (preMidSubLow !== 0) {
-          cr.cr = highSubPreMid / preMidSubLow * 100
+          cr.cr = (highSubPreMid / preMidSubLow) * 100;
         } else {
-          cr.cr = 0
+          cr.cr = 0;
         }
-        ma1Sum += cr.cr
-        ma2Sum += cr.cr
-        ma3Sum += cr.cr
-        ma4Sum += cr.cr
+        ma1Sum += cr.cr;
+        ma2Sum += cr.cr;
+        ma3Sum += cr.cr;
+        ma4Sum += cr.cr;
         if (i >= params[0] + params[1] - 2) {
-          ma1List.push(ma1Sum / params[1])
+          ma1List.push(ma1Sum / params[1]);
           if (i >= params[0] + params[1] + ma1ForwardPeriod - 3) {
-            cr.ma1 = ma1List[ma1List.length - 1 - ma1ForwardPeriod]
+            cr.ma1 = ma1List[ma1List.length - 1 - ma1ForwardPeriod];
           }
-          ma1Sum -= (result[i - (params[1] - 1)].cr ?? 0)
+          ma1Sum -= result[i - (params[1] - 1)].cr ?? 0;
         }
         if (i >= params[0] + params[2] - 2) {
-          ma2List.push(ma2Sum / params[2])
+          ma2List.push(ma2Sum / params[2]);
           if (i >= params[0] + params[2] + ma2ForwardPeriod - 3) {
-            cr.ma2 = ma2List[ma2List.length - 1 - ma2ForwardPeriod]
+            cr.ma2 = ma2List[ma2List.length - 1 - ma2ForwardPeriod];
           }
-          ma2Sum -= (result[i - (params[2] - 1)].cr ?? 0)
+          ma2Sum -= result[i - (params[2] - 1)].cr ?? 0;
         }
         if (i >= params[0] + params[3] - 2) {
-          ma3List.push(ma3Sum / params[3])
+          ma3List.push(ma3Sum / params[3]);
           if (i >= params[0] + params[3] + ma3ForwardPeriod - 3) {
-            cr.ma3 = ma3List[ma3List.length - 1 - ma3ForwardPeriod]
+            cr.ma3 = ma3List[ma3List.length - 1 - ma3ForwardPeriod];
           }
-          ma3Sum -= (result[i - (params[3] - 1)].cr ?? 0)
+          ma3Sum -= result[i - (params[3] - 1)].cr ?? 0;
         }
         if (i >= params[0] + params[4] - 2) {
-          ma4List.push(ma4Sum / params[4])
+          ma4List.push(ma4Sum / params[4]);
           if (i >= params[0] + params[4] + ma4ForwardPeriod - 3) {
-            cr.ma4 = ma4List[ma4List.length - 1 - ma4ForwardPeriod]
+            cr.ma4 = ma4List[ma4List.length - 1 - ma4ForwardPeriod];
           }
-          ma4Sum -= (result[i - (params[4] - 1)].cr ?? 0)
+          ma4Sum -= result[i - (params[4] - 1)].cr ?? 0;
         }
       }
-      result.push(cr)
-    })
-    return result
+      result.push(cr);
+    });
+    return result;
   }
-}
-export default currentRatio
+};
+export default currentRatio;

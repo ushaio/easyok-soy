@@ -28,18 +28,14 @@ export default {
     { paramNameKey: 'period', precision: 0, min: 1, default: 20 },
     { paramNameKey: 'standard_deviation', precision: 2, min: 1, default: 2 }
   ],
-  BRAR: [
-    { paramNameKey: 'period', precision: 0, min: 1, default: 26 }
-  ],
+  BRAR: [{ paramNameKey: 'period', precision: 0, min: 1, default: 26 }],
   BBI: [
     { paramNameKey: 'params_1', precision: 0, min: 1, default: 3 },
     { paramNameKey: 'params_2', precision: 0, min: 1, default: 6 },
     { paramNameKey: 'params_3', precision: 0, min: 1, default: 12 },
     { paramNameKey: 'params_4', precision: 0, min: 1, default: 24 }
   ],
-  CCI: [
-    { paramNameKey: 'params_1', precision: 0, min: 1, default: 20 }
-  ],
+  CCI: [{ paramNameKey: 'params_1', precision: 0, min: 1, default: 20 }],
   CR: [
     { paramNameKey: 'params_1', precision: 0, min: 1, default: 26 },
     { paramNameKey: 'params_2', precision: 0, min: 1, default: 10 },
@@ -76,16 +72,14 @@ export default {
     { paramNameKey: 'MA2', precision: 0, min: 1, styleKey: 'lines[1].color' },
     { paramNameKey: 'MA3', precision: 0, min: 1, styleKey: 'lines[2].color' },
     { paramNameKey: 'MA4', precision: 0, min: 1, styleKey: 'lines[3].color' },
-    { paramNameKey: 'MA5', precision: 0, min: 1, styleKey: 'lines[4].color' },
+    { paramNameKey: 'MA5', precision: 0, min: 1, styleKey: 'lines[4].color' }
   ],
   MACD: [
     { paramNameKey: 'params_1', precision: 0, min: 1, default: 12 },
     { paramNameKey: 'params_2', precision: 0, min: 1, default: 26 },
     { paramNameKey: 'params_2', precision: 0, min: 1, default: 9 }
   ],
-  OBV: [
-    { paramNameKey: 'params_1', precision: 0, min: 1, default: 30 }
-  ],
+  OBV: [{ paramNameKey: 'params_1', precision: 0, min: 1, default: 30 }],
   PVT: [],
   PSY: [
     { paramNameKey: 'params_1', precision: 0, min: 1, default: 12 },
@@ -125,7 +119,7 @@ export default {
     { paramNameKey: 'MA2', precision: 0, min: 1, styleKey: 'lines[1].color' },
     { paramNameKey: 'MA3', precision: 0, min: 1, styleKey: 'lines[2].color' },
     { paramNameKey: 'MA4', precision: 0, min: 1, styleKey: 'lines[3].color' },
-    { paramNameKey: 'MA5', precision: 0, min: 1, styleKey: 'lines[4].color' },
+    { paramNameKey: 'MA5', precision: 0, min: 1, styleKey: 'lines[4].color' }
   ],
   VR: [
     { paramNameKey: 'params_1', precision: 0, min: 1, default: 26 },
@@ -136,6 +130,6 @@ export default {
     { paramNameKey: 'WR2', precision: 0, min: 1, styleKey: 'lines[1].color' },
     { paramNameKey: 'WR3', precision: 0, min: 1, styleKey: 'lines[2].color' },
     { paramNameKey: 'WR4', precision: 0, min: 1, styleKey: 'lines[3].color' },
-    { paramNameKey: 'WR5', precision: 0, min: 1, styleKey: 'lines[4].color' },
+    { paramNameKey: 'WR5', precision: 0, min: 1, styleKey: 'lines[4].color' }
   ]
-}
+};

@@ -1,6 +1,5 @@
-import { defineConfig } from 'vitepress'
-
-import pkg from '../../../package.json'
+import { defineConfig } from 'vitepress';
+import pkg from '../../../package.json';
 
 export default defineConfig({
   label: '🇨🇳 简体中文',
@@ -29,9 +28,7 @@ export default defineConfig({
           },
           {
             text: '开发指南',
-            items: [
-              { text: '本地开发', link: '/more/local-development' },
-            ]
+            items: [{ text: '本地开发', link: '/more/local-development' }]
           },
           {
             text: '社区',
@@ -45,7 +42,7 @@ export default defineConfig({
       {
         text: `V${pkg.version}`,
         items: [{ text: 'V8 文档', link: 'https://v8.klinecharts.com/zh-CN' }]
-      },
+      }
     ],
     sidebar: {
       '/guide/': [
@@ -54,7 +51,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: '简介', link: '/guide/introduction' },
-            { text: '快速上手', link: '/guide/quick-start' },
+            { text: '快速上手', link: '/guide/quick-start' }
           ]
         },
         {
@@ -65,7 +62,7 @@ export default defineConfig({
             { text: '数据', link: '/guide/data-source' },
             { text: '国际化', link: '/guide/i18n' },
             { text: '环境要求', link: '/guide/environment' },
-            { text: '快捷键', link: '/guide/hot-key' },
+            { text: '快捷键', link: '/guide/hot-key' }
           ]
         },
         {
@@ -90,10 +87,8 @@ export default defineConfig({
           text: '其它',
           collapsed: false,
           items: [
-            
             { text: '从v8到v9', link: '/guide/v8-to-v9' },
-            { text: '更新日志', link: '/guide/changelog' },
-            
+            { text: '更新日志', link: '/guide/changelog' }
           ]
         }
       ],
@@ -107,7 +102,7 @@ export default defineConfig({
         { text: '数据加载', link: '/sample/data' },
         { text: '主题', link: '/sample/theme' },
         { text: '时区', link: '/sample/timezone' },
-        { text: '多语言', link: '/sample/i18n' },
+        { text: '多语言', link: '/sample/i18n' }
       ]
     },
     docFooter: {
@@ -122,9 +117,9 @@ export default defineConfig({
     sidebarMenuLabel: '菜单',
     darkModeSwitchLabel: '主题',
     outlineTitle: '本页目录',
-    returnToTopLabel: '返回顶部',
+    returnToTopLabel: '返回顶部'
   }
-})
+});
 
 export const search = {
   root: {
@@ -140,9 +135,9 @@ export const search = {
         footer: {
           selectText: '选择',
           navigateText: '切换',
-          closeText: '关闭',
+          closeText: '关闭'
         }
       }
     }
   }
-}
+};

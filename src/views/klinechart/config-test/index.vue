@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
-import type { KLineDataItem, MyKLineChartOptions, MyKLineChartInstance } from '@/components/myKLineChartV9/types';
+import type { KLineDataItem, MyKLineChartInstance, MyKLineChartOptions } from '@/components/myKLineChartV9/types';
 
 // 页面标题
 defineOptions({
@@ -60,7 +60,7 @@ const config2: MyKLineChartOptions = {
   zoomEnabled: false
 };
 
-// 测试配置3: 完整自定义配置  
+// 测试配置3: 完整自定义配置
 const config3: MyKLineChartOptions = {
   locale: 'en-US',
   theme: 'light',
@@ -92,7 +92,7 @@ const config3: MyKLineChartOptions = {
           <h2>🔹 测试1: 默认配置</h2>
           <p>不传入任何配置参数，使用组件内置的默认配置</p>
         </div>
-        
+
         <div class="config-display">
           <h4>传入配置:</h4>
           <pre><code>{}</code></pre>
@@ -109,13 +109,7 @@ const config3: MyKLineChartOptions = {
         </div>
 
         <div class="chart-wrapper">
-          <MyKLineChartV9
-            ref="chartRef1"
-            :data="klineData"
-            :options="config1"
-            height="300px"
-            width="100%"
-          />
+          <MyKLineChartV9 ref="chartRef1" :data="klineData" :options="config1" height="300px" width="100%" />
         </div>
       </div>
 
@@ -125,7 +119,7 @@ const config3: MyKLineChartOptions = {
           <h2>🔸 测试2: 部分配置覆盖</h2>
           <p>传入部分配置参数，覆盖默认值，其余使用默认值</p>
         </div>
-        
+
         <div class="config-display">
           <h4>传入配置:</h4>
           <pre><code>{{ JSON.stringify(config2, null, 2) }}</code></pre>
@@ -141,13 +135,7 @@ const config3: MyKLineChartOptions = {
         </div>
 
         <div class="chart-wrapper">
-          <MyKLineChartV9
-            ref="chartRef2"
-            :data="klineData"
-            :options="config2"
-            height="300px"
-            width="100%"
-          />
+          <MyKLineChartV9 ref="chartRef2" :data="klineData" :options="config2" height="300px" width="100%" />
         </div>
       </div>
 
@@ -157,7 +145,7 @@ const config3: MyKLineChartOptions = {
           <h2>🔺 测试3: 完整自定义配置</h2>
           <p>传入所有配置参数，完全覆盖默认配置</p>
         </div>
-        
+
         <div class="config-display">
           <h4>传入配置:</h4>
           <pre><code>{{ JSON.stringify(config3, null, 2) }}</code></pre>
@@ -176,13 +164,7 @@ const config3: MyKLineChartOptions = {
         </div>
 
         <div class="chart-wrapper">
-          <MyKLineChartV9
-            ref="chartRef3"
-            :data="klineData"
-            :options="config3"
-            height="300px"
-            width="100%"
-          />
+          <MyKLineChartV9 ref="chartRef3" :data="klineData" :options="config3" height="300px" width="100%" />
         </div>
       </div>
     </div>
@@ -390,7 +372,7 @@ const config3: MyKLineChartOptions = {
   .config-test-page {
     padding: 15px;
   }
-  
+
   .verification-grid {
     grid-template-columns: 1fr;
   }

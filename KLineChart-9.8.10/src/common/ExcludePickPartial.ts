@@ -12,6 +12,6 @@
  * limitations under the License.
  */
 
-type ExcludePickPartial<T, K extends keyof T> = Partial<Omit<T, K>> & Pick<T, K>
+type ExcludePickPartial<T, K extends keyof T> = Partial<Omit<T, K>> & Pick<T, K>;
 
-export default ExcludePickPartial
+export default ExcludePickPartial;

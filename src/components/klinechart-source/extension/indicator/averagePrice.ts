@@ -12,10 +12,10 @@
  * limitations under the License.
  */
 
-import type { IndicatorTemplate } from '../../component/Indicator'
+import type { IndicatorTemplate } from '../../component/Indicator';
 
 interface Avp {
-  avp?: number
+  avp?: number;
 }
 
 /**
@@ -26,25 +26,23 @@ const averagePrice: IndicatorTemplate<Avp> = {
   shortName: 'AVP',
   series: 'price',
   precision: 2,
-  figures: [
-    { key: 'avp', title: 'AVP: ', type: 'line' }
-  ],
-  calc: (dataList) => {
-    let totalTurnover = 0
-    let totalVolume = 0
+  figures: [{ key: 'avp', title: 'AVP: ', type: 'line' }],
+  calc: dataList => {
+    let totalTurnover = 0;
+    let totalVolume = 0;
     return dataList.reduce((prev, kLineData) => {
-      const avp: Avp = {}
-      const turnover = kLineData.turnover ?? 0
-      const volume = kLineData.volume ?? 0
-      totalTurnover += turnover
-      totalVolume += volume
+      const avp: Avp = {};
+      const turnover = kLineData.turnover ?? 0;
+      const volume = kLineData.volume ?? 0;
+      totalTurnover += turnover;
+      totalVolume += volume;
       if (totalVolume !== 0) {
-        avp.avp = totalTurnover / totalVolume
+        avp.avp = totalTurnover / totalVolume;
       }
-      prev[kLineData.timestamp] = avp
-      return prev
-    }, {})
+      prev[kLineData.timestamp] = avp;
+      return prev;
+    }, {});
   }
-}
+};
 
-export default averagePrice
+export default averagePrice;

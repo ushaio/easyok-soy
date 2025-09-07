@@ -1,26 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { KLineChartPro, DefaultDatafeed } from '@/components/klinecharts-pro-v0';
+import { DefaultDatafeed, KLineChartPro } from '@/components/klinecharts-pro-v0';
 import type { ChartPro } from '@/components/klinecharts-pro-v0';
 
 // 导入类型定义
 import type {
-  MyKLineChartProOptions,
-  MyKLineChartProInstance,
   CustomDatafeedConfig,
-  MockDataConfig,
+  Datafeed,
   KLineDataItem,
-  SymbolInfo,
+  MockDataConfig,
+  MyKLineChartProInstance,
+  MyKLineChartProOptions,
   Period,
-  Datafeed
+  SymbolInfo
 } from './types';
-
-import {
-  DEFAULT_OPTIONS,
-  DEFAULT_SYMBOLS,
-  DEFAULT_PERIODS,
-  DEFAULT_MOCK_CONFIG
-} from './types';
+import { DEFAULT_MOCK_CONFIG, DEFAULT_OPTIONS, DEFAULT_PERIODS, DEFAULT_SYMBOLS } from './types';
 
 defineOptions({
   name: 'MyKLineChartProV0'
@@ -83,60 +77,53 @@ const mergedOptions = computed(() => ({
 
 // 计算样式
 const chartStyle = computed(() => ({
-  width: typeof mergedOptions.value.width === 'number' 
-    ? `${mergedOptions.value.width}px` 
-    : mergedOptions.value.width,
-  height: typeof mergedOptions.value.height === 'number' 
-    ? `${mergedOptions.value.height}px` 
-    : mergedOptions.value.height
+  width: typeof mergedOptions.value.width === 'number' ? `${mergedOptions.value.width}px` : mergedOptions.value.width,
+  height:
+    typeof mergedOptions.value.height === 'number' ? `${mergedOptions.value.height}px` : mergedOptions.value.height
 }));
 
 // 模拟数据生成器
 class MockDatafeed implements Datafeed {
   private config: MockDataConfig;
-  
+
   constructor(config: MockDataConfig) {
     this.config = config;
   }
 
   async searchSymbols(search?: string): Promise<SymbolInfo[]> {
     // 返回匹配的默认交易对
-    return DEFAULT_SYMBOLS.filter(symbol => 
-      !search || 
-      symbol.ticker.toLowerCase().includes(search.toLowerCase()) ||
-      symbol.name?.toLowerCase().includes(search.toLowerCase())
+    return DEFAULT_SYMBOLS.filter(
+      symbol =>
+        !search ||
+        symbol.ticker.toLowerCase().includes(search.toLowerCase()) ||
+        symbol.name?.toLowerCase().includes(search.toLowerCase())
     );
   }
 
-  async getHistoryKLineData(
-    symbol: SymbolInfo, 
-    period: Period, 
-    from: number, 
-    to: number
-  ): Promise<KLineDataItem[]> {
+  async getHistoryKLineData(symbol: SymbolInfo, period: Period, from: number, to: number): Promise<KLineDataItem[]> {
     const data: KLineDataItem[] = [];
     const periodMs = this.getPeriodMs(period);
     const { startPrice, volatility, volume, trend } = this.config;
-    
+
     let currentPrice = startPrice;
     let currentTime = from;
-    
+
     // 趋势因子
     const trendFactor = trend === 'up' ? 1.0001 : trend === 'down' ? 0.9999 : 1;
-    
+
     while (currentTime <= to) {
       // 生成OHLC数据
       const open = currentPrice;
       const change = (Math.random() - 0.5) * volatility * currentPrice;
       const close = Math.max(open + change, 0.01);
-      
+
       // 应用趋势
       currentPrice = close * trendFactor;
-      
+
       const high = Math.max(open, close) * (1 + Math.random() * volatility * 0.5);
       const low = Math.min(open, close) * (1 - Math.random() * volatility * 0.5);
       const vol = Math.floor(Math.random() * (volume.max - volume.min) + volume.min);
-      
+
       data.push({
         timestamp: currentTime,
         open: Number(open.toFixed(2)),
@@ -145,10 +132,10 @@ class MockDatafeed implements Datafeed {
         low: Number(low.toFixed(2)),
         volume: vol
       });
-      
+
       currentTime += periodMs;
     }
-    
+
     return data;
   }
 
@@ -159,7 +146,7 @@ class MockDatafeed implements Datafeed {
       const lastPrice = 50000; // 应该从最后一条数据获取
       const change = (Math.random() - 0.5) * 0.01 * lastPrice;
       const close = Math.max(lastPrice + change, 0.01);
-      
+
       const mockData: KLineDataItem = {
         timestamp: now,
         open: lastPrice,
@@ -168,10 +155,10 @@ class MockDatafeed implements Datafeed {
         low: Number((Math.min(lastPrice, close) * 0.999).toFixed(2)),
         volume: Math.floor(Math.random() * 100 + 50)
       };
-      
+
       callback(mockData);
     }, 5000); // 每5秒更新一次
-    
+
     // 存储interval用于清理
     this.intervals.set(`${symbol.ticker}-${period.text}`, interval);
   }
@@ -190,11 +177,11 @@ class MockDatafeed implements Datafeed {
   private getPeriodMs(period: Period): number {
     const { multiplier, timespan } = period;
     const baseMs = {
-      'minute': 60 * 1000,
-      'hour': 60 * 60 * 1000,
-      'day': 24 * 60 * 60 * 1000,
-      'week': 7 * 24 * 60 * 60 * 1000,
-      'month': 30 * 24 * 60 * 60 * 1000
+      minute: 60 * 1000,
+      hour: 60 * 60 * 1000,
+      day: 24 * 60 * 60 * 1000,
+      week: 7 * 24 * 60 * 60 * 1000,
+      month: 30 * 24 * 60 * 60 * 1000
     };
     return (baseMs[timespan] || baseMs.day) * multiplier;
   }
@@ -238,7 +225,7 @@ async function initChart() {
       timezone: mergedOptions.value.timezone,
       mainIndicators: mergedOptions.value.mainIndicators,
       subIndicators: mergedOptions.value.subIndicators,
-      datafeed: datafeed
+      datafeed
     };
 
     // 创建图表实例
@@ -249,18 +236,17 @@ async function initChart() {
     state.currentPeriod = mergedOptions.value.period || null;
 
     console.log('✅ Chart initialized successfully');
-    
+
     // 触发事件
     emit('chartReady', chart);
     if (mergedOptions.value.onReady) {
       mergedOptions.value.onReady();
     }
-
   } catch (error) {
     console.error('❌ Chart initialization failed:', error);
     state.error = error as Error;
     emit('error', error as Error);
-    
+
     if (mergedOptions.value.onError) {
       mergedOptions.value.onError(error as Error);
     }
@@ -302,7 +288,7 @@ function setSymbol(symbol: SymbolInfo) {
       chartInstance.value.setSymbol(symbol);
       state.currentSymbol = symbol;
       emit('symbolChange', symbol);
-      
+
       if (mergedOptions.value.onSymbolChange) {
         mergedOptions.value.onSymbolChange(symbol);
       }
@@ -319,7 +305,7 @@ function setPeriod(period: Period) {
       chartInstance.value.setPeriod(period);
       state.currentPeriod = period;
       emit('periodChange', period);
-      
+
       if (mergedOptions.value.onPeriodChange) {
         mergedOptions.value.onPeriodChange(period);
       }
@@ -421,24 +407,18 @@ defineExpose({
         <p>正在加载图表...</p>
       </div>
     </div>
-    
+
     <!-- 错误状态 -->
     <div v-else-if="state.error" class="error-overlay">
       <div class="error-content">
         <h3>图表加载失败</h3>
         <p>{{ state.error.message }}</p>
-        <button @click="initChart" class="retry-button">重试</button>
+        <button class="retry-button" @click="initChart">重试</button>
       </div>
     </div>
-    
+
     <!-- 图表容器 -->
-    <div
-      v-else
-      ref="chartContainer"
-      :id="chartId"
-      class="chart-container"
-      :style="chartStyle"
-    />
+    <div v-else :id="chartId" ref="chartContainer" class="chart-container" :style="chartStyle" />
   </div>
 </template>
 
@@ -485,8 +465,12 @@ defineExpose({
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .error-content {

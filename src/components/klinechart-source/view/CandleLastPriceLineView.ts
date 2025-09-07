@@ -12,35 +12,35 @@
  * limitations under the License.
  */
 
-import { isValid } from '../common/utils/typeChecks'
-import type YAxis from '../component/YAxis'
-
-import View from './View'
+import { isValid } from '../common/utils/typeChecks';
+import type YAxis from '../component/YAxis';
+import View from './View';
 
 export default class CandleLastPriceView extends View {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const bounding = widget.getBounding()
-    const chartStore = pane.getChart().getChartStore()
-    const priceMarkStyles = chartStore.getStyles().candle.priceMark
-    const lastPriceMarkStyles = priceMarkStyles.last
-    const lastPriceMarkLineStyles = lastPriceMarkStyles.line
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const bounding = widget.getBounding();
+    const chartStore = pane.getChart().getChartStore();
+    const priceMarkStyles = chartStore.getStyles().candle.priceMark;
+    const lastPriceMarkStyles = priceMarkStyles.last;
+    const lastPriceMarkLineStyles = lastPriceMarkStyles.line;
     if (priceMarkStyles.show && lastPriceMarkStyles.show && lastPriceMarkLineStyles.show) {
-      const yAxis = pane.getAxisComponent() as YAxis
-      const dataList = chartStore.getDataList()
-      const data = dataList[dataList.length - 1]
+      const yAxis = pane.getAxisComponent() as YAxis;
+      const dataList = chartStore.getDataList();
+      const data = dataList[dataList.length - 1];
       if (isValid(data)) {
-        const { close, open } = data
-        const comparePrice = lastPriceMarkStyles.compareRule === 'current_open' ? open : (dataList[dataList.length - 2]?.close ?? close)
-        const priceY = yAxis.convertToNicePixel(close)
-        let color = ''
+        const { close, open } = data;
+        const comparePrice =
+          lastPriceMarkStyles.compareRule === 'current_open' ? open : (dataList[dataList.length - 2]?.close ?? close);
+        const priceY = yAxis.convertToNicePixel(close);
+        let color = '';
         if (close > comparePrice) {
-          color = lastPriceMarkStyles.upColor
+          color = lastPriceMarkStyles.upColor;
         } else if (close < comparePrice) {
-          color = lastPriceMarkStyles.downColor
+          color = lastPriceMarkStyles.downColor;
         } else {
-          color = lastPriceMarkStyles.noChangeColor
+          color = lastPriceMarkStyles.noChangeColor;
         }
         this.createFigure({
           name: 'line',
@@ -56,7 +56,7 @@ export default class CandleLastPriceView extends View {
             size: lastPriceMarkLineStyles.size,
             dashedValue: lastPriceMarkLineStyles.dashedValue
           }
-        })?.draw(ctx)
+        })?.draw(ctx);
       }
     }
   }

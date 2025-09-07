@@ -12,59 +12,58 @@
  * limitations under the License.
  */
 
-import { isValid } from './utils/typeChecks'
-
-import { type EventName, type MouseTouchEvent, type MouseTouchEventCallback } from './SyntheticEvent'
+import { isValid } from './utils/typeChecks';
+import { type EventName, type MouseTouchEvent, type MouseTouchEventCallback } from './SyntheticEvent';
 
 export interface EventDispatcher {
-  dispatchEvent: (name: EventName, event: MouseTouchEvent, other?: number) => boolean
+  dispatchEvent: (name: EventName, event: MouseTouchEvent, other?: number) => boolean;
 }
 
 export default abstract class Eventful implements EventDispatcher {
-  private _children: Eventful[] = []
+  private _children: Eventful[] = [];
 
-  private readonly _callbacks = new Map<EventName, MouseTouchEventCallback>()
+  private readonly _callbacks = new Map<EventName, MouseTouchEventCallback>();
 
-  registerEvent (name: EventName, callback: MouseTouchEventCallback): this {
-    this._callbacks.set(name, callback)
-    return this
+  registerEvent(name: EventName, callback: MouseTouchEventCallback): this {
+    this._callbacks.set(name, callback);
+    return this;
   }
 
-  onEvent (name: EventName, event: MouseTouchEvent, other?: number): boolean {
-    const callback = this._callbacks.get(name)
+  onEvent(name: EventName, event: MouseTouchEvent, other?: number): boolean {
+    const callback = this._callbacks.get(name);
     if (isValid(callback) && this.checkEventOn(event)) {
-      return callback(event, other)
+      return callback(event, other);
     }
-    return false
+    return false;
   }
 
-  checkEventOn (event: MouseTouchEvent): boolean {
+  checkEventOn(event: MouseTouchEvent): boolean {
     for (const eventful of this._children) {
       if (eventful.checkEventOn(event)) {
-        return true
+        return true;
       }
     }
-    return false
+    return false;
   }
 
-  dispatchEvent (name: EventName, event: MouseTouchEvent, other?: number): boolean {
-    const start = this._children.length - 1
+  dispatchEvent(name: EventName, event: MouseTouchEvent, other?: number): boolean {
+    const start = this._children.length - 1;
     if (start > -1) {
       for (let i = start; i > -1; i--) {
         if (this._children[i].dispatchEvent(name, event, other)) {
-          return true
+          return true;
         }
       }
     }
-    return this.onEvent(name, event, other)
+    return this.onEvent(name, event, other);
   }
 
-  addChild (eventful: Eventful): this {
-    this._children.push(eventful)
-    return this
+  addChild(eventful: Eventful): this {
+    this._children.push(eventful);
+    return this;
   }
 
-  clear (): void {
-    this._children = []
+  clear(): void {
+    this._children = [];
   }
 }

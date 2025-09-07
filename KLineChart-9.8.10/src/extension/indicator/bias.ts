@@ -12,13 +12,13 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type Indicator, type IndicatorTemplate } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type Indicator, type IndicatorTemplate } from '../../component/Indicator';
 
 interface Bias {
-  bias1?: number
-  bias2?: number
-  bias3?: number
+  bias1?: number;
+  bias2?: number;
+  bias3?: number;
 }
 
 /**
@@ -36,27 +36,27 @@ const bias: IndicatorTemplate<Bias> = {
   ],
   regenerateFigures: (params: any[]) => {
     return params.map((p: number, i: number) => {
-      return { key: `bias${i + 1}`, title: `BIAS${p}: `, type: 'line' }
-    })
+      return { key: `bias${i + 1}`, title: `BIAS${p}: `, type: 'line' };
+    });
   },
   calc: (dataList: KLineData[], indicator: Indicator<Bias>) => {
-    const { calcParams: params, figures } = indicator
-    const closeSums: number[] = []
+    const { calcParams: params, figures } = indicator;
+    const closeSums: number[] = [];
     return dataList.map((kLineData: KLineData, i: number) => {
-      const bias: Bias = {}
-      const close = kLineData.close
+      const bias: Bias = {};
+      const close = kLineData.close;
       params.forEach((p, index) => {
-        closeSums[index] = (closeSums[index] ?? 0) + close
+        closeSums[index] = (closeSums[index] ?? 0) + close;
         if (i >= p - 1) {
-          const mean = closeSums[index] / params[index]
-          bias[figures[index].key] = (close - mean) / mean * 100
+          const mean = closeSums[index] / params[index];
+          bias[figures[index].key] = ((close - mean) / mean) * 100;
 
-          closeSums[index] -= dataList[i - (p - 1)].close
+          closeSums[index] -= dataList[i - (p - 1)].close;
         }
-      })
-      return bias
-    })
+      });
+      return bias;
+    });
   }
-}
+};
 
-export default bias
+export default bias;

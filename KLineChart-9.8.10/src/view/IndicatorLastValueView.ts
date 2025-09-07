@@ -12,74 +12,77 @@
  * limitations under the License.
  */
 
-import { formatPrecision, formatThousands, formatFoldDecimal } from '../common/utils/format'
-import { isNumber, isValid } from '../common/utils/typeChecks'
-
-import { eachFigures, type IndicatorFigure, type IndicatorFigureStyle } from '../component/Indicator'
-
-import View from './View'
-
-import type YAxis from '../component/YAxis'
+import { formatFoldDecimal, formatPrecision, formatThousands } from '../common/utils/format';
+import { isNumber, isValid } from '../common/utils/typeChecks';
+import { type IndicatorFigure, type IndicatorFigureStyle, eachFigures } from '../component/Indicator';
+import type YAxis from '../component/YAxis';
+import View from './View';
 
 export default class IndicatorLastValueView extends View<YAxis> {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const bounding = widget.getBounding()
-    const chartStore = pane.getChart().getChartStore()
-    const customApi = chartStore.getCustomApi()
-    const defaultStyles = chartStore.getStyles().indicator
-    const lastValueMarkStyles = defaultStyles.lastValueMark
-    const lastValueMarkTextStyles = lastValueMarkStyles.text
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const bounding = widget.getBounding();
+    const chartStore = pane.getChart().getChartStore();
+    const customApi = chartStore.getCustomApi();
+    const defaultStyles = chartStore.getStyles().indicator;
+    const lastValueMarkStyles = defaultStyles.lastValueMark;
+    const lastValueMarkTextStyles = lastValueMarkStyles.text;
     if (lastValueMarkStyles.show) {
-      const yAxis = pane.getAxisComponent()
-      const dataList = chartStore.getDataList()
-      const dataIndex = dataList.length - 1
-      const indicators = chartStore.getIndicatorStore().getInstances(pane.getId())
-      const thousandsSeparator = chartStore.getThousandsSeparator()
-      const decimalFoldThreshold = chartStore.getDecimalFoldThreshold()
+      const yAxis = pane.getAxisComponent();
+      const dataList = chartStore.getDataList();
+      const dataIndex = dataList.length - 1;
+      const indicators = chartStore.getIndicatorStore().getInstances(pane.getId());
+      const thousandsSeparator = chartStore.getThousandsSeparator();
+      const decimalFoldThreshold = chartStore.getDecimalFoldThreshold();
       indicators.forEach(indicator => {
-        const result = indicator.result
-        const indicatorData = result[dataIndex]
+        const result = indicator.result;
+        const indicatorData = result[dataIndex];
         if (isValid(indicatorData) && indicator.visible) {
-          const precision = indicator.precision
-          eachFigures(dataList, indicator, dataIndex, defaultStyles, (figure: IndicatorFigure, figureStyles: Required<IndicatorFigureStyle>) => {
-            const value = indicatorData[figure.key]
-            if (isNumber(value)) {
-              const y = yAxis.convertToNicePixel(value)
-              let text = formatPrecision(value, precision)
-              if (indicator.shouldFormatBigNumber) {
-                text = customApi.formatBigNumber(text)
-              }
-              text = formatFoldDecimal(formatThousands(text, thousandsSeparator), decimalFoldThreshold)
-              let x: number
-              let textAlign: CanvasTextAlign
-              if (yAxis.isFromZero()) {
-                x = 0
-                textAlign = 'left'
-              } else {
-                x = bounding.width
-                textAlign = 'right'
-              }
-
-              this.createFigure({
-                name: 'text',
-                attrs: {
-                  x,
-                  y,
-                  text,
-                  align: textAlign,
-                  baseline: 'middle'
-                },
-                styles: {
-                  ...lastValueMarkTextStyles,
-                  backgroundColor: figureStyles.color
+          const precision = indicator.precision;
+          eachFigures(
+            dataList,
+            indicator,
+            dataIndex,
+            defaultStyles,
+            (figure: IndicatorFigure, figureStyles: Required<IndicatorFigureStyle>) => {
+              const value = indicatorData[figure.key];
+              if (isNumber(value)) {
+                const y = yAxis.convertToNicePixel(value);
+                let text = formatPrecision(value, precision);
+                if (indicator.shouldFormatBigNumber) {
+                  text = customApi.formatBigNumber(text);
                 }
-              })?.draw(ctx)
+                text = formatFoldDecimal(formatThousands(text, thousandsSeparator), decimalFoldThreshold);
+                let x: number;
+                let textAlign: CanvasTextAlign;
+                if (yAxis.isFromZero()) {
+                  x = 0;
+                  textAlign = 'left';
+                } else {
+                  x = bounding.width;
+                  textAlign = 'right';
+                }
+
+                this.createFigure({
+                  name: 'text',
+                  attrs: {
+                    x,
+                    y,
+                    text,
+                    align: textAlign,
+                    baseline: 'middle'
+                  },
+                  styles: {
+                    ...lastValueMarkTextStyles,
+                    backgroundColor: figureStyles.color
+                  }
+                })?.draw(ctx);
+              }
             }
-          })
+          );
         }
-      })
+      });
     }
   }
 }

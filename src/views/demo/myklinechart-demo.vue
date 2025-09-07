@@ -2,72 +2,9 @@
   MyKLineChart 统一组件使用示例
   展示如何在业务页面中简单使用K线图组件
 -->
-<template>
-  <div class="kline-demo-page">
-    <!-- 最简单的使用方式 -->
-    <MyKLineChart
-      v-if="!showAdvanced"
-      @chart-ready="onChartReady"
-      @error="onError"
-      @success="onSuccess"
-    />
-
-    <!-- 高级配置使用方式 -->
-    <MyKLineChart
-      v-else
-      :symbol="tradingSymbol"
-      :current-price="marketData.price"
-      :price-change="marketData.change"
-      :price-change-percent="marketData.changePercent"
-      :high24h="marketData.high"
-      :low24h="marketData.low"
-      :volume24h="marketData.volume"
-      :initial-period="selectedPeriod"
-      :initial-chart-type="chartType"
-      :theme="isDark ? 'dark' : 'light'"
-      :width="chartWidth"
-      :height="chartHeight"
-      :show-status-panel="showStatus"
-      :enabled-indicators="presetIndicators"
-      :enable-persistence="true"
-      @chart-ready="onChartReady"
-      @period-changed="onPeriodChanged"
-      @chart-type-changed="onChartTypeChanged"
-      @indicator-toggled="onIndicatorToggled"
-      @error="onError"
-      @success="onSuccess"
-    />
-
-    <!-- 控制面板 -->
-    <div class="demo-controls">
-      <n-space>
-        <n-button @click="showAdvanced = !showAdvanced">
-          {{ showAdvanced ? '简单模式' : '高级模式' }}
-        </n-button>
-        <n-button @click="isDark = !isDark">
-          {{ isDark ? '亮色主题' : '暗色主题' }}
-        </n-button>
-        <n-button @click="showStatus = !showStatus">
-          {{ showStatus ? '隐藏状态' : '显示状态' }}
-        </n-button>
-        <n-button @click="changeSymbol">
-          切换交易对: {{ tradingSymbol }}
-        </n-button>
-      </n-space>
-    </div>
-
-    <!-- 状态显示 -->
-    <div class="demo-status">
-      <n-alert v-if="lastMessage" :type="messageType" closable @close="clearMessage">
-        {{ lastMessage }}
-      </n-alert>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { NButton, NSpace, NAlert } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { NAlert, NButton, NSpace } from 'naive-ui';
 import MyKLineChart from '@/components/myklinecharts/index.vue';
 
 // 定义页面名称
@@ -89,10 +26,10 @@ const tradingSymbol = computed(() => symbols[currentSymbolIndex.value]);
 
 // 市场数据模拟
 const marketData = ref({
-  price: 43250.50,
-  change: 1325.40,
+  price: 43250.5,
+  change: 1325.4,
   changePercent: 3.17,
-  high: 44180.00,
+  high: 44180.0,
   low: 41900.25,
   volume: 125480000
 });
@@ -179,6 +116,62 @@ const changeSymbol = () => {
   showMessage(`已切换到交易对: ${tradingSymbol.value}`, 'info');
 };
 </script>
+
+<template>
+  <div class="kline-demo-page">
+    <!-- 最简单的使用方式 -->
+    <MyKLineChart v-if="!showAdvanced" @chart-ready="onChartReady" @error="onError" @success="onSuccess" />
+
+    <!-- 高级配置使用方式 -->
+    <MyKLineChart
+      v-else
+      :symbol="tradingSymbol"
+      :current-price="marketData.price"
+      :price-change="marketData.change"
+      :price-change-percent="marketData.changePercent"
+      :high24h="marketData.high"
+      :low24h="marketData.low"
+      :volume24h="marketData.volume"
+      :initial-period="selectedPeriod"
+      :initial-chart-type="chartType"
+      :theme="isDark ? 'dark' : 'light'"
+      :width="chartWidth"
+      :height="chartHeight"
+      :show-status-panel="showStatus"
+      :enabled-indicators="presetIndicators"
+      :enable-persistence="true"
+      @chart-ready="onChartReady"
+      @period-changed="onPeriodChanged"
+      @chart-type-changed="onChartTypeChanged"
+      @indicator-toggled="onIndicatorToggled"
+      @error="onError"
+      @success="onSuccess"
+    />
+
+    <!-- 控制面板 -->
+    <div class="demo-controls">
+      <NSpace>
+        <NButton @click="showAdvanced = !showAdvanced">
+          {{ showAdvanced ? '简单模式' : '高级模式' }}
+        </NButton>
+        <NButton @click="isDark = !isDark">
+          {{ isDark ? '亮色主题' : '暗色主题' }}
+        </NButton>
+        <NButton @click="showStatus = !showStatus">
+          {{ showStatus ? '隐藏状态' : '显示状态' }}
+        </NButton>
+        <NButton @click="changeSymbol">切换交易对: {{ tradingSymbol }}</NButton>
+      </NSpace>
+    </div>
+
+    <!-- 状态显示 -->
+    <div class="demo-status">
+      <NAlert v-if="lastMessage" :type="messageType" closable @close="clearMessage">
+        {{ lastMessage }}
+      </NAlert>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .kline-demo-page {

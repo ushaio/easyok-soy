@@ -12,98 +12,95 @@
  * limitations under the License.
  */
 
-import type Bounding from '../common/Bounding'
-import { type AxisStyle, type Styles } from '../common/Styles'
-
-import { type LineAttrs } from '../extension/figure/line'
-import { type TextAttrs } from '../extension/figure/text'
-
-import { type AxisTick } from '../component/Axis'
-import type YAxis from '../component/YAxis'
-
-import AxisView from './AxisView'
+import type Bounding from '../common/Bounding';
+import { type AxisStyle, type Styles } from '../common/Styles';
+import { type LineAttrs } from '../extension/figure/line';
+import { type TextAttrs } from '../extension/figure/text';
+import { type AxisTick } from '../component/Axis';
+import type YAxis from '../component/YAxis';
+import AxisView from './AxisView';
 
 export default class YAxisView extends AxisView<YAxis> {
-  override getAxisStyles (styles: Styles): AxisStyle {
-    return styles.yAxis
+  override getAxisStyles(styles: Styles): AxisStyle {
+    return styles.yAxis;
   }
 
-  override createAxisLine (bounding: Bounding, styles: AxisStyle): LineAttrs {
-    const yAxis = this.getWidget().getPane().getAxisComponent()
-    const size = styles.axisLine.size
-    let x: number
+  override createAxisLine(bounding: Bounding, styles: AxisStyle): LineAttrs {
+    const yAxis = this.getWidget().getPane().getAxisComponent();
+    const size = styles.axisLine.size;
+    let x: number;
     if (yAxis.isFromZero()) {
-      x = 0
+      x = 0;
     } else {
-      x = bounding.width - size
+      x = bounding.width - size;
     }
     return {
       coordinates: [
         { x, y: 0 },
         { x, y: bounding.height }
       ]
-    }
+    };
   }
 
-  override createTickLines (ticks: AxisTick[], bounding: Bounding, styles: AxisStyle): LineAttrs[] {
-    const yAxis = this.getWidget().getPane().getAxisComponent()
-    const axisLineStyles = styles.axisLine
-    const tickLineStyles = styles.tickLine
+  override createTickLines(ticks: AxisTick[], bounding: Bounding, styles: AxisStyle): LineAttrs[] {
+    const yAxis = this.getWidget().getPane().getAxisComponent();
+    const axisLineStyles = styles.axisLine;
+    const tickLineStyles = styles.tickLine;
 
-    let startX = 0
-    let endX = 0
+    let startX = 0;
+    let endX = 0;
     if (yAxis.isFromZero()) {
-      startX = 0
+      startX = 0;
       if (axisLineStyles.show) {
-        startX += axisLineStyles.size
+        startX += axisLineStyles.size;
       }
-      endX = startX + tickLineStyles.length
+      endX = startX + tickLineStyles.length;
     } else {
-      startX = bounding.width
+      startX = bounding.width;
       if (axisLineStyles.show) {
-        startX -= axisLineStyles.size
+        startX -= axisLineStyles.size;
       }
-      endX = startX - tickLineStyles.length
+      endX = startX - tickLineStyles.length;
     }
     return ticks.map(tick => ({
       coordinates: [
         { x: startX, y: tick.coord },
         { x: endX, y: tick.coord }
       ]
-    }))
+    }));
   }
 
-  override createTickTexts (ticks: AxisTick[], bounding: Bounding, styles: AxisStyle): TextAttrs[] {
-    const yAxis = this.getWidget().getPane().getAxisComponent()
-    const axisLineStyles = styles.axisLine
-    const tickLineStyles = styles.tickLine
-    const tickTextStyles = styles.tickText
+  override createTickTexts(ticks: AxisTick[], bounding: Bounding, styles: AxisStyle): TextAttrs[] {
+    const yAxis = this.getWidget().getPane().getAxisComponent();
+    const axisLineStyles = styles.axisLine;
+    const tickLineStyles = styles.tickLine;
+    const tickTextStyles = styles.tickText;
 
-    let x = 0
+    let x = 0;
     if (yAxis.isFromZero()) {
-      x = tickTextStyles.marginStart
+      x = tickTextStyles.marginStart;
       if (axisLineStyles.show) {
-        x += axisLineStyles.size
+        x += axisLineStyles.size;
       }
       if (tickLineStyles.show) {
-        x += tickLineStyles.length
+        x += tickLineStyles.length;
       }
     } else {
-      x = bounding.width - tickTextStyles.marginEnd
+      x = bounding.width - tickTextStyles.marginEnd;
       if (axisLineStyles.show) {
-        x -= axisLineStyles.size
+        x -= axisLineStyles.size;
       }
       if (tickLineStyles.show) {
-        x -= tickLineStyles.length
+        x -= tickLineStyles.length;
       }
     }
-    const textAlign = this.getWidget().getPane().getAxisComponent().isFromZero() ? 'left' : 'right'
+    const textAlign = this.getWidget().getPane().getAxisComponent().isFromZero() ? 'left' : 'right';
     return ticks.map(tick => ({
       x,
       y: tick.coord,
       text: tick.text,
       align: textAlign,
       baseline: 'middle'
-    }))
+    }));
   }
 }

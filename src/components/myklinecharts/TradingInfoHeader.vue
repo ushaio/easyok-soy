@@ -1,3 +1,41 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { formatPercent, formatPrice, formatPriceChange, formatVolume } from '@/utils/myKLineChartsUtil';
+
+// 交易对信息接口
+interface TradingPairInfo {
+  symbol: string;
+  currentPrice: number;
+  priceChange: number;
+  priceChangePercent: number;
+  high24h: number;
+  low24h: number;
+  volume24h: number;
+}
+
+// 定义 props
+interface Props {
+  tradingPairInfo: TradingPairInfo;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  tradingPairInfo: () => ({
+    symbol: 'BTC-USDT',
+    currentPrice: 43250.5,
+    priceChange: 1325.4,
+    priceChangePercent: 3.17,
+    high24h: 44180.0,
+    low24h: 41900.25,
+    volume24h: 125480000
+  })
+});
+
+// 价格变化样式计算
+const priceChangeClass = computed(() => {
+  return props.tradingPairInfo.priceChange >= 0 ? 'price-up' : 'price-down';
+});
+</script>
+
 <template>
   <!-- 交易对信息头部 -->
   <div class="trading-info-header">
@@ -36,49 +74,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed } from 'vue';
-import {
-  formatPrice,
-  formatPercent,
-  formatPriceChange,
-  formatVolume
-} from '@/utils/myKLineChartsUtil';
-
-// 交易对信息接口
-interface TradingPairInfo {
-  symbol: string;
-  currentPrice: number;
-  priceChange: number;
-  priceChangePercent: number;
-  high24h: number;
-  low24h: number;
-  volume24h: number;
-}
-
-// 定义 props
-interface Props {
-  tradingPairInfo: TradingPairInfo;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  tradingPairInfo: () => ({
-    symbol: 'BTC-USDT',
-    currentPrice: 43250.50,
-    priceChange: 1325.40,
-    priceChangePercent: 3.17,
-    high24h: 44180.00,
-    low24h: 41900.25,
-    volume24h: 125480000
-  })
-});
-
-// 价格变化样式计算
-const priceChangeClass = computed(() => {
-  return props.tradingPairInfo.priceChange >= 0 ? 'price-up' : 'price-down';
-});
-</script>
 
 <style scoped>
 /* 交易信息头部样式 */

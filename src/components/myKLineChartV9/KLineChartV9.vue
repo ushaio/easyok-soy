@@ -217,12 +217,24 @@ async function createIndicators() {
 
   for (const indicator of props.indicators) {
     try {
-      const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions || null);
+      console.log(`📊 正在创建指标: ${indicator.name}`, {
+        hasPaneOptions: !!indicator.paneOptions,
+        paneOptions: indicator.paneOptions,
+        calcParams: indicator.calcParams,
+        series: (indicator as any).series
+      });
 
+      const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions || null);
+      
       if (paneId) {
         state.currentIndicators.set(indicator.name, paneId);
         emit('indicatorCreated', { name: indicator.name, paneId });
-        console.log('✅ Indicator created:', indicator.name, 'in pane:', paneId);
+        console.log(`✅ 指标创建成功: ${indicator.name} -> ${paneId}`, {
+          isMainPane: paneId === 'candle_pane',
+          paneId
+        });
+      } else {
+        console.warn(`⚠️ 指标创建失败: ${indicator.name} - paneId 为空`);
       }
 
       // 覆盖指标配置
@@ -239,6 +251,7 @@ async function createIndicators() {
         if (indicator.visible !== undefined) override.visible = indicator.visible;
 
         chartInstance.value.overrideIndicator(override, paneId);
+        console.log(`🔧 指标配置覆盖: ${indicator.name}`, override);
       }
     } catch (error) {
       console.error(`❌ Failed to create indicator ${indicator.name}:`, error);

@@ -4,9 +4,9 @@
  * KLineChart 简化构建测试脚本
  */
 
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,12 +39,12 @@ if (fs.existsSync(OUTPUT_DIR)) {
 const sourceDistDir = path.join(SOURCE_DIR, 'dist');
 if (fs.existsSync(sourceDistDir)) {
   console.log('✅ 源码已构建，dist目录存在');
-  
+
   // 检查关键构建文件
   const esmFile = path.join(sourceDistDir, 'index.esm.js');
   const cjsFile = path.join(sourceDistDir, 'index.cjs');
   const dtsFile = path.join(sourceDistDir, 'index.d.ts');
-  
+
   console.log('ESM文件:', fs.existsSync(esmFile) ? '✅存在' : '❌不存在');
   console.log('CJS文件:', fs.existsSync(cjsFile) ? '✅存在' : '❌不存在');
   console.log('类型文件:', fs.existsSync(dtsFile) ? '✅存在' : '❌不存在');

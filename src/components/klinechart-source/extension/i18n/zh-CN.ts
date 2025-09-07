@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import type { Locales } from '../../Options'
+import type { Locales } from '../../Options';
 
 const zhCN: Locales = {
   time: '时间：',
@@ -30,6 +30,6 @@ const zhCN: Locales = {
   week: '周',
   month: '月',
   year: '年'
-}
+};
 
-export default zhCN
+export default zhCN;

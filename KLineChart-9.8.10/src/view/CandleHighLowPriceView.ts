@@ -12,77 +12,81 @@
  * limitations under the License.
  */
 
-import type Coordinate from '../common/Coordinate'
-import type VisibleData from '../common/VisibleData'
-import { type CandleHighLowPriceMarkStyle } from '../common/Styles'
-
-import ChildrenView from './ChildrenView'
-
-import { formatPrecision, formatThousands, formatFoldDecimal } from '../common/utils/format'
-import { isValid } from '../common/utils/typeChecks'
+import type Coordinate from '../common/Coordinate';
+import type VisibleData from '../common/VisibleData';
+import { type CandleHighLowPriceMarkStyle } from '../common/Styles';
+import { formatFoldDecimal, formatPrecision, formatThousands } from '../common/utils/format';
+import { isValid } from '../common/utils/typeChecks';
+import ChildrenView from './ChildrenView';
 
 export default class CandleHighLowPriceView extends ChildrenView {
-  override drawImp (ctx: CanvasRenderingContext2D): void {
-    const widget = this.getWidget()
-    const pane = widget.getPane()
-    const chartStore = pane.getChart().getChartStore()
-    const priceMarkStyles = chartStore.getStyles().candle.priceMark
-    const highPriceMarkStyles = priceMarkStyles.high
-    const lowPriceMarkStyles = priceMarkStyles.low
+  override drawImp(ctx: CanvasRenderingContext2D): void {
+    const widget = this.getWidget();
+    const pane = widget.getPane();
+    const chartStore = pane.getChart().getChartStore();
+    const priceMarkStyles = chartStore.getStyles().candle.priceMark;
+    const highPriceMarkStyles = priceMarkStyles.high;
+    const lowPriceMarkStyles = priceMarkStyles.low;
     if (priceMarkStyles.show && (highPriceMarkStyles.show || lowPriceMarkStyles.show)) {
-      const thousandsSeparator = chartStore.getThousandsSeparator()
-      const decimalFoldThreshold = chartStore.getDecimalFoldThreshold()
-      const precision = chartStore.getPrecision()
-      const yAxis = pane.getAxisComponent()
-      let high = Number.MIN_SAFE_INTEGER
-      let highX = 0
-      let low = Number.MAX_SAFE_INTEGER
-      let lowX = 0
+      const thousandsSeparator = chartStore.getThousandsSeparator();
+      const decimalFoldThreshold = chartStore.getDecimalFoldThreshold();
+      const precision = chartStore.getPrecision();
+      const yAxis = pane.getAxisComponent();
+      let high = Number.MIN_SAFE_INTEGER;
+      let highX = 0;
+      let low = Number.MAX_SAFE_INTEGER;
+      let lowX = 0;
       this.eachChildren((data: VisibleData) => {
-        const { data: kLineData, x } = data
+        const { data: kLineData, x } = data;
         if (isValid(kLineData)) {
           if (high < kLineData.high) {
-            high = kLineData.high
-            highX = x
+            high = kLineData.high;
+            highX = x;
           }
           if (low > kLineData.low) {
-            low = kLineData.low
-            lowX = x
+            low = kLineData.low;
+            lowX = x;
           }
         }
-      })
-      const highY = yAxis.convertToPixel(high)
-      const lowY = yAxis.convertToPixel(low)
+      });
+      const highY = yAxis.convertToPixel(high);
+      const lowY = yAxis.convertToPixel(low);
       if (highPriceMarkStyles.show && high !== Number.MIN_SAFE_INTEGER) {
         this._drawMark(
           ctx,
-          formatFoldDecimal(formatThousands(formatPrecision(high, precision.price), thousandsSeparator), decimalFoldThreshold),
+          formatFoldDecimal(
+            formatThousands(formatPrecision(high, precision.price), thousandsSeparator),
+            decimalFoldThreshold
+          ),
           { x: highX, y: highY },
           highY < lowY ? [-2, -5] : [2, 5],
           highPriceMarkStyles
-        )
+        );
       }
       if (lowPriceMarkStyles.show && low !== Number.MAX_SAFE_INTEGER) {
         this._drawMark(
           ctx,
-          formatFoldDecimal(formatThousands(formatPrecision(low, precision.price), thousandsSeparator), decimalFoldThreshold),
+          formatFoldDecimal(
+            formatThousands(formatPrecision(low, precision.price), thousandsSeparator),
+            decimalFoldThreshold
+          ),
           { x: lowX, y: lowY },
           highY < lowY ? [2, 5] : [-2, -5],
           lowPriceMarkStyles
-        )
+        );
       }
     }
   }
 
-  private _drawMark (
+  private _drawMark(
     ctx: CanvasRenderingContext2D,
     text: string,
     coordinate: Coordinate,
     offsets: number[],
     styles: CandleHighLowPriceMarkStyle
   ): void {
-    const startX = coordinate.x
-    const startY = coordinate.y + offsets[0]
+    const startX = coordinate.x;
+    const startY = coordinate.y + offsets[0];
     this.createFigure({
       name: 'line',
       attrs: {
@@ -93,23 +97,23 @@ export default class CandleHighLowPriceView extends ChildrenView {
         ]
       },
       styles: { color: styles.color }
-    })?.draw(ctx)
+    })?.draw(ctx);
 
-    let lineEndX: number
-    let textStartX: number
-    let textAlign: string
-    const { width } = this.getWidget().getBounding()
+    let lineEndX: number;
+    let textStartX: number;
+    let textAlign: string;
+    const { width } = this.getWidget().getBounding();
     if (startX > width / 2) {
-      lineEndX = startX - 5
-      textStartX = lineEndX - styles.textOffset
-      textAlign = 'right'
+      lineEndX = startX - 5;
+      textStartX = lineEndX - styles.textOffset;
+      textAlign = 'right';
     } else {
-      lineEndX = startX + 5
-      textAlign = 'left'
-      textStartX = lineEndX + styles.textOffset
+      lineEndX = startX + 5;
+      textAlign = 'left';
+      textStartX = lineEndX + styles.textOffset;
     }
 
-    const y = startY + offsets[1]
+    const y = startY + offsets[1];
     this.createFigure({
       name: 'line',
       attrs: {
@@ -120,7 +124,7 @@ export default class CandleHighLowPriceView extends ChildrenView {
         ]
       },
       styles: { color: styles.color }
-    })?.draw(ctx)
+    })?.draw(ctx);
     this.createFigure({
       name: 'text',
       attrs: {
@@ -136,6 +140,6 @@ export default class CandleHighLowPriceView extends ChildrenView {
         family: styles.textFamily,
         weight: styles.textWeight
       }
-    })?.draw(ctx)
+    })?.draw(ctx);
   }
 }

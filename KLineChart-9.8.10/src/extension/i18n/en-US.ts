@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-import { type Locales } from '../../Options'
+import { type Locales } from '../../Options';
 
 const enUS: Locales = {
   time: 'Time: ',
@@ -23,6 +23,6 @@ const enUS: Locales = {
   volume: 'Volume: ',
   turnover: 'Turnover: ',
   change: 'Change: '
-}
+};
 
-export default enUS
+export default enUS;

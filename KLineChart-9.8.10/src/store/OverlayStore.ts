@@ -12,51 +12,49 @@
  * limitations under the License.
  */
 
-import type Nullable from '../common/Nullable'
-import { UpdateLevel } from '../common/Updater'
-import { type MouseTouchEvent } from '../common/SyntheticEvent'
-import { isFunction, isValid, isString, isBoolean, isNumber, isArray } from '../common/utils/typeChecks'
-import { createId } from '../common/utils/id'
-import { LoadDataType } from '../common/LoadDataCallback'
-
-import { type OverlayCreate, type OverlayRemove } from '../component/Overlay'
-import type OverlayImp from '../component/Overlay'
-import { OVERLAY_ID_PREFIX, OVERLAY_ACTIVE_Z_LEVEL } from '../component/Overlay'
-
-import { getOverlayInnerClass } from '../extension/overlay/index'
-
-import type ChartStore from './ChartStore'
-
-import { PaneIdConstants } from '../pane/types'
+import type Nullable from '../common/Nullable';
+import { UpdateLevel } from '../common/Updater';
+import { type MouseTouchEvent } from '../common/SyntheticEvent';
+import { isArray, isBoolean, isFunction, isNumber, isString, isValid } from '../common/utils/typeChecks';
+import { createId } from '../common/utils/id';
+import { LoadDataType } from '../common/LoadDataCallback';
+import { type OverlayCreate, type OverlayRemove } from '../component/Overlay';
+import type OverlayImp from '../component/Overlay';
+import { OVERLAY_ACTIVE_Z_LEVEL, OVERLAY_ID_PREFIX } from '../component/Overlay';
+import { getOverlayInnerClass } from '../extension/overlay/index';
+import { PaneIdConstants } from '../pane/types';
+import type ChartStore from './ChartStore';
 
 export interface ProgressOverlayInfo {
-  paneId: string
-  instance: OverlayImp
-  appointPaneFlag: boolean
+  paneId: string;
+  instance: OverlayImp;
+  appointPaneFlag: boolean;
 }
 
 export const enum EventOverlayInfoFigureType {
-  None, Point, Other
+  None,
+  Point,
+  Other
 }
 
 export interface EventOverlayInfo {
-  paneId: string
-  instance: Nullable<OverlayImp>
-  figureType: EventOverlayInfoFigureType
-  figureKey: string
-  figureIndex: number
-  attrsIndex: number
+  paneId: string;
+  instance: Nullable<OverlayImp>;
+  figureType: EventOverlayInfoFigureType;
+  figureKey: string;
+  figureIndex: number;
+  attrsIndex: number;
 }
 
 export default class OverlayStore {
-  private readonly _chartStore: ChartStore
+  private readonly _chartStore: ChartStore;
 
-  private _instances = new Map<string, OverlayImp[]>()
+  private _instances = new Map<string, OverlayImp[]>();
 
   /**
    * Overlay information in painting
    */
-  private _progressInstanceInfo: Nullable<ProgressOverlayInfo> = null
+  private _progressInstanceInfo: Nullable<ProgressOverlayInfo> = null;
 
   /**
    * Overlay information by the mouse pressed
@@ -68,7 +66,7 @@ export default class OverlayStore {
     figureKey: '',
     figureIndex: -1,
     attrsIndex: -1
-  }
+  };
 
   /**
    * Overlay information by hover
@@ -80,7 +78,7 @@ export default class OverlayStore {
     figureKey: '',
     figureIndex: -1,
     attrsIndex: -1
-  }
+  };
 
   /**
    * Overlay information by the mouse click
@@ -92,225 +90,242 @@ export default class OverlayStore {
     figureKey: '',
     figureIndex: -1,
     attrsIndex: -1
+  };
+
+  constructor(chartStore: ChartStore) {
+    this._chartStore = chartStore;
   }
 
-  constructor (chartStore: ChartStore) {
-    this._chartStore = chartStore
-  }
-
-  private _overrideInstance (instance: OverlayImp, overlay: Partial<OverlayCreate>): [boolean, boolean] {
+  private _overrideInstance(instance: OverlayImp, overlay: Partial<OverlayCreate>): [boolean, boolean] {
     const {
-      id, groupId, points, styles, lock, visible,
-      zLevel, mode, modeSensitivity, extendData,
-      onDrawStart, onDrawing,
-      onDrawEnd, onClick, onDoubleClick, onRightClick,
-      onPressedMoveStart, onPressedMoving, onPressedMoveEnd,
-      onMouseEnter, onMouseLeave,
-      onRemoved, onSelected, onDeselected
-    } = overlay
-    let updateFlag = false
-    let sortFlag = false
+      id,
+      groupId,
+      points,
+      styles,
+      lock,
+      visible,
+      zLevel,
+      mode,
+      modeSensitivity,
+      extendData,
+      onDrawStart,
+      onDrawing,
+      onDrawEnd,
+      onClick,
+      onDoubleClick,
+      onRightClick,
+      onPressedMoveStart,
+      onPressedMoving,
+      onPressedMoveEnd,
+      onMouseEnter,
+      onMouseLeave,
+      onRemoved,
+      onSelected,
+      onDeselected
+    } = overlay;
+    let updateFlag = false;
+    let sortFlag = false;
     if (isString(id)) {
-      instance.setId(id)
+      instance.setId(id);
     }
     if (isString(groupId)) {
-      instance.setGroupId(groupId)
+      instance.setGroupId(groupId);
     }
     if (isArray(points) && instance.setPoints(points)) {
-      updateFlag = true
+      updateFlag = true;
     }
     if (isValid(styles) && instance.setStyles(styles)) {
-      updateFlag = true
+      updateFlag = true;
     }
     if (isBoolean(lock)) {
-      instance.setLock(lock)
+      instance.setLock(lock);
     }
     if (isBoolean(visible) && instance.setVisible(visible)) {
-      updateFlag = true
+      updateFlag = true;
     }
     if (isNumber(zLevel) && instance.setZLevel(zLevel)) {
-      updateFlag = true
-      sortFlag = true
+      updateFlag = true;
+      sortFlag = true;
     }
     if (isValid(mode)) {
-      instance.setMode(mode)
+      instance.setMode(mode);
     }
     if (isNumber(modeSensitivity)) {
-      instance.setModeSensitivity(modeSensitivity)
+      instance.setModeSensitivity(modeSensitivity);
     }
     if (extendData !== undefined && instance.setExtendData(extendData)) {
-      updateFlag = true
+      updateFlag = true;
     }
     if (onDrawStart !== undefined) {
-      instance.setOnDrawStartCallback(onDrawStart)
+      instance.setOnDrawStartCallback(onDrawStart);
     }
     if (onDrawing !== undefined) {
-      instance.setOnDrawingCallback(onDrawing)
+      instance.setOnDrawingCallback(onDrawing);
     }
     if (onDrawEnd !== undefined) {
-      instance.setOnDrawEndCallback(onDrawEnd)
+      instance.setOnDrawEndCallback(onDrawEnd);
     }
     if (onClick !== undefined) {
-      instance.setOnClickCallback(onClick)
+      instance.setOnClickCallback(onClick);
     }
     if (onDoubleClick !== undefined) {
-      instance.setOnDoubleClickCallback(onDoubleClick)
+      instance.setOnDoubleClickCallback(onDoubleClick);
     }
     if (onRightClick !== undefined) {
-      instance.setOnRightClickCallback(onRightClick)
+      instance.setOnRightClickCallback(onRightClick);
     }
     if (onPressedMoveStart !== undefined) {
-      instance.setOnPressedMoveStartCallback(onPressedMoveStart)
+      instance.setOnPressedMoveStartCallback(onPressedMoveStart);
     }
     if (onPressedMoving !== undefined) {
-      instance.setOnPressedMovingCallback(onPressedMoving)
+      instance.setOnPressedMovingCallback(onPressedMoving);
     }
     if (onPressedMoveEnd !== undefined) {
-      instance.setOnPressedMoveEndCallback(onPressedMoveEnd)
+      instance.setOnPressedMoveEndCallback(onPressedMoveEnd);
     }
     if (onMouseEnter !== undefined) {
-      instance.setOnMouseEnterCallback(onMouseEnter)
+      instance.setOnMouseEnterCallback(onMouseEnter);
     }
     if (onMouseLeave !== undefined) {
-      instance.setOnMouseLeaveCallback(onMouseLeave)
+      instance.setOnMouseLeaveCallback(onMouseLeave);
     }
     if (onRemoved !== undefined) {
-      instance.setOnRemovedCallback(onRemoved)
+      instance.setOnRemovedCallback(onRemoved);
     }
     if (onSelected !== undefined) {
-      instance.setOnSelectedCallback(onSelected)
+      instance.setOnSelectedCallback(onSelected);
     }
     if (onDeselected !== undefined) {
-      instance.setOnDeselectedCallback(onDeselected)
+      instance.setOnDeselectedCallback(onDeselected);
     }
-    return [updateFlag, sortFlag]
+    return [updateFlag, sortFlag];
   }
 
-  getInstanceById (id: string): Nullable<OverlayImp> {
+  getInstanceById(id: string): Nullable<OverlayImp> {
     for (const entry of this._instances) {
-      const paneShapes = entry[1]
-      const overlay = paneShapes.find(s => s.id === id)
+      const paneShapes = entry[1];
+      const overlay = paneShapes.find(s => s.id === id);
       if (isValid(overlay)) {
-        return overlay
+        return overlay;
       }
     }
     if (this._progressInstanceInfo !== null) {
       if (this._progressInstanceInfo.instance.id === id) {
-        return this._progressInstanceInfo.instance
+        return this._progressInstanceInfo.instance;
       }
     }
-    return null
+    return null;
   }
 
-  private _sort (paneId?: string): void {
+  private _sort(paneId?: string): void {
     if (isString(paneId)) {
-      this._instances.get(paneId)?.sort((o1, o2) => o1.zLevel - o2.zLevel)
+      this._instances.get(paneId)?.sort((o1, o2) => o1.zLevel - o2.zLevel);
     } else {
       this._instances.forEach(paneInstances => {
-        paneInstances.sort((o1, o2) => o1.zLevel - o2.zLevel)
-      })
+        paneInstances.sort((o1, o2) => o1.zLevel - o2.zLevel);
+      });
     }
   }
 
-  addInstances (overlays: OverlayCreate[], paneId: string, appointPaneFlag: boolean): Array<Nullable<string>> {
+  addInstances(overlays: OverlayCreate[], paneId: string, appointPaneFlag: boolean): Array<Nullable<string>> {
     const ids = overlays.map(overlay => {
-      const id = overlay.id ?? createId(OVERLAY_ID_PREFIX)
+      const id = overlay.id ?? createId(OVERLAY_ID_PREFIX);
       if (this.getInstanceById(id) === null) {
-        const OverlayClazz = getOverlayInnerClass(overlay.name)
+        const OverlayClazz = getOverlayInnerClass(overlay.name);
         if (OverlayClazz !== null) {
-          const instance = new OverlayClazz()
-          instance.setPaneId(paneId)
-          const groupId = overlay.groupId ?? id
-          overlay.id = id
-          overlay.groupId = groupId
-          this._overrideInstance(instance, overlay)
+          const instance = new OverlayClazz();
+          instance.setPaneId(paneId);
+          const groupId = overlay.groupId ?? id;
+          overlay.id = id;
+          overlay.groupId = groupId;
+          this._overrideInstance(instance, overlay);
           if (instance.isDrawing()) {
-            this._progressInstanceInfo = { paneId, instance, appointPaneFlag }
+            this._progressInstanceInfo = { paneId, instance, appointPaneFlag };
           } else {
             if (!this._instances.has(paneId)) {
-              this._instances.set(paneId, [])
+              this._instances.set(paneId, []);
             }
-            this._instances.get(paneId)?.push(instance)
+            this._instances.get(paneId)?.push(instance);
           }
           if (instance.isStart()) {
-            instance.onDrawStart?.(({ overlay: instance }))
+            instance.onDrawStart?.({ overlay: instance });
           }
-          return id
+          return id;
         }
       }
-      return null
-    })
+      return null;
+    });
     if (ids.some(id => id !== null)) {
-      this._sort()
-      const chart = this._chartStore.getChart()
-      chart.updatePane(UpdateLevel.Overlay, paneId)
-      chart.updatePane(UpdateLevel.Overlay, PaneIdConstants.X_AXIS)
+      this._sort();
+      const chart = this._chartStore.getChart();
+      chart.updatePane(UpdateLevel.Overlay, paneId);
+      chart.updatePane(UpdateLevel.Overlay, PaneIdConstants.X_AXIS);
     }
-    return ids
+    return ids;
   }
 
-  getProgressInstanceInfo (): Nullable<ProgressOverlayInfo> {
-    return this._progressInstanceInfo
+  getProgressInstanceInfo(): Nullable<ProgressOverlayInfo> {
+    return this._progressInstanceInfo;
   }
 
-  progressInstanceComplete (): void {
+  progressInstanceComplete(): void {
     if (this._progressInstanceInfo !== null) {
-      const { instance, paneId } = this._progressInstanceInfo
+      const { instance, paneId } = this._progressInstanceInfo;
       if (!instance.isDrawing()) {
         if (!this._instances.has(paneId)) {
-          this._instances.set(paneId, [])
+          this._instances.set(paneId, []);
         }
-        this._instances.get(paneId)?.push(instance)
-        this._sort(paneId)
-        this._progressInstanceInfo = null
+        this._instances.get(paneId)?.push(instance);
+        this._sort(paneId);
+        this._progressInstanceInfo = null;
       }
     }
   }
 
-  updateProgressInstanceInfo (paneId: string, appointPaneFlag?: boolean): void {
+  updateProgressInstanceInfo(paneId: string, appointPaneFlag?: boolean): void {
     if (this._progressInstanceInfo !== null) {
       if (isBoolean(appointPaneFlag) && appointPaneFlag) {
-        this._progressInstanceInfo.appointPaneFlag = appointPaneFlag
+        this._progressInstanceInfo.appointPaneFlag = appointPaneFlag;
       }
-      this._progressInstanceInfo.paneId = paneId
-      this._progressInstanceInfo.instance.setPaneId(paneId)
+      this._progressInstanceInfo.paneId = paneId;
+      this._progressInstanceInfo.instance.setPaneId(paneId);
     }
   }
 
-  getInstances (paneId?: string): OverlayImp[] {
+  getInstances(paneId?: string): OverlayImp[] {
     if (!isString(paneId)) {
-      let instances: OverlayImp[] = []
+      let instances: OverlayImp[] = [];
       this._instances.forEach(paneInstances => {
-        instances = instances.concat(paneInstances)
-      })
-      return instances
+        instances = instances.concat(paneInstances);
+      });
+      return instances;
     }
-    return this._instances.get(paneId) ?? []
+    return this._instances.get(paneId) ?? [];
   }
 
-  override (overlay: Partial<OverlayCreate>): void {
-    const { id, groupId, name } = overlay
-    let updateFlag = false
-    let sortFlag = false
+  override(overlay: Partial<OverlayCreate>): void {
+    const { id, groupId, name } = overlay;
+    let updateFlag = false;
+    let sortFlag = false;
 
     const setFlag: (instance: OverlayImp) => void = (instance: OverlayImp) => {
-      const flags = this._overrideInstance(instance, overlay)
+      const flags = this._overrideInstance(instance, overlay);
       if (flags[0]) {
-        updateFlag = true
+        updateFlag = true;
       }
       if (flags[1]) {
-        sortFlag = true
+        sortFlag = true;
       }
-    }
+    };
 
     if (isString(id)) {
-      const instance = this.getInstanceById(id)
+      const instance = this.getInstanceById(id);
       if (instance !== null) {
-        setFlag(instance)
+        setFlag(instance);
       }
     } else {
-      const nameValid = isString(name)
-      const groupIdValid = isString(groupId)
+      const nameValid = isString(name);
+      const groupIdValid = isString(groupId);
       this._instances.forEach(paneInstances => {
         paneInstances.forEach(instance => {
           if (
@@ -318,199 +333,206 @@ export default class OverlayStore {
             (groupIdValid && instance.groupId === groupId) ||
             (!nameValid && !groupIdValid)
           ) {
-            setFlag(instance)
+            setFlag(instance);
           }
-        })
-      })
+        });
+      });
       if (this._progressInstanceInfo !== null) {
-        const progressInstance = this._progressInstanceInfo.instance
+        const progressInstance = this._progressInstanceInfo.instance;
         if (
           (nameValid && progressInstance.name === name) ||
           (groupIdValid && progressInstance.groupId === groupId) ||
           (!nameValid && !groupIdValid)
         ) {
-          setFlag(progressInstance)
+          setFlag(progressInstance);
         }
       }
     }
     if (sortFlag) {
-      this._sort()
+      this._sort();
     }
     if (updateFlag) {
-      this._chartStore.getChart().updatePane(UpdateLevel.Overlay)
+      this._chartStore.getChart().updatePane(UpdateLevel.Overlay);
     }
   }
 
-  removeInstance (overlayRemove?: OverlayRemove): void {
-    const match: ((remove: OverlayRemove, overlay: OverlayImp) => boolean) = (remove: OverlayRemove, overlay: OverlayImp) => {
+  removeInstance(overlayRemove?: OverlayRemove): void {
+    const match: (remove: OverlayRemove, overlay: OverlayImp) => boolean = (
+      remove: OverlayRemove,
+      overlay: OverlayImp
+    ) => {
       if (isString(remove.id)) {
         if (overlay.id !== remove.id) {
-          return false
+          return false;
         }
-      } else {
-        if (isString(remove.groupId)) {
-          if (overlay.groupId !== remove.groupId) {
-            return false
-          }
-        } else {
-          if (isString(remove.name)) {
-            if (overlay.name !== remove.name) {
-              return false
-            }
-          }
+      } else if (isString(remove.groupId)) {
+        if (overlay.groupId !== remove.groupId) {
+          return false;
+        }
+      } else if (isString(remove.name)) {
+        if (overlay.name !== remove.name) {
+          return false;
         }
       }
-      return true
-    }
+      return true;
+    };
 
-    const updatePaneIds: string[] = []
-    const overlayRemoveValid = isValid(overlayRemove)
+    const updatePaneIds: string[] = [];
+    const overlayRemoveValid = isValid(overlayRemove);
     if (this._progressInstanceInfo !== null) {
-      const { instance } = this._progressInstanceInfo
-      if (
-        !overlayRemoveValid ||
-        (overlayRemoveValid && match(overlayRemove, instance))
-      ) {
-        updatePaneIds.push(this._progressInstanceInfo.paneId)
-        instance.onRemoved?.({ overlay: instance })
-        this._progressInstanceInfo = null
+      const { instance } = this._progressInstanceInfo;
+      if (!overlayRemoveValid || (overlayRemoveValid && match(overlayRemove, instance))) {
+        updatePaneIds.push(this._progressInstanceInfo.paneId);
+        instance.onRemoved?.({ overlay: instance });
+        this._progressInstanceInfo = null;
       }
     }
     if (overlayRemoveValid) {
-      const instances = new Map<string, OverlayImp[]>()
+      const instances = new Map<string, OverlayImp[]>();
       for (const entry of this._instances) {
-        const paneInstances = entry[1]
+        const paneInstances = entry[1];
         const newPaneInstances = paneInstances.filter(instance => {
           if (match(overlayRemove, instance)) {
             if (!updatePaneIds.includes(entry[0])) {
-              updatePaneIds.push(entry[0])
+              updatePaneIds.push(entry[0]);
             }
-            instance.onRemoved?.({ overlay: instance })
-            return false
+            instance.onRemoved?.({ overlay: instance });
+            return false;
           }
-          return true
-        })
+          return true;
+        });
         if (newPaneInstances.length > 0) {
-          instances.set(entry[0], newPaneInstances)
+          instances.set(entry[0], newPaneInstances);
         }
       }
-      this._instances = instances
+      this._instances = instances;
     } else {
       this._instances.forEach((paneInstances, paneId) => {
-        updatePaneIds.push(paneId)
+        updatePaneIds.push(paneId);
         paneInstances.forEach(instance => {
-          instance.onRemoved?.({ overlay: instance })
-        })
-      })
-      this._instances.clear()
+          instance.onRemoved?.({ overlay: instance });
+        });
+      });
+      this._instances.clear();
     }
     if (updatePaneIds.length > 0) {
-      const chart = this._chartStore.getChart()
+      const chart = this._chartStore.getChart();
       updatePaneIds.forEach(paneId => {
-        chart.updatePane(UpdateLevel.Overlay, paneId)
-      })
-      chart.updatePane(UpdateLevel.Overlay, PaneIdConstants.X_AXIS)
+        chart.updatePane(UpdateLevel.Overlay, paneId);
+      });
+      chart.updatePane(UpdateLevel.Overlay, PaneIdConstants.X_AXIS);
     }
   }
 
-  setPressedInstanceInfo (info: EventOverlayInfo): void {
-    this._pressedInstanceInfo = info
+  setPressedInstanceInfo(info: EventOverlayInfo): void {
+    this._pressedInstanceInfo = info;
   }
 
-  getPressedInstanceInfo (): EventOverlayInfo {
-    return this._pressedInstanceInfo
+  getPressedInstanceInfo(): EventOverlayInfo {
+    return this._pressedInstanceInfo;
   }
 
-  updatePointPosition (dataChangeLength: number, type?: LoadDataType): void {
+  updatePointPosition(dataChangeLength: number, type?: LoadDataType): void {
     if (dataChangeLength > 0) {
-      const dataList = this._chartStore.getDataList()
+      const dataList = this._chartStore.getDataList();
       this._instances.forEach(overlays => {
         overlays.forEach(o => {
-          const points = o.points
+          const points = o.points;
           points.forEach(point => {
             if (!isValid(point.timestamp) && isValid(point.dataIndex)) {
               if (type === LoadDataType.Forward) {
-                point.dataIndex = point.dataIndex + dataChangeLength
+                point.dataIndex += dataChangeLength;
               }
-              const data = dataList[point.dataIndex]
-              point.timestamp = data?.timestamp
+              const data = dataList[point.dataIndex];
+              point.timestamp = data?.timestamp;
             }
-          })
-        })
-      })
+          });
+        });
+      });
     }
   }
 
-  setHoverInstanceInfo (info: EventOverlayInfo, event: MouseTouchEvent): void {
-    const { instance, figureType, figureKey, figureIndex } = this._hoverInstanceInfo
-    if (
-      instance?.id !== info.instance?.id ||
-      figureType !== info.figureType ||
-      figureIndex !== info.figureIndex
-    ) {
-      this._hoverInstanceInfo = info
+  setHoverInstanceInfo(info: EventOverlayInfo, event: MouseTouchEvent): void {
+    const { instance, figureType, figureKey, figureIndex } = this._hoverInstanceInfo;
+    if (instance?.id !== info.instance?.id || figureType !== info.figureType || figureIndex !== info.figureIndex) {
+      this._hoverInstanceInfo = info;
       if (instance?.id !== info.instance?.id) {
-        let ignoreUpdateFlag = false
-        let sortFlag = false
+        let ignoreUpdateFlag = false;
+        let sortFlag = false;
         if (instance !== null) {
-          sortFlag = true
+          sortFlag = true;
           if (isFunction(instance.onMouseLeave)) {
-            instance.onMouseLeave({ overlay: instance, figureKey, figureIndex, ...event })
-            ignoreUpdateFlag = true
+            instance.onMouseLeave({ overlay: instance, figureKey, figureIndex, ...event });
+            ignoreUpdateFlag = true;
           }
         }
 
         if (info.instance !== null) {
-          sortFlag = true
-          info.instance.setZLevel(OVERLAY_ACTIVE_Z_LEVEL)
+          sortFlag = true;
+          info.instance.setZLevel(OVERLAY_ACTIVE_Z_LEVEL);
           if (isFunction(info.instance.onMouseEnter)) {
-            info.instance.onMouseEnter({ overlay: info.instance, figureKey: info.figureKey, figureIndex: info.figureIndex, ...event })
-            ignoreUpdateFlag = true
+            info.instance.onMouseEnter({
+              overlay: info.instance,
+              figureKey: info.figureKey,
+              figureIndex: info.figureIndex,
+              ...event
+            });
+            ignoreUpdateFlag = true;
           }
         }
         if (sortFlag) {
-          this._sort()
+          this._sort();
         }
         if (!ignoreUpdateFlag) {
-          this._chartStore.getChart().updatePane(UpdateLevel.Overlay)
+          this._chartStore.getChart().updatePane(UpdateLevel.Overlay);
         }
       }
     }
   }
 
-  getHoverInstanceInfo (): EventOverlayInfo {
-    return this._hoverInstanceInfo
+  getHoverInstanceInfo(): EventOverlayInfo {
+    return this._hoverInstanceInfo;
   }
 
-  setClickInstanceInfo (info: EventOverlayInfo, event: MouseTouchEvent): void {
-    const { paneId, instance, figureType, figureKey, figureIndex } = this._clickInstanceInfo
+  setClickInstanceInfo(info: EventOverlayInfo, event: MouseTouchEvent): void {
+    const { paneId, instance, figureType, figureKey, figureIndex } = this._clickInstanceInfo;
     if (!(info.instance?.isDrawing() ?? false)) {
-      info.instance?.onClick?.({ overlay: info.instance, figureKey: info.figureKey, figureIndex: info.figureIndex, ...event })
+      info.instance?.onClick?.({
+        overlay: info.instance,
+        figureKey: info.figureKey,
+        figureIndex: info.figureIndex,
+        ...event
+      });
     }
     if (instance?.id !== info.instance?.id || figureType !== info.figureType || figureIndex !== info.figureIndex) {
-      this._clickInstanceInfo = info
+      this._clickInstanceInfo = info;
       if (instance?.id !== info.instance?.id) {
-        instance?.onDeselected?.({ overlay: instance, figureKey, figureIndex, ...event })
-        info.instance?.onSelected?.({ overlay: info.instance, figureKey: info.figureKey, figureIndex: info.figureIndex, ...event })
-        const chart = this._chartStore.getChart()
-        chart.updatePane(UpdateLevel.Overlay, info.paneId)
+        instance?.onDeselected?.({ overlay: instance, figureKey, figureIndex, ...event });
+        info.instance?.onSelected?.({
+          overlay: info.instance,
+          figureKey: info.figureKey,
+          figureIndex: info.figureIndex,
+          ...event
+        });
+        const chart = this._chartStore.getChart();
+        chart.updatePane(UpdateLevel.Overlay, info.paneId);
         if (paneId !== info.paneId) {
-          chart.updatePane(UpdateLevel.Overlay, paneId)
+          chart.updatePane(UpdateLevel.Overlay, paneId);
         }
-        chart.updatePane(UpdateLevel.Overlay, PaneIdConstants.X_AXIS)
+        chart.updatePane(UpdateLevel.Overlay, PaneIdConstants.X_AXIS);
       }
     }
   }
 
-  getClickInstanceInfo (): EventOverlayInfo {
-    return this._clickInstanceInfo
+  getClickInstanceInfo(): EventOverlayInfo {
+    return this._clickInstanceInfo;
   }
 
-  isEmpty (): boolean {
-    return this._instances.size === 0 && this._progressInstanceInfo === null
+  isEmpty(): boolean {
+    return this._instances.size === 0 && this._progressInstanceInfo === null;
   }
 
-  isDrawing (): boolean {
-    return this._progressInstanceInfo !== null && (this._progressInstanceInfo?.instance.isDrawing() ?? false)
+  isDrawing(): boolean {
+    return this._progressInstanceInfo !== null && (this._progressInstanceInfo?.instance.isDrawing() ?? false);
   }
 }

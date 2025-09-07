@@ -25,53 +25,73 @@
  */
 
 import {
-  LineType, PolygonType, TooltipShowRule, TooltipShowType, TooltipIconPosition,
-  CandleType, YAxisPosition, YAxisType, CandleTooltipRectPosition
-} from './common/Styles'
-import type Nullable from './common/Nullable'
-
-import { logError, logTag, logWarn } from './common/utils/logger'
-
+  CandleTooltipRectPosition,
+  CandleType,
+  LineType,
+  PolygonType,
+  TooltipIconPosition,
+  TooltipShowRule,
+  TooltipShowType,
+  YAxisPosition,
+  YAxisType
+} from './common/Styles';
+import type Nullable from './common/Nullable';
+import { logError, logTag, logWarn } from './common/utils/logger';
 import {
-  clone, merge, isString, isNumber, isValid, isObject, isArray, isFunction, isBoolean
-} from './common/utils/typeChecks'
-import { formatValue, formatPrecision, formatBigNumber, formatDate, formatThousands, formatFoldDecimal } from './common/utils/format'
-import { calcTextWidth } from './common/utils/canvas'
-import { ActionType } from './common/Action'
-import { IndicatorSeries } from './component/Indicator'
-import { OverlayMode } from './component/Overlay'
-
-import { type Options, FormatDateType } from './Options'
-import ChartImp, { type Chart, DomPosition } from './Chart'
-
-import { checkCoordinateOnArc, drawArc } from './extension/figure/arc'
-import { checkCoordinateOnCircle, drawCircle } from './extension/figure/circle'
+  clone,
+  isArray,
+  isBoolean,
+  isFunction,
+  isNumber,
+  isObject,
+  isString,
+  isValid,
+  merge
+} from './common/utils/typeChecks';
 import {
-  checkCoordinateOnLine, drawLine,
-  getLinearYFromSlopeIntercept, getLinearSlopeIntercept, getLinearYFromCoordinates
-} from './extension/figure/line'
-import { checkCoordinateOnPolygon, drawPolygon } from './extension/figure/polygon'
-import { checkCoordinateOnRect, drawRect } from './extension/figure/rect'
-import { drawRectText } from './extension/figure/rectText'
-import { checkCoordinateOnText, drawText } from './extension/figure/text'
+  formatBigNumber,
+  formatDate,
+  formatFoldDecimal,
+  formatPrecision,
+  formatThousands,
+  formatValue
+} from './common/utils/format';
+import { calcTextWidth } from './common/utils/canvas';
+import { ActionType } from './common/Action';
+import { IndicatorSeries } from './component/Indicator';
+import { OverlayMode } from './component/Overlay';
+import { FormatDateType, type Options } from './Options';
+import ChartImp, { type Chart, DomPosition } from './Chart';
+import { checkCoordinateOnArc, drawArc } from './extension/figure/arc';
+import { checkCoordinateOnCircle, drawCircle } from './extension/figure/circle';
+import {
+  checkCoordinateOnLine,
+  drawLine,
+  getLinearSlopeIntercept,
+  getLinearYFromCoordinates,
+  getLinearYFromSlopeIntercept
+} from './extension/figure/line';
+import { checkCoordinateOnPolygon, drawPolygon } from './extension/figure/polygon';
+import { checkCoordinateOnRect, drawRect } from './extension/figure/rect';
+import { drawRectText } from './extension/figure/rectText';
+import { checkCoordinateOnText, drawText } from './extension/figure/text';
+import { getFigureClass, getSupportedFigures, registerFigure } from './extension/figure/index';
+import { getSupportedIndicators, registerIndicator } from './extension/indicator/index';
+import { getSupportedLocales, registerLocale } from './extension/i18n/index';
+import { getOverlayClass, getSupportedOverlays, registerOverlay } from './extension/overlay/index';
+import { registerStyles } from './extension/styles/index';
+import { registerXAxis } from './extension/x-axis';
+import { registerYAxis } from './extension/y-axis';
 
-import { registerFigure, getSupportedFigures, getFigureClass } from './extension/figure/index'
-import { registerIndicator, getSupportedIndicators } from './extension/indicator/index'
-import { registerLocale, getSupportedLocales } from './extension/i18n/index'
-import { registerOverlay, getOverlayClass, getSupportedOverlays } from './extension/overlay/index'
-import { registerStyles } from './extension/styles/index'
-import { registerXAxis } from './extension/x-axis'
-import { registerYAxis } from './extension/y-axis'
-
-const instances = new Map<string, ChartImp>()
-let chartBaseId = 1
+const instances = new Map<string, ChartImp>();
+let chartBaseId = 1;
 
 /**
  * Chart version
  * @return {string}
  */
-function version (): string {
-  return '__VERSION__'
+function version(): string {
+  return '__VERSION__';
 }
 
 /**
@@ -80,51 +100,55 @@ function version (): string {
  * @param options
  * @returns {Chart}
  */
-function init (ds: HTMLElement | string, options?: Options): Nullable<Chart> {
-  logTag()
-  let dom: Nullable<HTMLElement>
+function init(ds: HTMLElement | string, options?: Options): Nullable<Chart> {
+  logTag();
+  let dom: Nullable<HTMLElement>;
   if (isString(ds)) {
-    dom = document.getElementById(ds)
+    dom = document.getElementById(ds);
   } else {
-    dom = ds
+    dom = ds;
   }
   if (dom === null) {
-    logError('', '', 'The chart cannot be initialized correctly. Please check the parameters. The chart container cannot be null and child elements need to be added!!!')
-    return null
+    logError(
+      '',
+      '',
+      'The chart cannot be initialized correctly. Please check the parameters. The chart container cannot be null and child elements need to be added!!!'
+    );
+    return null;
   }
-  let chart = instances.get(dom.id)
+  let chart = instances.get(dom.id);
   if (isValid(chart)) {
-    logWarn('', '', 'The chart has been initialized on the dom！！！')
-    return chart
+    logWarn('', '', 'The chart has been initialized on the dom！！！');
+    return chart;
   }
-  const id = `k_line_chart_${chartBaseId++}`
-  chart = new ChartImp(dom, options)
-  chart.id = id
-  dom.setAttribute('k-line-chart-id', id)
-  instances.set(id, chart)
-  return chart
+  const id = `k_line_chart_${chartBaseId++}`;
+  chart = new ChartImp(dom, options);
+  chart.id = id;
+  dom.setAttribute('k-line-chart-id', id);
+  instances.set(id, chart);
+  return chart;
 }
 
 /**
  * Destroy chart instance
  * @param dcs
  */
-function dispose (dcs: HTMLElement | Chart | string): void {
-  let id: Nullable<string>
+function dispose(dcs: HTMLElement | Chart | string): void {
+  let id: Nullable<string>;
   if (dcs instanceof ChartImp) {
-    id = dcs.id
+    id = dcs.id;
   } else {
-    let dom: Nullable<HTMLElement>
+    let dom: Nullable<HTMLElement>;
     if (isString(dcs)) {
-      dom = document.getElementById(dcs)
+      dom = document.getElementById(dcs);
     } else {
-      dom = dcs as HTMLElement
+      dom = dcs as HTMLElement;
     }
-    id = dom?.getAttribute('k-line-chart-id') ?? null
+    id = dom?.getAttribute('k-line-chart-id') ?? null;
   }
   if (id !== null) {
-    instances.get(id)?.destroy()
-    instances.delete(id)
+    instances.get(id)?.destroy();
+    instances.delete(id);
   }
 }
 
@@ -161,18 +185,38 @@ const utils = {
   drawRect,
   drawText,
   drawRectText
-}
+};
 
 export {
-  version, init, dispose,
-  registerFigure, getSupportedFigures, getFigureClass,
-  registerIndicator, getSupportedIndicators,
-  registerOverlay, getSupportedOverlays, getOverlayClass,
-  registerLocale, getSupportedLocales,
+  version,
+  init,
+  dispose,
+  registerFigure,
+  getSupportedFigures,
+  getFigureClass,
+  registerIndicator,
+  getSupportedIndicators,
+  registerOverlay,
+  getSupportedOverlays,
+  getOverlayClass,
+  registerLocale,
+  getSupportedLocales,
   registerStyles,
-  registerXAxis, registerYAxis,
+  registerXAxis,
+  registerYAxis,
   utils,
-  LineType, PolygonType, TooltipShowRule, TooltipShowType, TooltipIconPosition, CandleTooltipRectPosition,
-  CandleType, YAxisPosition, YAxisType, FormatDateType,
-  DomPosition, ActionType, IndicatorSeries, OverlayMode
-}
+  LineType,
+  PolygonType,
+  TooltipShowRule,
+  TooltipShowType,
+  TooltipIconPosition,
+  CandleTooltipRectPosition,
+  CandleType,
+  YAxisPosition,
+  YAxisType,
+  FormatDateType,
+  DomPosition,
+  ActionType,
+  IndicatorSeries,
+  OverlayMode
+};

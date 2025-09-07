@@ -12,15 +12,15 @@
  * limitations under the License.
  */
 
-export function throttle (func: (...args: any[]) => any, wait?: number): () => void {
-  let previous = 0
+export function throttle(func: (...args: any[]) => any, wait?: number): () => void {
+  let previous = 0;
   return function () {
-    const now = Date.now()
+    const now = Date.now();
     if (now - previous > (wait ?? 20)) {
-      func.apply(this, arguments)
-      previous = now
+      func.apply(this, arguments);
+      previous = now;
     }
-  }
+  };
 }
 
 // export function memoize<R1 = any, R2 = any> (func: (...args: any[]) => R1, resolver?: (...args: any[]) => R2): (...args: any[]) => R1 {

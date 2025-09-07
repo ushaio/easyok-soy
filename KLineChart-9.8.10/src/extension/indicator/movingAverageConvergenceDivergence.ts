@@ -12,17 +12,19 @@
  * limitations under the License.
  */
 
-import type KLineData from '../../common/KLineData'
-import { type IndicatorStyle, PolygonType } from '../../common/Styles'
-
-import { formatValue } from '../../common/utils/format'
-
-import { type Indicator, type IndicatorTemplate, type IndicatorFigureStylesCallbackData } from '../../component/Indicator'
+import type KLineData from '../../common/KLineData';
+import { type IndicatorStyle, PolygonType } from '../../common/Styles';
+import { formatValue } from '../../common/utils/format';
+import {
+  type Indicator,
+  type IndicatorFigureStylesCallbackData,
+  type IndicatorTemplate
+} from '../../component/Indicator';
 
 interface Macd {
-  dif?: number
-  dea?: number
-  macd?: number
+  dif?: number;
+  dea?: number;
+  macd?: number;
 }
 
 /**
@@ -46,66 +48,66 @@ const movingAverageConvergenceDivergence: IndicatorTemplate<Macd> = {
       type: 'bar',
       baseValue: 0,
       styles: (data: IndicatorFigureStylesCallbackData<Macd>, indicator: Indicator, defaultStyles: IndicatorStyle) => {
-        const { prev, current } = data
-        const prevMacd = prev.indicatorData?.macd ?? Number.MIN_SAFE_INTEGER
-        const currentMacd = current.indicatorData?.macd ?? Number.MIN_SAFE_INTEGER
-        let color: string
+        const { prev, current } = data;
+        const prevMacd = prev.indicatorData?.macd ?? Number.MIN_SAFE_INTEGER;
+        const currentMacd = current.indicatorData?.macd ?? Number.MIN_SAFE_INTEGER;
+        let color: string;
         if (currentMacd > 0) {
-          color = formatValue(indicator.styles, 'bars[0].upColor', (defaultStyles.bars)[0].upColor) as string
+          color = formatValue(indicator.styles, 'bars[0].upColor', defaultStyles.bars[0].upColor) as string;
         } else if (currentMacd < 0) {
-          color = formatValue(indicator.styles, 'bars[0].downColor', (defaultStyles.bars)[0].downColor) as string
+          color = formatValue(indicator.styles, 'bars[0].downColor', defaultStyles.bars[0].downColor) as string;
         } else {
-          color = formatValue(indicator.styles, 'bars[0].noChangeColor', (defaultStyles.bars)[0].noChangeColor) as string
+          color = formatValue(indicator.styles, 'bars[0].noChangeColor', defaultStyles.bars[0].noChangeColor) as string;
         }
-        const style = prevMacd < currentMacd ? PolygonType.Stroke : PolygonType.Fill
-        return { style, color, borderColor: color }
+        const style = prevMacd < currentMacd ? PolygonType.Stroke : PolygonType.Fill;
+        return { style, color, borderColor: color };
       }
     }
   ],
   calc: (dataList: KLineData[], indicator: Indicator<Macd>) => {
-    const params = indicator.calcParams as number[]
-    let closeSum = 0
-    let emaShort: number
-    let emaLong: number
-    let dif = 0
-    let difSum = 0
-    let dea = 0
-    const maxPeriod = Math.max(params[0], params[1])
+    const params = indicator.calcParams as number[];
+    let closeSum = 0;
+    let emaShort: number;
+    let emaLong: number;
+    let dif = 0;
+    let difSum = 0;
+    let dea = 0;
+    const maxPeriod = Math.max(params[0], params[1]);
     return dataList.map((kLineData: KLineData, i: number) => {
-      const macd: Macd = {}
-      const close = kLineData.close
-      closeSum += close
+      const macd: Macd = {};
+      const close = kLineData.close;
+      closeSum += close;
       if (i >= params[0] - 1) {
         if (i > params[0] - 1) {
-          emaShort = (2 * close + (params[0] - 1) * emaShort) / (params[0] + 1)
+          emaShort = (2 * close + (params[0] - 1) * emaShort) / (params[0] + 1);
         } else {
-          emaShort = closeSum / params[0]
+          emaShort = closeSum / params[0];
         }
       }
       if (i >= params[1] - 1) {
         if (i > params[1] - 1) {
-          emaLong = (2 * close + (params[1] - 1) * emaLong) / (params[1] + 1)
+          emaLong = (2 * close + (params[1] - 1) * emaLong) / (params[1] + 1);
         } else {
-          emaLong = closeSum / params[1]
+          emaLong = closeSum / params[1];
         }
       }
       if (i >= maxPeriod - 1) {
-        dif = emaShort - emaLong
-        macd.dif = dif
-        difSum += dif
+        dif = emaShort - emaLong;
+        macd.dif = dif;
+        difSum += dif;
         if (i >= maxPeriod + params[2] - 2) {
           if (i > maxPeriod + params[2] - 2) {
-            dea = (dif * 2 + dea * (params[2] - 1)) / (params[2] + 1)
+            dea = (dif * 2 + dea * (params[2] - 1)) / (params[2] + 1);
           } else {
-            dea = difSum / params[2]
+            dea = difSum / params[2];
           }
-          macd.macd = (dif - dea) * 2
-          macd.dea = dea
+          macd.macd = (dif - dea) * 2;
+          macd.dea = dea;
         }
       }
-      return macd
-    })
+      return macd;
+    });
   }
-}
+};
 
-export default movingAverageConvergenceDivergence
+export default movingAverageConvergenceDivergence;

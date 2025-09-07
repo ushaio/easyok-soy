@@ -10,95 +10,12 @@
   - 智能分页数据加载
   - 状态信息展示
 -->
-<template>
-  <div class="kline-source-demo">
-    <!-- 顶部控制面板 -->
-    <n-card class="control-panel" :bordered="false">
-      <div class="control-row">
-        <div class="control-item">
-          <n-text class="control-label">交易所：</n-text>
-          <n-select
-            v-model:value="selectedExchangeCode"
-            :options="exchangeOptions"
-            placeholder="选择交易所"
-            style="width: 120px"
-            @update:value="onExchangeChange"
-          />
-        </div>
-        
-        <div class="control-item">
-          <n-text class="control-label">交易对：</n-text>
-          <n-select
-            v-model:value="selectedSymbol"
-            :options="symbolOptions"
-            placeholder="选择交易对"
-            style="width: 150px"
-            filterable
-            @update:value="onSymbolChange"
-          />
-        </div>
-        
-        <div class="control-item">
-          <n-button
-            type="primary"
-            :loading="isLoading"
-            :disabled="!selectedExchangeCode || !selectedSymbol"
-            @click="fetchRealKLineData"
-          >
-            {{ isLoading ? '加载中...' : '加载API数据' }}
-          </n-button>
-        </div>
-        
-        <div class="control-item">
-          <n-button
-            type="default"
-            :loading="isLoading"
-            @click="loadLocalKLineData"
-          >
-            使用本地数据
-          </n-button>
-        </div>
-        
-        <div class="control-item">
-          <n-text depth="3" style="font-size: 12px">
-            数据源：{{ isUsingRealAPI ? '真实API' : '本地JSON' }}
-          </n-text>
-        </div>
-      </div>
-    </n-card>
-
-    <!-- MyKLineChart 统一组件 -->
-    <MyKLineChart
-      ref="myKLineChartRef"
-      :trading-pair-info="tradingPairInfo"
-      :chart-config="chartConfig"
-      :klineData="klineData"
-      :width="'100%'"
-      :height="chartHeight"
-      :show-status-panel="true"
-      :enable-persistence="true"
-      @chart-ready="onChartReady"
-      @chart-error="onChartError"
-      @chart-destroyed="onChartDestroyed"
-      @data-loaded="onDataLoaded"
-      @loading-status="onLoadingStatus"
-      @loading-error="onLoadingError"
-      @request-more-data="onRequestMoreData"
-      @period-changed="onPeriodChanged"
-      @chart-type-changed="onChartTypeChanged"
-      @indicator-toggled="onIndicatorToggled"
-      @success="onSuccess"
-      @error="onError"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { NCard, NSelect, NButton, NText, useMessage } from 'naive-ui';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NButton, NCard, NSelect, NText, useMessage } from 'naive-ui';
+import { convertKlineDataToChartFormat, getKlineData } from '@/api/kline';
 import { version } from '@/components/klinechart-source';
 import MyKLineChart from '@/components/myklinecharts/index.vue';
-import { getKlineData, convertKlineDataToChartFormat } from '@/api/kline';
 
 // 页面标题
 defineOptions({
@@ -213,10 +130,10 @@ const tradingPairInfo = ref({
 const onExchangeChange = (exchangeCode: string) => {
   console.log('📈 交易所选择变化:', exchangeCode);
   selectedExchangeCode.value = exchangeCode;
-  
+
   // 保存到本地存储
   localStorage.setItem('kline-demo-exchange', exchangeCode);
-  
+
   // 交易所变化时可以更新可用的交易对列表（根据需要）
 };
 
@@ -224,10 +141,10 @@ const onExchangeChange = (exchangeCode: string) => {
 const onSymbolChange = (symbol: string) => {
   console.log('💱 交易对选择变化:', symbol);
   selectedSymbol.value = symbol;
-  
+
   // 保存到本地存储
   localStorage.setItem('kline-demo-symbol', symbol);
-  
+
   // 更新交易对信息对象
   tradingPairInfo.value.symbol = symbol;
 };
@@ -243,13 +160,13 @@ const fetchRealKLineData = async () => {
   try {
     isLoading.value = true;
     isUsingRealAPI.value = true;
-    
+
     // 保存API模式状态到本地存储
     localStorage.setItem('kline-demo-api-mode', 'true');
-    
+
     // 使用组件当前的时间周期
     const currentPeriod = myKLineChartRef.value?.getCurrentPeriod() || chartConfig.value.initialPeriod;
-    
+
     console.log('📡 开始获取真实K线数据...', {
       exchange: selectedExchangeCode.value,
       symbol: selectedSymbol.value,
@@ -267,12 +184,12 @@ const fetchRealKLineData = async () => {
       // 转换为图表格式
       const chartData = convertKlineDataToChartFormat(response.data);
       klineData.value = chartData;
-      
+
       // 更新交易对信息（基于真实数据计算）
       if (chartData.length > 0) {
         const latestData = chartData[chartData.length - 1];
         const prevData = chartData[chartData.length - 2];
-        
+
         tradingPairInfo.value = {
           symbol: selectedSymbol.value,
           currentPrice: latestData.close,
@@ -287,7 +204,7 @@ const fetchRealKLineData = async () => {
       console.log('✅ 真实K线数据加载完成:', {
         数据量: chartData.length,
         最新价格: tradingPairInfo.value.currentPrice,
-        涨跌幅: tradingPairInfo.value.priceChangePercent.toFixed(2) + '%'
+        涨跌幅: `${tradingPairInfo.value.priceChangePercent.toFixed(2)}%`
       });
     } else {
       console.error('❌ API返回数据格式错误:', response);
@@ -295,11 +212,11 @@ const fetchRealKLineData = async () => {
     }
   } catch (error) {
     console.error('❌ 获取真实K线数据失败:', error);
-    
+
     // 显示友好的错误提示
     const errorMessage = error instanceof Error ? error.message : '未知错误';
     message.error(`获取API数据失败: ${errorMessage}`);
-    
+
     // 保持API模式状态，不降级到本地数据
     // 用户可以手动重试或切换到其他交易所/交易对
   } finally {
@@ -323,19 +240,18 @@ const getDataSourceUrl = (period: string) => {
     return '/src/views/demo/klinechartsource/klinedata-1min.json';
   } else if (['1d', '1w', '1M'].includes(period)) {
     return '/src/views/demo/klinechartsource/klinedata.json';
-  } else {
-    // 其他周期使用日线数据
-    console.warn(`⚠️ 周期 ${period} 暂无对应粒度数据，使用日线数据替代`);
-    return '/src/views/demo/klinechartsource/klinedata.json';
   }
+  // 其他周期使用日线数据
+  console.warn(`⚠️ 周期 ${period} 暂无对应粒度数据，使用日线数据替代`);
+  return '/src/views/demo/klinechartsource/klinedata.json';
 };
 
-//加载K线数据（本地JSON数据）
+// 加载K线数据（本地JSON数据）
 const loadKLineData = async (period: string = '1d') => {
   try {
     isLoading.value = true;
     isUsingRealAPI.value = false; // 标记为本地数据
-    
+
     // 保存本地数据模式状态到本地存储
     localStorage.setItem('kline-demo-api-mode', 'false');
     console.log('📡 开始加载本地K线数据...', period);
@@ -355,7 +271,7 @@ const loadKLineData = async (period: string = '1d') => {
     if (klineData.value.length > 0) {
       const latestData = klineData.value[klineData.value.length - 1];
       const prevData = klineData.value[klineData.value.length - 2];
-      
+
       tradingPairInfo.value = {
         symbol: selectedSymbol.value,
         currentPrice: latestData.close,
@@ -372,7 +288,7 @@ const loadKLineData = async (period: string = '1d') => {
       数据源: dataUrl,
       数据量: klineData.value.length,
       最新价格: tradingPairInfo.value.currentPrice,
-      涨跌幅: tradingPairInfo.value.priceChangePercent.toFixed(2) + '%',
+      涨跌幅: `${tradingPairInfo.value.priceChangePercent.toFixed(2)}%`,
       时间范围: {
         开始: new Date(klineData.value[0]?.timestamp).toLocaleString(),
         结束: new Date(klineData.value[klineData.value.length - 1]?.timestamp).toLocaleString()
@@ -387,17 +303,17 @@ const loadKLineData = async (period: string = '1d') => {
 };
 
 // 处理更多数据请求（由SmartPaginationLoader组件发起）
-const onRequestMoreData = async (params: { 
-  symbol: string; 
-  period: string; 
+const onRequestMoreData = async (params: {
+  symbol: string;
+  period: string;
   exchange: string;
   type: string;
-  before?: string; 
+  before?: string;
   after?: string;
-  limit?: number; 
+  limit?: number;
 }) => {
   console.log('📊 收到分页数据请求:', params);
-  
+
   if (isUsingRealAPI.value && params.exchange) {
     // 使用真实API获取分页数据
     try {
@@ -423,10 +339,10 @@ const onRequestMoreData = async (params: {
 
       if (response.data && response.data.length > 0) {
         console.log(`✅ API返回${params.type}数据: ${response.data.length}条`);
-        
+
         // 转换数据格式
         const chartData = convertKlineDataToChartFormat(response.data);
-        
+
         // 根据请求类型调用对应的方法
         const chartRef = myKLineChartRef.value;
         if (chartRef && chartRef.smartLoaderRef) {
@@ -487,7 +403,7 @@ const onLoadingError = (error: string) => {
 // 交互事件
 const onPeriodChanged = async (period: string) => {
   console.log('📅 时间周期变化:', period);
-  
+
   // 只在真实API模式下主动重新获取数据
   // 本地数据模式下，SmartPaginationLoader会自动处理周期切换
   if (isUsingRealAPI.value && selectedExchangeCode.value && selectedSymbol.value) {
@@ -495,7 +411,7 @@ const onPeriodChanged = async (period: string) => {
     try {
       isLoading.value = true;
       console.log('🔄 周期切换，重新获取API数据...');
-      
+
       const response = await getKlineData({
         exchange: selectedExchangeCode.value,
         symbol: selectedSymbol.value,
@@ -566,6 +482,81 @@ console.log('🚀 K线图源码演示页面已加载');
 console.log('📊 klinecharts版本:', version);
 console.log('🔧 数据由业务页面提供，组件不再内置数据源');
 </script>
+
+<template>
+  <div class="kline-source-demo">
+    <!-- 顶部控制面板 -->
+    <NCard class="control-panel" :bordered="false">
+      <div class="control-row">
+        <div class="control-item">
+          <NText class="control-label">交易所：</NText>
+          <NSelect
+            v-model:value="selectedExchangeCode"
+            :options="exchangeOptions"
+            placeholder="选择交易所"
+            style="width: 120px"
+            @update:value="onExchangeChange"
+          />
+        </div>
+
+        <div class="control-item">
+          <NText class="control-label">交易对：</NText>
+          <NSelect
+            v-model:value="selectedSymbol"
+            :options="symbolOptions"
+            placeholder="选择交易对"
+            style="width: 150px"
+            filterable
+            @update:value="onSymbolChange"
+          />
+        </div>
+
+        <div class="control-item">
+          <NButton
+            type="primary"
+            :loading="isLoading"
+            :disabled="!selectedExchangeCode || !selectedSymbol"
+            @click="fetchRealKLineData"
+          >
+            {{ isLoading ? '加载中...' : '加载API数据' }}
+          </NButton>
+        </div>
+
+        <div class="control-item">
+          <NButton type="default" :loading="isLoading" @click="loadLocalKLineData">使用本地数据</NButton>
+        </div>
+
+        <div class="control-item">
+          <NText depth="3" style="font-size: 12px">数据源：{{ isUsingRealAPI ? '真实API' : '本地JSON' }}</NText>
+        </div>
+      </div>
+    </NCard>
+
+    <!-- MyKLineChart 统一组件 -->
+    <MyKLineChart
+      ref="myKLineChartRef"
+      :trading-pair-info="tradingPairInfo"
+      :chart-config="chartConfig"
+      :kline-data="klineData"
+      width="100%"
+      :height="chartHeight"
+      :show-status-panel="true"
+      :enable-persistence="true"
+      @chart-ready="onChartReady"
+      @chart-error="onChartError"
+      @chart-destroyed="onChartDestroyed"
+      @data-loaded="onDataLoaded"
+      @loading-status="onLoadingStatus"
+      @loading-error="onLoadingError"
+      @request-more-data="onRequestMoreData"
+      @period-changed="onPeriodChanged"
+      @chart-type-changed="onChartTypeChanged"
+      @indicator-toggled="onIndicatorToggled"
+      @success="onSuccess"
+      @error="onError"
+    />
+  </div>
+</template>
 
 <style scoped>
 /* 控制面板样式 */

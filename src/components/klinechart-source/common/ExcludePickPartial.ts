@@ -12,8 +12,8 @@
  * limitations under the License.
  */
 
-import type PickRequired from './PickRequired'
+import type PickRequired from './PickRequired';
 
-type ExcludePickPartial<T, K extends keyof T> = PickRequired<Partial<T>, K>
+type ExcludePickPartial<T, K extends keyof T> = PickRequired<Partial<T>, K>;
 
-export default ExcludePickPartial
+export default ExcludePickPartial;

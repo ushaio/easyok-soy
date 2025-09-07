@@ -12,28 +12,28 @@
  * limitations under the License.
  */
 
-import type Nullable from './Nullable'
-import type KLineData from './KLineData'
+import type Nullable from './Nullable';
+import type KLineData from './KLineData';
 
 export interface Margin {
-  marginLeft: number
-  marginTop: number
-  marginRight: number
-  marginBottom: number
+  marginLeft: number;
+  marginTop: number;
+  marginRight: number;
+  marginBottom: number;
 }
 
 export interface Padding {
-  paddingLeft: number
-  paddingTop: number
-  paddingRight: number
-  paddingBottom: number
+  paddingLeft: number;
+  paddingTop: number;
+  paddingRight: number;
+  paddingBottom: number;
 }
 
 export interface Offset {
-  offsetLeft: number
-  offsetTop: number
-  offsetRight: number
-  offsetBottom: number
+  offsetLeft: number;
+  offsetTop: number;
+  offsetRight: number;
+  offsetBottom: number;
 }
 
 /**
@@ -45,18 +45,18 @@ export enum LineType {
 }
 
 export interface LineStyle {
-  style: LineType
-  size: number
-  color: string
-  dashedValue: number[]
+  style: LineType;
+  size: number;
+  color: string;
+  dashedValue: number[];
 }
 
 export interface SmoothLineStyle extends LineStyle {
-  smooth: boolean | number
+  smooth: boolean | number;
 }
 
 export interface StateLineStyle extends LineStyle {
-  show: boolean
+  show: boolean;
 }
 
 export enum PolygonType {
@@ -66,49 +66,49 @@ export enum PolygonType {
 }
 
 export interface PolygonStyle {
-  style: PolygonType
-  color: string | CanvasGradient
-  borderColor: string
-  borderSize: number
-  borderStyle: LineType
-  borderDashedValue: number[]
+  style: PolygonType;
+  color: string | CanvasGradient;
+  borderColor: string;
+  borderSize: number;
+  borderStyle: LineType;
+  borderDashedValue: number[];
 }
 
 export interface RectStyle extends PolygonStyle {
-  borderRadius: number
+  borderRadius: number;
 }
 
 export interface TextStyle extends Padding {
-  style: PolygonType
-  color: string
-  size: number
-  family: string
-  weight: number | string
-  borderStyle: LineType
-  borderDashedValue: number[]
-  borderSize: number
-  borderColor: string
-  borderRadius: number
-  backgroundColor: string | CanvasGradient
+  style: PolygonType;
+  color: string;
+  size: number;
+  family: string;
+  weight: number | string;
+  borderStyle: LineType;
+  borderDashedValue: number[];
+  borderSize: number;
+  borderColor: string;
+  borderRadius: number;
+  backgroundColor: string | CanvasGradient;
 }
 
 /**
  * @deprecated
  * Starting from v10, it will be deleted
  */
-export type RectTextStyle = TextStyle
+export type RectTextStyle = TextStyle;
 
 export interface StateTextStyle extends TextStyle {
-  show: boolean
+  show: boolean;
 }
 
 /**
  * @deprecated
  * Starting from v10, it will be deleted
  */
-export type StateRectTextStyle = StateTextStyle
+export type StateRectTextStyle = StateTextStyle;
 
-export type LastValueMarkTextStyle = Omit<StateTextStyle, 'backgroundColor'>
+export type LastValueMarkTextStyle = Omit<StateTextStyle, 'backgroundColor'>;
 
 export enum TooltipShowRule {
   Always = 'always',
@@ -122,45 +122,45 @@ export enum TooltipShowType {
 }
 
 export interface ChangeColor {
-  upColor: string
-  downColor: string
-  noChangeColor: string
+  upColor: string;
+  downColor: string;
+  noChangeColor: string;
 }
 
 export interface GradientColor {
-  offset: number
-  color: string
+  offset: number;
+  color: string;
 }
 
 export interface GridStyle {
-  show: boolean
-  horizontal: StateLineStyle
-  vertical: StateLineStyle
+  show: boolean;
+  horizontal: StateLineStyle;
+  vertical: StateLineStyle;
 }
 
-export type TooltipTextStyle = Pick<TextStyle, 'color' | 'size' | 'family' | 'weight'> & Margin
+export type TooltipTextStyle = Pick<TextStyle, 'color' | 'size' | 'family' | 'weight'> & Margin;
 
 export interface TooltipLegendChild {
-  text: string
-  color: string
+  text: string;
+  color: string;
 }
 
 /**
  * @deprecated
  * Starting from v10, it will be deleted
  */
-export type TooltipDataChild = TooltipLegendChild
+export type TooltipDataChild = TooltipLegendChild;
 
 export interface TooltipLegend {
-  title: string | TooltipLegendChild
-  value: string | TooltipLegendChild
+  title: string | TooltipLegendChild;
+  value: string | TooltipLegendChild;
 }
 
 /**
  * @deprecated
  * Starting from v10, it will be deleted
  */
-export type TooltipData = TooltipLegend
+export type TooltipData = TooltipLegend;
 
 export enum TooltipIconPosition {
   Left = 'left',
@@ -168,65 +168,65 @@ export enum TooltipIconPosition {
   Right = 'right'
 }
 export interface TooltipIconStyle extends Padding, Margin {
-  id: string
-  position: TooltipIconPosition
-  color: string
-  activeColor: string
-  size: number
-  fontFamily: string
-  icon: string
-  backgroundColor: string
-  activeBackgroundColor: string
+  id: string;
+  position: TooltipIconPosition;
+  color: string;
+  activeColor: string;
+  size: number;
+  fontFamily: string;
+  icon: string;
+  backgroundColor: string;
+  activeBackgroundColor: string;
 }
 
 export interface TooltipStyle {
-  showRule: TooltipShowRule
-  showType: TooltipShowType
-  defaultValue: string
-  text: TooltipTextStyle
-  icons: TooltipIconStyle[]
+  showRule: TooltipShowRule;
+  showType: TooltipShowType;
+  defaultValue: string;
+  text: TooltipTextStyle;
+  icons: TooltipIconStyle[];
 }
 
 export interface CandleAreaPointStyle {
-  show: boolean
-  color: string
-  radius: number
-  rippleColor: string
-  rippleRadius: number
-  animation: boolean
-  animationDuration: number
+  show: boolean;
+  color: string;
+  radius: number;
+  rippleColor: string;
+  rippleRadius: number;
+  animation: boolean;
+  animationDuration: number;
 }
 
 export interface CandleAreaStyle {
-  lineSize: number
-  lineColor: string
-  value: string
-  smooth: boolean
-  backgroundColor: string | GradientColor[]
-  point: CandleAreaPointStyle
+  lineSize: number;
+  lineColor: string;
+  value: string;
+  smooth: boolean;
+  backgroundColor: string | GradientColor[];
+  point: CandleAreaPointStyle;
 }
 
 export interface CandleHighLowPriceMarkStyle {
-  show: boolean
-  color: string
-  textOffset: number
-  textSize: number
-  textFamily: string
-  textWeight: string
+  show: boolean;
+  color: string;
+  textOffset: number;
+  textSize: number;
+  textFamily: string;
+  textWeight: string;
 }
 
-export type CandleLastPriceMarkLineStyle = Omit<StateLineStyle, 'color'>
+export type CandleLastPriceMarkLineStyle = Omit<StateLineStyle, 'color'>;
 export interface CandleLastPriceMarkStyle extends ChangeColor {
-  show: boolean
-  line: CandleLastPriceMarkLineStyle
-  text: LastValueMarkTextStyle
+  show: boolean;
+  line: CandleLastPriceMarkLineStyle;
+  text: LastValueMarkTextStyle;
 }
 
 export interface CandlePriceMarkStyle {
-  show: boolean
-  high: CandleHighLowPriceMarkStyle
-  low: CandleHighLowPriceMarkStyle
-  last: CandleLastPriceMarkStyle
+  show: boolean;
+  high: CandleHighLowPriceMarkStyle;
+  low: CandleHighLowPriceMarkStyle;
+  last: CandleLastPriceMarkStyle;
 }
 
 export enum CandleTooltipRectPosition {
@@ -234,21 +234,27 @@ export enum CandleTooltipRectPosition {
   Pointer = 'pointer'
 }
 
-export interface CandleTooltipRectStyle extends Omit<RectStyle, 'style' | 'borderDashedValue' | 'borderStyle'>, Padding, Offset {
-  position: CandleTooltipRectPosition
+export interface CandleTooltipRectStyle
+  extends Omit<RectStyle, 'style' | 'borderDashedValue' | 'borderStyle'>,
+    Padding,
+    Offset {
+  position: CandleTooltipRectPosition;
 }
 
 export interface CandleTooltipCustomCallbackData {
-  prev: Nullable<KLineData>
-  current: KLineData
-  next: Nullable<KLineData>
+  prev: Nullable<KLineData>;
+  current: KLineData;
+  next: Nullable<KLineData>;
 }
 
-export type CandleTooltipCustomCallback = (data: CandleTooltipCustomCallbackData, styles: CandleStyle) => TooltipLegend[]
+export type CandleTooltipCustomCallback = (
+  data: CandleTooltipCustomCallbackData,
+  styles: CandleStyle
+) => TooltipLegend[];
 
 export interface CandleTooltipStyle extends TooltipStyle, Offset {
-  custom: CandleTooltipCustomCallback | TooltipLegend[]
-  rect: CandleTooltipRectStyle
+  custom: CandleTooltipCustomCallback | TooltipLegend[];
+  rect: CandleTooltipRectStyle;
 }
 
 export enum CandleType {
@@ -261,64 +267,64 @@ export enum CandleType {
 }
 
 export interface CandleBarColor extends ChangeColor {
-  upBorderColor: string
-  downBorderColor: string
-  noChangeBorderColor: string
-  upWickColor: string
-  downWickColor: string
-  noChangeWickColor: string
+  upBorderColor: string;
+  downBorderColor: string;
+  noChangeBorderColor: string;
+  upWickColor: string;
+  downWickColor: string;
+  noChangeWickColor: string;
 }
 
 export interface CandleStyle {
-  type: CandleType
-  bar: CandleBarColor
-  area: CandleAreaStyle
-  priceMark: CandlePriceMarkStyle
-  tooltip: CandleTooltipStyle
+  type: CandleType;
+  bar: CandleBarColor;
+  area: CandleAreaStyle;
+  priceMark: CandlePriceMarkStyle;
+  tooltip: CandleTooltipStyle;
 }
 
-export type IndicatorPolygonStyle = Omit<PolygonStyle, 'color' | 'borderColor'> & ChangeColor
+export type IndicatorPolygonStyle = Omit<PolygonStyle, 'color' | 'borderColor'> & ChangeColor;
 
 export interface IndicatorLastValueMarkStyle {
-  show: boolean
-  text: LastValueMarkTextStyle
+  show: boolean;
+  text: LastValueMarkTextStyle;
 }
 
 export interface IndicatorTooltipStyle extends TooltipStyle, Offset {
-  showName: boolean
-  showParams: boolean
+  showName: boolean;
+  showParams: boolean;
 }
 
 export interface IndicatorStyle {
-  ohlc: ChangeColor
-  bars: IndicatorPolygonStyle[]
-  lines: SmoothLineStyle[]
-  circles: IndicatorPolygonStyle[]
-  lastValueMark: IndicatorLastValueMarkStyle
-  tooltip: IndicatorTooltipStyle
-  [key: string]: any
+  ohlc: ChangeColor;
+  bars: IndicatorPolygonStyle[];
+  lines: SmoothLineStyle[];
+  circles: IndicatorPolygonStyle[];
+  lastValueMark: IndicatorLastValueMarkStyle;
+  tooltip: IndicatorTooltipStyle;
+  [key: string]: any;
 }
 
-export type AxisLineStyle = Omit<StateLineStyle, 'style' | 'dashedValue'>
+export type AxisLineStyle = Omit<StateLineStyle, 'style' | 'dashedValue'>;
 
 export interface AxisTickLineStyle extends AxisLineStyle {
-  length: number
+  length: number;
 }
 
 export interface AxisTickTextStyle extends Pick<StateTextStyle, 'show' | 'color' | 'weight' | 'family' | 'size'> {
-  marginStart: number
-  marginEnd: number
+  marginStart: number;
+  marginEnd: number;
 }
 
 export interface AxisStyle {
-  show: boolean
-  size: number | 'auto'
-  axisLine: AxisLineStyle
-  tickLine: AxisTickLineStyle
-  tickText: AxisTickTextStyle
+  show: boolean;
+  size: number | 'auto';
+  axisLine: AxisLineStyle;
+  tickLine: AxisTickLineStyle;
+  tickText: AxisTickTextStyle;
 }
 
-export type XAxisStyle = AxisStyle
+export type XAxisStyle = AxisStyle;
 
 export enum YAxisPosition {
   Left = 'left',
@@ -332,105 +338,105 @@ export enum YAxisType {
 }
 
 export interface YAxisStyle extends AxisStyle {
-  type: YAxisType
-  position: YAxisPosition
-  inside: boolean
-  reverse: boolean
+  type: YAxisType;
+  position: YAxisPosition;
+  inside: boolean;
+  reverse: boolean;
 }
 
 export interface CrosshairDirectionStyle {
-  show: boolean
-  line: StateLineStyle
-  text: StateTextStyle
+  show: boolean;
+  line: StateLineStyle;
+  text: StateTextStyle;
 }
 
 export interface CrosshairStyle {
-  show: boolean
-  horizontal: CrosshairDirectionStyle
-  vertical: CrosshairDirectionStyle
+  show: boolean;
+  horizontal: CrosshairDirectionStyle;
+  vertical: CrosshairDirectionStyle;
 }
 
 export interface OverlayPointStyle {
-  color: string
-  borderColor: string
-  borderSize: number
-  radius: number
-  activeColor: string
-  activeBorderColor: string
-  activeBorderSize: number
-  activeRadius: number
+  color: string;
+  borderColor: string;
+  borderSize: number;
+  radius: number;
+  activeColor: string;
+  activeBorderColor: string;
+  activeBorderSize: number;
+  activeRadius: number;
 }
 
 export interface OverlayStyle {
-  point: OverlayPointStyle
-  line: SmoothLineStyle
-  rect: RectStyle
-  polygon: PolygonStyle
-  circle: PolygonStyle
-  arc: LineStyle
-  text: TextStyle
+  point: OverlayPointStyle;
+  line: SmoothLineStyle;
+  rect: RectStyle;
+  polygon: PolygonStyle;
+  circle: PolygonStyle;
+  arc: LineStyle;
+  text: TextStyle;
   /**
    * @deprecated
    * Starting from v10, it will be deleted
    */
-  rectText: TextStyle
-  [key: string]: any
+  rectText: TextStyle;
+  [key: string]: any;
 }
 
 export interface SeparatorStyle {
-  size: number
-  color: string
-  fill: boolean
-  activeBackgroundColor: string
+  size: number;
+  color: string;
+  fill: boolean;
+  activeBackgroundColor: string;
 }
 
 export interface Styles {
-  grid: GridStyle
-  candle: CandleStyle
-  indicator: IndicatorStyle
-  xAxis: XAxisStyle
-  yAxis: YAxisStyle
-  separator: SeparatorStyle
-  crosshair: CrosshairStyle
-  overlay: OverlayStyle
+  grid: GridStyle;
+  candle: CandleStyle;
+  indicator: IndicatorStyle;
+  xAxis: XAxisStyle;
+  yAxis: YAxisStyle;
+  separator: SeparatorStyle;
+  crosshair: CrosshairStyle;
+  overlay: OverlayStyle;
 }
 
-const red = '#F92855'
-const alphaRed = 'rgba(249, 40, 85, .7)'
-const green = '#2DC08E'
-const alphaGreen = 'rgba(45, 192, 142, .7)'
-const grey = '#888888'
-const white = '#FFFFFF'
-const blue = '#1677FF'
-const textColor = '#76808F'
-const axisLineColor = '#DDDDDD'
+const red = '#F92855';
+const alphaRed = 'rgba(249, 40, 85, .7)';
+const green = '#2DC08E';
+const alphaGreen = 'rgba(45, 192, 142, .7)';
+const grey = '#888888';
+const white = '#FFFFFF';
+const blue = '#1677FF';
+const textColor = '#76808F';
+const axisLineColor = '#DDDDDD';
 
-function getAlphaBlue (alpha: number): string {
-  return `rgba(22, 119, 255, ${alpha})`
+function getAlphaBlue(alpha: number): string {
+  return `rgba(22, 119, 255, ${alpha})`;
 }
 
-function getDefaultGridStyle (): GridStyle {
-  function item (): StateLineStyle {
+function getDefaultGridStyle(): GridStyle {
+  function item(): StateLineStyle {
     return {
       show: true,
       size: 1,
       color: '#EDEDED',
       style: LineType.Dashed,
       dashedValue: [2, 2]
-    }
+    };
   }
   return {
     show: true,
     horizontal: item(),
     vertical: item()
-  }
+  };
 }
 
 /**
  * Get default candle style
  * @type {{area: {backgroundColor: [{offset: number, color: string}, {offset: number, color: string}], lineColor: string, lineSize: number, value: string}, bar: {noChangeColor: string, upColor: string, downColor: string}, tooltip: {rect: {offsetTop: number, fillColor: string, borderColor: string, paddingBottom: number, borderRadius: number, paddingRight: number, borderSize: number, offsetLeft: number, paddingTop: number, paddingLeft: number, offsetRight: number}, showRule: string, values: null, showType: string, text: {marginRight: number, size: number, color: string, weight: string, marginBottom: number, family: string, marginTop: number, marginLeft: number}, labels: string[]}, type: string, priceMark: {high: {textMargin: number, textSize: number, color: string, textFamily: string, show: boolean, textWeight: string}, last: {noChangeColor: string, upColor: string, line: {dashValue: number[], size: number, show: boolean, style: string}, show: boolean, text: {paddingBottom: number, size: number, color: string, paddingRight: number, show: boolean, weight: string, paddingTop: number, family: string, paddingLeft: number}, downColor: string}, low: {textMargin: number, textSize: number, color: string, textFamily: string, show: boolean, textWeight: string}, show: boolean}}}
  */
-function getDefaultCandleStyle (): CandleStyle {
+function getDefaultCandleStyle(): CandleStyle {
   const highLow = {
     show: true,
     color: textColor,
@@ -438,7 +444,7 @@ function getDefaultCandleStyle (): CandleStyle {
     textSize: 10,
     textFamily: 'Helvetica Neue',
     textWeight: 'normal'
-  }
+  };
   return {
     type: CandleType.CandleSolid,
     bar: {
@@ -457,13 +463,16 @@ function getDefaultCandleStyle (): CandleStyle {
       lineColor: blue,
       smooth: false,
       value: 'close',
-      backgroundColor: [{
-        offset: 0,
-        color: getAlphaBlue(0.01)
-      }, {
-        offset: 1,
-        color: getAlphaBlue(0.2)
-      }],
+      backgroundColor: [
+        {
+          offset: 0,
+          color: getAlphaBlue(0.01)
+        },
+        {
+          offset: 1,
+          color: getAlphaBlue(0.2)
+        }
+      ],
       point: {
         show: true,
         color: blue,
@@ -551,20 +560,20 @@ function getDefaultCandleStyle (): CandleStyle {
       },
       icons: []
     }
-  }
+  };
 }
 
 /**
  * Get default indicator style
  */
-function getDefaultIndicatorStyle (): IndicatorStyle {
+function getDefaultIndicatorStyle(): IndicatorStyle {
   const lines = ['#FF9600', '#935EBD', blue, '#E11D74', '#01C5C4'].map(color => ({
     style: LineType.Solid,
     smooth: false,
     size: 1,
     dashedValue: [2, 2],
     color
-  }))
+  }));
 
   return {
     ohlc: {
@@ -572,25 +581,29 @@ function getDefaultIndicatorStyle (): IndicatorStyle {
       downColor: alphaRed,
       noChangeColor: grey
     },
-    bars: [{
-      style: PolygonType.Fill,
-      borderStyle: LineType.Solid,
-      borderSize: 1,
-      borderDashedValue: [2, 2],
-      upColor: alphaGreen,
-      downColor: alphaRed,
-      noChangeColor: grey
-    }],
+    bars: [
+      {
+        style: PolygonType.Fill,
+        borderStyle: LineType.Solid,
+        borderSize: 1,
+        borderDashedValue: [2, 2],
+        upColor: alphaGreen,
+        downColor: alphaRed,
+        noChangeColor: grey
+      }
+    ],
     lines,
-    circles: [{
-      style: PolygonType.Fill,
-      borderStyle: LineType.Solid,
-      borderSize: 1,
-      borderDashedValue: [2, 2],
-      upColor: alphaGreen,
-      downColor: alphaRed,
-      noChangeColor: grey
-    }],
+    circles: [
+      {
+        style: PolygonType.Fill,
+        borderStyle: LineType.Solid,
+        borderSize: 1,
+        borderDashedValue: [2, 2],
+        upColor: alphaGreen,
+        downColor: alphaRed,
+        noChangeColor: grey
+      }
+    ],
     lastValueMark: {
       show: false,
       text: {
@@ -633,10 +646,10 @@ function getDefaultIndicatorStyle (): IndicatorStyle {
       },
       icons: []
     }
-  }
+  };
 }
 
-function getDefaultXAxisStyle (): XAxisStyle {
+function getDefaultXAxisStyle(): XAxisStyle {
   return {
     show: true,
     size: 'auto',
@@ -660,20 +673,20 @@ function getDefaultXAxisStyle (): XAxisStyle {
       length: 3,
       color: axisLineColor
     }
-  }
+  };
 }
 
-function getDefaultYAxisStyle (): YAxisStyle {
-  const style = getDefaultXAxisStyle() as YAxisStyle
-  style.type = YAxisType.Normal
-  style.position = YAxisPosition.Right
-  style.inside = false
-  style.reverse = false
-  return style
+function getDefaultYAxisStyle(): YAxisStyle {
+  const style = getDefaultXAxisStyle() as YAxisStyle;
+  style.type = YAxisType.Normal;
+  style.position = YAxisPosition.Right;
+  style.inside = false;
+  style.reverse = false;
+  return style;
 }
 
-function getDefaultCrosshairStyle (): CrosshairStyle {
-  function item (): CrosshairDirectionStyle {
+function getDefaultCrosshairStyle(): CrosshairStyle {
+  function item(): CrosshairDirectionStyle {
     return {
       show: true,
       line: {
@@ -701,20 +714,20 @@ function getDefaultCrosshairStyle (): CrosshairStyle {
         paddingBottom: 4,
         backgroundColor: textColor
       }
-    }
+    };
   }
 
   return {
     show: true,
     horizontal: item(),
     vertical: item()
-  }
+  };
 }
 
-function getDefaultOverlayStyle (): OverlayStyle {
-  const pointBorderColor = getAlphaBlue(0.35)
-  const alphaBg = getAlphaBlue(0.25)
-  function text (): TextStyle {
+function getDefaultOverlayStyle(): OverlayStyle {
+  const pointBorderColor = getAlphaBlue(0.35);
+  const alphaBg = getAlphaBlue(0.25);
+  function text(): TextStyle {
     return {
       style: PolygonType.Fill,
       color: white,
@@ -731,7 +744,7 @@ function getDefaultOverlayStyle (): OverlayStyle {
       paddingTop: 4,
       paddingBottom: 4,
       backgroundColor: blue
-    }
+    };
   }
   return {
     point: {
@@ -784,19 +797,19 @@ function getDefaultOverlayStyle (): OverlayStyle {
     },
     text: text(),
     rectText: text()
-  }
+  };
 }
 
-function getDefaultSeparatorStyle (): SeparatorStyle {
+function getDefaultSeparatorStyle(): SeparatorStyle {
   return {
     size: 1,
     color: axisLineColor,
     fill: true,
     activeBackgroundColor: getAlphaBlue(0.08)
-  }
+  };
 }
 
-export function getDefaultStyles (): Styles {
+export function getDefaultStyles(): Styles {
   return {
     grid: getDefaultGridStyle(),
     candle: getDefaultCandleStyle(),
@@ -806,5 +819,5 @@ export function getDefaultStyles (): Styles {
     separator: getDefaultSeparatorStyle(),
     crosshair: getDefaultCrosshairStyle(),
     overlay: getDefaultOverlayStyle()
-  }
+  };
 }
