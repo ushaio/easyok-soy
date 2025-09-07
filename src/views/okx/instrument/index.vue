@@ -652,7 +652,7 @@ onUnmounted(() => {
           :pagination="mobilePagination"
           :row-class-name="() => 'market-row'"
           class="modern-table"
-          :flex-height="true"
+          :max-height="'calc(100vh - 200px)'"
         />
       </div>
     </NCard>
@@ -736,6 +736,7 @@ onUnmounted(() => {
     height: 100%;
     display: flex;
     flex-direction: column;
+    max-height: calc(100vh - 200px);
   }
   
   .n-data-table-base-table-header {
@@ -746,19 +747,19 @@ onUnmounted(() => {
   
   .n-data-table-base-table-body {
     flex: 1;
-    min-height: 200px; /* 确保即使没有数据也有最小高度 */
-    overflow: auto;
+    overflow-y: auto; /* 只允许垂直滚动 */
+    min-height: 300px; /* 确保表格主体有足够高度 */
   }
   
   /* 当没有数据时的占位空间 */
   .n-data-table-empty {
-    min-height: 200px !important;
+    min-height: 300px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
   }
   
-  /* 确保分页器显示在底部 */
+  /* 确保分页器固定在底部 */
   .n-data-table__pagination {
     flex-shrink: 0 !important;
     padding: 12px 16px !important;
@@ -767,8 +768,7 @@ onUnmounted(() => {
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
-    min-height: 60px !important;
-    margin-top: auto; /* 推到底部 */
+    height: 60px !important; /* 固定高度 */
   }
 
   /* 行样式 */
