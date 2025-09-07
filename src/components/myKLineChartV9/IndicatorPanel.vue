@@ -179,55 +179,61 @@ const handleIndicatorToggle = (indicatorName: string, enabled: boolean) => {
   }
 };
 
-// 创建指标配置 - 适配 KLineChart V9 API
+// 创建指标配置 - 严格按照官方API规范
 const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
   const commonConfig = COMMON_INDICATORS[indicatorName as keyof typeof COMMON_INDICATORS];
 
-  console.log(`📊 开始创建指标配置: ${indicatorName}`, {
+  console.log(`📊 创建指标配置: ${indicatorName}`, {
     mainChartIndicators: props.mainChartIndicators,
     subChartIndicators: props.subChartIndicators,
     isInMainChart: props.mainChartIndicators.includes(indicatorName),
-    isInSubChart: props.subChartIndicators.includes(indicatorName)
+    isInSubChart: props.subChartIndicators.includes(indicatorName),
+    hasCommonConfig: !!commonConfig
   });
 
-  if (!commonConfig) {
-    // 基础配置
-    return {
-      name: indicatorName,
-      shortName: indicatorName
-    };
-  }
-
-  // 使用预定义配置
+  // 基础配置
   const config: IndicatorConfig = {
-    name: commonConfig.name,
-    shortName: commonConfig.shortName || commonConfig.name,
-    calcParams: commonConfig.calcParams
+    name: indicatorName,
+    shortName: commonConfig?.shortName || indicatorName
   };
 
-  // 添加series配置（如VOL）
-  if ('series' in commonConfig) {
+  // 添加计算参数
+  if (commonConfig?.calcParams) {
+    config.calcParams = commonConfig.calcParams;
+  }
+
+  // 添加系列配置（如VOL需要）
+  if (commonConfig && 'series' in commonConfig) {
     (config as any).series = commonConfig.series;
   }
 
-  // 重要：只有明确在副图指标列表中的才添加paneOptions
+  // 关键：根据官方API，只有副图指标才添加paneOptions
+  // 主图指标不应该有paneOptions，这样会在candle_pane创建
   const isSubChartIndicator = props.subChartIndicators.includes(indicatorName);
   const isMainChartIndicator = props.mainChartIndicators.includes(indicatorName);
   
-  if (isSubChartIndicator) {
+  if (isSubChartIndicator && !isMainChartIndicator) {
+    // 只有明确的副图指标才添加paneOptions
     config.paneOptions = {
       height: 150,
       minHeight: 100,
       dragEnabled: true,
       position: 'bottom'
     };
+    console.log(`📊 副图指标${indicatorName}：添加paneOptions，将创建新面板`);
+  } else if (isMainChartIndicator) {
+    // 主图指标明确不设置paneOptions，确保在candle_pane创建
+    console.log(`📊 主图指标${indicatorName}：无paneOptions，将在candle_pane创建`);
+  } else {
+    // 未分类的指标，按名称默认处理
+    console.warn(`⚠️ 未分类指标${indicatorName}，按默认逻辑处理`);
   }
 
   console.log(`📊 指标配置创建完成: ${indicatorName}`, {
     isMainChart: isMainChartIndicator,
     isSubChart: isSubChartIndicator,
     hasPaneOptions: !!config.paneOptions,
-    config
+    finalConfig: config
   });
 
   return config;

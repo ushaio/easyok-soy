@@ -357,7 +357,7 @@ function resize() {
   }
 }
 
-// 创建指标方法
+// 创建指标方法 - 按照官方API规范优化
 function createIndicator(config: IndicatorConfig) {
   console.log(`🎯 核心图表组件createIndicator被调用: ${config.name}`, {
     config,
@@ -365,49 +365,62 @@ function createIndicator(config: IndicatorConfig) {
     chartInstanceExists: !!chartInstance.value
   });
 
-  if (chartInstance.value) {
+  if (!chartInstance.value) {
+    console.error(`❌ 图表实例不存在，无法创建指标: ${config.name}`);
+    return null;
+  }
+
+  try {
     let paneId: string | null = null;
     
-    // 关键修复：对于主图指标，明确指定在主图面板创建
+    // 根据官方API：对于主图指标，明确指定在candle_pane创建
     if (!config.paneOptions) {
-      // 没有paneOptions说明是主图指标，使用candle_pane(主图面板ID)
-      console.log(`🎯 主图指标${config.name}：尝试在主图面板创建`);
+      // 主图指标：直接在candle_pane创建
+      console.log(`🎯 主图指标${config.name}：在candle_pane创建`);
       paneId = chartInstance.value.createIndicator(config.name, false, 'candle_pane');
     } else {
-      // 有paneOptions说明是副图指标，创建新面板
+      // 副图指标：使用paneOptions创建新面板  
       console.log(`🎯 副图指标${config.name}：创建新面板`);
       paneId = chartInstance.value.createIndicator(config.name, false, config.paneOptions);
     }
     
-    console.log(`📊 核心图表createIndicator调用结果: ${config.name}`, {
-      inputParams: {
-        name: config.name,
-        isStack: false,
-        paneOptions: config.paneOptions || 'candle_pane'
-      },
-      paneId,
+    console.log(`📊 createIndicator API调用结果: ${config.name}`, {
+      targetPane: config.paneOptions ? '新面板' : 'candle_pane',
+      returnedPaneId: paneId,
       isMainPane: paneId === 'candle_pane',
       paneType: paneId === 'candle_pane' ? '主图面板' : '副图面板'
     });
     
     if (paneId) {
+      // 保存指标到状态管理
       state.currentIndicators.set(config.name, paneId);
       
-      // 如果有额外的配置需要覆盖，使用overrideIndicator
-      if (config.calcParams || config.shortName || config.precision !== undefined) {
+      // 使用overrideIndicator覆盖指标属性（官方推荐做法）
+      if (config.calcParams || config.shortName || config.precision !== undefined || config.visible !== undefined) {
         const overrideConfig: any = { name: config.name };
+        
         if (config.calcParams) overrideConfig.calcParams = config.calcParams;
         if (config.shortName) overrideConfig.shortName = config.shortName;
         if (config.precision !== undefined) overrideConfig.precision = config.precision;
+        if (config.visible !== undefined) overrideConfig.visible = config.visible;
         
-        console.log(`🔧 覆盖指标配置: ${config.name}`, overrideConfig);
+        console.log(`🔧 使用overrideIndicator覆盖属性: ${config.name}`, {
+          paneId,
+          overrideConfig
+        });
+        
         chartInstance.value.overrideIndicator(overrideConfig, paneId);
       }
       
       return paneId;
+    } else {
+      console.warn(`⚠️ createIndicator返回空paneId: ${config.name}`);
+      return null;
     }
+  } catch (error) {
+    console.error(`❌ 创建指标失败: ${config.name}`, error);
+    return null;
   }
-  return null;
 }
 
 // 移除指标方法
