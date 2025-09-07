@@ -164,6 +164,57 @@ const loadKLineData = async (timeframe: string = '1d') => {
   }
 };
 
+// 静默加载K线数据（无感切换专用）- 不显示加载状态
+const loadKLineDataSilently = async (timeframe: string) => {
+  if (!props.instId) return;
+
+  try {
+    console.log(`🔄 Silently loading K-line data:`, {
+      exchangeCode: props.exchangeCode,
+      instId: props.instId,
+      timeframe
+    });
+
+    // 获取最新数据，限制500条
+    const requestParams = buildKLineParams(props.exchangeCode, props.instId, timeframe, 500);
+
+    // 请求数据
+    const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
+
+    if (!apiData || apiData.length === 0) {
+      console.warn('⚠️ No K-line data returned for silent loading');
+      return;
+    }
+
+    // 数据验证
+    const validation = validateKLineData(apiData);
+    if (!validation.isValid) {
+      console.error('❌ K-line data validation failed for silent loading:', validation.errors);
+      return;
+    }
+
+    // 数据转换
+    const transformedData = transformKLineData(apiData);
+    
+    // 重置状态
+    chartState.hasMore = true;
+    chartState.earliestTimestamp = transformedData.length > 0 
+      ? Math.min(...transformedData.map(item => item.timestamp)) 
+      : 0;
+    
+    // 最后更新数据，实现瞬间切换效果
+    chartState.klineData = transformedData;
+
+    console.log(`✅ Silently loaded ${transformedData.length} K-line records with timeframe ${timeframe}`);
+  } catch (error) {
+    console.error('❌ Error silently loading K-line data:', error);
+    // 静默失败时回退到显示加载状态的方式
+    console.log('🔄 Falling back to normal loading with loading state...');
+    chartState.klineData = [];
+    await loadKLineData(timeframe);
+  }
+};
+
 // 处理历史数据加载请求
 const handleLoadMoreData = async (params: LoadDataParams) => {
   if (chartState.isLoadingHistory || !chartState.hasMore) {
@@ -243,18 +294,15 @@ const handlePeriodLoaded = async (period: string) => {
   }
 };
 
-// 处理周期变化事件（用户主动切换）
+// 处理周期变化事件（用户主动切换） - 无感切换
 const handlePeriodChange = async (period: string) => {
   console.log('⏰ 弹窗接收到周期变化:', period);
 
-  // 清空当前数据并重新加载
-  chartState.klineData = [];
-  chartState.hasMore = true;
-  chartState.earliestTimestamp = 0;
-  chartState.currentTimeframe = period; // 保存新周期
-
-  // 重新加载对应周期的数据
-  await loadKLineData(period);
+  // 保存新周期但不清空当前数据，保持图表显示
+  chartState.currentTimeframe = period;
+  
+  // 后台加载新周期数据，不显示加载状态
+  await loadKLineDataSilently(period);
 };
 
 // 监听模态显示状态变化
