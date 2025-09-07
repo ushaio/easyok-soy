@@ -127,18 +127,19 @@ const chartOptions = computed((): MyKLineChartOptions => {
   return options;
 });
 
-// 预设指标
-const indicators: IndicatorConfig[] = [
-  { ...COMMON_INDICATORS.MA, calcParams: [5, 10, 20, 60] },
-  {
-    ...COMMON_INDICATORS.VOL,
-    paneOptions: {
-      height: 160, // 从180调整到160，给时间轴留出更多空间
-      dragEnabled: true,
-      gap: { top: 0.03, bottom: 0.05 } // 增加底部间距，避免遮挡时间轴
-    }
-  }
-];
+// 预设指标 - 改为空数组，让用户通过指标面板控制
+const indicators: IndicatorConfig[] = [];
+
+// 如果需要默认指标，可以通过这个计算属性来管理
+const defaultIndicators = computed(() => {
+  // 可以根据需要动态添加指标
+  const result: IndicatorConfig[] = [];
+  
+  // 如果有指标面板，则由面板控制
+  // 如果没有指标面板，可以在这里根据某些条件添加默认指标
+  
+  return result;
+});
 
 // 计算属性 - 模态标题
 const modalTitle = computed(() => {
@@ -361,6 +362,8 @@ onUnmounted(() => {
             :indicators="indicators"
             :load-more="true"
             :auto-resize="true"
+            :show-indicator-panel="true"
+            :show-period-selector="true"
             height="100%"
             width="100%"
             @chart-ready="handleChartReady"
@@ -484,12 +487,31 @@ onUnmounted(() => {
   /* 确保组件适应容器大小，占满100% */
   height: 100% !important;
   width: 100% !important;
+  /* 确保flex布局正常工作 */
+  display: flex !important;
+  flex-direction: column !important;
 }
 
-/* 确保K线图表核心容器占满100% */
+/* 时间周期选择器在Modal中的样式 */
+.kline-modal :deep(.period-selector-wrapper) {
+  flex-shrink: 0;
+  height: 40px;
+  border-bottom: 1px solid var(--border-color, #e5e5e5);
+}
+
+/* 确保K线图表核心容器占满剩余空间 */
 .kline-modal :deep(.kline-chart-wrapper) {
-  height: 100% !important;
+  flex: 1;
+  min-height: 0;
+  height: auto !important;
   width: 100% !important;
+}
+
+/* 指标面板在Modal中的样式 */
+.kline-modal :deep(.indicator-panel-wrapper) {
+  flex-shrink: 0;
+  height: 60px;
+  border-top: 1px solid var(--border-color, #e5e5e5);
 }
 
 /* 确保图表子组件的主题样式正确应用并占满100% */
