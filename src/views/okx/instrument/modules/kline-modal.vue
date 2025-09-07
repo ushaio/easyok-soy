@@ -73,35 +73,10 @@ const handleThemeChange = (e: MediaQueryListEvent) => {
   updateChartTheme(newTheme);
 };
 
-// 更新图表主题的函数
+// 更新图表主题的函数 - 简化版本，让组件自己处理主题
 const updateChartTheme = (theme: string) => {
-  console.log(`🎨 弹窗更新图表主题到: ${theme}`);
-
-  // 如果图表实例存在，直接调用setStyles更新主题
-  if (chartRef.value?.chartInstance) {
-    const chartInstance = chartRef.value.chartInstance;
-    console.log('📊 调用图表实例setStyles方法');
-
-    // 根据主题设置样式
-    if (theme === 'dark') {
-      chartInstance.setStyles('dark');
-    } else {
-      chartInstance.setStyles('light');
-    }
-  }
-
-  // 更新图表容器背景色
-  nextTick(() => {
-    const chartContainer = document.querySelector('.kline-modal .chart-wrapper');
-    if (chartContainer) {
-      if (theme === 'dark') {
-        (chartContainer as HTMLElement).style.backgroundColor = '#1b1b1f';
-      } else {
-        (chartContainer as HTMLElement).style.backgroundColor = '#ffffff';
-      }
-      console.log(`🎨 更新容器背景色为: ${theme === 'dark' ? '#1b1b1f' : '#ffffff'}`);
-    }
-  });
+  console.log(`🎨 弹窗更新主题到: ${theme}`);
+  // 组件应该通过props自动处理主题，不需要业务页面直接操作
 };
 
 // 图表配置 - 使用响应式主题
@@ -363,10 +338,9 @@ onUnmounted(() => {
 
 <style scoped>
 .kline-modal {
-  /* 亮色主题变量 */
+  /* 模态框基础变量 */
   --modal-bg-color: #ffffff;
-  --chart-bg-color: #ffffff;
-  --chart-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --overlay-bg-color: rgba(255, 255, 255, 0.8);
   --n-color: #ffffff;
   --n-text-color: #333333;
 }
@@ -381,16 +355,13 @@ onUnmounted(() => {
 .chart-wrapper {
   flex: 1;
   min-height: 0;
-  background: var(--chart-bg-color);
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: var(--chart-shadow);
-  position: relative; /* 为叠加层提供定位基础 */
-  /* 占满容器的100%高度和宽度 */
+  position: relative;
+  /* 为K线组件提供干净的容器 */
   height: 100%;
   width: 100%;
 }
 
+/* 业务层面的叠加层样式 */
 .loading-overlay {
   position: absolute;
   top: 0;
@@ -400,12 +371,8 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--overlay-bg-color);
   z-index: 10;
-}
-
-:global(.dark) .loading-overlay {
-  background: rgba(26, 26, 26, 0.8);
 }
 
 .no-data-overlay {
@@ -417,7 +384,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: var(--chart-bg-color);
+  background: var(--modal-bg-color);
   z-index: 5;
 }
 
@@ -432,21 +399,12 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
-.no-data-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-}
-
-/* 暗色主题适配 - 支持系统主题和手动切换 */
+/* 暗色主题适配 */
 :global(.dark) .kline-modal,
 @media (prefers-color-scheme: dark) {
   .kline-modal {
-    /* 暗色主题变量 */
     --modal-bg-color: #1a1a1a;
-    --chart-bg-color: #1a1a1a;
-    --chart-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --overlay-bg-color: rgba(26, 26, 26, 0.8);
     --n-color: #1a1a1a;
     --n-text-color: #e2e8f0;
   }
@@ -457,81 +415,5 @@ onUnmounted(() => {
   .modal-content {
     height: 600px;
   }
-
-  .chart-wrapper {
-    min-height: 500px;
-  }
-}
-
-/* 确保图表组件在模态框中正确渲染并占满100% */
-.kline-modal :deep(.my-kline-chart-v9-container) {
-  background: var(--chart-bg-color);
-  border-radius: 8px;
-  overflow: hidden;
-  /* 确保组件适应容器大小，占满100% */
-  height: 100% !important;
-  width: 100% !important;
-  /* 确保flex布局正常工作 */
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-/* 时间周期选择器在Modal中的样式 */
-.kline-modal :deep(.period-selector-wrapper) {
-  flex-shrink: 0;
-  height: 40px;
-  border-bottom: 1px solid var(--border-color, #e5e5e5);
-}
-
-/* 确保K线图表核心容器占满剩余空间 */
-.kline-modal :deep(.kline-chart-wrapper) {
-  flex: 1;
-  min-height: 0;
-  height: auto !important;
-  width: 100% !important;
-}
-
-/* 指标面板在Modal中的样式 */
-.kline-modal :deep(.indicator-panel-wrapper) {
-  flex-shrink: 0;
-  height: 60px;
-  border-top: 1px solid var(--border-color, #e5e5e5);
-}
-
-/* 确保图表子组件的主题样式正确应用并占满100% */
-.kline-modal :deep(.chart-container) {
-  background: transparent;
-  /* 确保图表容器占满父容器100% */
-  height: 100% !important;
-  width: 100% !important;
-  overflow: hidden;
-}
-
-/* 确保核心图表组件占满100% */
-.kline-modal :deep(.my-kline-chart-v9) {
-  height: 100% !important;
-  width: 100% !important;
-}
-
-/* 确保周期选择器和指标面板在模态框中的样式 */
-.kline-modal :deep(.period-selector-wrapper),
-.kline-modal :deep(.indicator-panel-wrapper) {
-  border-radius: 6px;
-  background: var(--chart-bg-color);
-  /* 确保不会遮挡时间轴 */
-  z-index: 10;
-  position: relative;
-}
-
-/* 指标面板特殊处理，避免遮挡时间轴 */
-.kline-modal :deep(.indicator-panel-wrapper) {
-  /* 给指标面板留出足够的底部边距 */
-  margin-bottom: 8px;
-}
-
-/* 确保时间轴区域有足够的显示空间 */
-.kline-modal :deep(.kline-chart-x-axis) {
-  z-index: 20;
-  position: relative;
 }
 </style>
