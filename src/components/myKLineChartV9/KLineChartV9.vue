@@ -83,6 +83,9 @@ const chartStyle = computed(() => ({
 
 // 初始化图表
 async function initChart() {
+  // 等待DOM更新完成
+  await nextTick();
+  
   if (!chartContainer.value) {
     console.error('❌ Chart container not found');
     return;
@@ -107,10 +110,11 @@ async function initChart() {
       initOptions.styles = mergedOptions.theme;
     }
 
-    // 创建图表实例 - 使用DOM元素而不是ID
+    // 创建图表实例 - 使用DOM元素
     const chart = init(chartContainer.value, initOptions);
+    
     if (!chart) {
-      throw new Error('Failed to initialize chart');
+      throw new Error('Failed to initialize chart: init returned null');
     }
 
     chartInstance.value = chart;

@@ -1,798 +1,486 @@
-<!--
-  K线图弹窗组件
-  集成 LightweightChart 组件显示K线数据
--->
+<script lang="ts" setup>
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { useMessage } from 'naive-ui';
+import { buildKLineParams, fetchKLineData } from '@/service/api/exchange/kline';
+import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
+import type {
+  IndicatorConfig,
+  KLineDataItem,
+  LoadDataParams,
+  MyKLineChartInstance,
+  MyKLineChartOptions
+} from '@/components/myKLineChartV9/types';
+import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
+import { calculateKLineStats, transformKLineData, validateKLineData } from '@/components/myKLineChartV9/utils';
+
+defineOptions({
+  name: 'KLineModal'
+});
+
+interface Props {
+  /** 是否显示模态 */
+  show: boolean;
+  /** 交易对 */
+  instId: string;
+  /** 交易所代码 */
+  exchangeCode?: string;
+  /** 模态标题 */
+  title?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  exchangeCode: 'okx',
+  title: 'K线图'
+});
+
+const emit = defineEmits<{
+  'update:show': [show: boolean];
+}>();
+
+const message = useMessage();
+
+// 图表实例引用
+const chartRef = ref<MyKLineChartInstance>();
+
+// 内部显示状态
+const internalShow = computed({
+  get: () => props.show,
+  set: value => emit('update:show', value)
+});
+
+// 图表数据状态
+const chartState = reactive({
+  klineData: [] as KLineDataItem[],
+  hasMore: true,
+  earliestTimestamp: 0,
+  isLoadingData: false,
+  isLoadingHistory: false
+});
+
+// 检测系统主题
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+const systemTheme = prefersDark ? 'dark' : 'light';
+
+// 主题响应式管理
+const currentTheme = ref(systemTheme);
+
+// 监听系统主题变化
+const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const handleThemeChange = (e: MediaQueryListEvent) => {
+  const newTheme = e.matches ? 'dark' : 'light';
+  currentTheme.value = newTheme;
+
+  // 主动更新图表主题
+  updateChartTheme(newTheme);
+};
+
+// 更新图表主题的函数
+const updateChartTheme = (theme: string) => {
+  console.log(`🎨 弹窗更新图表主题到: ${theme}`);
+
+  // 如果图表实例存在，直接调用setStyles更新主题
+  if (chartRef.value?.chartInstance) {
+    const chartInstance = chartRef.value.chartInstance;
+    console.log('📊 调用图表实例setStyles方法');
+
+    // 根据主题设置样式
+    if (theme === 'dark') {
+      chartInstance.setStyles('dark');
+    } else {
+      chartInstance.setStyles('light');
+    }
+  }
+
+  // 更新图表容器背景色
+  nextTick(() => {
+    const chartContainer = document.querySelector('.kline-modal .chart-wrapper');
+    if (chartContainer) {
+      if (theme === 'dark') {
+        (chartContainer as HTMLElement).style.backgroundColor = '#1b1b1f';
+      } else {
+        (chartContainer as HTMLElement).style.backgroundColor = '#ffffff';
+      }
+      console.log(`🎨 更新容器背景色为: ${theme === 'dark' ? '#1b1b1f' : '#ffffff'}`);
+    }
+  });
+};
+
+// 图表配置 - 使用响应式主题
+const chartOptions = computed((): MyKLineChartOptions => {
+  const options = {
+    ...DEFAULT_OPTIONS,
+    theme: currentTheme.value,
+    pricePrecision: 4,
+    volumePrecision: 2,
+    // 移除固定高度，让组件自适应容器
+    // height: 700,
+    zoomEnabled: true,
+    scrollEnabled: true,
+    crosshairEnabled: true,
+    offsetRightDistance: 80,
+    // 调整柱子间距，让图表在更大高度下更舒适
+    barSpace: 6, // 稍微增加柱子间距
+    leftMinVisibleBarCount: 10, // 确保左侧有足够的可见柱子
+    rightMinVisibleBarCount: 10 // 确保右侧有足够的可见柱子
+  };
+  console.log(`📋 弹窗图表配置更新, 主题: ${currentTheme.value}`, options);
+  return options;
+});
+
+// 预设指标
+const indicators: IndicatorConfig[] = [
+  { ...COMMON_INDICATORS.MA, calcParams: [5, 10, 20, 60] },
+  {
+    ...COMMON_INDICATORS.VOL,
+    paneOptions: {
+      height: 160, // 从180调整到160，给时间轴留出更多空间
+      dragEnabled: true,
+      gap: { top: 0.03, bottom: 0.05 } // 增加底部间距，避免遮挡时间轴
+    }
+  }
+];
+
+// 计算属性 - 模态标题
+const modalTitle = computed(() => {
+  return `${props.title} - ${props.instId}`;
+});
+
+// 加载K线数据
+const loadKLineData = async (timeframe: string = '1h') => {
+  if (!props.instId) return;
+
+  chartState.isLoadingData = true;
+
+  try {
+    console.log(`🔄 Loading K-line data for modal:`, {
+      exchangeCode: props.exchangeCode,
+      instId: props.instId,
+      timeframe
+    });
+
+    const requestParams = buildKLineParams(props.exchangeCode, props.instId, timeframe, 500);
+
+    const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
+
+    if (apiData.length === 0) {
+      message.warning('未获取到K线数据');
+      chartState.hasMore = false;
+      return;
+    }
+
+    // 数据验证
+    const validation = validateKLineData(apiData);
+    if (!validation.isValid) {
+      console.error('❌ K-line data validation failed:', validation.errors);
+      message.error('K线数据格式验证失败');
+      return;
+    }
+
+    // 数据转换
+    const transformedData = transformKLineData(apiData);
+
+    // 打印统计信息
+    const stats = calculateKLineStats(transformedData);
+    console.log('📊 K-line data stats for modal:', stats);
+
+    // 设置数据
+    chartState.klineData = transformedData;
+    chartState.hasMore = true;
+
+    // 更新最早时间戳
+    if (transformedData.length > 0) {
+      chartState.earliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
+    }
+
+    console.log(`✅ Loaded ${transformedData.length} K-line records for modal with timeframe ${timeframe}`);
+  } catch (error) {
+    console.error('❌ Error loading K-line data for modal:', error);
+    message.error('加载K线数据失败');
+  } finally {
+    chartState.isLoadingData = false;
+  }
+};
+
+// 处理历史数据加载请求
+const handleLoadMoreData = async (params: LoadDataParams) => {
+  if (chartState.isLoadingHistory || !chartState.hasMore) {
+    params.callback([], chartState.hasMore);
+    return;
+  }
+
+  try {
+    if (params.type === 'forward') {
+      chartState.isLoadingHistory = true;
+
+      const afterTimestamp = chartState.earliestTimestamp;
+      if (!afterTimestamp) {
+        params.callback([], false);
+        return;
+      }
+
+      const requestParams = buildKLineParams(props.exchangeCode, props.instId, '1h', 500, afterTimestamp.toString());
+
+      const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
+
+      if (apiData.length === 0) {
+        chartState.hasMore = false;
+        params.callback([], false);
+        return;
+      }
+
+      // 数据验证和转换
+      const validation = validateKLineData(apiData);
+      if (!validation.isValid) {
+        console.error('❌ Historical K-line data validation failed:', validation.errors);
+        return;
+      }
+
+      const transformedData = transformKLineData(apiData);
+      const newEarliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
+      chartState.earliestTimestamp = newEarliestTimestamp;
+
+      params.callback(transformedData, chartState.hasMore);
+      console.log('✅ 模态框历史数据已加载');
+    } else {
+      params.callback([], false);
+    }
+  } catch (error) {
+    console.error('❌ Error loading more data in modal:', error);
+    params.callback([], chartState.hasMore);
+  } finally {
+    chartState.isLoadingHistory = false;
+  }
+};
+
+// 图表事件处理
+const handleChartReady = (chart: any) => {
+  console.log('🚀 Modal chart ready:', chart);
+
+  // 图表就绪后，立即应用当前主题
+  updateChartTheme(currentTheme.value);
+};
+
+const handleDataLoaded = (data: KLineDataItem[]) => {
+  console.log('📊 Modal chart data loaded, count:', data.length);
+};
+
+// 处理周期变化事件
+const handlePeriodChange = async (period: string) => {
+  console.log('⏰ 弹窗接收到周期变化:', period);
+
+  // 清空当前数据并重新加载
+  chartState.klineData = [];
+  chartState.hasMore = true;
+  chartState.earliestTimestamp = 0;
+
+  // 重新加载对应周期的数据
+  await loadKLineData(period);
+};
+
+// 监听模态显示状态变化
+watch(
+  () => props.show,
+  async newShow => {
+    if (newShow && props.instId) {
+      // 等待Modal动画完成后再初始化图表
+      await nextTick();
+      setTimeout(async () => {
+        await loadKLineData();
+      }, 300); // 等待300ms确保Modal完全显示
+    }
+  }
+);
+
+// 监听交易对变化
+watch(
+  () => props.instId,
+  async newInstId => {
+    if (newInstId && props.show) {
+      chartState.klineData = [];
+      chartState.hasMore = true;
+      chartState.earliestTimestamp = 0;
+      await loadKLineData();
+    }
+  }
+);
+
+// 监听主题变化并主动更新图表样式
+watch(currentTheme, newTheme => {
+  console.log(`👁️ 监听到主题变化: ${newTheme}`);
+  updateChartTheme(newTheme);
+});
+
+// 组件挂载时添加主题监听
+onMounted(() => {
+  mediaQuery.addListener(handleThemeChange);
+
+  // 初始化时应用当前主题
+  console.log('🔧 组件挂载，应用初始主题:', currentTheme.value);
+  nextTick(() => {
+    updateChartTheme(currentTheme.value);
+  });
+});
+
+// 组件卸载时清理主题监听
+onUnmounted(() => {
+  mediaQuery.removeListener(handleThemeChange);
+});
+</script>
+
 <template>
   <NModal
-    v-model:show="visible"
-    :mask-closable="true"
+    v-model:show="internalShow"
+    :title="modalTitle"
+    class="kline-modal"
+    style="width: 90vw; max-width: 1200px"
     preset="card"
-    :title="`${instrument} K线图`"
-    style="width: 90vw; height: 85vh"
-    :segmented="false"
-    @mask-click="handleClose"
-    @close="handleClose"
-    @after-enter="onModalAfterEnter"
+    :bordered="false"
+    :closable="true"
+    :mask-closable="true"
+    :auto-focus="false"
+    transform-origin="center"
   >
-    <div class="kline-modal-container">
-      <!-- 控制面板 -->
-      <div class="control-panel">
-        <div class="control-left">
-          <NTag type="info" size="small">
-            <template #icon>
-              <icon-ic-round-show-chart />
-            </template>
-            {{ instrument }}
-          </NTag>
-          
-          <NSpace size="small">
-            <!-- 时间周期选择 -->
-            <NSelect
-              v-model:value="selectedPeriod"
-              :options="periodOptions"
-              size="small"
-              style="width: 100px"
-              @update:value="handlePeriodChange"
-            />
-            
-            <!-- 图表类型选择 -->
-            <NSelect
-              v-model:value="chartType"
-              :options="chartTypeOptions"
-              size="small"
-              style="width: 120px"
-            />
-            
-            <!-- 主题切换 -->
-            <NButton
-              size="small"
-              :type="theme === 'dark' ? 'primary' : 'default'"
-              @click="toggleTheme"
-            >
-              <template #icon>
-                <icon-material-symbols:dark-mode v-if="theme === 'light'" />
-                <icon-material-symbols:light-mode v-if="theme === 'dark'" />
-              </template>
-              {{ theme === 'dark' ? '深色' : '浅色' }}
-            </NButton>
-          </NSpace>
-        </div>
-        
-        <div class="control-right">
-          <NSpace size="small">
-            <!-- 加载更多历史数据按钮 -->
-            <NButton 
-              size="small" 
-              :loading="isLoadingHistory"
-              :disabled="!hasMoreHistoryData"
-              @click="loadMoreHistoryData"
-              type="info"
-            >
-              <template #icon>
-                <icon-ic-round-refresh />
-              </template>
-              {{ isLoadingHistory ? '加载中' : hasMoreHistoryData ? '加载更多' : '无更多数据' }}
-            </NButton>
-            
-            <!-- 刷新数据 -->
-            <NButton 
-              size="small" 
-              :loading="isLoading"
-              @click="refreshData"
-            >
-              <template #icon>
-                <icon-ic-round-refresh />
-              </template>
-              刷新
-            </NButton>
-            
-            <!-- 全屏切换 -->
-            <NButton 
-              size="small"
-              @click="toggleFullscreen"
-            >
-              <template #icon>
-                <icon-gridicons-fullscreen v-if="!isFullscreen" />
-                <icon-gridicons-fullscreen-exit v-if="isFullscreen" />
-              </template>
-              {{ isFullscreen ? '退出全屏' : '全屏' }}
-            </NButton>
-          </NSpace>
-        </div>
+    <div class="modal-content">
+      <!-- 加载状态 -->
+      <div v-if="chartState.isLoadingData" class="loading-container">
+        <NSpin size="large">
+          <template #description>正在加载K线数据...</template>
+        </NSpin>
       </div>
-      
-      <!-- K线图表区域 -->
-      <div class="chart-container" :class="{ 'fullscreen': isFullscreen }">
-        <LightweightChart
-          v-if="chartData.length > 0"
+
+      <!-- 图表容器 -->
+      <div v-else-if="chartState.klineData.length > 0" class="chart-wrapper">
+        <MyKLineChartV9
           ref="chartRef"
-          :width="'100%'"
-          :height="chartHeight"
-          :data="chartData"
-          :chart-type="chartType"
-          :theme="theme"
+          :data="chartState.klineData"
           :options="chartOptions"
-          @chart-ready="onChartReady"
-          @chart-click="onChartClick"
-          @crosshair-move="onCrosshairMove"
-          @time-scale-visible-range-changed="onTimeRangeChanged"
+          :indicators="indicators"
+          :load-more="true"
+          :auto-resize="true"
+          height="600px"
+          width="100%"
+          @chart-ready="handleChartReady"
+          @data-loaded="handleDataLoaded"
+          @load-more-data="handleLoadMoreData"
+          @period-change="handlePeriodChange"
         />
-        
-        <!-- 加载状态 -->
-        <div v-else-if="isLoading" class="loading-container">
-          <NSpin size="large" />
-          <div class="loading-text">正在加载K线数据...</div>
-        </div>
-        
-        <!-- 无数据状态 -->
-        <div v-else class="empty-container">
-          <div class="empty-content">
-            <icon-ic-round-show-chart class="empty-icon" />
-            <h3 class="empty-title">暂无K线数据</h3>
-            <p class="empty-desc">{{ instrument }} 暂时没有可用的K线数据</p>
-            <NButton type="primary" size="small" @click="refreshData">
-              重新加载
-            </NButton>
-          </div>
-        </div>
       </div>
-      
-      <!-- 状态信息栏 -->
-      <div class="status-bar">
-        <div class="status-left">
-          <NSpace size="small">
-            <NTag size="tiny" :type="connectionStatus === 'connected' ? 'success' : 'warning'">
-              {{ connectionStatus === 'connected' ? '已连接' : '连接中' }}
-            </NTag>
-            <span class="text-sm text-gray-500">
-              数据点: {{ chartData.length }}
-            </span>
-            <span class="text-sm text-gray-500">
-              周期: {{ selectedPeriod }}
-            </span>
-            <NTag v-if="isLoadingHistory" size="tiny" type="info">
-              <template #icon>
-                <icon-ic-round-refresh class="animate-spin" />
-              </template>
-              加载历史数据
-            </NTag>
-            <NTag v-if="!hasMoreHistoryData && chartData.length > 0" size="tiny" type="warning">
-              已到达历史边界
-            </NTag>
-          </NSpace>
-        </div>
-        
-        <div class="status-right">
-          <div v-if="currentPrice" class="price-info">
-            <span class="text-sm text-gray-500">当前价格:</span>
-            <span class="price-value" :class="priceChangeClass">
-              {{ formatPrice(getCurrentPrice()) }}
-            </span>
-            <span v-if="priceChangePercent" class="price-change" :class="priceChangeClass">
-              {{ priceChangePercent > 0 ? '+' : '' }}{{ priceChangePercent.toFixed(2) }}%
-            </span>
-          </div>
-        </div>
+
+      <!-- 无数据提示 -->
+      <div v-else class="no-data-container">
+        <NEmpty description="暂无K线数据" />
       </div>
     </div>
   </NModal>
 </template>
 
-<script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
-import { NModal, NButton, NSelect, NSpace, NTag, NSpin, useMessage } from 'naive-ui';
-import LightweightChart from '@/components/lightweight-charts/LightweightChart.vue';
-import { CandlestickData, LineData, IChartApi } from 'lightweight-charts';
-import { getKlineData, convertKlineDataToChartFormat } from '@/api/kline';
-
-// 组件参数
-interface Props {
-  instrument: string;
-  exchange?: string;
+<style scoped>
+.kline-modal {
+  /* 亮色主题变量 */
+  --modal-bg-color: #ffffff;
+  --chart-bg-color: #ffffff;
+  --chart-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --n-color: #ffffff;
+  --n-text-color: #333333;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  exchange: 'okx'
-});
-
-// 组件事件
-const emit = defineEmits<{
-  'update:show': [show: boolean];
-  'close': [];
-}>();
-
-// 响应式数据
-const visible = defineModel<boolean>('show', { default: false });
-const message = useMessage();
-const chartRef = ref();
-const isLoading = ref(false);
-const isFullscreen = ref(false);
-const connectionStatus = ref<'connected' | 'connecting' | 'disconnected'>('connecting');
-
-// 图表配置
-const selectedPeriod = ref('1h');
-const chartType = ref<'candlestick' | 'line' | 'area' | 'histogram'>('candlestick');
-const theme = ref<'light' | 'dark'>('light');
-const chartData = ref<CandlestickData[] | LineData[]>([]);
-const currentPrice = ref<CandlestickData | LineData | null>(null);
-const priceChangePercent = ref<number>(0);
-
-// 历史数据加载状态
-const isLoadingHistory = ref(false);
-const hasMoreHistoryData = ref(true);
-const oldestTimestamp = ref<number>(0);
-const isScrollLoading = ref(false);
-
-// 配置选项
-const periodOptions = [
-  { label: '1分钟', value: '1m' },
-  { label: '3分钟', value: '3m' },
-  { label: '5分钟', value: '5m' },
-  { label: '15分钟', value: '15m' },
-  { label: '30分钟', value: '30m' },
-  { label: '1小时', value: '1h' },
-  { label: '2小时', value: '2h' },
-  { label: '4小时', value: '4h' },
-  { label: '6小时', value: '6h' },
-  { label: '8小时', value: '8h' },
-  { label: '12小时', value: '12h' },
-  { label: '1天', value: '1d' },
-  { label: '3天', value: '3d' },
-  { label: '1周', value: '1w' },
-  { label: '1月', value: '1M' }
-];
-
-const chartTypeOptions = [
-  { label: 'K线图', value: 'candlestick' },
-  { label: '线形图', value: 'line' },
-  { label: '面积图', value: 'area' }
-];
-
-// 计算属性
-const chartHeight = computed(() => isFullscreen.value ? '80vh' : '50vh');
-
-const chartOptions = computed(() => ({
-  watermark: {
-    visible: true,
-    fontSize: 18,
-    horzAlign: 'center',
-    vertAlign: 'center',
-    color: theme.value === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-    text: `${props.instrument} - ${selectedPeriod.value}`,
-  },
-  handleScroll: {
-    mouseWheel: true,
-    pressedMouseMove: true,
-    horzTouchDrag: true,
-    vertTouchDrag: true,
-  },
-  handleScale: {
-    axisPressedMouseMove: {
-      time: true,
-      price: true,
-    },
-    axisDoubleClickReset: {
-      time: true,
-      price: true,
-    },
-    mouseWheel: true,
-    pinch: true,
-  },
-}));
-
-const priceChangeClass = computed(() => {
-  if (priceChangePercent.value > 0) return 'text-green-500';
-  if (priceChangePercent.value < 0) return 'text-red-500';
-  return '';
-});
-
-// 方法
-const handleClose = () => {
-  visible.value = false;
-  emit('close');
-};
-
-// 模态框完全显示后的回调
-const onModalAfterEnter = () => {
-  console.log('🎭 模态框显示完成');
-  // 延迟调整图表尺寸，确保DOM完全渲染
-  setTimeout(() => {
-    if (chartRef.value && chartRef.value.resizeChart) {
-      chartRef.value.resizeChart();
-      console.log('🔄 模态框显示后调整图表尺寸');
-    }
-  }, 200);
-};
-
-const handlePeriodChange = () => {
-  loadKlineData();
-};
-
-const toggleTheme = () => {
-  theme.value = theme.value === 'light' ? 'dark' : 'light';
-};
-
-const toggleFullscreen = () => {
-  isFullscreen.value = !isFullscreen.value;
-  // 延迟调整图表大小
-  nextTick(() => {
-    if (chartRef.value) {
-      chartRef.value.resizeChart();
-    }
-  });
-};
-
-const refreshData = () => {
-  loadKlineData();
-};
-
-const getCurrentPrice = (): number => {
-  if (!currentPrice.value) return 0;
-  if ('close' in currentPrice.value) return currentPrice.value.close;
-  if ('value' in currentPrice.value) return currentPrice.value.value;
-  return 0;
-};
-
-const formatPrice = (price: number): string => {
-  if (price === 0) return '--';
-  return price.toFixed(6);
-};
-
-// 标准化时间戳为秒级时间戳
-const normalizeTimestamp = (timestamp: number): number => {
-  // 如果是毫秒时间戳（13位数字），转换为秒级
-  if (timestamp > 9999999999) { // 大于10位数字，认为是毫秒时间戳
-    return Math.floor(timestamp / 1000);
-  }
-  return timestamp;
-};
-
-// 加载K线数据
-const loadKlineData = async (isLoadMore = false) => {
-  if (!props.instrument) return;
-  
-  if (!isLoadMore) {
-    isLoading.value = true;
-    connectionStatus.value = 'connecting';
-    // 重置历史数据状态
-    hasMoreHistoryData.value = true;
-    oldestTimestamp.value = 0;
-  } else {
-    isLoadingHistory.value = true;
-    isScrollLoading.value = true;
-  }
-  
-  try {
-    console.log(`📊 ${isLoadMore ? '加载更多' : '初始加载'} ${props.instrument} K线数据, 周期: ${selectedPeriod.value}`);
-    
-    // 构建请求参数
-    const requestParams: any = {
-      exchange: props.exchange,
-      symbol: props.instrument,
-      timeframe: selectedPeriod.value,
-      limit: 300
-    };
-    
-    // 如果是加载更多历史数据，添加 after 参数
-    if (isLoadMore && oldestTimestamp.value > 0) {
-      // OKX: after 参数表示获取此时间戳之前（更旧的数据）
-      requestParams.after = String(oldestTimestamp.value);
-      console.log('🔄 请求更早数据，after参数:', oldestTimestamp.value);
-    }
-    
-    // 调用真实API
-    const response = await getKlineData(requestParams);
-    
-    if (response.data && Array.isArray(response.data) && response.data.length > 0) {
-      console.log(`📈 API返回${isLoadMore ? '历史' : ''}数据:`, response.data.length, '条');
-      
-      // 转换K线数据格式
-      const convertedData = convertKlineDataToChartFormat(response.data);
-      console.log('🔄 转换后的数据:', convertedData.length, '条');
-      
-      if (convertedData.length > 0) {
-        // 根据图表类型设置数据
-        const newChartData = convertedData.map(item => {
-          const normalizedTime = normalizeTimestamp(item.timestamp);
-          return chartType.value === 'candlestick' 
-            ? {
-                time: normalizedTime,
-                open: item.open,
-                high: item.high,
-                low: item.low,
-                close: item.close
-              }
-            : {
-                time: normalizedTime,
-                value: item.close
-              };
-        });
-        
-        if (isLoadMore) {
-          // 合并历史数据（添加到前面）
-          const existingData = [...chartData.value];
-          const mergedData = [...newChartData, ...existingData]
-            .filter((item, index, array) => 
-              // 去重：确保同一时间戳只有一个数据点
-              array.findIndex(x => x.time === item.time) === index
-            )
-            .sort((a, b) => a.time - b.time); // 确保时间升序
-          
-          chartData.value = mergedData;
-          console.log(`📈 历史数据已合并，总数据: ${mergedData.length} 条`);
-        } else {
-          // 初次加载，直接设置数据
-          chartData.value = newChartData;
-        }
-        
-        // 更新最早时间戳
-        const timestamps = newChartData.map(item => item.time);
-        const earliestTime = Math.min(...timestamps);
-        if (!isLoadMore || earliestTime < oldestTimestamp.value || oldestTimestamp.value === 0) {
-          oldestTimestamp.value = earliestTime;
-          console.log('📅 更新最早时间戳:', oldestTimestamp.value);
-        }
-        
-        // 检查是否还有更多历史数据
-        if (response.data.length < requestParams.limit) {
-          hasMoreHistoryData.value = false;
-          console.log('📋 已到达历史数据边界');
-        }
-        
-        connectionStatus.value = 'connected';
-        
-        if (!isLoadMore) {
-          message.success(`成功加载 ${convertedData.length} 条K线数据`);
-          
-          // 设置当前价格和变化（仅初次加载时）
-          if (convertedData.length > 0) {
-            const latest = convertedData[convertedData.length - 1];
-            const previous = convertedData[convertedData.length - 2];
-            
-            if (chartType.value === 'candlestick') {
-              currentPrice.value = {
-                time: normalizeTimestamp(latest.timestamp),
-                open: latest.open,
-                high: latest.high,
-                low: latest.low,
-                close: latest.close
-              };
-            } else {
-              currentPrice.value = {
-                time: normalizeTimestamp(latest.timestamp),
-                value: latest.close
-              };
-            }
-            
-            if (previous) {
-              priceChangePercent.value = ((latest.close - previous.close) / previous.close) * 100;
-            }
-          }
-        } else {
-          message.info(`加载了 ${newChartData.length} 条历史数据`);
-        }
-        
-        return;
-      }
-    }
-    
-    // 如果没有数据
-    if (isLoadMore) {
-      hasMoreHistoryData.value = false;
-      message.info('没有更多历史数据');
-    } else {
-      console.warn('⚠️ API未返回有效数据，原始响应:', response);
-      message.warning('暂无K线数据');
-      connectionStatus.value = 'disconnected';
-    }
-    
-  } catch (error) {
-    console.error(`❌ ${isLoadMore ? '加载历史' : '加载'}K线数据失败:`, error);
-    const errorMessage = `${isLoadMore ? '历史数据' : 'K线数据'}加载失败: ${error instanceof Error ? error.message : '未知错误'}`;
-    message.error(errorMessage);
-    
-    if (isLoadMore) {
-      hasMoreHistoryData.value = false;
-    } else {
-      connectionStatus.value = 'disconnected';
-    }
-  } finally {
-    if (!isLoadMore) {
-      isLoading.value = false;
-    } else {
-      isLoadingHistory.value = false;
-      isScrollLoading.value = false;
-    }
-  }
-};
-
-// 图表事件处理
-const onChartReady = (chart: IChartApi) => {
-  console.log('🎯 K线图表就绪:', chart);
-  // 图表就绪后，确保尺寸正确
-  setTimeout(() => {
-    if (chartRef.value && chartRef.value.resizeChart) {
-      chartRef.value.resizeChart();
-      console.log('📏 图表就绪后调整尺寸');
-    }
-  }, 50);
-};
-
-const onChartClick = (event: any) => {
-  console.log('🖱️ K线图表点击:', event);
-};
-
-const onCrosshairMove = (event: any) => {
-  if (event.seriesData && event.seriesData.size > 0) {
-    const prices = Array.from(event.seriesData.values())[0];
-    currentPrice.value = prices || null;
-  }
-};
-
-// 加载更多历史数据
-const loadMoreHistoryData = async () => {
-  if (!hasMoreHistoryData.value || isLoadingHistory.value || oldestTimestamp.value === 0) {
-    return;
-  }
-  
-  console.log('⏳ 开始加载更多历史数据...');
-  await loadKlineData(true);
-};
-
-const onTimeRangeChanged = (timeRange: any) => {
-  console.log('📅 时间范围变化:', timeRange);
-  
-  if (!timeRange || !hasMoreHistoryData.value || isLoadingHistory.value) {
-    return;
-  }
-  
-  // 检查用户是否滚动到了接近数据的左边界（历史数据边界）
-  if (timeRange.from && oldestTimestamp.value > 0) {
-    const fromTime = typeof timeRange.from === 'number' ? timeRange.from : new Date(timeRange.from).getTime() / 1000;
-    const threshold = oldestTimestamp.value + (oldestTimestamp.value * 0.1); // 10%的阈值
-    
-    console.log('🔍 边界检测:', {
-      fromTime,
-      oldestTimestamp: oldestTimestamp.value,
-      threshold,
-      shouldLoad: fromTime <= threshold
-    });
-    
-    if (fromTime <= threshold) {
-      console.log('🔄 触发历史数据加载条件');
-      // 防抖：避免频繁触发
-      if (!isScrollLoading.value) {
-        loadMoreHistoryData();
-      }
-    }
-  }
-};
-
-// 转换图表数据格式
-const convertChartData = () => {
-  if (!chartData.value || chartData.value.length === 0) return;
-
-  const currentData = [...chartData.value];
-  
-  if (chartType.value === 'candlestick') {
-    // 如果当前数据不是K线格式，需要重新加载数据
-    if (!('open' in currentData[0])) {
-      console.log('🔄 切换到K线图，需要重新加载数据');
-      loadKlineData();
-      return;
-    }
-  } else {
-    // 转换为线形/面积图数据格式
-    const lineData = currentData.map(item => {
-      if ('close' in item) {
-        // 从K线数据转换
-        return {
-          time: item.time,
-          value: item.close
-        };
-      } else if ('value' in item) {
-        // 已经是线形数据格式
-        return item;
-      }
-      return item;
-    });
-    
-    chartData.value = lineData;
-    console.log(`📊 已转换为${chartType.value}格式数据:`, lineData.length, '条');
-  }
-};
-
-// 监听图表类型变化
-watch(chartType, () => {
-  console.log('📊 图表类型切换到:', chartType.value);
-  convertChartData();
-});
-
-// 监听弹窗显示状态
-watch(visible, (newVisible) => {
-  if (newVisible && props.instrument) {
-    nextTick(() => {
-      loadKlineData();
-      // 确保图表尺寸正确
-      setTimeout(() => {
-        if (chartRef.value && chartRef.value.resizeChart) {
-          chartRef.value.resizeChart();
-          console.log('🔄 重新调整图表尺寸');
-        }
-      }, 100);
-    });
-  }
-});
-
-// 组件挂载时
-onMounted(() => {
-  if (visible.value && props.instrument) {
-    loadKlineData();
-  }
-});
-</script>
-
-<style scoped>
-.kline-modal-container {
+.modal-content {
   display: flex;
   flex-direction: column;
-  height: 70vh;
-  gap: 12px;
+  height: 700px;
+  background: var(--modal-bg-color);
 }
 
-.control-panel {
+.loading-container {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  padding: 12px 16px;
-  background: var(--n-color-modal);
-  border: 1px solid var(--n-border-color);
-  border-radius: 8px;
-  flex-shrink: 0;
+  height: 100%;
 }
 
-.control-left,
-.control-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.chart-container {
+.chart-wrapper {
   flex: 1;
-  border: 1px solid var(--n-border-color);
+  min-height: 0;
+  background: var(--chart-bg-color);
   border-radius: 8px;
   overflow: hidden;
+  box-shadow: var(--chart-shadow);
+  /* 确保K线图组件的主题样式能正确应用 */
   position: relative;
-  min-height: 400px;
+  /* 设置具体高度而不是百分比 */
+  height: 600px;
+  max-height: 600px;
 }
 
-.chart-container.fullscreen {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 9999;
-  border-radius: 0;
-}
-
-.loading-container,
-.empty-container {
+.no-data-container {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
+  align-items: center;
   height: 100%;
-  gap: 16px;
 }
 
-.loading-text {
-  color: var(--n-text-color-2);
-  font-size: 14px;
-}
-
-.empty-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.empty-icon {
-  font-size: 64px;
-  color: var(--n-text-color-3);
-  margin-bottom: 8px;
-}
-
-.empty-title {
-  color: var(--n-text-color-1);
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.empty-desc {
-  color: var(--n-text-color-2);
-  font-size: 14px;
-  margin: 0;
-}
-
-.status-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 16px;
-  background: var(--n-color-modal);
-  border: 1px solid var(--n-border-color);
-  border-radius: 8px;
-  flex-shrink: 0;
-  font-size: 12px;
-}
-
-.status-left,
-.status-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.price-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.price-value {
-  font-weight: 600;
-  font-family: monospace;
-}
-
-.price-change {
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
+/* 暗色主题适配 - 支持系统主题和手动切换 */
+:global(.dark) .kline-modal,
+@media (prefers-color-scheme: dark) {
+  .kline-modal {
+    /* 暗色主题变量 */
+    --modal-bg-color: #1a1a1a;
+    --chart-bg-color: #1a1a1a;
+    --chart-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --n-color: #1a1a1a;
+    --n-text-color: #e2e8f0;
   }
 }
 
 /* 响应式设计 */
 @media (max-width: 768px) {
-  .kline-modal-container {
-    height: 60vh;
+  .modal-content {
+    height: 600px;
   }
-  
-  .control-panel {
-    flex-direction: column;
-    gap: 8px;
-    align-items: stretch;
+
+  .chart-wrapper {
+    min-height: 500px;
   }
-  
-  .control-left,
-  .control-right {
-    justify-content: center;
-  }
-  
-  .status-bar {
-    flex-direction: column;
-    gap: 6px;
-    align-items: stretch;
-  }
-  
-  .status-left,
-  .status-right {
-    justify-content: center;
-  }
+}
+
+/* 确保图表组件在模态框中正确渲染 */
+.kline-modal :deep(.my-kline-chart-v9-container) {
+  background: var(--chart-bg-color);
+  border-radius: 8px;
+  overflow: hidden;
+  /* 确保组件适应容器大小 */
+  height: 100%;
+  max-height: 100%;
+}
+
+/* 确保图表子组件的主题样式正确应用 */
+.kline-modal :deep(.chart-container) {
+  background: transparent;
+  /* 确保图表容器不超出父容器 */
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden;
+}
+
+/* 确保周期选择器和指标面板在模态框中的样式 */
+.kline-modal :deep(.period-selector-wrapper),
+.kline-modal :deep(.indicator-panel-wrapper) {
+  border-radius: 6px;
+  background: var(--chart-bg-color);
+  /* 确保不会遮挡时间轴 */
+  z-index: 10;
+  position: relative;
+}
+
+/* 指标面板特殊处理，避免遮挡时间轴 */
+.kline-modal :deep(.indicator-panel-wrapper) {
+  /* 给指标面板留出足够的底部边距 */
+  margin-bottom: 8px;
+}
+
+/* 确保时间轴区域有足够的显示空间 */
+.kline-modal :deep(.kline-chart-x-axis) {
+  z-index: 20;
+  position: relative;
 }
 </style>
