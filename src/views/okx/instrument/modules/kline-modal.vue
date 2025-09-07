@@ -247,38 +247,35 @@ const handlePeriodChange = async (period: string) => {
   await loadKLineDataSilently(period);
 };
 
-// 监听模态显示状态变化
-watch(
-  () => props.show,
-  async newShow => {
-    if (newShow && props.instId) {
-      console.log('🚀 弹窗打开，准备加载数据...');
-      // 重新打开时，先清空数据状态
-      chartState.klineData = [];
-      chartState.hasMore = true;
-      chartState.earliestTimestamp = 0;
-      
-      // 等待一个tick，让组件完全渲染，然后触发数据加载
-      await nextTick();
-      
-      // 手动获取当前周期并加载数据
-      const currentPeriod = chartRef.value?.getCurrentPeriod?.() || chartState.currentTimeframe;
-      console.log('📅 当前周期:', currentPeriod);
-      chartState.currentTimeframe = currentPeriod; // 确保状态同步
-      await loadKLineData(currentPeriod);
-    } else if (!newShow) {
-      console.log('❌ 弹窗关闭，清理图表状态');
-      // 关闭弹窗时销毁图表实例
-      if (chartRef.value?.dispose) {
-        chartRef.value.dispose();
-      }
-      // 清空数据状态
-      chartState.klineData = [];
-      chartState.hasMore = true;
-      chartState.earliestTimestamp = 0;
-    }
+// 处理组件可见性变化事件
+const handleVisibilityChange = async (visible: boolean, period: string) => {
+  console.log(`👁️ 接收到组件可见性变化: ${visible}, 周期: ${period}`);
+  
+  if (visible && props.instId) {
+    // 组件显示时，清空数据状态并加载数据
+    console.log('🚀 组件显示，准备加载数据...');
+    chartState.klineData = [];
+    chartState.hasMore = true;
+    chartState.earliestTimestamp = 0;
+    chartState.currentTimeframe = period;
+    
+    await loadKLineData(period);
+  } else if (!visible) {
+    // 组件隐藏时，清空数据状态（图表销毁由组件内部处理）
+    console.log('❌ 组件隐藏，清理数据状态');
+    chartState.klineData = [];
+    chartState.hasMore = true;
+    chartState.earliestTimestamp = 0;
   }
-);
+};
+
+// 处理图表销毁事件
+const handleChartDispose = () => {
+  console.log('🗑️ 接收到图表销毁事件');
+};
+
+// 监听模态显示状态变化 - 已迁移到组件内部
+// 组件通过 visible 属性和 visibilityChange 事件来管理生命周期
 
 // 监听交易对变化
 watch(
@@ -337,6 +334,7 @@ onUnmounted(() => {
             ref="chartRef"
             :data="chartState.klineData"
             :options="chartOptions"
+            :visible="props.show"
             :load-more="true"
             :auto-resize="true"
             :show-indicator-panel="true"
@@ -348,6 +346,8 @@ onUnmounted(() => {
             @load-more-data="handleLoadMoreData"
             @period-change="handlePeriodChange"
             @period-loaded="handlePeriodLoaded"
+            @visibility-change="handleVisibilityChange"
+            @chart-dispose="handleChartDispose"
           />
         </div>
       </div>

@@ -69,6 +69,8 @@ interface Props {
     type: string;
     span: number;
   }>;
+  /** 组件可见性（用于模态框等场景的生命周期管理） */
+  visible?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -85,6 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
   showPeriodSelector: true,
   enablePersistence: true,
   initialPeriod: '1d',
+  visible: true, // 默认可见
   periodOptions: () => [
     { label: '1分钟', value: '1m', type: 'minute', span: 1 },
     { label: '5分钟', value: '5m', type: 'minute', span: 5 },
@@ -121,6 +124,10 @@ const emit = defineEmits<{
   indicatorToggle: [name: string, enabled: boolean];
   indicatorTabSwitch: [tab: 'main' | 'sub'];
   configChange: [config: any];
+  
+  // 可见性相关事件
+  visibilityChange: [visible: boolean, period: string]; // 可见性变化时通知业务页面需要加载数据
+  chartDispose: []; // 图表销毁事件
 }>();
 
 // 组件引用
@@ -415,6 +422,32 @@ const getVisibleRange = () => {
 const getConvertPictureUrl = (includeOverlay?: boolean, type?: string, backgroundColor?: string) => {
   return chartRef.value?.getConvertPictureUrl?.(includeOverlay, type, backgroundColor) || '';
 };
+
+// === 可见性生命周期管理 ===
+// 监听可见性变化，处理组件生命周期
+watch(
+  () => props.visible,
+  async (newVisible, oldVisible) => {
+    if (newVisible !== oldVisible) {
+      console.log(`🔄 组件可见性变化: ${oldVisible} -> ${newVisible}`);
+      
+      if (newVisible) {
+        // 组件变为可见时，通知业务页面需要加载数据
+        await nextTick(); // 确保组件完全渲染
+        const currentPeriod = getCurrentPeriod();
+        console.log(`🚀 组件显示，请求加载数据，当前周期: ${currentPeriod}`);
+        emit('visibilityChange', true, currentPeriod);
+      } else {
+        // 组件隐藏时，销毁图表实例释放资源
+        console.log('❌ 组件隐藏，销毁图表实例');
+        chartRef.value?.dispose?.();
+        emit('chartDispose');
+        emit('visibilityChange', false, getCurrentPeriod());
+      }
+    }
+  },
+  { immediate: false } // 不立即执行，只在变化时执行
+);
 
 // 暴露所有方法和属性
 defineExpose({
