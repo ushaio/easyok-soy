@@ -13,6 +13,7 @@ import type {
   OverlayConfig
 } from './types';
 import { DEFAULT_OPTIONS } from './types';
+import { validateKLineData, transformKLineData, calculateKLineStats } from './utils';
 
 defineOptions({
   name: 'MyKLineChartV9'
@@ -185,14 +186,43 @@ async function applyChartOptions() {
 }
 
 // 加载数据
-async function loadData(data: KLineDataItem[]) {
+async function loadData(data: KLineDataItem[] | any[]) {
   if (!chartInstance.value || !data || data.length === 0) return;
 
   try {
     console.log('📊 Loading data, count:', data.length);
-    chartInstance.value.applyNewData(data, props.loadMore);
+    
+    // 检查数据是否已经是转换后的格式
+    const isTransformed = data.length > 0 && typeof data[0] === 'object' && 'timestamp' in data[0];
+    
+    let processedData: KLineDataItem[];
+    
+    if (isTransformed) {
+      // 数据已经转换过，直接使用
+      processedData = data as KLineDataItem[];
+      console.log('📊 Using pre-transformed data');
+    } else {
+      // 原始数据，需要验证和转换
+      console.log('📊 Processing raw data...');
+      
+      // 数据验证
+      const validation = validateKLineData(data);
+      if (!validation.isValid) {
+        console.error('❌ K-line data validation failed:', validation.errors);
+        throw new Error('K线数据格式验证失败');
+      }
+
+      // 数据转换
+      processedData = transformKLineData(data);
+      
+      // 打印统计信息
+      const stats = calculateKLineStats(processedData);
+      console.log('📊 K-line data stats:', stats);
+    }
+
+    chartInstance.value.applyNewData(processedData, props.loadMore);
     state.isDataLoaded = true;
-    emit('dataLoaded', data);
+    emit('dataLoaded', processedData);
     console.log('✅ Data loaded successfully');
   } catch (error) {
     console.error('❌ Failed to load data:', error);

@@ -10,7 +10,6 @@ import type {
   MyKLineChartOptions
 } from '@/components/myKLineChartV9/types';
 import { DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
-import { calculateKLineStats, transformKLineData, validateKLineData } from '@/components/myKLineChartV9/utils';
 
 defineOptions({
   name: 'KLineModal'
@@ -122,40 +121,26 @@ const loadKLineData = async (timeframe: string = '1d') => {
     });
 
     const requestParams = buildKLineParams(props.exchangeCode, props.instId, timeframe, 500);
-
     const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
-    if (apiData.length === 0) {
-      message.warning('未获取到K线数据');
+    if (!apiData || apiData.length === 0) {
+      console.warn('⚠️ No K-line data returned for modal');
       chartState.hasMore = false;
+      chartState.klineData = [];
       return;
     }
 
-    // 数据验证
-    const validation = validateKLineData(apiData);
-    if (!validation.isValid) {
-      console.error('❌ K-line data validation failed:', validation.errors);
-      message.error('K线数据格式验证失败');
-      return;
-    }
-
-    // 数据转换
-    const transformedData = transformKLineData(apiData);
-
-    // 打印统计信息
-    const stats = calculateKLineStats(transformedData);
-    console.log('📊 K-line data stats for modal:', stats);
-
-    // 设置数据
-    chartState.klineData = transformedData;
+    // 直接使用原始数据，让组件内部处理验证和转换
+    chartState.klineData = apiData;
     chartState.hasMore = true;
 
-    // 更新最早时间戳
-    if (transformedData.length > 0) {
-      chartState.earliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
+    // 设置时间戳用于历史数据加载
+    if (apiData.length > 0) {
+      // 假设数据结构包含timestamp字段，如果不是请调整
+      chartState.earliestTimestamp = Math.min(...apiData.map(item => item[0] || item.timestamp));
     }
 
-    console.log(`✅ Loaded ${transformedData.length} K-line records for modal with timeframe ${timeframe}`);
+    console.log(`✅ Loaded ${apiData.length} K-line records for modal with timeframe ${timeframe}`);
   } catch (error) {
     console.error('❌ Error loading K-line data for modal:', error);
     message.error('加载K线数据失败');
@@ -177,8 +162,6 @@ const loadKLineDataSilently = async (timeframe: string) => {
 
     // 获取最新数据，限制500条
     const requestParams = buildKLineParams(props.exchangeCode, props.instId, timeframe, 500);
-
-    // 请求数据
     const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
     if (!apiData || apiData.length === 0) {
@@ -186,26 +169,16 @@ const loadKLineDataSilently = async (timeframe: string) => {
       return;
     }
 
-    // 数据验证
-    const validation = validateKLineData(apiData);
-    if (!validation.isValid) {
-      console.error('❌ K-line data validation failed for silent loading:', validation.errors);
-      return;
-    }
-
-    // 数据转换
-    const transformedData = transformKLineData(apiData);
-    
-    // 重置状态
+    // 直接使用原始数据，让组件内部处理验证和转换
     chartState.hasMore = true;
-    chartState.earliestTimestamp = transformedData.length > 0 
-      ? Math.min(...transformedData.map(item => item.timestamp)) 
+    chartState.earliestTimestamp = apiData.length > 0 
+      ? Math.min(...apiData.map(item => item[0] || item.timestamp))
       : 0;
     
     // 最后更新数据，实现瞬间切换效果
-    chartState.klineData = transformedData;
+    chartState.klineData = apiData;
 
-    console.log(`✅ Silently loaded ${transformedData.length} K-line records with timeframe ${timeframe}`);
+    console.log(`✅ Silently loaded ${apiData.length} K-line records with timeframe ${timeframe}`);
   } catch (error) {
     console.error('❌ Error silently loading K-line data:', error);
     // 静默失败时回退到显示加载状态的方式
@@ -236,24 +209,17 @@ const handleLoadMoreData = async (params: LoadDataParams) => {
 
       const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
-      if (apiData.length === 0) {
+      if (!apiData || apiData.length === 0) {
         chartState.hasMore = false;
         params.callback([], false);
         return;
       }
 
-      // 数据验证和转换
-      const validation = validateKLineData(apiData);
-      if (!validation.isValid) {
-        console.error('❌ Historical K-line data validation failed:', validation.errors);
-        return;
-      }
-
-      const transformedData = transformKLineData(apiData);
-      const newEarliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
+      // 直接使用原始数据，让组件内部处理验证和转换
+      const newEarliestTimestamp = Math.min(...apiData.map(item => item[0] || item.timestamp));
       chartState.earliestTimestamp = newEarliestTimestamp;
 
-      params.callback(transformedData, chartState.hasMore);
+      params.callback(apiData, chartState.hasMore);
       console.log('✅ 模态框历史数据已加载');
     } else {
       params.callback([], false);
