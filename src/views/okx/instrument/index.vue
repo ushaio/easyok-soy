@@ -144,12 +144,31 @@ const {
   searchParams,
   resetSearchParams
 } = useTable({
-  apiFn: (params: any) => {
-    console.log('🌐 API调用参数:', {
+  apiFn: async (params: any) => {
+    console.log('🌐 API调用开始:', {
       exchange: selectedExchange.value,
       params
     });
-    return fetchGetExchangeInstrumentList(selectedExchange.value, params);
+    
+    try {
+      const result = await fetchGetExchangeInstrumentList(selectedExchange.value, params);
+      console.log('✅ API调用成功:', {
+        success: !!result.data,
+        dataLength: result.data?.length || 0,
+        error: result.error,
+        result
+      });
+      
+      if (result.error) {
+        console.error('❌ API返回错误:', result.error);
+        return { data: [], error: result.error };
+      }
+      
+      return result;
+    } catch (error) {
+      console.error('❌ API调用异常:', error);
+      throw error;
+    }
   },
   apiParams: {
     pageNum: 1,
@@ -479,6 +498,7 @@ function handleResetSearch() {
 onMounted(async () => {
   console.log('🔧 页面挂载开始');
   console.log('📊 当前筛选状态:', {
+    selectedExchange: selectedExchange.value,
     activeMarket: activeMarket.value,
     activeQuoteCurrency: activeQuoteCurrency.value,
     activeInstType: activeInstType.value
@@ -491,9 +511,14 @@ onMounted(async () => {
   Object.assign(searchParams, finalParams);
   console.log('✅ 最终searchParams:', JSON.parse(JSON.stringify(searchParams)));
   
-  // 重新获取数据
-  await getData();
-  console.log('📈 数据获取完成，数据量:', data.value.length);
+  try {
+    // 重新获取数据
+    await getData();
+    console.log('📈 数据获取完成，数据量:', data.value.length);
+    console.log('📋 实际数据内容:', data.value.slice(0, 2)); // 显示前两条数据
+  } catch (error) {
+    console.error('❌ getData调用失败:', error);
+  }
   
   loadFavorites();
   startPriceUpdate();
@@ -721,11 +746,19 @@ onUnmounted(() => {
   
   .n-data-table-base-table-body {
     flex: 1;
-    min-height: 0;
+    min-height: 200px; /* 确保即使没有数据也有最小高度 */
     overflow: auto;
   }
   
-  /* 确保分页器显示 */
+  /* 当没有数据时的占位空间 */
+  .n-data-table-empty {
+    min-height: 200px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  /* 确保分页器显示在底部 */
   .n-data-table__pagination {
     flex-shrink: 0 !important;
     padding: 12px 16px !important;
@@ -735,6 +768,7 @@ onUnmounted(() => {
     justify-content: center !important;
     align-items: center !important;
     min-height: 60px !important;
+    margin-top: auto; /* 推到底部 */
   }
 
   /* 行样式 */
