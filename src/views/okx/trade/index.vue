@@ -250,7 +250,6 @@ onMounted(() => {
   // 设置Tab标题
   setTabTitle();
   loadMarketData();
-  subscribeMarketData();
   loadPositions();
 
   console.log(`交易页面已加载: ${instId.value} (${instType.value}) - ${exchangeCode.value}`);

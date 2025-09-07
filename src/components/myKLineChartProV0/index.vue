@@ -220,25 +220,21 @@ async function initChart() {
       throw new Error('No datafeed provided');
     }
 
-    // 创建图表配置
+    // 创建最简化的图表配置
     const chartOptions = {
       container: chartContainer.value,
-      styles: mergedOptions.value.styles,
-      watermark: mergedOptions.value.watermark,
-      theme: mergedOptions.value.theme,
-      locale: mergedOptions.value.locale,
-      drawingBarVisible: mergedOptions.value.drawingBarVisible,
-      symbol: mergedOptions.value.symbol,
-      period: mergedOptions.value.period,
-      periods: mergedOptions.value.periods,
-      timezone: mergedOptions.value.timezone,
-      mainIndicators: mergedOptions.value.mainIndicators,
-      subIndicators: mergedOptions.value.subIndicators,
       datafeed
     };
 
+    console.log('📋 图表配置:', chartOptions);
+
     // 创建图表实例
+    console.log('📦 开始创建KLineChartPro实例...');
+    console.log('📦 KLineChartPro构造函数:', KLineChartPro);
+    
     const chart = new KLineChartPro(chartOptions);
+    console.log('✅ KLineChartPro实例创建成功:', chart);
+    
     chartInstance.value = chart;
     state.isReady = true;
     state.currentSymbol = mergedOptions.value.symbol || null;
