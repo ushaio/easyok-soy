@@ -354,7 +354,7 @@ onUnmounted(() => {
           :indicators="indicators"
           :load-more="true"
           :auto-resize="true"
-          height="600px"
+          height="100%"
           width="100%"
           @chart-ready="handleChartReady"
           @data-loaded="handleDataLoaded"
@@ -415,9 +415,9 @@ onUnmounted(() => {
   box-shadow: var(--chart-shadow);
   /* 确保K线图组件的主题样式能正确应用 */
   position: relative;
-  /* 设置具体高度而不是百分比 */
-  height: 600px;
-  max-height: 600px;
+  /* 占满容器的100%高度和宽度 */
+  height: 100%;
+  width: 100%;
 }
 
 .no-data-overlay {
@@ -457,23 +457,35 @@ onUnmounted(() => {
   }
 }
 
-/* 确保图表组件在模态框中正确渲染 */
+/* 确保图表组件在模态框中正确渲染并占满100% */
 .kline-modal :deep(.my-kline-chart-v9-container) {
   background: var(--chart-bg-color);
   border-radius: 8px;
   overflow: hidden;
-  /* 确保组件适应容器大小 */
-  height: 100%;
-  max-height: 100%;
+  /* 确保组件适应容器大小，占满100% */
+  height: 100% !important;
+  width: 100% !important;
 }
 
-/* 确保图表子组件的主题样式正确应用 */
+/* 确保K线图表核心容器占满100% */
+.kline-modal :deep(.kline-chart-wrapper) {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+/* 确保图表子组件的主题样式正确应用并占满100% */
 .kline-modal :deep(.chart-container) {
   background: transparent;
-  /* 确保图表容器不超出父容器 */
+  /* 确保图表容器占满父容器100% */
   height: 100% !important;
-  max-height: 100% !important;
+  width: 100% !important;
   overflow: hidden;
+}
+
+/* 确保核心图表组件占满100% */
+.kline-modal :deep(.my-kline-chart-v9) {
+  height: 100% !important;
+  width: 100% !important;
 }
 
 /* 确保周期选择器和指标面板在模态框中的样式 */
