@@ -53,6 +53,10 @@ interface Props {
   events?: ChartEvents;
   /** 是否自动调整大小 */
   autoResize?: boolean;
+  /** API请求函数 */
+  reqApi?: (...args: any[]) => Promise<any>;
+  /** API请求参数 */
+  reqParam?: any;
   /** 是否显示技术指标面板 */
   showIndicatorPanel?: boolean;
   /** 是否显示周期选择器 */
@@ -82,6 +86,8 @@ const props = withDefaults(defineProps<Props>(), {
   loadMore: false,
   events: () => ({}),
   autoResize: true,
+  reqApi: undefined,
+  reqParam: undefined,
   showIndicatorPanel: true,
   showPeriodSelector: true,
   enablePersistence: true,
@@ -355,6 +361,8 @@ onMounted(() => {
       <KLineChartV9
         ref="chartRef"
         :data="data"
+        :req-api="reqApi"
+        :req-param="reqParam"
         :options="mergedOptions"
         :indicators="indicators"
         :overlays="overlays"
