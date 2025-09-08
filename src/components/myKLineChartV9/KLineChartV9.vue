@@ -368,6 +368,9 @@ async function loadData(data: KLineDataItem[] | any[]) {
       console.log('📊 K-line data stats:', stats);
     }
 
+    // 应用数据到图表
+    // 初始加载时，如果启用了loadMore功能，则表示可能有更多数据可以加载
+    // 但这会在setLoadDataCallback中处理，这里设置为true启用加载机制
     chartInstance.value.applyNewData(processedData, props.loadMore);
     state.isDataLoaded = true;
     emit('dataLoaded', processedData);
@@ -530,7 +533,11 @@ function subscribeEvents() {
 
 // 处理加载更多数据的内部逻辑
 async function handleLoadMoreData(params: any) {
-  console.log('📈 组件内部处理加载更多数据:', params);
+  console.log('📈 组件内部处理加载更多数据:', {
+    type: params.type,
+    hasCallback: !!params.callback,
+    dataLength: params.data ? params.data.length : 0
+  });
 
   // 如果没有提供API接口，则发射事件给父组件处理（向后兼容）
   if (!props.reqApi || !props.reqParam) {
@@ -550,6 +557,12 @@ async function handleLoadMoreData(params: any) {
     const currentDataList = chartInstance.value?.getDataList() || [];
     const earliestTimestamp = currentDataList.length > 0 ? 
       Math.min(...currentDataList.map(item => item.timestamp)) : 0;
+
+    console.log('📊 当前数据状态:', {
+      currentDataCount: currentDataList.length,
+      earliestTimestamp,
+      earliestTime: earliestTimestamp ? new Date(earliestTimestamp).toLocaleString() : '无'
+    });
 
     if (!earliestTimestamp) {
       console.warn('⚠️ 无法获取最早时间戳，无法加载历史数据');
@@ -581,19 +594,22 @@ async function handleLoadMoreData(params: any) {
       
       if (validHistoryData.length > 0) {
         console.log(`📊 有效历史数据 ${validHistoryData.length} 条`);
-        params.callback(validHistoryData, true); // 假设还有更多数据
+        // 有数据就表示可能还有更多，让下次请求来决定
+        params.callback(validHistoryData, true);
       } else {
         console.log('📭 没有更早的历史数据');
-        params.callback([], false); // 没有更多数据
+        // 没有有效的历史数据，停止加载
+        params.callback([], false);
       }
     } else {
       console.log('📭 API返回空数据，没有更多历史数据');
+      // API返回空数据，停止加载
       params.callback([], false);
     }
   } catch (error: any) {
     console.error('❌ 加载历史数据失败:', error);
-    // 出错时返回空数据，但保持hasMore为true，允许用户重试
-    params.callback([], true);
+    // 出错时返回空数据，hasMore设为false，避免无限重试
+    params.callback([], false);
   }
 }
 
