@@ -86,21 +86,34 @@ const POPULAR_SYMBOLS = {
   ]
 } as const;
 
-// 筛选条件状态
+// 筛选条件状态 - 简化状态管理
 const filterState = reactive({
   exchangeCode: 'okx' as keyof typeof POPULAR_SYMBOLS,
   symbol: 'BTC-USDT',
   customSymbol: '',
-  isLoadingData: false,
-  isLoadingHistory: false
+  timeframe: '1h', // 添加时间粒度选择
+  limit: 500,
+  isLoadingData: false
 });
 
-// 图表数据状态
-const chartState = reactive({
-  klineData: [] as KLineDataItem[],
-  hasMore: true,
-  earliestTimestamp: 0
-});
+// 删除复杂的图表数据状态管理，由组件内部处理
+// const chartState = reactive({
+//   klineData: [] as KLineDataItem[],
+//   hasMore: true,
+//   earliestTimestamp: 0
+// });
+
+// 时间粒度选项
+const TIMEFRAME_OPTIONS = [
+  { label: '1分钟', value: '1m' },
+  { label: '5分钟', value: '5m' },
+  { label: '15分钟', value: '15m' },
+  { label: '30分钟', value: '30m' },
+  { label: '1小时', value: '1h' },
+  { label: '4小时', value: '4h' },
+  { label: '1天', value: '1d' },
+  { label: '1周', value: '1w' }
+];
 
 // 图表配置 - 主题由组件内部管理
 const chartOptions: MyKLineChartOptions = {
@@ -137,258 +150,68 @@ const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
 
-// 加载K线数据（初始加载）
-const loadKLineData = async () => {
-  filterState.isLoadingData = true;
+// 计算属性 - API请求参数
+const apiParams = computed(() => {
+  return buildKLineParams(
+    filterState.exchangeCode,
+    currentSymbol.value,
+    filterState.timeframe,
+    filterState.limit
+  );
+});
 
+// API请求函数
+const klineApiFunction = async (params: any) => {
+  console.log('🔄 组件内部API调用:', params);
   try {
-    console.log(`🔄 Loading initial K-line data:`, {
-      exchangeCode: filterState.exchangeCode,
-      symbol: currentSymbol.value,
-      timeframe: '1h' // 使用默认时间粒度，组件内部会管理具体的时间粒度切换
-    });
-
-    const requestParams = buildKLineParams(
-      filterState.exchangeCode,
-      currentSymbol.value,
-      '1h', // 使用默认时间粒度
-      500 // 初始加载500条
-    );
-
-    const apiData = await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
-
-    if (apiData.length === 0) {
-      message.warning('未获取到K线数据');
-      chartState.hasMore = false; // 只有在没有数据时才设为false
-      return;
-    }
-
-    // 数据验证
-    const validation = validateKLineData(apiData);
-    if (!validation.isValid) {
-      console.error('❌ K-line data validation failed:', validation.errors);
-      message.error('K线数据格式验证失败');
-      return;
-    }
-
-    // 数据转换
-    const transformedData = transformKLineData(apiData);
-
-    // 打印统计信息
-    const stats = calculateKLineStats(transformedData);
-    console.log('📊 K-line data stats:', stats);
-
-    // 设置初始数据
-    chartState.klineData = transformedData;
-    // 初始加载后总是设置为true，让后续的历史数据请求来决定是否还有更多数据
-    chartState.hasMore = true;
-
-    // 更新最早时间戳
-    if (transformedData.length > 0) {
-      chartState.earliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
-    }
-
-    console.log(`✅ Loaded ${transformedData.length} initial K-line records`, {
-      earliestTimestamp: chartState.earliestTimestamp,
-      hasMore: chartState.hasMore,
-      note: 'hasMore=true, 等待历史数据请求来确定是否真的还有更多数据'
-    });
+    const result = await fetchKLineData(filterState.exchangeCode, 'spot', params);
+    console.log('✅ API调用成功:', result?.length || 0, '条数据');
+    return result;
   } catch (error) {
-    console.error('❌ Error loading initial K-line data:', error);
-    message.error('加载K线数据失败');
-  } finally {
-    filterState.isLoadingData = false;
+    console.error('❌ API调用失败:', error);
+    throw error;
   }
 };
 
-// 处理历史数据加载请求
-const handleLoadMoreData = async (params: LoadDataParams) => {
-  console.log('📈 Load more data request:', {
-    type: params.type,
-    hasMore: chartState.hasMore,
-    isLoading: filterState.isLoadingHistory,
-    currentDataCount: chartState.klineData.length,
-    earliestTimestamp: chartState.earliestTimestamp
-  });
-
-  // 只在正在加载时跳过，不再基于hasMore预判
-  if (filterState.isLoadingHistory) {
-    console.log('⏸️ Skipping load: already loading');
-    params.callback([], chartState.hasMore);
-    return;
-  }
-
-  // 如果已经明确没有更多数据了（由之前的API响应确定），才跳过
-  if (!chartState.hasMore) {
-    console.log('⏸️ Skipping load: no more data confirmed by previous API response');
-    params.callback([], false);
-    return;
-  }
-
-  // 在最外层声明loadingMessage，确保所有catch块都能访问
-  let loadingMessage: (() => void) | null = null;
-
-  try {
-    if (params.type === 'forward') {
-      // 设置加载状态
-      filterState.isLoadingHistory = true;
-
-      // 加载更早的历史数据（向前加载）
-      console.log('⬅️ Loading historical data (forward direction)');
-
-      // 获取当前最早的时间戳作为after参数
-      const afterTimestamp = chartState.earliestTimestamp;
-      if (!afterTimestamp) {
-        console.log('❌ No earliest timestamp available');
-        params.callback([], false);
-        return;
-      }
-
-      // 显示加载提示
-      loadingMessage = message.loading('正在加载历史K线数据...', 0);
-
-      try {
-        const requestParams = buildKLineParams(
-          filterState.exchangeCode,
-          currentSymbol.value,
-          '1h', // 使用默认时间粒度，实际应用中这个函数可能不会被调用，因为组件内部会处理
-          500,
-          afterTimestamp.toString() // 请求此时间戳之前的数据
-        );
-
-        // 调用API获取历史数据
-        const apiData = await fetchKLineData(filterState.exchangeCode, 'spot', requestParams);
-
-        // 重要：只有当API返回空数据时，才确定没有更多数据
-        if (apiData.length === 0) {
-          console.log('📭 No more historical data: API returned empty result');
-          chartState.hasMore = false; // 基于API响应设置，不是预判
-          params.callback([], false);
-          // 关闭loading提示
-          if (loadingMessage && typeof loadingMessage === 'function') {
-            loadingMessage();
-          }
-          return;
-        }
-
-        // 数据验证
-        const validation = validateKLineData(apiData);
-        if (!validation.isValid) {
-          console.error('❌ Historical K-line data validation failed:', validation.errors);
-          return;
-        }
-
-        // 数据转换
-        const transformedData = transformKLineData(apiData);
-
-        // 不再基于数据长度预判，保持hasMore为true，让下次请求来决定
-        const newEarliestTimestamp = Math.min(...transformedData.map(item => item.timestamp));
-        chartState.earliestTimestamp = newEarliestTimestamp;
-
-        console.log('✅ Historical data loaded:', {
-          newDataCount: transformedData.length,
-          newEarliestTimestamp,
-          hasMore: chartState.hasMore,
-          note: 'KLineChart v9使用setLoadDataCallback机制，自动处理历史数据追加'
-        });
-
-        // 关闭加载提示，显示成功信息
-        if (loadingMessage && typeof loadingMessage === 'function') {
-          loadingMessage();
-        }
-
-        // 重要：使用setLoadDataCallback机制
-        // KLineChart会自动追加数据到图表中，并保持当前视图位置
-        // 不会跳回到最新数据，用户可以继续查看历史数据
-        params.callback(transformedData, chartState.hasMore);
-
-        // 注意：这里不更新 chartState.klineData，避免触发 Vue watch 导致位置重置
-        // KLineChart 内部会管理实际的数据状态
-        console.log('✅ 历史数据已通过 callback 传递给 KLineChart，不更新 Vue 状态避免位置重置');
-      } catch (apiError) {
-        // 安全地关闭loading消息
-        if (loadingMessage && typeof loadingMessage === 'function') {
-          loadingMessage();
-        }
-        console.error('❌ API call failed in history loading:', apiError);
-        message.error('加载历史数据失败');
-        params.callback([], chartState.hasMore);
-      }
-    } else {
-      // 暂不支持向后加载（backward）
-      console.log('⏸️ Backward loading not supported');
-      params.callback([], false);
-    }
-  } catch (error) {
-    // 安全地关闭loading消息（如果存在）
-    if (loadingMessage && typeof loadingMessage === 'function') {
-      loadingMessage();
-    }
-    console.error('❌ Error loading more data:', error);
-    message.error('加载历史数据失败');
-    params.callback([], chartState.hasMore); // 出错时保持原有hasMore状态
-  } finally {
-    filterState.isLoadingHistory = false;
-  }
+// 简化后的操作方法 - 不再需要复杂的数据管理
+const selectSymbol = (symbol: string) => {
+  filterState.customSymbol = '';
+  filterState.symbol = symbol;
+  // API参数变化会自动触发组件重新加载数据
 };
 
-// 重置并加载数据
-const refreshData = async () => {
-  chartState.klineData = [];
-  chartState.hasMore = true;
-  chartState.earliestTimestamp = 0;
-  await loadKLineData();
-};
-
-// 应用筛选条件
-const applyFilters = async () => {
-  if (!currentSymbol.value) {
-    message.warning('请输入交易对');
-    return;
-  }
-
-  await refreshData();
-};
-
-// 重置筛选条件
 const resetFilters = () => {
   const defaultSymbol = POPULAR_SYMBOLS[filterState.exchangeCode][0];
   filterState.symbol = defaultSymbol;
   filterState.customSymbol = '';
-  refreshData();
+  filterState.timeframe = '1h';
+  filterState.limit = 500;
 };
 
-// 快速选择交易对
-const selectSymbol = (symbol: string) => {
-  filterState.customSymbol = '';
-  filterState.symbol = symbol;
-  refreshData();
-};
-
-// 切换交易所时更新默认交易对
 const handleExchangeChange = () => {
   const defaultSymbol = POPULAR_SYMBOLS[filterState.exchangeCode][0];
   filterState.symbol = defaultSymbol;
   filterState.customSymbol = '';
-  refreshData();
+  // API参数变化会自动触发组件重新加载数据
 };
 
 // 图表事件处理
 const handleChartReady = (chart: any) => {
   console.log('🚀 Chart ready:', chart);
+  message.success('图表初始化完成');
 };
 
 const handleDataLoaded = (data: KLineDataItem[]) => {
   console.log('📊 Chart data loaded, count:', data.length);
+  message.info(`已加载 ${data.length} 条K线数据`);
 };
 
-// 监听筛选条件变化 - 自动请求数据
+// 监听交易所变化
 watch(() => filterState.exchangeCode, handleExchangeChange);
 
-// 组件挂载时加载初始数据
-onMounted(async () => {
-  await nextTick();
-  await loadKLineData();
+// 组件挂载时不需要手动加载数据，组件会自动处理
+onMounted(() => {
+  console.log('🚀 页面挂载完成，等待组件自动加载数据...');
 });
 </script>
 
@@ -396,7 +219,7 @@ onMounted(async () => {
   <div class="klinechart-v9-test">
     <!-- 筛选条件面板 -->
     <div class="filter-panel">
-      <NCard title="📋 筛选条件" size="small">
+      <NCard title="📋 API参数配置" size="small">
         <div class="filter-content">
           <div class="filter-row">
             <!-- 交易所选择 -->
@@ -407,7 +230,6 @@ onMounted(async () => {
                 :options="EXCHANGE_OPTIONS"
                 placeholder="选择交易所"
                 style="width: 120px"
-                :loading="filterState.isLoadingData"
               />
             </div>
 
@@ -418,22 +240,36 @@ onMounted(async () => {
                 v-model:value="filterState.customSymbol"
                 placeholder="输入交易对 (如: BTCUSDT)"
                 style="width: 200px"
-                :disabled="filterState.isLoadingData"
-                @keyup.enter="applyFilters"
+                clearable
+              />
+            </div>
+
+            <!-- 时间粒度选择 -->
+            <div class="filter-item">
+              <label class="filter-label">时间粒度:</label>
+              <NSelect
+                v-model:value="filterState.timeframe"
+                :options="TIMEFRAME_OPTIONS"
+                placeholder="选择时间粒度"
+                style="width: 120px"
+              />
+            </div>
+
+            <!-- 数据条数 -->
+            <div class="filter-item">
+              <label class="filter-label">数据条数:</label>
+              <NInputNumber
+                v-model:value="filterState.limit"
+                :min="100"
+                :max="1000"
+                :step="100"
+                style="width: 120px"
               />
             </div>
 
             <!-- 操作按钮 -->
             <div class="filter-actions">
-              <NButton
-                type="primary"
-                :loading="filterState.isLoadingData"
-                :disabled="!currentSymbol"
-                @click="applyFilters"
-              >
-                查询
-              </NButton>
-              <NButton :disabled="filterState.isLoadingData" @click="resetFilters">重置</NButton>
+              <NButton @click="resetFilters">重置参数</NButton>
             </div>
           </div>
 
@@ -459,53 +295,22 @@ onMounted(async () => {
           <!-- 数据状态指示器 -->
           <div class="data-status-bar" style="margin-top: 12px; padding: 8px; background: #f8f9fa; border-radius: 6px">
             <div class="status-info" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px">
-              <NTag v-if="filterState.isLoadingData" type="warning" bordered size="small">
-                <template #icon>
-                  <NIcon>
-                    <ReloadOutlined />
-                  </NIcon>
-                </template>
-                正在加载数据...
-              </NTag>
-              <NTag v-else-if="chartState.klineData.length > 0" type="success" bordered size="small">
+              <NTag type="info" bordered size="small">
                 <template #icon>
                   <NIcon>
                     <CheckCircleOutlined />
                   </NIcon>
                 </template>
-                已加载 {{ chartState.klineData.length }} 条数据
+                组件将自动请求API数据
               </NTag>
-              <NTag v-else type="default" bordered size="small">暂无数据</NTag>
-
-              <NTag v-if="filterState.isLoadingHistory" type="info" bordered size="small">
-                <template #icon>
-                  <NIcon>
-                    <DownloadOutlined />
-                  </NIcon>
-                </template>
-                正在加载历史数据...
-              </NTag>
-
-              <NTag v-else-if="chartState.hasMore && chartState.klineData.length > 0" type="info" bordered size="small">
-                可继续加载历史数据
-              </NTag>
-
-              <NTag
-                v-else-if="!chartState.hasMore && chartState.klineData.length > 0"
-                type="default"
-                bordered
-                size="small"
-              >
-                已加载全部数据
+              
+              <NTag type="success" bordered size="small">
+                API参数: {{ JSON.stringify(apiParams) }}
               </NTag>
             </div>
 
-            <div
-              v-if="chartState.klineData.length > 0 && chartState.hasMore"
-              class="status-tip"
-              style="margin-top: 6px"
-            >
-              <span style="font-size: 12px; color: #666">💡 拖动图表到左侧边缘可自动加载更多历史数据</span>
+            <div class="status-tip" style="margin-top: 6px">
+              <span style="font-size: 12px; color: #666">💡 修改上述参数将自动触发数据重新加载</span>
             </div>
           </div>
         </div>
@@ -515,10 +320,6 @@ onMounted(async () => {
     <!-- 数据状态信息 -->
     <div class="status-bar">
       <div class="status-info">
-        <NBadge :value="chartState.klineData.length" type="info">
-          <span class="status-label">数据条数</span>
-        </NBadge>
-
         <div class="status-item">
           <span class="label">交易所:</span>
           <NTag type="primary" size="small">{{ filterState.exchangeCode.toUpperCase() }}</NTag>
@@ -530,22 +331,13 @@ onMounted(async () => {
         </div>
 
         <div class="status-item">
-          <span class="label">历史数据:</span>
-          <NTag :type="chartState.hasMore ? 'info' : 'default'" size="small">
-            {{ chartState.hasMore ? '支持加载' : '已全部加载' }}
-          </NTag>
+          <span class="label">时间粒度:</span>
+          <NTag type="info" size="small">{{ filterState.timeframe }}</NTag>
         </div>
-      </div>
 
-      <!-- 加载指示器 -->
-      <div class="loading-indicators">
-        <div v-if="filterState.isLoadingData" class="loading-item">
-          <NSpin size="small" />
-          <span>加载中...</span>
-        </div>
-        <div v-if="filterState.isLoadingHistory" class="loading-item">
-          <NSpin size="small" />
-          <span>加载历史数据...</span>
+        <div class="status-item">
+          <span class="label">数据条数:</span>
+          <NTag type="warning" size="small">{{ filterState.limit }}</NTag>
         </div>
       </div>
     </div>
@@ -554,7 +346,8 @@ onMounted(async () => {
     <div class="chart-container">
       <MyKLineChartV9
         ref="chartRef"
-        :data="chartState.klineData"
+        :req-api="klineApiFunction"
+        :req-param="apiParams"
         :options="chartOptions"
         :indicators="indicators"
         :load-more="true"
@@ -563,44 +356,34 @@ onMounted(async () => {
         width="100%"
         @chart-ready="handleChartReady"
         @data-loaded="handleDataLoaded"
-        @load-more-data="handleLoadMoreData"
       />
     </div>
 
     <!-- 数据详情（可折叠） -->
     <div class="data-details">
       <NCollapse>
-        <NCollapseItem title="📊 数据详情" name="data-details">
-          <div class="details-grid">
-            <div class="detail-item">
-              <span class="label">最新价格:</span>
-              <span class="value price">
-                {{ chartState.klineData[chartState.klineData.length - 1]?.close?.toFixed(4) || '--' }}
-              </span>
-            </div>
-            <div class="detail-item">
-              <span class="label">24H最高:</span>
-              <span class="value high">
-                {{ Math.max(...chartState.klineData.slice(-24).map(d => d.high)).toFixed(4) || '--' }}
-              </span>
-            </div>
-            <div class="detail-item">
-              <span class="label">24H最低:</span>
-              <span class="value low">
-                {{ Math.min(...chartState.klineData.slice(-24).map(d => d.low)).toFixed(4) || '--' }}
-              </span>
-            </div>
-            <div class="detail-item">
-              <span class="label">24H成交量:</span>
-              <span class="value volume">
-                {{
-                  chartState.klineData
-                    .slice(-24)
-                    .reduce((sum, d) => sum + (d.volume || 0), 0)
-                    .toFixed(2) || '--'
-                }}
-              </span>
-            </div>
+        <NCollapseItem title="📊 组件使用说明" name="usage-details">
+          <div class="usage-content">
+            <h4>🎯 新特性展示</h4>
+            <ul>
+              <li><strong>API自动接入</strong>: 组件通过 <code>req-api</code> 和 <code>req-param</code> 自动处理数据请求</li>
+              <li><strong>参数响应式更新</strong>: 修改任意参数都会自动触发数据重新加载</li>
+              <li><strong>多格式数据支持</strong>: 自动处理各种API响应格式</li>
+              <li><strong>错误容错处理</strong>: API失败时自动回退机制</li>
+            </ul>
+            
+            <h4>⚙️ 当前API参数</h4>
+            <pre>{{ JSON.stringify(apiParams, null, 2) }}</pre>
+            
+            <h4>📝 组件配置</h4>
+            <pre>{{ JSON.stringify({
+              reqApi: 'klineApiFunction',
+              reqParam: 'apiParams (响应式)',
+              options: 'chartOptions',
+              indicators: 'indicators',
+              loadMore: true,
+              autoResize: true
+            }, null, 2) }}</pre>
           </div>
         </NCollapseItem>
       </NCollapse>
@@ -808,7 +591,56 @@ onMounted(async () => {
   background: #4a5568;
 }
 
-/* 响应式设计 */
+/* 使用说明样式 */
+.usage-content {
+  padding: 16px;
+}
+
+.usage-content h4 {
+  color: #409eff;
+  margin: 16px 0 8px 0;
+  font-weight: 600;
+}
+
+.usage-content ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.usage-content li {
+  margin: 4px 0;
+  line-height: 1.5;
+}
+
+.usage-content code {
+  background: #f1f2f6;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-family: 'Monaco', 'Consolas', monospace;
+  font-size: 12px;
+}
+
+.usage-content pre {
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.4;
+  border: 1px solid #e9ecef;
+}
+
+/* 暗色主题适配 */
+:global(.dark) .usage-content pre {
+  background: #2d3748;
+  border-color: #4a5568;
+  color: #e2e8f0;
+}
+
+:global(.dark) .usage-content code {
+  background: #4a5568;
+  color: #e2e8f0;
+}
 @media (max-width: 768px) {
   .klinechart-v9-test {
     padding: 12px;
