@@ -561,7 +561,10 @@ async function handleLoadMoreData(params: any) {
     console.log('📊 当前数据状态:', {
       currentDataCount: currentDataList.length,
       earliestTimestamp,
-      earliestTime: earliestTimestamp ? new Date(earliestTimestamp).toLocaleString() : '无'
+      latestTimestamp: currentDataList.length > 0 ? Math.max(...currentDataList.map(item => item.timestamp)) : 0,
+      earliestTime: earliestTimestamp ? new Date(earliestTimestamp).toLocaleString() : '无',
+      latestTime: currentDataList.length > 0 ? new Date(Math.max(...currentDataList.map(item => item.timestamp))).toLocaleString() : '无',
+      timeRange: '历史 ← [当前图表数据] ← 最新'
     });
 
     if (!earliestTimestamp) {
@@ -589,15 +592,30 @@ async function handleLoadMoreData(params: any) {
     
     if (historyData && historyData.length > 0) {
       console.log(`✅ 获取到 ${historyData.length} 条历史数据`);
+      
+      // 显示API返回的数据时间范围
+      const apiDataRange = {
+        earliest: Math.min(...historyData.map(item => item.timestamp)),
+        latest: Math.max(...historyData.map(item => item.timestamp))
+      };
+      
+      console.log('📡 API返回数据时间范围:', {
+        earliest: new Date(apiDataRange.earliest).toLocaleString(),
+        latest: new Date(apiDataRange.latest).toLocaleString(),
+        targetEarliest: new Date(earliestTimestamp).toLocaleString()
+      });
+      
       // 过滤出真正比当前数据更早的数据
       const validHistoryData = historyData.filter(item => item.timestamp < earliestTimestamp);
+      
+      console.log(`🔍 数据过滤结果: ${historyData.length} → ${validHistoryData.length}`);
       
       if (validHistoryData.length > 0) {
         console.log(`📊 有效历史数据 ${validHistoryData.length} 条`);
         // 有数据就表示可能还有更多，让下次请求来决定
         params.callback(validHistoryData, true);
       } else {
-        console.log('📭 没有更早的历史数据');
+        console.log('📭 过滤后没有更早的历史数据');
         // 没有有效的历史数据，停止加载
         params.callback([], false);
       }
