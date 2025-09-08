@@ -1,4 +1,4 @@
-import { request } from '@/service/request';
+﻿import { request } from '@/service/request';
 
 /** 获取交易品种信息列表 */
 export function fetchGetExchangeInstrumentList(
@@ -6,7 +6,7 @@ export function fetchGetExchangeInstrumentList(
   params?: Api.Exchange.InstrumentSearchParams
 ) {
   return request<Api.Exchange.InstrumentList>({
-    url: `/${exchangeCode}/instrument/list`,
+    url: `/exchange/${exchangeCode}/instrument/list`,
     method: 'get',
     params
   });
@@ -18,7 +18,7 @@ export function fetchGetExchangeInstrumentCollectList(
   params?: Api.Exchange.InstrumentSearchParams
 ) {
   return request<Api.Exchange.InstrumentList>({
-    url: `/${exchangeCode}/instrument/collectList`,
+    url: `/exchange/${exchangeCode}/instrument/collectList`,
     method: 'get',
     params
   });
@@ -27,7 +27,7 @@ export function fetchGetExchangeInstrumentCollectList(
 /** 收藏/取消收藏交易对 */
 export function fetchCollectExchangeInstrument(exchangeCode: string, instId: string) {
   return request<{ data: string; message: string }>({
-    url: `/${exchangeCode}/instrument/collect`,
+    url: `/exchange/${exchangeCode}/instrument/collect`,
     method: 'post',
     params: {
       instId
@@ -38,7 +38,7 @@ export function fetchCollectExchangeInstrument(exchangeCode: string, instId: str
 /** 获取用户收藏状态 */
 export function fetchGetCollectStatus(exchangeCode: string) {
   return request<{ data: Set<string>; message: string }>({
-    url: `/${exchangeCode}/instrument/collectStatus`,
+    url: `/exchange/${exchangeCode}/instrument/collectStatus`,
     method: 'get'
   });
 }
@@ -46,7 +46,7 @@ export function fetchGetCollectStatus(exchangeCode: string) {
 /** 同步交易对数据 */
 export function fetchSyncExchangeInstrument(exchangeCode: string) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/sync`,
+    url: `/exchange/${exchangeCode}/instrument/sync`,
     method: 'get'
   });
 }
@@ -82,7 +82,7 @@ export function fetchBatchDeleteExchangeInstrument(rowIds: CommonType.IdType[]) 
 /** 订阅行情数据 */
 export function fetchSubscribeMarketData(exchangeCode: string, instIds: string[]) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/market/subscribe`,
+    url: `/exchange/${exchangeCode}/instrument/market/subscribe`,
     method: 'post',
     data: instIds
   });
@@ -91,7 +91,7 @@ export function fetchSubscribeMarketData(exchangeCode: string, instIds: string[]
 /** 取消订阅行情数据 */
 export function fetchUnsubscribeMarketData(exchangeCode: string, instIds: string[]) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/market/unsubscribe`,
+    url: `/exchange/${exchangeCode}/instrument/market/unsubscribe`,
     method: 'post',
     data: instIds
   });
@@ -100,7 +100,7 @@ export function fetchUnsubscribeMarketData(exchangeCode: string, instIds: string
 /** 订阅K线数据 */
 export function fetchSubscribeKlineData(exchangeCode: string, instId: string, interval: string) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/market/kline/subscribe`,
+    url: `/exchange/${exchangeCode}/instrument/market/kline/subscribe`,
     method: 'post',
     params: { instId, interval }
   });
@@ -109,7 +109,7 @@ export function fetchSubscribeKlineData(exchangeCode: string, instId: string, in
 /** 取消订阅K线数据 */
 export function fetchUnsubscribeKlineData(exchangeCode: string, instId: string, interval: string) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/market/kline/unsubscribe`,
+    url: `/exchange/${exchangeCode}/instrument/market/kline/unsubscribe`,
     method: 'post',
     params: { instId, interval }
   });
@@ -118,7 +118,7 @@ export function fetchUnsubscribeKlineData(exchangeCode: string, instId: string, 
 /** 获取订阅状态 */
 export function fetchGetSubscriptionStatus(exchangeCode: string) {
   return request<{ data: Record<string, any>; message: string }>({
-    url: `/${exchangeCode}/instrument/market/subscription/status`,
+    url: `/exchange/${exchangeCode}/instrument/market/subscription/status`,
     method: 'get'
   });
 }
@@ -126,7 +126,7 @@ export function fetchGetSubscriptionStatus(exchangeCode: string) {
 /** 批量订阅收藏的交易对 */
 export function fetchSubscribeFavoriteInstruments(exchangeCode: string) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/market/subscribe/favorites`,
+    url: `/exchange/${exchangeCode}/instrument/market/subscribe/favorites`,
     method: 'post'
   });
 }
@@ -134,7 +134,7 @@ export function fetchSubscribeFavoriteInstruments(exchangeCode: string) {
 /** 启动WebSocket连接 */
 export function fetchStartWebSocketConnection(exchangeCode: string) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/websocket/start`,
+    url: `/exchange/${exchangeCode}/instrument/websocket/start`,
     method: 'post'
   });
 }
@@ -142,7 +142,7 @@ export function fetchStartWebSocketConnection(exchangeCode: string) {
 /** 停止WebSocket连接 */
 export function fetchStopWebSocketConnection(exchangeCode: string) {
   return request<boolean>({
-    url: `/${exchangeCode}/instrument/websocket/stop`,
+    url: `/exchange/${exchangeCode}/instrument/websocket/stop`,
     method: 'post'
   });
 }
@@ -150,7 +150,7 @@ export function fetchStopWebSocketConnection(exchangeCode: string) {
 /** 检查WebSocket连接状态 */
 export function fetchCheckWebSocketStatus(exchangeCode: string) {
   return request<{ data: string; message: string }>({
-    url: `/${exchangeCode}/instrument/websocket/status`,
+    url: `/exchange/${exchangeCode}/instrument/websocket/status`,
     method: 'get'
   });
 }
