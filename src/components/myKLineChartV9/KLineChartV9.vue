@@ -523,8 +523,79 @@ function subscribeEvents() {
   // 设置加载更多数据回调
   if (props.loadMore) {
     chart.setLoadDataCallback(params => {
-      emit('loadMoreData', params);
+      handleLoadMoreData(params);
     });
+  }
+}
+
+// 处理加载更多数据的内部逻辑
+async function handleLoadMoreData(params: any) {
+  console.log('📈 组件内部处理加载更多数据:', params);
+
+  // 如果没有提供API接口，则发射事件给父组件处理（向后兼容）
+  if (!props.reqApi || !props.reqParam) {
+    console.log('⚠️ 未提供API接口，发射loadMoreData事件给父组件');
+    emit('loadMoreData', params);
+    return;
+  }
+
+  // 确保callback存在
+  if (!params.callback || typeof params.callback !== 'function') {
+    console.error('❌ loadMoreData回调函数无效');
+    return;
+  }
+
+  try {
+    // 获取当前数据用于构建历史数据请求参数
+    const currentDataList = chartInstance.value?.getDataList() || [];
+    const earliestTimestamp = currentDataList.length > 0 ? 
+      Math.min(...currentDataList.map(item => item.timestamp)) : 0;
+
+    if (!earliestTimestamp) {
+      console.warn('⚠️ 无法获取最早时间戳，无法加载历史数据');
+      params.callback([], false);
+      return;
+    }
+
+    console.log('🔄 构建历史数据请求参数...');
+    
+    // 构建历史数据请求参数
+    const historyParams = {
+      ...props.reqParam,
+      // 请求比当前最早时间戳更早的数据
+      after: earliestTimestamp.toString(),
+      // 或者使用before参数，取决于API设计
+      before: earliestTimestamp.toString()
+    };
+
+    console.log('📡 请求历史数据:', historyParams);
+
+    // 调用API获取历史数据
+    const historyResponse = await props.reqApi(historyParams);
+    
+    // 处理API响应
+    const historyData = processApiResponse(historyResponse);
+    
+    if (historyData && historyData.length > 0) {
+      console.log(`✅ 获取到 ${historyData.length} 条历史数据`);
+      // 过滤出真正比当前数据更早的数据
+      const validHistoryData = historyData.filter(item => item.timestamp < earliestTimestamp);
+      
+      if (validHistoryData.length > 0) {
+        console.log(`📊 有效历史数据 ${validHistoryData.length} 条`);
+        params.callback(validHistoryData, true); // 假设还有更多数据
+      } else {
+        console.log('📭 没有更早的历史数据');
+        params.callback([], false); // 没有更多数据
+      }
+    } else {
+      console.log('📭 API返回空数据，没有更多历史数据');
+      params.callback([], false);
+    }
+  } catch (error: any) {
+    console.error('❌ 加载历史数据失败:', error);
+    // 出错时返回空数据，但保持hasMore为true，允许用户重试
+    params.callback([], true);
   }
 }
 

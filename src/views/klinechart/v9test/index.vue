@@ -10,12 +10,10 @@ import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
   IndicatorConfig,
   KLineDataItem,
-  LoadDataParams,
   MyKLineChartInstance,
   MyKLineChartOptions
 } from '@/components/myKLineChartV9/types';
 import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
-import { calculateKLineStats, transformKLineData, validateKLineData } from '@/components/myKLineChartV9/utils';
 
 defineOptions({
   name: 'KLineChartV9Test'
