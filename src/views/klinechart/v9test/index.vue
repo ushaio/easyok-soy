@@ -8,12 +8,8 @@ import {
 } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
-  IndicatorConfig,
-  KLineDataItem,
-  MyKLineChartInstance,
-  MyKLineChartOptions
+  MyKLineChartInstance
 } from '@/components/myKLineChartV9/types';
-import { COMMON_INDICATORS, DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
 
 defineOptions({
   name: 'KLineChartV9Test'
@@ -111,31 +107,6 @@ const TIMEFRAME_OPTIONS = [
   { label: '4小时', value: '4h' },
   { label: '1天', value: '1d' },
   { label: '1周', value: '1w' }
-];
-
-// 图表配置 - 主题由组件内部管理
-const chartOptions: MyKLineChartOptions = {
-  ...DEFAULT_OPTIONS,
-  pricePrecision: 4,
-  volumePrecision: 2,
-  height: 600,
-  zoomEnabled: true,
-  scrollEnabled: true,
-  crosshairEnabled: true,
-  offsetRightDistance: 80
-};
-
-// 预设指标
-const indicators: IndicatorConfig[] = [
-  { ...COMMON_INDICATORS.MA, calcParams: [5, 10, 20, 60] },
-  {
-    ...COMMON_INDICATORS.VOL,
-    paneOptions: {
-      height: 120,
-      dragEnabled: true,
-      gap: { top: 0.02, bottom: 0.02 }
-    }
-  }
 ];
 
 // 计算属性 - 当前交易所的交易对列表
@@ -346,8 +317,6 @@ onMounted(() => {
         ref="chartRef"
         :req-api="klineApiFunction"
         :req-param="apiParams"
-        :options="chartOptions"
-        :indicators="indicators"
         :load-more="true"
         :auto-resize="true"
         height="600px"
@@ -367,7 +336,8 @@ onMounted(() => {
               <li><strong>API自动接入</strong>: 组件通过 <code>req-api</code> 和 <code>req-param</code> 自动处理数据请求</li>
               <li><strong>参数响应式更新</strong>: 修改任意参数都会自动触发数据重新加载</li>
               <li><strong>多格式数据支持</strong>: 自动处理各种API响应格式</li>
-              <li><strong>错误容错处理</strong>: API失败时自动回退机制</li>
+              <li><strong>历史数据加载</strong>: 支持forward/backward双向数据加载</li>
+              <li><strong>内置配置管理</strong>: 图表配置和指标由组件内部管理</li>
             </ul>
             
             <h4>⚙️ 当前API参数</h4>
@@ -375,13 +345,20 @@ onMounted(() => {
             
             <h4>📝 组件配置</h4>
             <pre>{{ JSON.stringify({
-              reqApi: 'klineApiFunction',
-              reqParam: 'apiParams (响应式)',
-              options: 'chartOptions',
-              indicators: 'indicators',
+              reqApi: 'klineApiFunction (API请求函数)',
+              reqParam: 'apiParams (响应式API参数)',
               loadMore: true,
-              autoResize: true
+              autoResize: true,
+              height: '600px',
+              width: '100%'
             }, null, 2) }}</pre>
+            
+            <h4>🔧 极简使用方式</h4>
+            <pre>&lt;MyKLineChartV9
+  :req-api="apiFunction"
+  :req-param="apiParams"
+  :load-more="true"
+/&gt;</pre>
           </div>
         </NCollapseItem>
       </NCollapse>
