@@ -536,7 +536,8 @@ async function handleLoadMoreData(params: any) {
   console.log('📈 组件内部处理加载更多数据:', {
     type: params.type,
     hasCallback: !!params.callback,
-    dataLength: params.data ? params.data.length : 0
+    hasData: !!params.data,
+    boundaryData: params.data
   });
 
   // 如果没有提供API接口，则发射事件给父组件处理（向后兼容）
@@ -552,81 +553,77 @@ async function handleLoadMoreData(params: any) {
     return;
   }
 
-  try {
-    // 获取当前数据用于构建历史数据请求参数
-    const currentDataList = chartInstance.value?.getDataList() || [];
-    const earliestTimestamp = currentDataList.length > 0 ? 
-      Math.min(...currentDataList.map(item => item.timestamp)) : 0;
+  // 确保有边界数据
+  if (!params.data || !params.data.timestamp) {
+    console.error('❌ 缺少边界数据，无法构建API请求参数');
+    params.callback([], false);
+    return;
+  }
 
-    console.log('📊 当前数据状态:', {
-      currentDataCount: currentDataList.length,
-      earliestTimestamp,
-      latestTimestamp: currentDataList.length > 0 ? Math.max(...currentDataList.map(item => item.timestamp)) : 0,
-      earliestTime: earliestTimestamp ? new Date(earliestTimestamp).toLocaleString() : '无',
-      latestTime: currentDataList.length > 0 ? new Date(Math.max(...currentDataList.map(item => item.timestamp))).toLocaleString() : '无',
-      timeRange: '历史 ← [当前图表数据] ← 最新'
+  try {
+    const boundaryTimestamp = params.data.timestamp;
+    console.log('🔄 构建数据请求参数...', {
+      type: params.type,
+      boundaryTimestamp,
+      boundaryTime: new Date(boundaryTimestamp).toLocaleString()
     });
 
-    if (!earliestTimestamp) {
-      console.warn('⚠️ 无法获取最早时间戳，无法加载历史数据');
+    // 根据type参数选择正确的API参数
+    let apiParams;
+    if (params.type === 'forward') {
+      // 往前加载（历史数据）- 使用after参数
+      apiParams = {
+        ...props.reqParam,
+        after: boundaryTimestamp.toString() // 请求此时间戳之前（更旧）的数据
+      };
+      console.log('📈 加载历史数据 (forward):', apiParams);
+    } else if (params.type === 'backward') {
+      // 往后加载（更新数据）- 使用before参数  
+      apiParams = {
+        ...props.reqParam,
+        before: boundaryTimestamp.toString() // 请求此时间戳之后（更新）的数据
+      };
+      console.log('📈 加载更新数据 (backward):', apiParams);
+    } else {
+      console.error('❌ 未知的加载类型:', params.type);
       params.callback([], false);
       return;
     }
 
-    console.log('🔄 构建历史数据请求参数...');
-    
-    // 构建历史数据请求参数
-    // 历史数据加载使用after参数：请求比当前最早时间戳更早的数据
-    const historyParams = {
-      ...props.reqParam,
-      after: earliestTimestamp.toString() // 请求此时间戳之前（更早）的数据
-    };
-
-    console.log('📡 请求历史数据:', historyParams);
-
-    // 调用API获取历史数据
-    const historyResponse = await props.reqApi(historyParams);
+    // 调用API获取数据
+    const apiResponse = await props.reqApi(apiParams);
     
     // 处理API响应
-    const historyData = processApiResponse(historyResponse);
+    const responseData = processApiResponse(apiResponse);
     
-    if (historyData && historyData.length > 0) {
-      console.log(`✅ 获取到 ${historyData.length} 条历史数据`);
+    if (responseData && responseData.length > 0) {
+      console.log(`✅ 获取到 ${responseData.length} 条${params.type === 'forward' ? '历史' : '更新'}数据`);
       
-      // 显示API返回的数据时间范围
-      const apiDataRange = {
-        earliest: Math.min(...historyData.map(item => item.timestamp)),
-        latest: Math.max(...historyData.map(item => item.timestamp))
-      };
-      
-      console.log('📡 API返回数据时间范围:', {
-        earliest: new Date(apiDataRange.earliest).toLocaleString(),
-        latest: new Date(apiDataRange.latest).toLocaleString(),
-        targetEarliest: new Date(earliestTimestamp).toLocaleString()
-      });
-      
-      // 过滤出真正比当前数据更早的数据
-      const validHistoryData = historyData.filter(item => item.timestamp < earliestTimestamp);
-      
-      console.log(`🔍 数据过滤结果: ${historyData.length} → ${validHistoryData.length}`);
-      
-      if (validHistoryData.length > 0) {
-        console.log(`📊 有效历史数据 ${validHistoryData.length} 条`);
-        // 有数据就表示可能还有更多，让下次请求来决定
-        params.callback(validHistoryData, true);
+      // 根据加载类型进行数据过滤
+      let validData;
+      if (params.type === 'forward') {
+        // 前向加载：过滤出比边界时间戳更早的数据
+        validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
+        console.log(`🔍 历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`);
       } else {
-        console.log('📭 过滤后没有更早的历史数据');
-        // 没有有效的历史数据，停止加载
-        params.callback([], false);
+        // 后向加载：过滤出比边界时间戳更新的数据  
+        validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
+        console.log(`🔍 更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`);
+      }
+      
+      if (validData.length > 0) {
+        console.log(`📊 有效${params.type === 'forward' ? '历史' : '更新'}数据 ${validData.length} 条`);
+        params.callback(validData, true); // 有数据，可能还有更多
+      } else {
+        console.log(`📭 没有有效的${params.type === 'forward' ? '历史' : '更新'}数据`);
+        params.callback([], false); // 没有有效数据，停止加载
       }
     } else {
-      console.log('📭 API返回空数据，没有更多历史数据');
-      // API返回空数据，停止加载
+      console.log('📭 API返回空数据，停止加载');
       params.callback([], false);
     }
   } catch (error: any) {
-    console.error('❌ 加载历史数据失败:', error);
-    // 出错时返回空数据，hasMore设为false，避免无限重试
+    console.error('❌ 加载数据失败:', error);
     params.callback([], false);
   }
 }
