@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { dispose, init, version } from '@/components/klinecharts-v9';
 import type { Chart } from '@/components/klinecharts-v9';
+import { request } from '@/service/request';
 
 // 导入类型定义
 import type {
@@ -38,6 +39,10 @@ interface Props {
   events?: ChartEvents;
   /** 是否自动调整大小 */
   autoResize?: boolean;
+  /** API请求函数 */
+  reqApi?: (...args: any[]) => Promise<any>;
+  /** API请求参数 */
+  reqParam?: any;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -49,7 +54,9 @@ const props = withDefaults(defineProps<Props>(), {
   width: '100%',
   loadMore: false,
   events: () => ({}),
-  autoResize: true
+  autoResize: true,
+  reqApi: undefined,
+  reqParam: undefined
 });
 
 const emit = defineEmits<{
@@ -71,6 +78,7 @@ const chartInstance = ref<Chart>();
 const state = reactive({
   isInitialized: false,
   isDataLoaded: false,
+  isLoadingData: false,
   visibleRange: { from: 0, to: 0, realFrom: 0, realTo: 0 },
   currentIndicators: new Map<string, string>(),
   currentOverlays: new Set<string>()
@@ -81,6 +89,131 @@ const chartStyle = computed(() => ({
   width: typeof props.width === 'number' ? `${props.width}px` : props.width,
   height: typeof props.height === 'number' ? `${props.height}px` : props.height
 }));
+
+// API数据请求方法
+async function fetchApiData() {
+  if (!props.reqApi || !props.reqParam) {
+    console.warn('❌ 未提供API请求函数或参数');
+    return null;
+  }
+
+  state.isLoadingData = true;
+  try {
+    console.log('🔄 开始请求K线数据', props.reqParam);
+    
+    // 调用父组件传递的API方法
+    const response = await props.reqApi(props.reqParam);
+    
+    console.log('📡 API响应数据:', response);
+    
+    // 处理API响应数据
+    const klineData = processApiResponse(response);
+    
+    console.log('✅ K线数据处理完成:', {
+      count: klineData.length,
+      firstItem: klineData[0],
+      lastItem: klineData[klineData.length - 1]
+    });
+    
+    return klineData;
+  } catch (error: any) {
+    console.error('❌ API请求失败:', error);
+    throw new Error(`API请求失败: ${error.message}`);
+  } finally {
+    state.isLoadingData = false;
+  }
+}
+
+// 处理API响应数据
+function processApiResponse(response: any): KLineDataItem[] {
+  try {
+    let data: any[] = [];
+    
+    // 处理不同的响应格式
+    if (Array.isArray(response)) {
+      // 直接返回数组
+      data = response;
+    } else if (response && typeof response === 'object') {
+      // 检查常见的数据字段
+      if (Array.isArray(response.data)) {
+        data = response.data;
+      } else if (Array.isArray(response.result)) {
+        data = response.result;
+      } else if (Array.isArray(response.items)) {
+        data = response.items;
+      } else if (Array.isArray(response.list)) {
+        data = response.list;
+      } else {
+        throw new Error('无法解析响应数据格式');
+      }
+    } else {
+      throw new Error('无效的响应数据格式');
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      console.warn('⚠️ API返回空数据');
+      return [];
+    }
+
+    // 转换为标准K线数据格式
+    const klineData = data.map((item, index) => {
+      // 支持多种数据格式
+      if (Array.isArray(item)) {
+        // 数组格式: [timestamp, open, high, low, close, volume]
+        return {
+          timestamp: Number(item[0]),
+          open: Number(item[1]),
+          high: Number(item[2]),
+          low: Number(item[3]),
+          close: Number(item[4]),
+          volume: item[5] ? Number(item[5]) : 0
+        };
+      } else if (item && typeof item === 'object') {
+        // 对象格式: {timestamp, open, high, low, close, volume}
+        return {
+          timestamp: Number(item.timestamp || item.time || item.ts || item.t),
+          open: Number(item.open || item.o),
+          high: Number(item.high || item.h),
+          low: Number(item.low || item.l),
+          close: Number(item.close || item.c),
+          volume: Number(item.volume || item.vol || item.v || 0)
+        };
+      } else {
+        throw new Error(`第${index}条数据格式无效`);
+      }
+    });
+
+    // 数据验证
+    const validData = klineData.filter(item => {
+      const isValid = !isNaN(item.timestamp) && 
+                     !isNaN(item.open) && 
+                     !isNaN(item.high) && 
+                     !isNaN(item.low) && 
+                     !isNaN(item.close);
+      if (!isValid) {
+        console.warn('⚠️ 过滤无效数据:', item);
+      }
+      return isValid;
+    });
+
+    // 按时间戳排序
+    validData.sort((a, b) => a.timestamp - b.timestamp);
+
+    console.log('📊 数据转换统计:', {
+      原始数据条数: data.length,
+      有效数据条数: validData.length,
+      时间范围: validData.length > 0 ? {
+        从: new Date(validData[0].timestamp).toLocaleString(),
+        到: new Date(validData[validData.length - 1].timestamp).toLocaleString()
+      } : null
+    });
+
+    return validData;
+  } catch (error: any) {
+    console.error('❌ 数据处理失败:', error);
+    throw new Error(`数据处理失败: ${error.message}`);
+  }
+}
 
 // 初始化图表
 async function initChart() {
@@ -130,8 +263,23 @@ async function initChart() {
     // 订阅事件
     subscribeEvents();
 
-    // 加载数据
-    if (props.data && props.data.length > 0) {
+    // 加载数据 - 优先使用API数据，然后是直接传入的数据
+    if (props.reqApi && props.reqParam) {
+      // 从API加载数据
+      try {
+        const apiData = await fetchApiData();
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+        }
+      } catch (error) {
+        console.error('❌ API数据加载失败:', error);
+        // API失败时，如果有直接传入的数据则使用直接数据
+        if (props.data && props.data.length > 0) {
+          await loadData(props.data);
+        }
+      }
+    } else if (props.data && props.data.length > 0) {
+      // 使用直接传入的数据
       await loadData(props.data);
     }
 
@@ -543,6 +691,24 @@ watch(
   }
 );
 
+// 监听API参数变化
+watch(
+  () => [props.reqApi, props.reqParam],
+  async ([newReqApi, newReqParam]) => {
+    if (state.isInitialized && newReqApi && newReqParam) {
+      try {
+        const apiData = await fetchApiData();
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+        }
+      } catch (error) {
+        console.error('❌ API参数变化时数据加载失败:', error);
+      }
+    }
+  },
+  { deep: true }
+);
+
 // 自动调整大小
 let resizeObserver: ResizeObserver | null = null;
 
@@ -600,6 +766,7 @@ defineExpose({
   resize,
   loadData,
   updateData,
+  fetchApiData,
 
   // 指标操作
   createIndicator,
