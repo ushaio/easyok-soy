@@ -560,12 +560,10 @@ async function handleLoadMoreData(params: any) {
     console.log('🔄 构建历史数据请求参数...');
     
     // 构建历史数据请求参数
+    // 历史数据加载使用after参数：请求比当前最早时间戳更早的数据
     const historyParams = {
       ...props.reqParam,
-      // 请求比当前最早时间戳更早的数据
-      after: earliestTimestamp.toString(),
-      // 或者使用before参数，取决于API设计
-      before: earliestTimestamp.toString()
+      after: earliestTimestamp.toString() // 请求此时间戳之前（更早）的数据
     };
 
     console.log('📡 请求历史数据:', historyParams);
