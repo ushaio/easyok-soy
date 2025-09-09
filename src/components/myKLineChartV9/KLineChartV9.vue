@@ -102,7 +102,15 @@ async function fetchApiData() {
     console.log('🔄 开始请求K线数据', props.reqParam);
     
     // 调用父组件传递的API方法
-    const response = await props.reqApi(props.reqParam);
+    let response;
+    if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
+      // 支持 fetchKLineData 格式: { exchangeCode, klineType, params }
+      const { exchangeCode, klineType, params } = props.reqParam;
+      response = await props.reqApi(exchangeCode, klineType, params);
+    } else {
+      // 支持其他格式：直接传递参数
+      response = await props.reqApi(props.reqParam);
+    }
     
     console.log('📡 API响应数据:', response);
     
@@ -572,17 +580,43 @@ async function handleLoadMoreData(params: any) {
     let apiParams;
     if (params.type === 'forward') {
       // 往前加载（历史数据）- 使用after参数
-      apiParams = {
-        ...props.reqParam,
-        after: boundaryTimestamp.toString() // 请求此时间戳之前（更旧）的数据
-      };
+      if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
+        // fetchKLineData 格式
+        apiParams = {
+          exchangeCode: props.reqParam.exchangeCode,
+          klineType: props.reqParam.klineType,
+          params: {
+            ...props.reqParam.params,
+            after: boundaryTimestamp.toString()
+          }
+        };
+      } else {
+        // 其他格式
+        apiParams = {
+          ...props.reqParam,
+          after: boundaryTimestamp.toString()
+        };
+      }
       console.log('📈 加载历史数据 (forward):', apiParams);
     } else if (params.type === 'backward') {
       // 往后加载（更新数据）- 使用before参数  
-      apiParams = {
-        ...props.reqParam,
-        before: boundaryTimestamp.toString() // 请求此时间戳之后（更新）的数据
-      };
+      if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
+        // fetchKLineData 格式
+        apiParams = {
+          exchangeCode: props.reqParam.exchangeCode,
+          klineType: props.reqParam.klineType,
+          params: {
+            ...props.reqParam.params,
+            before: boundaryTimestamp.toString()
+          }
+        };
+      } else {
+        // 其他格式
+        apiParams = {
+          ...props.reqParam,
+          before: boundaryTimestamp.toString()
+        };
+      }
       console.log('📈 加载更新数据 (backward):', apiParams);
     } else {
       console.error('❌ 未知的加载类型:', params.type);
@@ -591,7 +625,15 @@ async function handleLoadMoreData(params: any) {
     }
 
     // 调用API获取数据
-    const apiResponse = await props.reqApi(apiParams);
+    let apiResponse;
+    if (apiParams.exchangeCode) {
+      // fetchKLineData 格式调用
+      const { exchangeCode, klineType, params: klineParams } = apiParams;
+      apiResponse = await props.reqApi(exchangeCode, klineType, klineParams);
+    } else {
+      // 其他格式调用
+      apiResponse = await props.reqApi(apiParams);
+    }
     
     // 处理API响应
     const responseData = processApiResponse(apiResponse);

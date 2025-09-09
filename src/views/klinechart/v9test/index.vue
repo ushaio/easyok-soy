@@ -110,23 +110,19 @@ const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
 
-// 计算属性 - API请求参数
+// 计算属性 - API请求参数  
 const apiParams = computed(() => {
-  return buildKLineParams(filterState.exchangeCode, currentSymbol.value, filterState.timeframe, filterState.limit);
+  return {
+    exchangeCode: filterState.exchangeCode,
+    klineType: 'spot', // 现货K线
+    params: buildKLineParams(
+      filterState.exchangeCode,
+      currentSymbol.value,
+      filterState.timeframe,
+      filterState.limit
+    )
+  };
 });
-
-// API请求函数
-const klineApiFunction = async (params: any) => {
-  console.log('🔄 组件内部API调用:', params);
-  try {
-    const result = await fetchKLineData(filterState.exchangeCode, 'spot', params);
-    console.log('✅ API调用成功:', result?.length || 0, '条数据');
-    return result;
-  } catch (error) {
-    console.error('❌ API调用失败:', error);
-    throw error;
-  }
-};
 
 // 简化后的操作方法 - 不再需要复杂的数据管理
 const selectSymbol = (symbol: string) => {
@@ -293,7 +289,7 @@ onMounted(() => {
     <div class="chart-container">
       <MyKLineChartV9
         ref="chartRef"
-        :req-api="klineApiFunction"
+        :req-api="fetchKLineData"
         :req-param="apiParams"
         :load-more="true"
         :auto-resize="true"
@@ -344,8 +340,8 @@ onMounted(() => {
             <pre>{{
               JSON.stringify(
                 {
-                  reqApi: 'klineApiFunction (API请求函数)',
-                  reqParam: 'apiParams (响应式API参数)',
+                  reqApi: 'fetchKLineData (直接使用API函数)',
+                  reqParam: 'apiParams (包含exchangeCode, klineType, params)',
                   loadMore: true,
                   autoResize: true,
                   height: '600px',
@@ -359,8 +355,8 @@ onMounted(() => {
             <h4>🔧 极简使用方式</h4>
             <pre>
 &lt;MyKLineChartV9
-  :req-api="apiFunction"
-  :req-param="apiParams"
+  :req-api="fetchKLineData"
+  :req-param="{ exchangeCode, klineType, params }"
   :load-more="true"
 /&gt;</pre
             >
