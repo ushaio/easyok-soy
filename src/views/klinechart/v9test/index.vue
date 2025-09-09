@@ -7,9 +7,7 @@ import {
   buildKLineParams // ← 使用新的统一参数构建函数
 } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
-import type {
-  MyKLineChartInstance
-} from '@/components/myKLineChartV9/types';
+import type { MyKLineChartInstance } from '@/components/myKLineChartV9/types';
 
 defineOptions({
   name: 'KLineChartV9Test'
@@ -90,13 +88,6 @@ const filterState = reactive({
   isLoadingData: false
 });
 
-// 删除复杂的图表数据状态管理，由组件内部处理
-// const chartState = reactive({
-//   klineData: [] as KLineDataItem[],
-//   hasMore: true,
-//   earliestTimestamp: 0
-// });
-
 // 时间粒度选项
 const TIMEFRAME_OPTIONS = [
   { label: '1分钟', value: '1m' },
@@ -121,12 +112,7 @@ const currentSymbol = computed(() => {
 
 // 计算属性 - API请求参数
 const apiParams = computed(() => {
-  return buildKLineParams(
-    filterState.exchangeCode,
-    currentSymbol.value,
-    filterState.timeframe,
-    filterState.limit
-  );
+  return buildKLineParams(filterState.exchangeCode, currentSymbol.value, filterState.timeframe, filterState.limit);
 });
 
 // API请求函数
@@ -227,13 +213,7 @@ onMounted(() => {
             <!-- 数据条数 -->
             <div class="filter-item">
               <label class="filter-label">数据条数:</label>
-              <NInputNumber
-                v-model:value="filterState.limit"
-                :min="100"
-                :max="1000"
-                :step="100"
-                style="width: 120px"
-              />
+              <NInputNumber v-model:value="filterState.limit" :min="100" :max="1000" :step="100" style="width: 120px" />
             </div>
 
             <!-- 操作按钮 -->
@@ -272,10 +252,8 @@ onMounted(() => {
                 </template>
                 组件将自动请求API数据
               </NTag>
-              
-              <NTag type="success" bordered size="small">
-                API参数: {{ JSON.stringify(apiParams) }}
-              </NTag>
+
+              <NTag type="success" bordered size="small">API参数: {{ JSON.stringify(apiParams) }}</NTag>
             </div>
 
             <div class="status-tip" style="margin-top: 6px">
@@ -333,32 +311,59 @@ onMounted(() => {
           <div class="usage-content">
             <h4>🎯 新特性展示</h4>
             <ul>
-              <li><strong>API自动接入</strong>: 组件通过 <code>req-api</code> 和 <code>req-param</code> 自动处理数据请求</li>
-              <li><strong>参数响应式更新</strong>: 修改任意参数都会自动触发数据重新加载</li>
-              <li><strong>多格式数据支持</strong>: 自动处理各种API响应格式</li>
-              <li><strong>历史数据加载</strong>: 支持forward/backward双向数据加载</li>
-              <li><strong>内置配置管理</strong>: 图表配置和指标由组件内部管理</li>
+              <li>
+                <strong>API自动接入</strong>
+                : 组件通过
+                <code>req-api</code>
+                和
+                <code>req-param</code>
+                自动处理数据请求
+              </li>
+              <li>
+                <strong>参数响应式更新</strong>
+                : 修改任意参数都会自动触发数据重新加载
+              </li>
+              <li>
+                <strong>多格式数据支持</strong>
+                : 自动处理各种API响应格式
+              </li>
+              <li>
+                <strong>历史数据加载</strong>
+                : 支持forward/backward双向数据加载
+              </li>
+              <li>
+                <strong>内置配置管理</strong>
+                : 图表配置和指标由组件内部管理
+              </li>
             </ul>
-            
+
             <h4>⚙️ 当前API参数</h4>
             <pre>{{ JSON.stringify(apiParams, null, 2) }}</pre>
-            
+
             <h4>📝 组件配置</h4>
-            <pre>{{ JSON.stringify({
-              reqApi: 'klineApiFunction (API请求函数)',
-              reqParam: 'apiParams (响应式API参数)',
-              loadMore: true,
-              autoResize: true,
-              height: '600px',
-              width: '100%'
-            }, null, 2) }}</pre>
-            
+            <pre>{{
+              JSON.stringify(
+                {
+                  reqApi: 'klineApiFunction (API请求函数)',
+                  reqParam: 'apiParams (响应式API参数)',
+                  loadMore: true,
+                  autoResize: true,
+                  height: '600px',
+                  width: '100%'
+                },
+                null,
+                2
+              )
+            }}</pre>
+
             <h4>🔧 极简使用方式</h4>
-            <pre>&lt;MyKLineChartV9
+            <pre>
+&lt;MyKLineChartV9
   :req-api="apiFunction"
   :req-param="apiParams"
   :load-more="true"
-/&gt;</pre>
+/&gt;</pre
+            >
           </div>
         </NCollapseItem>
       </NCollapse>
