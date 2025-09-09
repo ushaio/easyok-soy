@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { CheckCircleOutlined, DownloadOutlined, ReloadOutlined } from '@vicons/antd';
 import {
-  fetchKLineData, // 使用API模块中的通用K线获取函数
+  fetchHistoryCandles, // 直接使用历史K线接口
   buildKLineParams // ← 使用新的统一参数构建函数
 } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
@@ -112,15 +112,11 @@ const currentSymbol = computed(() => {
 
 // 计算属性 - API请求参数  
 const apiParams = computed(() => {
-  return {
-    exchangeCode: filterState.exchangeCode,
-    klineType: 'spot', // 现货K线
-    params: buildKLineParams(filterState.exchangeCode, {
-      symbol: currentSymbol.value,
-      timeframe: filterState.timeframe,
-      limit: filterState.limit
-    })
-  };
+  return buildKLineParams(filterState.exchangeCode, {
+    symbol: currentSymbol.value,
+    timeframe: filterState.timeframe,
+    limit: filterState.limit
+  });
 });
 
 // 简化后的操作方法 - 不再需要复杂的数据管理
@@ -288,7 +284,7 @@ onMounted(() => {
     <div class="chart-container">
       <MyKLineChartV9
         ref="chartRef"
-        :req-api="fetchKLineData"
+        :req-api="fetchHistoryCandles"
         :req-param="apiParams"
         :load-more="true"
         :auto-resize="true"
@@ -339,8 +335,8 @@ onMounted(() => {
             <pre>{{
               JSON.stringify(
                 {
-                  reqApi: 'fetchKLineData (直接使用API函数)',
-                  reqParam: 'apiParams (包含exchangeCode, klineType, params)',
+                  reqApi: 'fetchHistoryCandles (直接使用历史K线接口)',
+                  reqParam: 'buildKLineParams结果 (包含symbol, timeframe, limit等)',
                   loadMore: true,
                   autoResize: true,
                   height: '600px',
@@ -354,8 +350,8 @@ onMounted(() => {
             <h4>🔧 极简使用方式</h4>
             <pre>
 &lt;MyKLineChartV9
-  :req-api="fetchKLineData"
-  :req-param="{ exchangeCode, klineType, params }"
+  :req-api="fetchHistoryCandles"
+  :req-param="{ exchangeCode, symbol, timeframe, limit }"
   :load-more="true"
 /&gt;</pre
             >

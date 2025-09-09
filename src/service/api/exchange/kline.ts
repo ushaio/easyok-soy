@@ -1,41 +1,9 @@
 import { request } from '@/service/request';
 
-// K线数据接口类型定义
-export interface KLineData {
-  timestamp: number;
-  open: number;
-  close: number;
-  high: number;
-  low: number;
-  volume?: number;
-  turnover?: number;
-  confirm?: string; // '0':未完结, '1':已完结
-  exchange?: string;
-}
-
-// K线请求参数 - 统一格式
-export interface KLineParams {
-  symbol: string; // 交易对 (统一格式)
-  timeframe: string; // 时间粒度 (统一格式)
-  limit?: number; // 返回数据条数，默认100，最大1000
-  after?: string; // 分页游标-请求此时间戳之前的数据
-  before?: string; // 分页游标-请求此时间戳之后的数据
-}
-
-// API响应数据结构 - 更宽松的类型定义，支持多种响应格式
-export interface KLineApiResponse {
-  code?: string | number | null; // 支持字符串、数字和null类型
-  msg?: string;
-  message?: string;
-  exchange?: string;
-  count?: number;
-  data?: KLineData[] | null;
-  // 支持其他可能的响应字段
-  success?: boolean;
-  result?: KLineData[];
-  // 支持任意额外字段
-  [key: string]: any;
-}
+// 使用全局API类型定义
+export type KLineData = API.KLineChart.KLineDataItem;
+export type KLineParams = API.KLineChart.KLineParams;
+export type KLineApiResponse = API.KLineChart.KLineResponse;
 
 /**
  * 获取指数K线数据
@@ -43,7 +11,7 @@ export interface KLineApiResponse {
  * @param params 请求参数
  */
 export function fetchIndexCandles(exchangeCode: string, params: KLineParams) {
-  return request({
+  return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/index-candles`,
     method: 'post',
     data: params // 直接传参数，不包装在对象中
@@ -56,7 +24,7 @@ export function fetchIndexCandles(exchangeCode: string, params: KLineParams) {
  * @param params 请求参数
  */
 export function fetchHistoryIndexCandles(exchangeCode: string, params: KLineParams) {
-  return request({
+  return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/history-index-candles`,
     method: 'post',
     data: params // 直接传参数
@@ -69,7 +37,7 @@ export function fetchHistoryIndexCandles(exchangeCode: string, params: KLinePara
  * @param params 请求参数
  */
 export function fetchMarkPriceCandles(exchangeCode: string, params: KLineParams) {
-  return request({
+  return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/mark-price-candles`,
     method: 'post',
     data: params // 直接传参数
@@ -82,7 +50,7 @@ export function fetchMarkPriceCandles(exchangeCode: string, params: KLineParams)
  * @param params 请求参数
  */
 export function fetchHistoryCandles(exchangeCode: string, params: KLineParams) {
-  return request({
+  return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/data`,
     method: 'get',
     params // 使用 params 传递查询参数
@@ -95,7 +63,7 @@ export function fetchHistoryCandles(exchangeCode: string, params: KLineParams) {
  * @param params 请求参数
  */
 export function fetchHistoryMarkPriceCandles(exchangeCode: string, params: KLineParams) {
-  return request({
+  return request<KLineApiResponse>({
     url: `/exchange/${exchangeCode}/kline/history-mark-price-candles`,
     method: 'post',
     data: params // 直接传参数
@@ -103,111 +71,18 @@ export function fetchHistoryMarkPriceCandles(exchangeCode: string, params: KLine
 }
 
 /**
- * 处理K线API响应，统一不同响应格式
- * @param response API原始响应
- * @returns 标准化的K线数据数组
- */
-function processKLineResponse(response: KLineApiResponse): KLineData[] {
-  let data: KLineData[] = [];
-  let isSuccess = false;
-  let successPath = '';
-
-  // 检查不同的成功标识
-  if (response.success === true) {
-    // 格式1: { success: true, data: [...] }
-    isSuccess = true;
-    successPath = 'success===true';
-    data = response.data || response.result || [];
-  } else if (response.code !== undefined) {
-    // 格式2: { code: '0'/'200'/200, data: [...] }
-    const code = String(response.code);
-    if (code === '0' || code === '200' || code === 'success') {
-      isSuccess = true;
-      successPath = `code=${code}`;
-      data = response.data || response.result || [];
-    }
-  } else if (Array.isArray(response)) {
-    // 格式3: 直接返回数组 [...]
-    isSuccess = true;
-    successPath = 'directArray';
-    data = response as unknown as KLineData[];
-  } else if (response.data && Array.isArray(response.data)) {
-    // 格式4: 有数据数组就认为成功
-    isSuccess = true;
-    successPath = 'hasDataArray';
-    data = response.data;
-  }
-
-  if (!isSuccess) {
-    const errorMsg = response.msg || response.message || '接口返回错误';
-    throw new Error(`API Error: code=${response.code}, msg=${errorMsg}`);
-  }
-
-  return data;
-}
-
-/**
- * 获取现货K线数据（通用方法，根据K线类型调用相应接口）
- * @param exchangeCode 交易所代码
- * @param klineType K线类型: 'spot'(现货), 'index'(指数), 'mark'(标记价格)
- * @param params 请求参数
- * @returns 处理后的K线数据数组
- */
-export async function fetchKLineData(
-  exchangeCode: string,
-  klineType: string,
-  params: KLineParams
-): Promise<KLineData[]> {
-  try {
-    console.log('🔄 Fetching K-line data:', { exchangeCode, klineType, params });
-
-    let response: any;
-
-    switch (klineType) {
-      case 'index':
-        response = await fetchIndexCandles(exchangeCode, params);
-        break;
-      case 'mark':
-        response = await fetchMarkPriceCandles(exchangeCode, params);
-        break;
-      case 'spot':
-      default: // 通用历史k线数据接口
-        response = await fetchHistoryCandles(exchangeCode, params);
-        break;
-    }
-
-    const data = processKLineResponse(response);
-
-    console.log('✅ K-line data fetched successfully:', {
-      count: data.length,
-      firstItem: data[0],
-      lastItem: data[data.length - 1]
-    });
-
-    return data;
-  } catch (error: any) {
-    console.error('❌ Failed to fetch K-line data:', {
-      error,
-      message: error.message,
-      params: { exchangeCode, klineType, params }
-    });
-    throw error;
-  }
-}
-
-/**
  * 获取K线API帮助信息
  * @param exchangeCode 交易所代码
  */
 export function fetchKLineApiHelp(exchangeCode: string) {
-  return request({
+  return request<API.KLineChart.KLineHelpResponse>({
     url: `/exchange/${exchangeCode}/kline/help`,
     method: 'get'
   });
 }
 
 // 时间粒度映射
-export const TIME_GRANULARITY_MAPPING = {
+export const TIME_GRANULARITY_MAPPING: API.KLineChart.TimeGranularityMapping = {
   okx: {
     '1m': '1m',
     '3m': '3m',
@@ -251,7 +126,7 @@ export const TIME_GRANULARITY_MAPPING = {
  * @param exchangeCode 交易所代码
  * @param period 标准时间粒度对象 {span: number, type: string}
  */
-export function convertTimeGranularity(exchangeCode: string, period: { span: number; type: string }) {
+export function convertTimeGranularity(exchangeCode: string, period: API.KLineChart.TimePeriod) {
   const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
   if (!mapping) return '1m';
 
