@@ -58,7 +58,11 @@ const loadKLineData = async (timeframe: string = props.defaultPeriod) => {
       timeframe
     });
 
-    const requestParams = buildKLineParams(props.exchangeCode, props.instId, timeframe, 500);
+    const requestParams = buildKLineParams(props.exchangeCode, {
+      symbol: props.instId,
+      timeframe,
+      limit: 500
+    });
     const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
     if (!apiData || apiData.length === 0) {

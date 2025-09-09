@@ -115,12 +115,11 @@ const apiParams = computed(() => {
   return {
     exchangeCode: filterState.exchangeCode,
     klineType: 'spot', // 现货K线
-    params: buildKLineParams(
-      filterState.exchangeCode,
-      currentSymbol.value,
-      filterState.timeframe,
-      filterState.limit
-    )
+    params: buildKLineParams(filterState.exchangeCode, {
+      symbol: currentSymbol.value,
+      timeframe: filterState.timeframe,
+      limit: filterState.limit
+    })
   };
 });
 

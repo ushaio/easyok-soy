@@ -43,7 +43,7 @@ export interface KLineApiResponse {
  * @param params 请求参数
  */
 export function fetchIndexCandles(exchangeCode: string, params: KLineParams) {
-  return request<KLineApiResponse>({
+  return request({
     url: `/exchange/${exchangeCode}/kline/index-candles`,
     method: 'post',
     data: params // 直接传参数，不包装在对象中
@@ -56,7 +56,7 @@ export function fetchIndexCandles(exchangeCode: string, params: KLineParams) {
  * @param params 请求参数
  */
 export function fetchHistoryIndexCandles(exchangeCode: string, params: KLineParams) {
-  return request<KLineApiResponse>({
+  return request({
     url: `/exchange/${exchangeCode}/kline/history-index-candles`,
     method: 'post',
     data: params // 直接传参数
@@ -69,7 +69,7 @@ export function fetchHistoryIndexCandles(exchangeCode: string, params: KLinePara
  * @param params 请求参数
  */
 export function fetchMarkPriceCandles(exchangeCode: string, params: KLineParams) {
-  return request<KLineApiResponse>({
+  return request({
     url: `/exchange/${exchangeCode}/kline/mark-price-candles`,
     method: 'post',
     data: params // 直接传参数
@@ -82,7 +82,7 @@ export function fetchMarkPriceCandles(exchangeCode: string, params: KLineParams)
  * @param params 请求参数
  */
 export function fetchHistoryCandles(exchangeCode: string, params: KLineParams) {
-  return request<KLineApiResponse>({
+  return request({
     url: `/exchange/${exchangeCode}/kline/data`,
     method: 'get',
     params // 使用 params 传递查询参数
@@ -95,7 +95,7 @@ export function fetchHistoryCandles(exchangeCode: string, params: KLineParams) {
  * @param params 请求参数
  */
 export function fetchHistoryMarkPriceCandles(exchangeCode: string, params: KLineParams) {
-  return request<KLineApiResponse>({
+  return request({
     url: `/exchange/${exchangeCode}/kline/history-mark-price-candles`,
     method: 'post',
     data: params // 直接传参数
@@ -108,15 +108,6 @@ export function fetchHistoryMarkPriceCandles(exchangeCode: string, params: KLine
  * @returns 标准化的K线数据数组
  */
 function processKLineResponse(response: KLineApiResponse): KLineData[] {
-  console.log('📡 Processing K-line API response:', {
-    responseType: typeof response,
-    isArray: Array.isArray(response),
-    hasCode: 'code' in response,
-    codeValue: response.code,
-    hasData: 'data' in response,
-    dataLength: response.data?.length || 0
-  });
-
   let data: KLineData[] = [];
   let isSuccess = false;
   let successPath = '';
@@ -147,12 +138,6 @@ function processKLineResponse(response: KLineApiResponse): KLineData[] {
     data = response.data;
   }
 
-  console.log('📊 Response processing result:', {
-    isSuccess,
-    successPath,
-    dataCount: data.length
-  });
-
   if (!isSuccess) {
     const errorMsg = response.msg || response.message || '接口返回错误';
     throw new Error(`API Error: code=${response.code}, msg=${errorMsg}`);
@@ -176,7 +161,7 @@ export async function fetchKLineData(
   try {
     console.log('🔄 Fetching K-line data:', { exchangeCode, klineType, params });
 
-    let response: KLineApiResponse;
+    let response: any;
 
     switch (klineType) {
       case 'index':
@@ -186,8 +171,7 @@ export async function fetchKLineData(
         response = await fetchMarkPriceCandles(exchangeCode, params);
         break;
       case 'spot':
-      default:
-        // 现货K线使用历史数据接口
+      default: // 通用历史k线数据接口
         response = await fetchHistoryCandles(exchangeCode, params);
         break;
     }
@@ -272,7 +256,7 @@ export function convertTimeGranularity(exchangeCode: string, period: { span: num
   if (!mapping) return '1m';
 
   let key: string;
-  
+
   switch (period.type) {
     case 'minute':
       key = `${period.span}m`;
@@ -300,18 +284,19 @@ export function convertTimeGranularity(exchangeCode: string, period: { span: num
 /**
  * 构建K线请求参数 - 统一参数格式
  * @param exchangeCode 交易所代码
- * @param symbol 交易对 (各交易所格式)
- * @param timeframe 时间周期 (标准格式)
- * @param limit 数据条数限制
- * @param after 分页参数 - 请求此时间戳之前的数据
+ * @param config 配置参数
  */
 export function buildKLineParams(
   exchangeCode: string,
-  symbol: string,
-  timeframe: string,
-  limit: number = 500,
-  after?: string
+  config: {
+    symbol: string;
+    timeframe: string;
+    limit?: number;
+    after?: string;
+  }
 ): KLineParams {
+  const { symbol, timeframe, limit = 500, after } = config;
+
   // 转换时间粒度到交易所格式
   const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
   const convertedTimeframe = mapping?.[timeframe as keyof typeof mapping] || timeframe;

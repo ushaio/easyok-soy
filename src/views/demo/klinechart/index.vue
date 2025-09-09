@@ -226,7 +226,11 @@ async function generateKLineData(symbol: string, period: any, historyParams?: an
     console.log('历史数据参数:', historyParams);
 
     // 使用传入的历史数据参数或构建默认参数
-    const params = historyParams || buildKLineParams(chartConfig.exchange, symbol, period, 300);
+    const params = historyParams || buildKLineParams(chartConfig.exchange, {
+      symbol,
+      timeframe: period,
+      limit: 300
+    });
 
     // 调用真实API接口（如果是历史数据请求且有after/before参数，使用历史数据接口）
     const isHistoricalRequest = historyParams && (historyParams.after || historyParams.before);

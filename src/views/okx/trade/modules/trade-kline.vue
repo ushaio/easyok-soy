@@ -103,7 +103,11 @@ const loadKLineData = async (timeframe: string = props.defaultPeriod): Promise<K
       timeframe
     });
 
-    const requestParams = buildKLineParams(props.exchangeCode, props.instId, timeframe, 500);
+    const requestParams = buildKLineParams(props.exchangeCode, {
+      symbol: props.instId,
+      timeframe,
+      limit: 500
+    });
     const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
     if (!apiData || apiData.length === 0) {
@@ -144,7 +148,11 @@ const loadKLineDataSilently = async (timeframe: string): Promise<KLineDataItem[]
       timeframe
     });
 
-    const requestParams = buildKLineParams(props.exchangeCode, props.instId, timeframe, 500);
+    const requestParams = buildKLineParams(props.exchangeCode, {
+      symbol: props.instId,
+      timeframe,
+      limit: 500
+    });
     const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
     if (!apiData || apiData.length === 0) {
@@ -180,13 +188,12 @@ const loadHistoryData = async (timeframe: string, afterTimestamp: number): Promi
       afterTimestamp
     });
 
-    const requestParams = buildKLineParams(
-      props.exchangeCode,
-      props.instId,
+    const requestParams = buildKLineParams(props.exchangeCode, {
+      symbol: props.instId,
       timeframe,
-      500,
-      afterTimestamp.toString()
-    );
+      limit: 500,
+      after: afterTimestamp.toString()
+    });
 
     const apiData = await fetchKLineData(props.exchangeCode, 'spot', requestParams);
 
