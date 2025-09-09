@@ -271,18 +271,28 @@ export function convertTimeGranularity(exchangeCode: string, period: { span: num
   const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
   if (!mapping) return '1m';
 
-  const key =
-    period.type === 'minute'
-      ? `${period.span}m`
-      : period.type === 'hour'
-        ? `${period.span}h`
-        : period.type === 'day'
-          ? `${period.span}d`
-          : period.type === 'week'
-            ? `${period.span}w`
-            : period.type === 'month'
-              ? `${period.span}M`
-              : '1m';
+  let key: string;
+  
+  switch (period.type) {
+    case 'minute':
+      key = `${period.span}m`;
+      break;
+    case 'hour':
+      key = `${period.span}h`;
+      break;
+    case 'day':
+      key = `${period.span}d`;
+      break;
+    case 'week':
+      key = `${period.span}w`;
+      break;
+    case 'month':
+      key = `${period.span}M`;
+      break;
+    default:
+      key = '1m';
+      break;
+  }
 
   return mapping[key as keyof typeof mapping] || '1m';
 }
