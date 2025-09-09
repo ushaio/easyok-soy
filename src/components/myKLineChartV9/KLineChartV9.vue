@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { request } from '@/service/request';
 import { dispose, init, version } from '@/components/klinecharts-v9';
 import type { Chart } from '@/components/klinecharts-v9';
-import { request } from '@/service/request';
 
 // 导入类型定义
 import type {
@@ -14,7 +14,7 @@ import type {
   OverlayConfig
 } from './types';
 import { DEFAULT_OPTIONS } from './types';
-import { validateKLineData, transformKLineData, calculateKLineStats } from './utils';
+import { calculateKLineStats, transformKLineData, validateKLineData } from './utils';
 
 defineOptions({
   name: 'MyKLineChartV9'
@@ -100,7 +100,7 @@ async function fetchApiData() {
   state.isLoadingData = true;
   try {
     console.log('🔄 开始请求K线数据', props.reqParam);
-    
+
     // 调用父组件传递的API方法
     let response;
     if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
@@ -111,18 +111,18 @@ async function fetchApiData() {
       // 支持其他格式：直接传递参数
       response = await props.reqApi(props.reqParam);
     }
-    
+
     console.log('📡 API响应数据:', response);
-    
+
     // 处理API响应数据
     const klineData = processApiResponse(response);
-    
+
     console.log('✅ K线数据处理完成:', {
       count: klineData.length,
       firstItem: klineData[0],
       lastItem: klineData[klineData.length - 1]
     });
-    
+
     return klineData;
   } catch (error: any) {
     console.error('❌ API请求失败:', error);
@@ -136,7 +136,7 @@ async function fetchApiData() {
 function processApiResponse(response: any): KLineDataItem[] {
   try {
     let data: any[] = [];
-    
+
     // 处理不同的响应格式
     if (Array.isArray(response)) {
       // 直接返回数组
@@ -152,7 +152,7 @@ function processApiResponse(response: any): KLineDataItem[] {
       } else if (Array.isArray(response.list)) {
         data = response.list;
       } else {
-        throw new Error('无法解析响应数据格式');
+        throw new TypeError('无法解析响应数据格式');
       }
     } else {
       throw new Error('无效的响应数据格式');
@@ -186,18 +186,14 @@ function processApiResponse(response: any): KLineDataItem[] {
           close: Number(item.close || item.c),
           volume: Number(item.volume || item.vol || item.v || 0)
         };
-      } else {
-        throw new Error(`第${index}条数据格式无效`);
       }
+      throw new Error(`第${index}条数据格式无效`);
     });
 
     // 数据验证
     const validData = klineData.filter(item => {
-      const isValid = !isNaN(item.timestamp) && 
-                     !isNaN(item.open) && 
-                     !isNaN(item.high) && 
-                     !isNaN(item.low) && 
-                     !isNaN(item.close);
+      const isValid =
+        !isNaN(item.timestamp) && !isNaN(item.open) && !isNaN(item.high) && !isNaN(item.low) && !isNaN(item.close);
       if (!isValid) {
         console.warn('⚠️ 过滤无效数据:', item);
       }
@@ -210,10 +206,13 @@ function processApiResponse(response: any): KLineDataItem[] {
     console.log('📊 数据转换统计:', {
       原始数据条数: data.length,
       有效数据条数: validData.length,
-      时间范围: validData.length > 0 ? {
-        从: new Date(validData[0].timestamp).toLocaleString(),
-        到: new Date(validData[validData.length - 1].timestamp).toLocaleString()
-      } : null
+      时间范围:
+        validData.length > 0
+          ? {
+              从: new Date(validData[0].timestamp).toLocaleString(),
+              到: new Date(validData[validData.length - 1].timestamp).toLocaleString()
+            }
+          : null
     });
 
     return validData;
@@ -227,7 +226,7 @@ function processApiResponse(response: any): KLineDataItem[] {
 async function initChart() {
   // 等待DOM更新完成
   await nextTick();
-  
+
   if (!chartContainer.value) {
     console.error('❌ Chart container not found');
     return;
@@ -254,7 +253,7 @@ async function initChart() {
 
     // 创建图表实例 - 使用DOM元素
     const chart = init(chartContainer.value, initOptions);
-    
+
     if (!chart) {
       throw new Error('Failed to initialize chart: init returned null');
     }
@@ -347,12 +346,12 @@ async function loadData(data: KLineDataItem[] | any[]) {
 
   try {
     console.log('📊 Loading data, count:', data.length);
-    
+
     // 检查数据是否已经是转换后的格式
     const isTransformed = data.length > 0 && typeof data[0] === 'object' && 'timestamp' in data[0];
-    
+
     let processedData: KLineDataItem[];
-    
+
     if (isTransformed) {
       // 数据已经转换过，直接使用
       processedData = data as KLineDataItem[];
@@ -360,7 +359,7 @@ async function loadData(data: KLineDataItem[] | any[]) {
     } else {
       // 原始数据，需要验证和转换
       console.log('📊 Processing raw data...');
-      
+
       // 数据验证
       const validation = validateKLineData(data);
       if (!validation.isValid) {
@@ -370,7 +369,7 @@ async function loadData(data: KLineDataItem[] | any[]) {
 
       // 数据转换
       processedData = transformKLineData(data);
-      
+
       // 打印统计信息
       const stats = calculateKLineStats(processedData);
       console.log('📊 K-line data stats:', stats);
@@ -407,7 +406,7 @@ async function createIndicators() {
   for (const indicator of props.indicators) {
     try {
       console.log(`📊 正在创建指标: ${indicator.name}`, {
-        hasPaneOptions: !!indicator.paneOptions,
+        hasPaneOptions: Boolean(indicator.paneOptions),
         paneOptions: indicator.paneOptions,
         calcParams: indicator.calcParams,
         series: (indicator as any).series,
@@ -415,7 +414,7 @@ async function createIndicators() {
       });
 
       const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions || null);
-      
+
       if (paneId) {
         state.currentIndicators.set(indicator.name, paneId);
         emit('indicatorCreated', { name: indicator.name, paneId });
@@ -543,8 +542,8 @@ function subscribeEvents() {
 async function handleLoadMoreData(params: any) {
   console.log('📈 组件内部处理加载更多数据:', {
     type: params.type,
-    hasCallback: !!params.callback,
-    hasData: !!params.data,
+    hasCallback: Boolean(params.callback),
+    hasData: Boolean(params.data),
     boundaryData: params.data
   });
 
@@ -599,7 +598,7 @@ async function handleLoadMoreData(params: any) {
       }
       console.log('📈 加载历史数据 (forward):', apiParams);
     } else if (params.type === 'backward') {
-      // 往后加载（更新数据）- 使用before参数  
+      // 往后加载（更新数据）- 使用before参数
       if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
         // fetchKLineData 格式
         apiParams = {
@@ -634,25 +633,29 @@ async function handleLoadMoreData(params: any) {
       // 其他格式调用
       apiResponse = await props.reqApi(apiParams);
     }
-    
+
     // 处理API响应
     const responseData = processApiResponse(apiResponse);
-    
+
     if (responseData && responseData.length > 0) {
       console.log(`✅ 获取到 ${responseData.length} 条${params.type === 'forward' ? '历史' : '更新'}数据`);
-      
+
       // 根据加载类型进行数据过滤
       let validData;
       if (params.type === 'forward') {
         // 前向加载：过滤出比边界时间戳更早的数据
         validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
-        console.log(`🔍 历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`);
+        console.log(
+          `🔍 历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`
+        );
       } else {
-        // 后向加载：过滤出比边界时间戳更新的数据  
+        // 后向加载：过滤出比边界时间戳更新的数据
         validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
-        console.log(`🔍 更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`);
+        console.log(
+          `🔍 更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`
+        );
       }
-      
+
       if (validData.length > 0) {
         console.log(`📊 有效${params.type === 'forward' ? '历史' : '更新'}数据 ${validData.length} 条`);
         params.callback(validData, true); // 有数据，可能还有更多
@@ -681,8 +684,8 @@ function resize() {
 function createIndicator(config: IndicatorConfig) {
   console.log(`🎯 核心图表组件createIndicator被调用: ${config.name}`, {
     config,
-    hasPaneOptions: !!config.paneOptions,
-    chartInstanceExists: !!chartInstance.value
+    hasPaneOptions: Boolean(config.paneOptions),
+    chartInstanceExists: Boolean(chartInstance.value)
   });
 
   if (!chartInstance.value) {
@@ -692,18 +695,18 @@ function createIndicator(config: IndicatorConfig) {
 
   try {
     let paneId: string | null = null;
-    
+
     // 根据官方API：对于主图指标，明确指定在candle_pane创建并启用叠加模式
     if (!config.paneOptions) {
       // 主图指标：使用叠加模式(isStack=true)在 candle_pane 创建，支持多指标同时显示
       console.log(`🎯 主图指标${config.name}：在candle_pane创建（叠加模式）`);
       paneId = chartInstance.value.createIndicator(config.name, true, { id: 'candle_pane' });
     } else {
-      // 副图指标：不使用叠加模式(isStack=false)，创建独立面板  
+      // 副图指标：不使用叠加模式(isStack=false)，创建独立面板
       console.log(`🎯 副图指标${config.name}：创建新面板`);
       paneId = chartInstance.value.createIndicator(config.name, false, config.paneOptions);
     }
-    
+
     console.log(`📊 createIndicator API调用结果: ${config.name}`, {
       targetPane: config.paneOptions ? '新面板' : '{ id: "candle_pane" }',
       stackMode: config.paneOptions ? 'false' : 'true (叠加模式)',
@@ -711,33 +714,32 @@ function createIndicator(config: IndicatorConfig) {
       isMainPane: paneId === 'candle_pane',
       paneType: paneId === 'candle_pane' ? '主图面板(叠加)' : '副图面板'
     });
-    
+
     if (paneId) {
       // 保存指标到状态管理
       state.currentIndicators.set(config.name, paneId);
-      
+
       // 使用overrideIndicator覆盖指标属性（官方推荐做法）
       if (config.calcParams || config.shortName || config.precision !== undefined || config.visible !== undefined) {
         const overrideConfig: any = { name: config.name };
-        
+
         if (config.calcParams) overrideConfig.calcParams = config.calcParams;
         if (config.shortName) overrideConfig.shortName = config.shortName;
         if (config.precision !== undefined) overrideConfig.precision = config.precision;
         if (config.visible !== undefined) overrideConfig.visible = config.visible;
-        
+
         console.log(`🔧 使用overrideIndicator覆盖属性: ${config.name}`, {
           paneId,
           overrideConfig
         });
-        
+
         chartInstance.value.overrideIndicator(overrideConfig, paneId);
       }
-      
+
       return paneId;
-    } else {
-      console.warn(`⚠️ createIndicator返回空paneId: ${config.name}`);
-      return null;
     }
+    console.warn(`⚠️ createIndicator返回空paneId: ${config.name}`);
+    return null;
   } catch (error) {
     console.error(`❌ 创建指标失败: ${config.name}`, error);
     return null;

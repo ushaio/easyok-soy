@@ -188,7 +188,7 @@ const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
     subChartIndicators: props.subChartIndicators,
     isInMainChart: props.mainChartIndicators.includes(indicatorName),
     isInSubChart: props.subChartIndicators.includes(indicatorName),
-    hasCommonConfig: !!commonConfig
+    hasCommonConfig: Boolean(commonConfig)
   });
 
   // 基础配置
@@ -211,7 +211,7 @@ const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
   // 主图指标不应该有paneOptions，这样会在candle_pane创建
   const isSubChartIndicator = props.subChartIndicators.includes(indicatorName);
   const isMainChartIndicator = props.mainChartIndicators.includes(indicatorName);
-  
+
   if (isSubChartIndicator && !isMainChartIndicator) {
     // 只有明确的副图指标才添加paneOptions
     config.paneOptions = {
@@ -232,7 +232,7 @@ const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
   console.log(`📊 指标配置创建完成: ${indicatorName}`, {
     isMainChart: isMainChartIndicator,
     isSubChart: isSubChartIndicator,
-    hasPaneOptions: !!config.paneOptions,
+    hasPaneOptions: Boolean(config.paneOptions),
     finalConfig: config
   });
 

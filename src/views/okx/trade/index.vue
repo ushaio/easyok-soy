@@ -102,10 +102,10 @@ watch(
   routeQuery,
   () => {
     console.log('路由参数变化，重新加载数据');
-    
+
     // 更新Tab标题
     setTabTitle();
-    
+
     // 重新加载数据
     loadMarketData();
     loadPositions();
@@ -496,7 +496,6 @@ function refreshAISuggestion() {
       </div>
     </div>
 
-
     <!-- 主要内容区域 -->
     <div class="trade-content">
       <!-- 左侧：图表和行情深度 -->
@@ -512,7 +511,7 @@ function refreshAISuggestion() {
             default-period="1m"
           />
         </div>
-        
+
         <!-- 行情深度 - 移到K线图下方 -->
         <div class="depth-panel">
           <NCard title="实时深度" size="small" class="depth-card">
@@ -528,7 +527,7 @@ function refreshAISuggestion() {
                   </div>
                 </div>
               </div>
-              
+
               <!-- 当前价格 -->
               <div class="current-price">
                 <div class="price-label">当前价</div>
@@ -541,7 +540,7 @@ function refreshAISuggestion() {
                   </span>
                 </div>
               </div>
-              
+
               <!-- 卖盘 -->
               <div class="sell-side">
                 <div class="depth-header">卖盘</div>
@@ -578,12 +577,7 @@ function refreshAISuggestion() {
               </div>
               <div class="ai-confidence">
                 <span class="confidence-label">置信度</span>
-                <NProgress
-                  type="line"
-                  :percentage="aiSuggestion.confidence"
-                  :show-indicator="true"
-                  :height="4"
-                />
+                <NProgress type="line" :percentage="aiSuggestion.confidence" :show-indicator="true" :height="4" />
               </div>
             </div>
             <div class="ai-details">
@@ -637,18 +631,15 @@ function refreshAISuggestion() {
               </div>
               <div v-if="instType === 'FUTURES'" class="form-item">
                 <label class="form-label">杠杆</label>
-                <NSelect 
-                  v-model:value="tradeForm.leverage" 
-                  size="small"
-                  :options="leverageOptions.slice(0, 6)" 
-                />
+                <NSelect v-model:value="tradeForm.leverage" size="small" :options="leverageOptions.slice(0, 6)" />
               </div>
             </div>
 
             <!-- 价格 -->
             <div v-if="tradeForm.orderType === 'limit'" class="form-item">
               <label class="form-label">
-                价格 <span class="form-unit">USDT</span>
+                价格
+                <span class="form-unit">USDT</span>
               </label>
               <NInputNumber
                 v-model:value="tradeForm.price"
@@ -668,7 +659,8 @@ function refreshAISuggestion() {
             <!-- 数量 -->
             <div class="form-item">
               <label class="form-label">
-                数量 <span class="form-unit">{{ instId.split('-')[0] }}</span>
+                数量
+                <span class="form-unit">{{ instId.split('-')[0] }}</span>
               </label>
               <NInputNumber
                 v-model:value="tradeForm.size"

@@ -4,11 +4,11 @@ import { useMessage } from 'naive-ui';
 import { buildKLineParams, fetchKLineData } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
 import type {
+  DataLoader,
   KLineDataItem,
   LoadDataParams,
   MyKLineChartInstance,
-  MyKLineChartOptions,
-  DataLoader
+  MyKLineChartOptions
 } from '@/components/myKLineChartV9/types';
 import { DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
 

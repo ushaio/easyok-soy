@@ -2,10 +2,7 @@
 import { computed, reactive, watch } from 'vue';
 import { buildKLineParams, fetchKLineData } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
-import type {
-  KLineDataItem,
-  MyKLineChartOptions
-} from '@/components/myKLineChartV9/types';
+import type { KLineDataItem, MyKLineChartOptions } from '@/components/myKLineChartV9/types';
 import { DEFAULT_OPTIONS } from '@/components/myKLineChartV9/types';
 
 defineOptions({
@@ -152,7 +149,7 @@ watch(
 // 监听模态显示状态 - 显示时加载初始数据
 watch(
   () => props.show,
-  async (newShow) => {
+  async newShow => {
     if (newShow && props.instId) {
       console.log('🚀 模态显示，加载初始数据');
       chartState.klineData = [];

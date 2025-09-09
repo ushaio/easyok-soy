@@ -1,8 +1,10 @@
 <script lang="ts" setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { buildKLineParams, fetchKLineData } from '@/service/api/exchange/kline';
 import KLineChart from '@/components/myKLineChartProV0/index.vue';
+
+// 组件挂载后加载初始数据
 
 defineOptions({
   name: 'TradeKLine'
@@ -89,9 +91,6 @@ const loadKLineData = async (timeframe: string = props.defaultPeriod) => {
     chartState.isLoadingData = false;
   }
 };
-
-// 组件挂载后加载初始数据
-import { onMounted } from 'vue';
 onMounted(async () => {
   await loadKLineData();
 });

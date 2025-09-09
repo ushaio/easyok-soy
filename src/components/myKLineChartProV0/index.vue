@@ -35,7 +35,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   options: () => ({}),
-  data: () => ([]),
+  data: () => [],
   height: '600px',
   width: '100%',
   autoResize: true,
@@ -104,12 +104,12 @@ class SimpleDatafeed implements Datafeed {
         volume: Number(item[5] || item.volume || 0)
       }));
     }
-    
+
     // 如果没有外部数据，返回一些默认的模拟数据以避免初始化错误
     const now = Date.now();
     const mockData: KLineDataItem[] = [];
     const basePrice = 50000;
-    
+
     for (let i = 29; i >= 0; i--) {
       const timestamp = now - i * 86400000; // 每天间隔
       const price = basePrice + Math.random() * 1000 - 500;
@@ -118,7 +118,7 @@ class SimpleDatafeed implements Datafeed {
       const low = Math.min(open, price) - Math.random() * 50;
       const close = price;
       const volume = Math.random() * 1000;
-      
+
       mockData.push({
         timestamp,
         open,
@@ -128,7 +128,7 @@ class SimpleDatafeed implements Datafeed {
         volume
       });
     }
-    
+
     console.log(`📊 使用模拟数据，共 ${mockData.length} 条`);
     return mockData;
   }
@@ -168,7 +168,7 @@ async function initChart() {
     // 准备简化数据源
     console.log('🔗 创建简化数据源...');
     const datafeed = new SimpleDatafeed();
-    
+
     if (!datafeed) {
       throw new Error('Failed to create datafeed');
     }
@@ -178,7 +178,7 @@ async function initChart() {
       container: chartContainer.value,
       datafeed,
       symbol: DEFAULT_SYMBOLS[0], // 确保有默认交易对
-      period: DEFAULT_PERIODS[6]  // 确保有默认周期 (1D)
+      period: DEFAULT_PERIODS[6] // 确保有默认周期 (1D)
     };
 
     console.log('📋 图表配置:', chartOptions);
@@ -186,10 +186,10 @@ async function initChart() {
     // 创建图表实例
     console.log('📦 开始创建KLineChartPro实例...');
     console.log('📦 KLineChartPro构造函数:', KLineChartPro);
-    
+
     const chart = new KLineChartPro(chartOptions);
     console.log('✅ KLineChartPro实例创建成功:', chart);
-    
+
     chartInstance.value = chart;
     state.isReady = true;
     state.currentSymbol = mergedOptions.value.symbol || null;
@@ -289,7 +289,7 @@ function setTheme(theme: string) {
 // 监听数据变化
 watch(
   () => props.data,
-  (newData) => {
+  newData => {
     if (chartInstance.value && state.isReady && newData && newData.length > 0) {
       console.log(`📊 接收到新数据 ${newData.length} 条，更新图表`);
       try {
@@ -302,7 +302,7 @@ watch(
           close: Number(item[4] || item.close || 0),
           volume: Number(item[5] || item.volume || 0)
         }));
-        
+
         // 更新图表数据 - 尝试不同的方法
         if (chartInstance.value.loadMore) {
           // 清空现有数据并加载新数据

@@ -449,7 +449,7 @@ onMounted(() => {
       <!-- 主题切换按钮 -->
       <div class="theme-btn" :class="{ 'theme-btn--dark': themeConfig === 'dark' }" @click="handleThemeToggle">
         <div v-if="themeConfig === 'light'" class="icon-carbon-moon theme-icon"></div>
-        <div v-else class="icon-carbon-sun theme-icon"></div>
+        <div v-else class="theme-icon icon-carbon-sun"></div>
       </div>
 
       <!-- 导出图表按钮 -->

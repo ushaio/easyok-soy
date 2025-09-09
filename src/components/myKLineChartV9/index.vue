@@ -254,16 +254,18 @@ const handleIndicatorTabSwitch = (tab: 'main' | 'sub'): void => {
 // 加载更多数据事件处理
 const handleLoadMoreData = async (params: LoadDataParams): Promise<void> => {
   console.log('包装组件收到加载更多数据请求:', params);
-  
+
   // 如果核心组件提供了reqApi，历史数据加载由核心组件内部处理
   // 这里只需要转发事件给父组件（用于监听和调试）
   emit('loadMoreData', params);
 };
 
 // 事件转发函数
-const forwardChartEvent = (eventName: string) => (data: any): void => {
-  emit(eventName as any, data);
-};
+const forwardChartEvent =
+  (eventName: string) =>
+  (data: any): void => {
+    emit(eventName as any, data);
+  };
 
 // 获取图表实例
 const getChartInstance = (): MyKLineChartInstance | undefined => {
@@ -281,20 +283,27 @@ const dispose = (): void => {
 };
 
 // 监听visible变化
-watch(() => props.visible, (newVisible, oldVisible) => {
-  if (newVisible !== oldVisible) {
-    console.log(`组件可见性变化: ${oldVisible} -> ${newVisible}`);
-    emit('visibilityChange', newVisible, currentPeriod.value);
+watch(
+  () => props.visible,
+  (newVisible, oldVisible) => {
+    if (newVisible !== oldVisible) {
+      console.log(`组件可见性变化: ${oldVisible} -> ${newVisible}`);
+      emit('visibilityChange', newVisible, currentPeriod.value);
+    }
   }
-});
+);
 
 // 监听数据变化
-watch(() => props.data, (newData) => {
-  if (newData && newData.length > 0 && containerState.isInitialized) {
-    console.log('Props数据更新，重新加载');
-    loadData(newData);
-  }
-}, { deep: true });
+watch(
+  () => props.data,
+  newData => {
+    if (newData && newData.length > 0 && containerState.isInitialized) {
+      console.log('Props数据更新，重新加载');
+      loadData(newData);
+    }
+  },
+  { deep: true }
+);
 
 // 暴露公共方法
 defineExpose({

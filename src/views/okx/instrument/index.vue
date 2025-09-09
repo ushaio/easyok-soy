@@ -1,7 +1,11 @@
 <script setup lang="tsx">
 import { computed, h, onMounted, onUnmounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NInput, NSelect, NSpace, NTabPane, NTabs } from 'naive-ui';
-import { fetchCollectExchangeInstrument, fetchGetExchangeInstrumentCollectList, fetchGetExchangeInstrumentList } from '@/service/api/exchange/instrument';
+import {
+  fetchCollectExchangeInstrument,
+  fetchGetExchangeInstrumentCollectList,
+  fetchGetExchangeInstrumentList
+} from '@/service/api/exchange/instrument';
 import { useAppStore } from '@/store/modules/app';
 import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
@@ -102,7 +106,9 @@ const columns = computed(() => [
             handleToggleFavorite(row.instId);
           }
         },
-        { default: () => h('span', { class: isFavorite ? 'text-yellow-500' : 'text-gray-400' }, isFavorite ? '★' : '☆') }
+        {
+          default: () => h('span', { class: isFavorite ? 'text-yellow-500' : 'text-gray-400' }, isFavorite ? '★' : '☆')
+        }
       );
     }
   },
@@ -114,7 +120,10 @@ const columns = computed(() => [
     render: (row: any) =>
       h(
         'div',
-        { class: 'flex items-center gap-2 cursor-pointer hover:text-primary transition-colors', onClick: () => handleViewDetails(row) },
+        {
+          class: 'flex items-center gap-2 cursor-pointer hover:text-primary transition-colors',
+          onClick: () => handleViewDetails(row)
+        },
         [
           h('img', {
             style: 'width: 20px; height: 20px',
@@ -159,12 +168,35 @@ const columns = computed(() => [
       const change = row.priceChange24h || 0;
       const changePercent = row.priceChangePercent24h || 0;
       const isPositive = change >= 0;
-      return h('span', { class: ['font-semibold', isPositive ? 'text-green-500' : 'text-red-500'] }, `${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`);
+      return h(
+        'span',
+        { class: ['font-semibold', isPositive ? 'text-green-500' : 'text-red-500'] },
+        `${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`
+      );
     }
   },
-  { key: 'high24h', title: '24h最高', align: 'right' as const, minWidth: 100, render: (row: any) => h('span', { class: 'font-mono' }, row.high24h || '--') },
-  { key: 'low24h', title: '24h最低', align: 'right' as const, minWidth: 100, render: (row: any) => h('span', { class: 'font-mono' }, row.low24h || '--') },
-  { key: 'volume24h', title: '24h成交量', align: 'right' as const, minWidth: 120, sortable: true, render: (row: any) => h('span', { class: 'font-semibold' }, formatVolume(row.volume24h || 0)) },
+  {
+    key: 'high24h',
+    title: '24h最高',
+    align: 'right' as const,
+    minWidth: 100,
+    render: (row: any) => h('span', { class: 'font-mono' }, row.high24h || '--')
+  },
+  {
+    key: 'low24h',
+    title: '24h最低',
+    align: 'right' as const,
+    minWidth: 100,
+    render: (row: any) => h('span', { class: 'font-mono' }, row.low24h || '--')
+  },
+  {
+    key: 'volume24h',
+    title: '24h成交量',
+    align: 'right' as const,
+    minWidth: 120,
+    sortable: true,
+    render: (row: any) => h('span', { class: 'font-semibold' }, formatVolume(row.volume24h || 0))
+  },
   {
     key: 'operate',
     title: '操作',
@@ -241,11 +273,26 @@ function handleTrade(instId: string, instType: string = 'SPOT') {
 }
 
 // 交互
-function handleMarketChange() { pagination.value.page = 1; fetchList(); }
-function handleQuoteCurrencyChange() { pagination.value.page = 1; fetchList(); }
-function handleInstTypeChange() { pagination.value.page = 1; fetchList(); }
-function handleExchangeChange() { pagination.value.page = 1; fetchList(); }
-function handleSearch() { pagination.value.page = 1; fetchList(); }
+function handleMarketChange() {
+  pagination.value.page = 1;
+  fetchList();
+}
+function handleQuoteCurrencyChange() {
+  pagination.value.page = 1;
+  fetchList();
+}
+function handleInstTypeChange() {
+  pagination.value.page = 1;
+  fetchList();
+}
+function handleExchangeChange() {
+  pagination.value.page = 1;
+  fetchList();
+}
+function handleSearch() {
+  pagination.value.page = 1;
+  fetchList();
+}
 
 // 模拟实时价格更新（仅动画）
 let priceUpdateTimer: any = null;
@@ -261,7 +308,10 @@ function startPriceUpdate() {
     });
   }, 3000);
 }
-function stopPriceUpdate() { if (priceUpdateTimer) clearInterval(priceUpdateTimer); priceUpdateTimer = null; }
+function stopPriceUpdate() {
+  if (priceUpdateTimer) clearInterval(priceUpdateTimer);
+  priceUpdateTimer = null;
+}
 
 async function loadFavorites() {
   try {
@@ -300,24 +350,41 @@ onUnmounted(() => stopPriceUpdate());
         <div class="header-left">
           <div class="filter-section">
             <span class="filter-label">交易所</span>
-            <NSelect v-model:value="selectedExchange" :options="exchangeOptions" size="small" style="width: 100px" @update:value="handleExchangeChange" />
+            <NSelect
+              v-model:value="selectedExchange"
+              :options="exchangeOptions"
+              size="small"
+              style="width: 100px"
+              @update:value="handleExchangeChange"
+            />
           </div>
           <div class="filter-section">
             <span class="filter-label">市场</span>
             <NTabs v-model:value="activeMarket" type="segment" size="small" @update:value="handleMarketChange">
               <NTabPane v-for="market in marketTypes" :key="market.key" :name="market.key">
                 <template #tab>
-                  <span class="tab-label"><span>{{ market.icon }}</span><span>{{ market.label }}</span></span>
+                  <span class="tab-label">
+                    <span>{{ market.icon }}</span>
+                    <span>{{ market.label }}</span>
+                  </span>
                 </template>
               </NTabPane>
             </NTabs>
           </div>
           <div class="filter-section">
             <span class="filter-label">计价货币</span>
-            <NTabs v-model:value="activeQuoteCurrency" type="segment" size="small" @update:value="handleQuoteCurrencyChange">
+            <NTabs
+              v-model:value="activeQuoteCurrency"
+              type="segment"
+              size="small"
+              @update:value="handleQuoteCurrencyChange"
+            >
               <NTabPane v-for="quote in quoteCurrencyTypes" :key="quote.key" :name="quote.key">
                 <template #tab>
-                  <span class="tab-label"><span>{{ quote.icon }}</span><span>{{ quote.label }}</span></span>
+                  <span class="tab-label">
+                    <span>{{ quote.icon }}</span>
+                    <span>{{ quote.label }}</span>
+                  </span>
                 </template>
               </NTabPane>
             </NTabs>
@@ -327,7 +394,10 @@ onUnmounted(() => stopPriceUpdate());
             <NTabs v-model:value="activeInstType" type="segment" size="small" @update:value="handleInstTypeChange">
               <NTabPane v-for="inst in instTypes" :key="inst.key" :name="inst.key">
                 <template #tab>
-                  <span class="tab-label"><span>{{ inst.icon }}</span><span>{{ inst.label }}</span></span>
+                  <span class="tab-label">
+                    <span>{{ inst.icon }}</span>
+                    <span>{{ inst.label }}</span>
+                  </span>
                 </template>
               </NTabPane>
             </NTabs>
@@ -335,7 +405,14 @@ onUnmounted(() => stopPriceUpdate());
         </div>
         <div class="market-controls">
           <NSpace align="center" size="small">
-            <NInput v-model:value="searchValue" placeholder="搜索交易对" size="small" clearable style="width: 200px" @update:value="handleSearch">
+            <NInput
+              v-model:value="searchValue"
+              placeholder="搜索交易对"
+              size="small"
+              clearable
+              style="width: 200px"
+              @update:value="handleSearch"
+            >
               <template #prefix><icon-ic-round-search /></template>
             </NInput>
             <NButton size="small" :type="isRealTimeUpdate ? 'primary' : 'default'" @click="toggleRealTimeUpdate">
@@ -376,20 +453,136 @@ onUnmounted(() => stopPriceUpdate());
 </template>
 
 <style scoped>
-.instrument-page { background: var(--n-body-color); padding: 12px; }
-.market-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--n-border-color); background: var(--n-card-color); flex-shrink: 0; min-height: 80px; gap: 16px; }
-.header-left { display: flex; align-items: center; gap: 24px; flex: 1; }
-.filter-section { display: flex; flex-direction: column; gap: 6px; }
-.filter-label { font-size: 12px; color: var(--n-text-color-depth-3); font-weight: 500; white-space: nowrap; }
-.tab-label { display: flex; align-items: center; gap: 4px; font-size: 13px; padding: 2px 8px; font-weight: 500; }
-.market-controls { flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
-.filter-card { flex-shrink: 0; }
-.table-card { flex: 1; overflow: hidden; }
-.table-container { position: relative; background: var(--n-card-color); }
-:deep(.modern-table) { .market-row { transition: all 0.2s ease; cursor: pointer; } .n-data-table-th { font-weight: 600; font-size: 13px; } .n-data-table-td { font-size: 13px; } }
-.animate-spin { animation: spin 1s linear infinite; }
-@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@media (max-width: 1200px) { .header-left { gap: 16px; } .filter-section { gap: 4px; } .tab-label { font-size: 12px; padding: 2px 6px; } }
-@media (max-width: 768px) { .instrument-page { padding: 8px; } .market-header { flex-direction: column; align-items: stretch; padding: 12px 16px; gap: 12px; min-height: auto; } .header-left { flex-direction: column; gap: 12px; align-items: stretch; } .filter-section { gap: 6px; } .market-controls { width: 100%; justify-content: space-between; } :deep(.modern-table) { .n-data-table-td { padding: 8px 12px !important; font-size: 12px; } } }
-@media (max-width: 480px) { .market-controls { flex-direction: column; gap: 8px; } .market-controls :deep(.n-input) { width: 100% !important; } }
+.instrument-page {
+  background: var(--n-body-color);
+  padding: 12px;
+}
+.market-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--n-border-color);
+  background: var(--n-card-color);
+  flex-shrink: 0;
+  min-height: 80px;
+  gap: 16px;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex: 1;
+}
+.filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.filter-label {
+  font-size: 12px;
+  color: var(--n-text-color-depth-3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tab-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  padding: 2px 8px;
+  font-weight: 500;
+}
+.market-controls {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.filter-card {
+  flex-shrink: 0;
+}
+.table-card {
+  flex: 1;
+  overflow: hidden;
+}
+.table-container {
+  position: relative;
+  background: var(--n-card-color);
+}
+:deep(.modern-table) {
+  .market-row {
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+  .n-data-table-th {
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .n-data-table-td {
+    font-size: 13px;
+  }
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1200px) {
+  .header-left {
+    gap: 16px;
+  }
+  .filter-section {
+    gap: 4px;
+  }
+  .tab-label {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+}
+@media (max-width: 768px) {
+  .instrument-page {
+    padding: 8px;
+  }
+  .market-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 16px;
+    gap: 12px;
+    min-height: auto;
+  }
+  .header-left {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .filter-section {
+    gap: 6px;
+  }
+  .market-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  :deep(.modern-table) {
+    .n-data-table-td {
+      padding: 8px 12px !important;
+      font-size: 12px;
+    }
+  }
+}
+@media (max-width: 480px) {
+  .market-controls {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .market-controls :deep(.n-input) {
+    width: 100% !important;
+  }
+}
 </style>
