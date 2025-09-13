@@ -590,6 +590,19 @@ onMounted(() => {
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   flex: 1;
+  min-height: 0; /* 确保flexbox正确计算高度 */
+}
+
+/* 确保图表组件填满容器 */
+.chart-container :deep(.my-kline-chart-v9) {
+  width: 100%;
+  height: 100%;
+}
+
+/* 确保图表内部元素没有多余间距 */
+.chart-container :deep(.klinecharts-container) {
+  margin: 0;
+  padding: 0;
 }
 
 /* 数据详情 */

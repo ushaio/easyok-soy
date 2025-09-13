@@ -269,6 +269,84 @@ async function initChart() {
     }
 
     chartInstance.value = chart;
+
+    // 设置图表样式配置，减少X轴下方留白
+    chart.setStyles({
+      layout: {
+        backgroundColor: 'transparent',
+        textColor: '#76808F'
+      },
+      grid: {
+        show: true,
+        horizontal: {
+          show: true,
+          size: 1,
+          color: '#F4F5F6',
+          style: 'solid',
+          dashValue: [2, 2]
+        },
+        vertical: {
+          show: true,
+          size: 1,
+          color: '#F4F5F6',
+          style: 'solid',
+          dashValue: [2, 2]
+        }
+      },
+      xAxis: {
+        show: true,
+        size: 35, // 进一步减小X轴区域高度
+        axisLine: {
+          show: true,
+          color: '#E6E8EB',
+          size: 1
+        },
+        tickText: {
+          show: true,
+          color: '#76808F',
+          size: 10,
+          family: 'Helvetica Neue',
+          weight: 'normal',
+          marginStart: 2,
+          marginEnd: 2
+        },
+        tickLine: {
+          show: true,
+          size: 1,
+          length: 3,
+          color: '#E6E8EB'
+        }
+      },
+      yAxis: {
+        show: true,
+        size: 60,
+        position: 'right',
+        type: 'normal',
+        inside: false,
+        reverse: false,
+        axisLine: {
+          show: true,
+          color: '#E6E8EB',
+          size: 1
+        },
+        tickText: {
+          show: true,
+          color: '#76808F',
+          size: 10,
+          family: 'Helvetica Neue',
+          weight: 'normal',
+          marginStart: 6,
+          marginEnd: 6
+        },
+        tickLine: {
+          show: true,
+          size: 1,
+          length: 3,
+          color: '#E6E8EB'
+        }
+      }
+    });
+
     state.isInitialized = true;
 
     console.log('✅ Chart initialized successfully');
