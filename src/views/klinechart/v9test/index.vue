@@ -163,35 +163,35 @@ onMounted(() => {
 
 <template>
   <div class="klinechart-v9-test">
+    <!-- 顶部数据状态信息 -->
+    <div class="top-status-bar">
+      <div class="status-info">
+        <div class="status-item">
+          <span class="label">交易所:</span>
+          <NTag type="primary" size="small">{{ filterState.exchangeCode.toUpperCase() }}</NTag>
+        </div>
+
+        <div class="status-item">
+          <span class="label">交易对:</span>
+          <NTag type="success" size="small">{{ currentSymbol }}</NTag>
+        </div>
+
+        <div class="status-item">
+          <span class="label">时间粒度:</span>
+          <NTag type="info" size="small">{{ filterState.timeframe }}</NTag>
+        </div>
+
+        <div class="status-item">
+          <span class="label">数据条数:</span>
+          <NTag type="warning" size="small">{{ filterState.limit }}</NTag>
+        </div>
+      </div>
+    </div>
+
     <!-- 主要内容区域 - 左右分栏布局 -->
     <div class="main-content">
       <!-- 左侧K线图区域 (70%) -->
       <div class="chart-section">
-        <!-- 数据状态信息 -->
-        <div class="status-bar">
-          <div class="status-info">
-            <div class="status-item">
-              <span class="label">交易所:</span>
-              <NTag type="primary" size="small">{{ filterState.exchangeCode.toUpperCase() }}</NTag>
-            </div>
-
-            <div class="status-item">
-              <span class="label">交易对:</span>
-              <NTag type="success" size="small">{{ currentSymbol }}</NTag>
-            </div>
-
-            <div class="status-item">
-              <span class="label">时间粒度:</span>
-              <NTag type="info" size="small">{{ filterState.timeframe }}</NTag>
-            </div>
-
-            <div class="status-item">
-              <span class="label">数据条数:</span>
-              <NTag type="warning" size="small">{{ filterState.limit }}</NTag>
-            </div>
-          </div>
-        </div>
-
         <!-- 图表容器 -->
         <div class="chart-container">
           <MyKLineChartV9
@@ -380,11 +380,23 @@ onMounted(() => {
   padding: 20px;
 }
 
+/* 顶部数据状态信息 */
+.top-status-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
 /* 主要内容区域 - 左右分栏布局 */
 .main-content {
   display: flex;
   gap: 20px;
-  min-height: calc(100vh - 40px);
+  min-height: calc(100vh - 120px);
 }
 
 /* 左侧K线图区域 (70%) */
@@ -621,6 +633,7 @@ onMounted(() => {
 }
 
 /* 暗色主题适配 */
+:global(.dark) .top-status-bar,
 :global(.dark) .status-bar,
 :global(.dark) .chart-container,
 :global(.dark) .data-details,
