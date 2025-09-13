@@ -112,12 +112,22 @@ const currentSymbol = computed(() => {
 
 // 计算属性 - API请求参数
 const apiParams = computed(() => {
-  return buildKLineParams(filterState.exchangeCode, {
+  const klineParams = buildKLineParams(filterState.exchangeCode, {
     symbol: currentSymbol.value,
     timeframe: filterState.timeframe,
     limit: filterState.limit
   });
+  
+  // 包装参数以符合组件期望的格式
+  return {
+    exchangeCode: filterState.exchangeCode,
+    klineType: 'spot', // 现货K线
+    params: klineParams
+  };
 });
+
+// 移除包装函数，直接使用原始API
+// 因为组件会根据参数结构自动调用正确的API格式
 
 // 简化后的操作方法 - 不再需要复杂的数据管理
 const selectSymbol = (symbol: string) => {
@@ -247,8 +257,8 @@ onMounted(() => {
                 <pre>{{
                   JSON.stringify(
                     {
-                      reqApi: 'fetchHistoryCandles (直接使用历史K线接口)',
-                      reqParam: 'buildKLineParams结果 (包含symbol, timeframe, limit等)',
+                      reqApi: 'fetchHistoryCandles (历史K线接口)',
+                      reqParam: '{ exchangeCode, klineType, params: { symbol, timeframe, limit } }',
                       loadMore: true,
                       autoResize: true,
                       height: '600px',
@@ -263,7 +273,7 @@ onMounted(() => {
                 <pre>
 &lt;MyKLineChartV9
   :req-api="fetchHistoryCandles"
-  :req-param="{ exchangeCode, symbol, timeframe, limit }"
+  :req-param="{ exchangeCode: 'okx', klineType: 'spot', params: { symbol: 'BTC-USDT', timeframe: '1h', limit: 500 } }"
   :load-more="true"
 /&gt;</pre
                 >
