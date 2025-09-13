@@ -110,27 +110,15 @@ const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
 
-// 计算属性 - API请求参数
+// 计算属性 - API请求参数（提供给组件的基础参数）
 const apiParams = computed(() => {
-  const klineParams = buildKLineParams(filterState.exchangeCode, {
+  return {
+    exchangeCode: filterState.exchangeCode,
     symbol: currentSymbol.value,
     timeframe: filterState.timeframe,
     limit: filterState.limit
-  });
-
-  // 不包装参数，直接使用klineParams
-  // 因为fetchHistoryCandles只需要(exchangeCode, params)两个参数
-  return klineParams;
+  };
 });
-
-// 创建包装函数来处理参数传递
-const wrappedFetchHistoryCandles = (params: any) => {
-  console.log('🔄 调用K线API', {
-    exchangeCode: filterState.exchangeCode,
-    params
-  });
-  return fetchHistoryCandles(filterState.exchangeCode, params);
-};
 
 // 简化后的操作方法 - 不再需要复杂的数据管理
 const selectSymbol = (symbol: string) => {
@@ -209,7 +197,7 @@ onMounted(() => {
         <div class="chart-container">
           <MyKLineChartV9
             ref="chartRef"
-            :req-api="wrappedFetchHistoryCandles"
+            :req-api="fetchHistoryCandles"
             :req-param="apiParams"
             :load-more="true"
             :auto-resize="true"
@@ -260,8 +248,8 @@ onMounted(() => {
                 <pre>{{
                   JSON.stringify(
                     {
-                      reqApi: 'wrappedFetchHistoryCandles (包装函数处理exchangeCode)',
-                      reqParam: 'buildKLineParams结果 { symbol, timeframe, limit }',
+                      reqApi: 'fetchHistoryCandles (历史K线接口)',
+                      reqParam: '{ exchangeCode, symbol, timeframe, limit }',
                       loadMore: true,
                       autoResize: true,
                       height: '600px',
@@ -275,11 +263,16 @@ onMounted(() => {
                 <h4>🔧 极简使用方式</h4>
                 <pre>
 &lt;MyKLineChartV9
-  :req-api="wrappedFetchHistoryCandles"
-  :req-param="{ symbol: 'BTC-USDT', timeframe: '1h', limit: 500 }"
+  :req-api="fetchHistoryCandles"
+  :req-param="{ exchangeCode: 'okx', symbol: 'BTC-USDT', timeframe: '1h', limit: 500 }"
   :load-more="true"
 /&gt;</pre
                 >
+
+                <h4>🚀 参数组装逻辑</h4>
+                <p style="font-size: 12px; color: #666; margin: 8px 0;">
+                  组件内部会使用buildKLineParams自动转换参数格式，无需手动处理
+                </p>
               </div>
             </NCollapseItem>
           </NCollapse>

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { request } from '@/service/request';
 import { dispose, init, version } from '@/components/klinecharts-v9';
 import type { Chart } from '@/components/klinecharts-v9';
+import { buildKLineParams } from '@/service/api/exchange/kline';
 
 // 导入类型定义
 import type {
@@ -104,9 +105,18 @@ async function fetchApiData() {
     // 调用父组件传递的API方法
     let response;
     if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
-      // 支持 fetchKLineData 格式: { exchangeCode, klineType, params }
-      const { exchangeCode, klineType, params } = props.reqParam;
-      response = await props.reqApi(exchangeCode, klineType, params);
+      // 支持新的参数格式: { exchangeCode, symbol, timeframe, limit }
+      const { exchangeCode, symbol, timeframe, limit } = props.reqParam;
+      
+      // 使用buildKLineParams构建正确的API参数
+      const klineParams = buildKLineParams(exchangeCode, {
+        symbol,
+        timeframe,
+        limit
+      });
+      
+      console.log('🔧 构建的K线参数:', klineParams);
+      response = await props.reqApi(exchangeCode, klineParams);
     } else {
       // 支持其他格式：直接传递参数
       response = await props.reqApi(props.reqParam);
@@ -580,14 +590,10 @@ async function handleLoadMoreData(params: any) {
     if (params.type === 'forward') {
       // 往前加载（历史数据）- 使用after参数
       if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
-        // fetchKLineData 格式
+        // 新的参数格式: { exchangeCode, symbol, timeframe, limit }
         apiParams = {
-          exchangeCode: props.reqParam.exchangeCode,
-          klineType: props.reqParam.klineType,
-          params: {
-            ...props.reqParam.params,
-            after: boundaryTimestamp.toString()
-          }
+          ...props.reqParam,
+          after: boundaryTimestamp.toString()
         };
       } else {
         // 其他格式
@@ -600,14 +606,10 @@ async function handleLoadMoreData(params: any) {
     } else if (params.type === 'backward') {
       // 往后加载（更新数据）- 使用before参数
       if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
-        // fetchKLineData 格式
+        // 新的参数格式: { exchangeCode, symbol, timeframe, limit }
         apiParams = {
-          exchangeCode: props.reqParam.exchangeCode,
-          klineType: props.reqParam.klineType,
-          params: {
-            ...props.reqParam.params,
-            before: boundaryTimestamp.toString()
-          }
+          ...props.reqParam,
+          before: boundaryTimestamp.toString()
         };
       } else {
         // 其他格式
@@ -626,9 +628,20 @@ async function handleLoadMoreData(params: any) {
     // 调用API获取数据
     let apiResponse;
     if (apiParams.exchangeCode) {
-      // fetchKLineData 格式调用
-      const { exchangeCode, klineType, params: klineParams } = apiParams;
-      apiResponse = await props.reqApi(exchangeCode, klineType, klineParams);
+      // 支持新的参数格式: { exchangeCode, symbol, timeframe, limit, after?, before? }
+      const { exchangeCode, symbol, timeframe, limit, after, before } = apiParams;
+      
+      // 使用buildKLineParams构建正确的API参数
+      const klineParams = buildKLineParams(exchangeCode, {
+        symbol,
+        timeframe,
+        limit,
+        ...(after && { after }),
+        ...(before && { before })
+      });
+      
+      console.log('🔧 loadMoreData构建的K线参数:', klineParams);
+      apiResponse = await props.reqApi(exchangeCode, klineParams);
     } else {
       // 其他格式调用
       apiResponse = await props.reqApi(apiParams);
