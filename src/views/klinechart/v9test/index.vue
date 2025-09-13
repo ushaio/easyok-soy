@@ -117,17 +117,20 @@ const apiParams = computed(() => {
     timeframe: filterState.timeframe,
     limit: filterState.limit
   });
-  
-  // 包装参数以符合组件期望的格式
-  return {
-    exchangeCode: filterState.exchangeCode,
-    klineType: 'spot', // 现货K线
-    params: klineParams
-  };
+
+  // 不包装参数，直接使用klineParams
+  // 因为fetchHistoryCandles只需要(exchangeCode, params)两个参数
+  return klineParams;
 });
 
-// 移除包装函数，直接使用原始API
-// 因为组件会根据参数结构自动调用正确的API格式
+// 创建包装函数来处理参数传递
+const wrappedFetchHistoryCandles = (params: any) => {
+  console.log('🔄 调用K线API', {
+    exchangeCode: filterState.exchangeCode,
+    params
+  });
+  return fetchHistoryCandles(filterState.exchangeCode, params);
+};
 
 // 简化后的操作方法 - 不再需要复杂的数据管理
 const selectSymbol = (symbol: string) => {
@@ -206,7 +209,7 @@ onMounted(() => {
         <div class="chart-container">
           <MyKLineChartV9
             ref="chartRef"
-            :req-api="fetchHistoryCandles"
+            :req-api="wrappedFetchHistoryCandles"
             :req-param="apiParams"
             :load-more="true"
             :auto-resize="true"
@@ -257,8 +260,8 @@ onMounted(() => {
                 <pre>{{
                   JSON.stringify(
                     {
-                      reqApi: 'fetchHistoryCandles (历史K线接口)',
-                      reqParam: '{ exchangeCode, klineType, params: { symbol, timeframe, limit } }',
+                      reqApi: 'wrappedFetchHistoryCandles (包装函数处理exchangeCode)',
+                      reqParam: 'buildKLineParams结果 { symbol, timeframe, limit }',
                       loadMore: true,
                       autoResize: true,
                       height: '600px',
@@ -272,8 +275,8 @@ onMounted(() => {
                 <h4>🔧 极简使用方式</h4>
                 <pre>
 &lt;MyKLineChartV9
-  :req-api="fetchHistoryCandles"
-  :req-param="{ exchangeCode: 'okx', klineType: 'spot', params: { symbol: 'BTC-USDT', timeframe: '1h', limit: 500 } }"
+  :req-api="wrappedFetchHistoryCandles"
+  :req-param="{ symbol: 'BTC-USDT', timeframe: '1h', limit: 500 }"
   :load-more="true"
 /&gt;</pre
                 >
@@ -325,12 +328,18 @@ onMounted(() => {
                 <!-- 数据条数 -->
                 <div class="filter-item">
                   <label class="filter-label">数据条数:</label>
-                  <NInputNumber v-model:value="filterState.limit" :min="100" :max="1000" :step="100" style="width: 100%" />
+                  <NInputNumber
+                    v-model:value="filterState.limit"
+                    :min="100"
+                    :max="1000"
+                    :step="100"
+                    style="width: 100%"
+                  />
                 </div>
 
                 <!-- 操作按钮 -->
                 <div class="filter-actions">
-                  <NButton @click="resetFilters" type="primary" style="width: 100%">重置参数</NButton>
+                  <NButton type="primary" style="width: 100%" @click="resetFilters">重置参数</NButton>
                 </div>
               </div>
 
@@ -369,7 +378,7 @@ onMounted(() => {
                 <div class="status-tip">
                   <span>💡 修改参数自动重新加载</span>
                 </div>
-                
+
                 <div class="api-params-display">
                   <div class="api-label">API参数:</div>
                   <div class="api-value">{{ JSON.stringify(apiParams) }}</div>
@@ -724,16 +733,16 @@ onMounted(() => {
   .main-content {
     flex-direction: column;
   }
-  
+
   .chart-section {
     order: 2;
   }
-  
+
   .config-section {
     order: 1;
     min-width: unset;
   }
-  
+
   .filter-panel {
     position: static;
   }
@@ -760,7 +769,7 @@ onMounted(() => {
   .symbol-tags {
     gap: 4px;
   }
-  
+
   .symbol-tag {
     font-size: 11px;
   }
