@@ -199,12 +199,16 @@ export function subscribeKLineWebSocket(
   },
   onMessage: (data: KLineData) => void
 ) {
-  // TODO: 实现WebSocket连接和订阅逻辑
+  // TODO1: 实现WebSocket连接和订阅逻辑
   // const wsUrl = `ws://localhost:8080/exchange/${exchangeCode}/kline/ws`;
   // const ws = new WebSocket(wsUrl);
   // ws.onmessage = (event) => {
   //   const klineData = JSON.parse(event.data);
   //   onMessage(klineData);
   // };
-  console.log('WebSocket订阅功能待实现:', { exchangeCode, params });
+  console.log('WebSocket订阅功能待实现:', {
+    exchangeCode,
+    params,
+    hasCallback: typeof onMessage === 'function'
+  });
 }
