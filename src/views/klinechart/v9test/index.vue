@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-import { CheckCircleOutlined, DownloadOutlined, ReloadOutlined } from '@vicons/antd';
+import { CheckCircleOutlined } from '@vicons/antd';
 import {
   fetchHistoryCandles, // 直接使用历史K线接口
   buildKLineParams // ← 使用新的统一参数构建函数
@@ -110,7 +110,7 @@ const currentSymbol = computed(() => {
   return filterState.customSymbol.trim() || filterState.symbol;
 });
 
-// 计算属性 - API请求参数  
+// 计算属性 - API请求参数
 const apiParams = computed(() => {
   return buildKLineParams(filterState.exchangeCode, {
     symbol: currentSymbol.value,
@@ -163,201 +163,212 @@ onMounted(() => {
 
 <template>
   <div class="klinechart-v9-test">
-    <!-- 筛选条件面板 -->
-    <div class="filter-panel">
-      <NCard title="📋 API参数配置" size="small">
-        <div class="filter-content">
-          <div class="filter-row">
-            <!-- 交易所选择 -->
-            <div class="filter-item">
-              <label class="filter-label">交易所:</label>
-              <NSelect
-                v-model:value="filterState.exchangeCode"
-                :options="EXCHANGE_OPTIONS"
-                placeholder="选择交易所"
-                style="width: 120px"
-              />
+    <!-- 主要内容区域 - 左右分栏布局 -->
+    <div class="main-content">
+      <!-- 左侧K线图区域 (70%) -->
+      <div class="chart-section">
+        <!-- 数据状态信息 -->
+        <div class="status-bar">
+          <div class="status-info">
+            <div class="status-item">
+              <span class="label">交易所:</span>
+              <NTag type="primary" size="small">{{ filterState.exchangeCode.toUpperCase() }}</NTag>
             </div>
 
-            <!-- 交易对输入 -->
-            <div class="filter-item">
-              <label class="filter-label">交易对:</label>
-              <NInput
-                v-model:value="filterState.customSymbol"
-                placeholder="输入交易对 (如: BTCUSDT)"
-                style="width: 200px"
-                clearable
-              />
+            <div class="status-item">
+              <span class="label">交易对:</span>
+              <NTag type="success" size="small">{{ currentSymbol }}</NTag>
             </div>
 
-            <!-- 时间粒度选择 -->
-            <div class="filter-item">
-              <label class="filter-label">时间粒度:</label>
-              <NSelect
-                v-model:value="filterState.timeframe"
-                :options="TIMEFRAME_OPTIONS"
-                placeholder="选择时间粒度"
-                style="width: 120px"
-              />
+            <div class="status-item">
+              <span class="label">时间粒度:</span>
+              <NTag type="info" size="small">{{ filterState.timeframe }}</NTag>
             </div>
 
-            <!-- 数据条数 -->
-            <div class="filter-item">
-              <label class="filter-label">数据条数:</label>
-              <NInputNumber v-model:value="filterState.limit" :min="100" :max="1000" :step="100" style="width: 120px" />
-            </div>
-
-            <!-- 操作按钮 -->
-            <div class="filter-actions">
-              <NButton @click="resetFilters">重置参数</NButton>
-            </div>
-          </div>
-
-          <!-- 快速选择交易对 -->
-          <div class="quick-select-row">
-            <span class="quick-label">常用交易对:</span>
-            <div class="symbol-tags">
-              <NTag
-                v-for="symbol in currentSymbols"
-                :key="symbol"
-                :type="filterState.symbol === symbol ? 'primary' : 'default'"
-                :bordered="false"
-                checkable
-                :checked="filterState.symbol === symbol"
-                class="symbol-tag"
-                @click="selectSymbol(symbol)"
-              >
-                {{ symbol }}
-              </NTag>
-            </div>
-          </div>
-
-          <!-- 数据状态指示器 -->
-          <div class="data-status-bar" style="margin-top: 12px; padding: 8px; background: #f8f9fa; border-radius: 6px">
-            <div class="status-info" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px">
-              <NTag type="info" bordered size="small">
-                <template #icon>
-                  <NIcon>
-                    <CheckCircleOutlined />
-                  </NIcon>
-                </template>
-                组件将自动请求API数据
-              </NTag>
-
-              <NTag type="success" bordered size="small">API参数: {{ JSON.stringify(apiParams) }}</NTag>
-            </div>
-
-            <div class="status-tip" style="margin-top: 6px">
-              <span style="font-size: 12px; color: #666">💡 修改上述参数将自动触发数据重新加载</span>
+            <div class="status-item">
+              <span class="label">数据条数:</span>
+              <NTag type="warning" size="small">{{ filterState.limit }}</NTag>
             </div>
           </div>
         </div>
-      </NCard>
-    </div>
 
-    <!-- 数据状态信息 -->
-    <div class="status-bar">
-      <div class="status-info">
-        <div class="status-item">
-          <span class="label">交易所:</span>
-          <NTag type="primary" size="small">{{ filterState.exchangeCode.toUpperCase() }}</NTag>
+        <!-- 图表容器 -->
+        <div class="chart-container">
+          <MyKLineChartV9
+            ref="chartRef"
+            :req-api="fetchHistoryCandles"
+            :req-param="apiParams"
+            :load-more="true"
+            :auto-resize="true"
+            height="600px"
+            width="100%"
+            @chart-ready="handleChartReady"
+            @data-loaded="handleDataLoaded"
+          />
         </div>
 
-        <div class="status-item">
-          <span class="label">交易对:</span>
-          <NTag type="success" size="small">{{ currentSymbol }}</NTag>
-        </div>
+        <!-- 数据详情（可折叠） -->
+        <div class="data-details">
+          <NCollapse>
+            <NCollapseItem title="📊 组件使用说明" name="usage-details">
+              <div class="usage-content">
+                <h4>🎯 新特性展示</h4>
+                <ul>
+                  <li>
+                    <strong>API自动接入</strong>
+                    : 组件通过
+                    <code>req-api</code>
+                    和
+                    <code>req-param</code>
+                    自动处理数据请求
+                  </li>
+                  <li>
+                    <strong>参数响应式更新</strong>
+                    : 修改任意参数都会自动触发数据重新加载
+                  </li>
+                  <li>
+                    <strong>多格式数据支持</strong>
+                    : 自动处理各种API响应格式
+                  </li>
+                  <li>
+                    <strong>历史数据加载</strong>
+                    : 支持forward/backward双向数据加载
+                  </li>
+                  <li>
+                    <strong>内置配置管理</strong>
+                    : 图表配置和指标由组件内部管理
+                  </li>
+                </ul>
 
-        <div class="status-item">
-          <span class="label">时间粒度:</span>
-          <NTag type="info" size="small">{{ filterState.timeframe }}</NTag>
-        </div>
+                <h4>⚙️ 当前API参数</h4>
+                <pre>{{ JSON.stringify(apiParams, null, 2) }}</pre>
 
-        <div class="status-item">
-          <span class="label">数据条数:</span>
-          <NTag type="warning" size="small">{{ filterState.limit }}</NTag>
-        </div>
-      </div>
-    </div>
+                <h4>📝 组件配置</h4>
+                <pre>{{
+                  JSON.stringify(
+                    {
+                      reqApi: 'fetchHistoryCandles (直接使用历史K线接口)',
+                      reqParam: 'buildKLineParams结果 (包含symbol, timeframe, limit等)',
+                      loadMore: true,
+                      autoResize: true,
+                      height: '600px',
+                      width: '100%'
+                    },
+                    null,
+                    2
+                  )
+                }}</pre>
 
-    <!-- 图表容器 -->
-    <div class="chart-container">
-      <MyKLineChartV9
-        ref="chartRef"
-        :req-api="fetchHistoryCandles"
-        :req-param="apiParams"
-        :load-more="true"
-        :auto-resize="true"
-        height="600px"
-        width="100%"
-        @chart-ready="handleChartReady"
-        @data-loaded="handleDataLoaded"
-      />
-    </div>
-
-    <!-- 数据详情（可折叠） -->
-    <div class="data-details">
-      <NCollapse>
-        <NCollapseItem title="📊 组件使用说明" name="usage-details">
-          <div class="usage-content">
-            <h4>🎯 新特性展示</h4>
-            <ul>
-              <li>
-                <strong>API自动接入</strong>
-                : 组件通过
-                <code>req-api</code>
-                和
-                <code>req-param</code>
-                自动处理数据请求
-              </li>
-              <li>
-                <strong>参数响应式更新</strong>
-                : 修改任意参数都会自动触发数据重新加载
-              </li>
-              <li>
-                <strong>多格式数据支持</strong>
-                : 自动处理各种API响应格式
-              </li>
-              <li>
-                <strong>历史数据加载</strong>
-                : 支持forward/backward双向数据加载
-              </li>
-              <li>
-                <strong>内置配置管理</strong>
-                : 图表配置和指标由组件内部管理
-              </li>
-            </ul>
-
-            <h4>⚙️ 当前API参数</h4>
-            <pre>{{ JSON.stringify(apiParams, null, 2) }}</pre>
-
-            <h4>📝 组件配置</h4>
-            <pre>{{
-              JSON.stringify(
-                {
-                  reqApi: 'fetchHistoryCandles (直接使用历史K线接口)',
-                  reqParam: 'buildKLineParams结果 (包含symbol, timeframe, limit等)',
-                  loadMore: true,
-                  autoResize: true,
-                  height: '600px',
-                  width: '100%'
-                },
-                null,
-                2
-              )
-            }}</pre>
-
-            <h4>🔧 极简使用方式</h4>
-            <pre>
+                <h4>🔧 极简使用方式</h4>
+                <pre>
 &lt;MyKLineChartV9
   :req-api="fetchHistoryCandles"
   :req-param="{ exchangeCode, symbol, timeframe, limit }"
   :load-more="true"
 /&gt;</pre
-            >
-          </div>
-        </NCollapseItem>
-      </NCollapse>
+                >
+              </div>
+            </NCollapseItem>
+          </NCollapse>
+        </div>
+      </div>
+
+      <!-- 右侧参数配置区域 (30%) -->
+      <div class="config-section">
+        <div class="filter-panel">
+          <NCard title="📋 API参数配置" size="small">
+            <div class="filter-content">
+              <div class="filter-column">
+                <!-- 交易所选择 -->
+                <div class="filter-item">
+                  <label class="filter-label">交易所:</label>
+                  <NSelect
+                    v-model:value="filterState.exchangeCode"
+                    :options="EXCHANGE_OPTIONS"
+                    placeholder="选择交易所"
+                    style="width: 100%"
+                  />
+                </div>
+
+                <!-- 交易对输入 -->
+                <div class="filter-item">
+                  <label class="filter-label">交易对:</label>
+                  <NInput
+                    v-model:value="filterState.customSymbol"
+                    placeholder="输入交易对 (如: BTCUSDT)"
+                    style="width: 100%"
+                    clearable
+                  />
+                </div>
+
+                <!-- 时间粒度选择 -->
+                <div class="filter-item">
+                  <label class="filter-label">时间粒度:</label>
+                  <NSelect
+                    v-model:value="filterState.timeframe"
+                    :options="TIMEFRAME_OPTIONS"
+                    placeholder="选择时间粒度"
+                    style="width: 100%"
+                  />
+                </div>
+
+                <!-- 数据条数 -->
+                <div class="filter-item">
+                  <label class="filter-label">数据条数:</label>
+                  <NInputNumber v-model:value="filterState.limit" :min="100" :max="1000" :step="100" style="width: 100%" />
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="filter-actions">
+                  <NButton @click="resetFilters" type="primary" style="width: 100%">重置参数</NButton>
+                </div>
+              </div>
+
+              <!-- 快速选择交易对 -->
+              <div class="quick-select-section">
+                <span class="quick-label">常用交易对:</span>
+                <div class="symbol-tags">
+                  <NTag
+                    v-for="symbol in currentSymbols"
+                    :key="symbol"
+                    :type="filterState.symbol === symbol ? 'primary' : 'default'"
+                    :bordered="false"
+                    checkable
+                    :checked="filterState.symbol === symbol"
+                    class="symbol-tag"
+                    @click="selectSymbol(symbol)"
+                  >
+                    {{ symbol }}
+                  </NTag>
+                </div>
+              </div>
+
+              <!-- 数据状态指示器 -->
+              <div class="data-status-bar">
+                <div class="status-info-compact">
+                  <NTag type="info" bordered size="small">
+                    <template #icon>
+                      <NIcon>
+                        <CheckCircleOutlined />
+                      </NIcon>
+                    </template>
+                    自动请求数据
+                  </NTag>
+                </div>
+
+                <div class="status-tip">
+                  <span>💡 修改参数自动重新加载</span>
+                </div>
+                
+                <div class="api-params-display">
+                  <div class="api-label">API参数:</div>
+                  <div class="api-value">{{ JSON.stringify(apiParams) }}</div>
+                </div>
+              </div>
+            </div>
+          </NCard>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -369,9 +380,32 @@ onMounted(() => {
   padding: 20px;
 }
 
+/* 主要内容区域 - 左右分栏布局 */
+.main-content {
+  display: flex;
+  gap: 20px;
+  min-height: calc(100vh - 40px);
+}
+
+/* 左侧K线图区域 (70%) */
+.chart-section {
+  flex: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 右侧参数配置区域 (30%) */
+.config-section {
+  flex: 3;
+  min-width: 320px;
+}
+
 /* 筛选条件面板 */
 .filter-panel {
-  margin-bottom: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 20px;
 }
 
 .filter-content {
@@ -380,17 +414,16 @@ onMounted(() => {
   gap: 16px;
 }
 
-.filter-row {
+.filter-column {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .filter-item {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .filter-label {
@@ -401,38 +434,82 @@ onMounted(() => {
 }
 
 .filter-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
+  margin-top: 8px;
 }
 
-.quick-select-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+.quick-select-section {
+  padding-top: 12px;
+  border-top: 1px solid #e4e7ed;
 }
 
 .quick-label {
   font-size: 14px;
   color: #606266;
   font-weight: 500;
-  white-space: nowrap;
+  display: block;
+  margin-bottom: 8px;
 }
 
 .symbol-tags {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .symbol-tag {
   cursor: pointer;
   transition: all 0.2s ease;
+  font-size: 12px;
 }
 
 .symbol-tag:hover {
   transform: translateY(-1px);
+}
+
+/* 数据状态指示器 */
+.data-status-bar {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.status-info-compact {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.status-tip {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.status-tip span {
+  font-size: 12px;
+  color: #666;
+}
+
+.api-params-display {
+  border-top: 1px solid #e4e7ed;
+  padding-top: 8px;
+}
+
+.api-label {
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 4px;
+}
+
+.api-value {
+  font-family: 'Monaco', 'Consolas', monospace;
+  font-size: 11px;
+  background: #f1f2f6;
+  padding: 6px;
+  border-radius: 3px;
+  word-break: break-all;
+  max-height: 60px;
+  overflow-y: auto;
 }
 
 /* 状态栏 */
@@ -440,7 +517,6 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
   padding: 16px 20px;
   background: white;
   border-radius: 8px;
@@ -489,7 +565,7 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  margin-bottom: 20px;
+  flex: 1;
 }
 
 /* 数据详情 */
@@ -547,7 +623,8 @@ onMounted(() => {
 /* 暗色主题适配 */
 :global(.dark) .status-bar,
 :global(.dark) .chart-container,
-:global(.dark) .data-details {
+:global(.dark) .data-details,
+:global(.dark) .filter-panel :deep(.n-card) {
   background: #2d3748;
   color: #e2e8f0;
 }
@@ -558,8 +635,14 @@ onMounted(() => {
   color: #a0aec0;
 }
 
-:global(.dark) .detail-item {
+:global(.dark) .detail-item,
+:global(.dark) .data-status-bar {
   background: #4a5568;
+}
+
+:global(.dark) .api-value {
+  background: #4a5568;
+  color: #e2e8f0;
 }
 
 /* 使用说明样式 */
@@ -612,23 +695,34 @@ onMounted(() => {
   background: #4a5568;
   color: #e2e8f0;
 }
+
+/* 响应式设计 */
+@media (max-width: 1024px) {
+  .main-content {
+    flex-direction: column;
+  }
+  
+  .chart-section {
+    order: 2;
+  }
+  
+  .config-section {
+    order: 1;
+    min-width: unset;
+  }
+  
+  .filter-panel {
+    position: static;
+  }
+}
+
 @media (max-width: 768px) {
   .klinechart-v9-test {
     padding: 12px;
   }
 
-  .filter-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .filter-item {
-    justify-content: space-between;
-  }
-
-  .filter-actions {
-    margin-left: 0;
-    justify-content: center;
+  .main-content {
+    gap: 12px;
   }
 
   .status-bar {
@@ -638,6 +732,14 @@ onMounted(() => {
 
   .status-info {
     justify-content: center;
+  }
+
+  .symbol-tags {
+    gap: 4px;
+  }
+  
+  .symbol-tag {
+    font-size: 11px;
   }
 
   .details-grid {
