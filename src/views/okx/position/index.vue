@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { NTabs, NTabPane } from 'naive-ui';
+import { NTabPane, NTabs } from 'naive-ui';
 import CurrentPosition from './modules/current-position.vue';
 import HistoryPosition from './modules/history-position.vue';
 

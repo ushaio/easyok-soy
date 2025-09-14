@@ -1,5 +1,5 @@
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+<script setup lang="tsx">
+import { computed, h, onMounted, ref } from 'vue';
 import { NButton, NDataTable, NEmpty, NIcon, NInput, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
 import { ReloadOutlined, SearchOutlined } from '@vicons/antd';
 import { useTable } from '@/hooks/common/table';
@@ -112,7 +112,7 @@ const {
           OPTION: { label: '期权', type: 'success' }
         };
         const config = typeMap[row.instType];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : row.instType;
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : row.instType;
       }
     },
     {
@@ -126,7 +126,7 @@ const {
           isolated: { label: '逐仓', type: 'warning' }
         };
         const config = modeMap[row.marginMode];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : row.marginMode;
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : row.marginMode;
       }
     },
     {
@@ -143,7 +143,7 @@ const {
           '5': { label: 'ADL自动减仓', type: 'warning' }
         };
         const config = typeMap[row.lastCloseType];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : '--';
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : '--';
       }
     },
     {
@@ -158,7 +158,7 @@ const {
           net: { label: '买卖', type: 'default' }
         };
         const config = sideMap[row.positionSide];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : row.positionSide;
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : row.positionSide;
       }
     },
     {
@@ -183,11 +183,10 @@ const {
       render: (row: any) => {
         const pnl = Number(row.realizedPnl) || 0;
         const color = pnl >= 0 ? '#52c41a' : '#f5222d';
-        return (
-          <span style={{ color, fontWeight: 'bold' }}>
-            {pnl >= 0 ? '+' : ''}
-            {formatNumber(pnl, 2)}
-          </span>
+        return h(
+          'span',
+          { style: { color, fontWeight: 'bold' } },
+          `${pnl >= 0 ? '+' : ''}${formatNumber(pnl, 2)}`
         );
       }
     },
@@ -199,7 +198,7 @@ const {
       render: (row: any) => {
         const ratio = Number(row.pnlRatio) || 0;
         const color = ratio >= 0 ? '#52c41a' : '#f5222d';
-        return <span style={{ color, fontWeight: 'bold' }}>{formatPercent(ratio)}</span>;
+        return h('span', { style: { color, fontWeight: 'bold' } }, formatPercent(ratio));
       }
     },
     {
@@ -217,7 +216,7 @@ const {
       render: (row: any) => {
         const fee = Number(row.fee) || 0;
         const color = fee >= 0 ? '#52c41a' : '#f5222d';
-        return <span style={{ color }}>{formatNumber(fee, 4)}</span>;
+        return h('span', { style: { color } }, formatNumber(fee, 4));
       }
     },
     {
