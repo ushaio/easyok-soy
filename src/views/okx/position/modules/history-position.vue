@@ -1,6 +1,22 @@
 <script setup lang="tsx">
 import { computed, h, onMounted, ref } from 'vue';
-import { NButton, NDataTable, NEmpty, NIcon, NInput, NSelect, NSpin, NTag, useMessage } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NNumberAnimation,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import { ReloadOutlined, SearchOutlined } from '@vicons/antd';
 import { useTable } from '@/hooks/common/table';
 import { useAppStore } from '@/store/modules/app';
@@ -321,41 +337,59 @@ onMounted(() => {
 <template>
   <div class="history-position-container">
     <!-- 统计卡片 -->
-    <div class="stats-cards">
-      <div class="stat-card">
-        <div class="stat-label">历史持仓</div>
-        <div class="stat-value">{{ statistics.totalPositions }}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">累计盈亏</div>
-        <div class="stat-value" :style="{ color: statistics.totalPnl >= 0 ? '#52c41a' : '#f5222d' }">
-          {{ statistics.totalPnl >= 0 ? '+' : '' }}{{ formatNumber(statistics.totalPnl, 2) }}
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">盈利/亏损</div>
-        <div class="stat-value">
-          <span style="color: #52c41a">{{ statistics.profitCount }}</span>
-          /
-          <span style="color: #f5222d">{{ statistics.lossCount }}</span>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">胜率</div>
-        <div class="stat-value">{{ formatPercent(statistics.winRate / 100) }}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">累计手续费</div>
-        <div class="stat-value" :style="{ color: statistics.totalFee >= 0 ? '#52c41a' : '#f5222d' }">
-          {{ formatNumber(statistics.totalFee, 4) }}
-        </div>
-      </div>
-    </div>
+    <NCard size="small" :bordered="false">
+      <NStatistic label="历史持仓">
+        <template #prefix>
+          <NIcon :component="SearchOutlined" />
+        </template>
+        {{ statistics.totalPositions }}
+      </NStatistic>
+      <NGrid :x-gap="12" :y-gap="12" :cols="5" style="margin-top: 12px">
+        <NGridItem>
+          <NStatistic label="累计盈亏">
+            <NNumberAnimation
+              :from="0"
+              :to="statistics.totalPnl"
+              :precision="2"
+              show-separator
+              :duration="1000"
+            />
+            <template #prefix>
+              <span :style="{ color: statistics.totalPnl >= 0 ? '#52c41a' : '#f5222d' }">
+                {{ statistics.totalPnl >= 0 ? '+' : '' }}
+              </span>
+            </template>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="盈利笔数">
+            <span style="color: #52c41a">{{ statistics.profitCount }}</span>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="亏损笔数">
+            <span style="color: #f5222d">{{ statistics.lossCount }}</span>
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="胜率">
+            {{ formatPercent(statistics.winRate / 100) }}
+          </NStatistic>
+        </NGridItem>
+        <NGridItem>
+          <NStatistic label="累计手续费">
+            <span :style="{ color: statistics.totalFee >= 0 ? '#52c41a' : '#f5222d' }">
+              {{ formatNumber(statistics.totalFee, 4) }}
+            </span>
+          </NStatistic>
+        </NGridItem>
+      </NGrid>
+    </NCard>
 
     <!-- 筛选栏 -->
-    <div class="filter-section">
-      <div class="filter-left">
-        <NInput v-model:value="quickFilter" placeholder="搜索交易对..." clearable class="search-input">
+    <NCard size="small" :bordered="false" style="margin-top: 16px">
+      <NSpace>
+        <NInput v-model:value="quickFilter" placeholder="搜索交易对..." clearable style="width: 200px">
           <template #prefix>
             <NIcon :component="SearchOutlined" />
           </template>
@@ -365,43 +399,41 @@ onMounted(() => {
           v-model:value="exchangeFilter"
           :options="exchangeOptions"
           placeholder="交易所"
-          class="filter-select"
+          style="width: 150px"
         />
 
         <NSelect
           v-model:value="instTypeFilter"
           :options="instTypeOptions"
           placeholder="产品类型"
-          class="filter-select"
+          style="width: 150px"
         />
 
         <NSelect
           v-model:value="marginModeFilter"
           :options="marginModeOptions"
           placeholder="保证金模式"
-          class="filter-select"
+          style="width: 150px"
         />
 
         <NSelect
           v-model:value="lastCloseTypeFilter"
           :options="lastCloseTypeOptions"
           placeholder="平仓类型"
-          class="filter-select"
+          style="width: 150px"
         />
-      </div>
 
-      <div class="filter-right">
-        <NButton size="small" :loading="loading" @click="handleRefresh">
+        <NButton :loading="loading" @click="handleRefresh">
           <template #icon>
             <NIcon :component="ReloadOutlined" />
           </template>
           刷新
         </NButton>
-      </div>
-    </div>
+      </NSpace>
+    </NCard>
 
     <!-- 数据表格 -->
-    <div class="table-section">
+    <NCard size="small" :bordered="false" style="margin-top: 16px; flex: 1">
       <NDataTable
         :columns="columns"
         :data="filteredData"
@@ -410,80 +442,15 @@ onMounted(() => {
         :row-key="(row: any) => row.positionId"
         :scroll-x="1800"
         :single-line="false"
-        :flex-height="!appStore.isMobile"
-        size="small"
-        remote
-        class="history-table"
+        flex-height
+        striped
       />
-      <div v-if="loading" class="loading-container">
-        <NSpin size="large" />
-      </div>
-      <div v-else-if="filteredData.length === 0" class="empty-container">
-        <NEmpty description="暂无历史持仓数据" />
-      </div>
-    </div>
+    </NCard>
   </div>
 </template>
 
 <style scoped lang="scss">
 .history-position-container {
-  @apply flex flex-col gap-4 h-full;
-  padding: 1rem;
-}
-
-/* 统计卡片 */
-.stats-cards {
-  @apply grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4;
-}
-
-.stat-card {
-  @apply bg-white rounded-lg p-4 shadow-sm border border-gray-200;
-}
-
-.stat-label {
-  @apply text-sm text-gray-500 mb-1;
-}
-
-.stat-value {
-  @apply text-xl font-bold text-gray-900;
-}
-
-/* 筛选栏 */
-.filter-section {
-  @apply bg-white rounded-lg p-3 shadow-sm border border-gray-200 flex items-center justify-between;
-}
-
-.filter-left {
-  @apply flex items-center gap-3;
-}
-
-.filter-right {
-  @apply flex items-center gap-3;
-}
-
-.search-input {
-  @apply w-64;
-}
-
-.filter-select {
-  @apply w-36;
-}
-
-/* 表格区域 */
-.table-section {
-  @apply bg-white rounded-lg shadow-sm border border-gray-200 flex-1 overflow-hidden;
-  position: relative;
-}
-
-.history-table {
-  @apply h-full;
-}
-
-.loading-container,
-.empty-container {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  @apply flex flex-col h-full p-4;
 }
 </style>
