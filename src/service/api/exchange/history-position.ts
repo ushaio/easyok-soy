@@ -12,8 +12,7 @@ export function fetchGetExchangeHistoryPositionList(params?: Api.Exchange.Histor
 /** 同步历史持仓数据 */
 export function fetchSyncExchangeHistoryPosition(exchangeCode: string) {
   return request<boolean>({
-    url: '/exchange/his-position/sync',
-    method: 'post',
-    params: { exchangeCode }
+    url: `/exchange/${exchangeCode}/his-position/sync`,
+    method: 'post'
   });
 }
