@@ -17,12 +17,13 @@ import {
   NTag,
   useMessage
 } from 'naive-ui';
-import { ReloadOutlined, SearchOutlined } from '@vicons/antd';
+import { ReloadOutlined, SearchOutlined, SyncOutlined } from '@vicons/antd';
 import { useTable } from '@/hooks/common/table';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useDict } from '@/hooks/business/dict';
 import { formatNumber, formatPercent } from '@/utils/exchangeUtils';
+import { fetchGetExchangeHistoryPositionList, fetchSyncExchangeHistoryPosition } from '@/service/api/exchange/history-position';
 import type { Api } from '@/typings/api';
 
 defineOptions({
@@ -42,6 +43,7 @@ const exchangeFilter = ref('okx');
 const instTypeFilter = ref<string>('');
 const marginModeFilter = ref<string>('');
 const lastCloseTypeFilter = ref<string>('');
+const syncLoading = ref(false);
 
 // 交易所选项
 const exchangeOptions = computed(() => [{ label: '全部交易所', value: 'all' }, ...smExchangeCodeOptions.value]);
@@ -84,13 +86,7 @@ const {
   searchParams,
   resetSearchParams
 } = useTable({
-  apiFn: async () => {
-    // TODO: 调用历史持仓API
-    return {
-      data: [],
-      error: null
-    };
-  },
+  apiFn: fetchGetExchangeHistoryPositionList,
   apiParams: {
     pageNum: 1,
     pageSize: 20,
@@ -329,6 +325,27 @@ function handleRefresh() {
   getData();
 }
 
+// 同步历史持仓数据
+async function handleSync() {
+  if (exchangeFilter.value === 'all') {
+    message.warning('请先选择具体的交易所');
+    return;
+  }
+
+  syncLoading.value = true;
+  try {
+    const { error } = await fetchSyncExchangeHistoryPosition(exchangeFilter.value);
+    if (!error) {
+      message.success('同步成功');
+      getDataByPage();
+    }
+  } catch (err) {
+    message.error('同步失败，请重试');
+  } finally {
+    syncLoading.value = false;
+  }
+}
+
 onMounted(() => {
   getData();
 });
@@ -428,6 +445,13 @@ onMounted(() => {
             <NIcon :component="ReloadOutlined" />
           </template>
           刷新
+        </NButton>
+
+        <NButton type="primary" :loading="syncLoading" @click="handleSync">
+          <template #icon>
+            <NIcon :component="SyncOutlined" />
+          </template>
+          同步历史
         </NButton>
       </NSpace>
     </NCard>
