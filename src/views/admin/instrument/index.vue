@@ -322,14 +322,17 @@ function handleSync() {
   }
 
   // 显示确认弹窗
-  dialog.warning({
+  const dialogInst = dialog.warning({
     title: '确认同步',
     content: `确定要同步交易所「${searchParamsData.exchangeCode}」交易对数据吗？`,
     positiveText: '确认',
     negativeText: '取消',
+    loading: false,
     onPositiveClick: async () => {
+      // 设置弹窗加载状态，禁用按钮
+      dialogInst.loading = true;
+
       try {
-        loading.value = true;
         const { error } = await fetchSyncAdminExchangeInstrument({
           exchangeCode: searchParamsData.exchangeCode!,
           instType: '' // 固定传空
@@ -339,10 +342,13 @@ function handleSync() {
           // 刷新数据
           await getDataByPage();
         }
+        // 同步成功后关闭弹窗
+        return true;
       } catch {
         message.error('同步失败');
-      } finally {
-        loading.value = false;
+        // 同步失败，恢复按钮状态但保持弹窗打开
+        dialogInst.loading = false;
+        return false;
       }
     }
   });
