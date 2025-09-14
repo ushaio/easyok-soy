@@ -42,7 +42,7 @@ declare namespace Api {
       /** 产品下线时间 */
       expireTime: string;
       /** 该产品支持的最大杠杆倍数，不适用于币币、期权 */
-      leverage: string;
+      maxLever: string;
       /** 下单价格精度 */
       tickSize: number;
       /** 下单数量精度 */
@@ -103,7 +103,7 @@ declare namespace Api {
         | 'listTime'
         | 'auctionEndTime'
         | 'expireTime'
-        | 'leverage'
+        | 'maxLever'
         | 'tickSize'
         | 'lotSize'
         | 'minSize'
@@ -145,7 +145,7 @@ declare namespace Api {
         | 'listTime'
         | 'auctionEndTime'
         | 'expireTime'
-        | 'leverage'
+        | 'maxLever'
         | 'tickSize'
         | 'lotSize'
         | 'minSize'

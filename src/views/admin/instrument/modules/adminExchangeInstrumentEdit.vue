@@ -63,7 +63,7 @@ function createDefaultModel(): Model {
     listTime: '',
     auctionEndTime: '',
     expireTime: '',
-    leverage: '',
+    maxLever: '',
     tickSize: null,
     lotSize: null,
     minSize: null,
@@ -127,7 +127,7 @@ async function handleSubmit() {
       listTime,
       auctionEndTime,
       expireTime,
-      leverage,
+      maxLever,
       tickSize,
       lotSize,
       minSize,
@@ -162,7 +162,7 @@ async function handleSubmit() {
       listTime,
       auctionEndTime,
       expireTime,
-      leverage,
+      maxLever,
       tickSize,
       lotSize,
       minSize,
@@ -202,7 +202,7 @@ async function handleSubmit() {
       listTime,
       auctionEndTime,
       expireTime,
-      leverage,
+      maxLever,
       tickSize,
       lotSize,
       minSize,
@@ -238,7 +238,7 @@ async function handleSubmit() {
       listTime,
       auctionEndTime,
       expireTime,
-      leverage,
+      maxLever,
       tickSize,
       lotSize,
       minSize,
@@ -325,8 +325,8 @@ watch(visible, () => {
           <NFormItemGi label="产品下线时间" path="expireTime">
             <NInput v-model:value="model.expireTime" placeholder="请输入产品下线时间" />
           </NFormItemGi>
-          <NFormItemGi label="最大杠杆倍数" path="leverage">
-            <NInput v-model:value="model.leverage" placeholder="请输入最大杠杆倍数" />
+          <NFormItemGi label="最大杠杆倍数" path="maxLever">
+            <NInput v-model:value="model.maxLever" placeholder="请输入最大杠杆倍数" />
           </NFormItemGi>
           <NFormItemGi label="下单价格精度" path="tickSize">
             <NInput v-model:value="model.tickSize" placeholder="请输入下单价格精度" />

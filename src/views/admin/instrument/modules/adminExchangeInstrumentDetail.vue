@@ -40,7 +40,7 @@ function createDefaultModel(): Model {
     listTime: '',
     auctionEndTime: '',
     expireTime: '',
-    leverage: '',
+    maxLever: '',
     tickSize: null,
     lotSize: null,
     minSize: null,
@@ -130,8 +130,8 @@ watch(visible, () => {
           <NFormItemGi label="产品下线时间" path="expireTime">
             <NInput v-model:value="model.expireTime" disabled />
           </NFormItemGi>
-          <NFormItemGi label="最大杠杆倍数" path="leverage">
-            <NInput v-model:value="model.leverage" disabled />
+          <NFormItemGi label="最大杠杆倍数" path="maxLever">
+            <NInput v-model:value="model.maxLever" disabled />
           </NFormItemGi>
           <NFormItemGi label="下单价格精度" path="tickSize">
             <NInput v-model:value="model.tickSize" disabled />
