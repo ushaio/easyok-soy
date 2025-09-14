@@ -14,7 +14,7 @@ const activeTab = ref('current');
 
 <template>
   <div class="position-page">
-    <NTabs v-model:value="activeTab" type="card" animated>
+    <NTabs v-model:value="activeTab" type="line" animated>
       <NTabPane name="current" tab="当前持仓">
         <CurrentPosition />
       </NTabPane>
@@ -27,25 +27,18 @@ const activeTab = ref('current');
 
 <style scoped lang="scss">
 .position-page {
-  @apply h-full flex flex-col;
-  background-color: #f5f5f5;
+  @apply h-full;
 }
 
 :deep(.n-tabs) {
   @apply h-full flex flex-col;
 }
 
-:deep(.n-tabs-nav) {
-  @apply bg-white px-4 pt-4;
-  border-bottom: 1px solid #e8e8e8;
-}
-
 :deep(.n-tabs-pane-wrapper) {
-  @apply flex-1 overflow-hidden;
+  @apply flex-1;
 }
 
 :deep(.n-tab-pane) {
   @apply h-full;
-  padding: 0 !important;
 }
 </style>
