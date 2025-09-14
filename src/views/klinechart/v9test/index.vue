@@ -270,7 +270,7 @@ onMounted(() => {
                 >
 
                 <h4>🚀 参数组装逻辑</h4>
-                <p style="font-size: 12px; color: #666; margin: 8px 0;">
+                <p style="font-size: 12px; color: #666; margin: 8px 0">
                   组件内部会使用buildKLineParams自动转换参数格式，无需手动处理
                 </p>
               </div>

@@ -75,7 +75,7 @@ const {
     listTime: null,
     auctionEndTime: null,
     expireTime: null,
-    leverage: null,
+    maxLever: null,
     contractType: null,
     alias: null,
     state: null,
@@ -324,7 +324,7 @@ function handleSync() {
   // 显示确认弹窗
   dialog.warning({
     title: '确认同步',
-    content: `确定要同步交易所「${searchParamsData.exchangeCode}」的「${searchParamsData.instType}」类型数据吗？`,
+    content: `确定要同步交易所「${searchParamsData.exchangeCode}」交易对数据吗？`,
     positiveText: '确认',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -332,14 +332,14 @@ function handleSync() {
         loading.value = true;
         const { error } = await fetchSyncAdminExchangeInstrument({
           exchangeCode: searchParamsData.exchangeCode!,
-          instType: searchParamsData.instType!
+          instType: '' // 固定传空
         });
         if (!error) {
           message.success('同步成功');
           // 刷新数据
           await getDataByPage();
         }
-      } catch (err) {
+      } catch {
         message.error('同步失败');
       } finally {
         loading.value = false;
