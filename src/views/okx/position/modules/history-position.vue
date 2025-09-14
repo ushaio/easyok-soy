@@ -19,7 +19,7 @@ import {
   NPagination,
   useMessage
 } from 'naive-ui';
-import { ReloadOutlined, SearchOutlined, SyncOutlined, TrendingUpOutlined, TrendingDownOutlined } from '@vicons/antd';
+import { ReloadOutlined, SearchOutlined, SyncOutlined, CaretUpOutlined, CaretDownOutlined } from '@vicons/antd';
 import {
   fetchGetExchangeHistoryPositionList,
   fetchSyncExchangeHistoryPosition
@@ -427,7 +427,7 @@ onMounted(() => {
               <div class="pnl-main">
                 <div class="pnl-amount">
                   <NIcon
-                    :component="Number(position.realizedPnl) >= 0 ? TrendingUpOutlined : TrendingDownOutlined"
+                    :component="Number(position.realizedPnl) >= 0 ? CaretUpOutlined : CaretDownOutlined"
                     :class="{ profit: Number(position.realizedPnl) >= 0, loss: Number(position.realizedPnl) < 0 }"
                   />
                   <span
