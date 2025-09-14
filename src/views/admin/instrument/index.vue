@@ -60,7 +60,7 @@ const {
     // if you want to use the searchParams in Form, you need to define the following properties, and the value is null
     // the value can not be undefined, otherwise the property in Form will not be reactive
     exchangeCode: 'okx',
-    instType: 'SPOT',
+    instType: '',
     instId: null,
     underlying: null,
     instFamily: null,
@@ -316,10 +316,10 @@ function handleExport() {
 function handleSync() {
   // 获取搜索条件的数据
   const searchParamsData = { ...searchParams };
-  if (!searchParamsData.exchangeCode || !searchParamsData.instType) {
-    message.error('请先选择交易所和产品类型');
-    return;
-  }
+  // if (!searchParamsData.exchangeCode || !searchParamsData.instType) {
+  //   message.error('请先选择交易所和产品类型');
+  //   return;
+  // }
 
   // 显示确认弹窗
   const dialogInst = dialog.warning({
