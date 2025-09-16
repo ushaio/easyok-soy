@@ -760,6 +760,7 @@ onMounted(() => {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    margin: 2px;
 
     :deep(.n-card__content) {
       flex: 1;
