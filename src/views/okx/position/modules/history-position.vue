@@ -547,7 +547,7 @@ onMounted(() => {
   min-height: 100vh;
 }
 
-// 统计概览区域 (占比: ~15% - 减少高度)
+// 统计概览区域 (占比: ~12% - 进一步减少高度)
 .statistics-section {
   flex: 0 0 auto;
 
@@ -564,7 +564,7 @@ onMounted(() => {
     }
 
     .stats-header {
-      padding: 12px 16px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--n-divider-color);
 
       .header-content {
@@ -575,16 +575,16 @@ onMounted(() => {
         .title-section {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
 
           .title-icon {
-            font-size: 16px;
+            font-size: 14px;
             color: var(--n-primary-color);
           }
 
           .section-title {
             margin: 0;
-            font-size: 15px;
+            font-size: 13px;
             font-weight: 600;
             color: var(--n-text-color-1);
           }
@@ -593,15 +593,15 @@ onMounted(() => {
         .total-count {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
 
           .count-label {
-            font-size: 12px;
+            font-size: 11px;
             color: var(--n-text-color-3);
           }
 
           .count-value {
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 600;
             color: var(--n-primary-color);
           }
@@ -618,11 +618,11 @@ onMounted(() => {
 
       .metric-item {
         background: var(--n-color);
-        padding: 12px;
+        padding: 8px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 4px;
+        gap: 2px;
         transition: all 0.3s ease;
         position: relative;
         text-align: center;
@@ -649,9 +649,9 @@ onMounted(() => {
           width: 100%;
 
           .metric-label {
-            font-size: 11px;
+            font-size: 10px;
             color: var(--n-text-color-3);
-            margin-bottom: 4px;
+            margin-bottom: 2px;
             font-weight: 500;
             white-space: nowrap;
             overflow: hidden;
@@ -659,13 +659,13 @@ onMounted(() => {
           }
 
           .metric-value {
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 600;
             color: var(--n-text-color-1);
             display: flex;
             align-items: baseline;
             justify-content: center;
-            gap: 2px;
+            gap: 1px;
 
             &.profit {
               color: #52c41a;
@@ -688,15 +688,16 @@ onMounted(() => {
             }
 
             .prefix {
-              font-size: 12px;
+              font-size: 11px;
             }
           }
 
           .metric-extra {
-            font-size: 10px;
+            font-size: 9px;
             color: var(--n-text-color-3);
             font-weight: 400;
-            margin-top: 2px;
+            margin-top: 1px;
+            line-height: 1;
           }
         }
       }
