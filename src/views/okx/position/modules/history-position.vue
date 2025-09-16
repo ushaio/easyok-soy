@@ -508,18 +508,20 @@ onMounted(() => {
 
     <!-- 数据展示区域 -->
     <div class="data-section">
-      <NDataTable
-        :columns="columns"
-        :data="filteredData"
-        :loading="loading"
-        :pagination="mobilePagination"
-        :row-key="(row: any) => row.positionId"
-        :scroll-x="1800"
-        :single-line="false"
-        flex-height
-        striped
-        class="position-table"
-      />
+      <NCard class="table-card" :bordered="false">
+        <NDataTable
+          :columns="columns"
+          :data="filteredData"
+          :loading="loading"
+          :pagination="mobilePagination"
+          :row-key="(row: any) => row.positionId"
+          :scroll-x="1800"
+          :single-line="false"
+          flex-height
+          striped
+          class="position-table"
+        />
+      </NCard>
     </div>
   </div>
 </template>
@@ -751,15 +753,22 @@ onMounted(() => {
   flex: 1;
   min-height: 0;
 
-  .position-table {
+  .table-card {
     height: 100%;
+    border: 1px solid var(--n-border-color);
+    border-radius: 8px;
+    overflow: hidden;
 
-    :deep(.n-data-table) {
-      background: var(--n-color);
-      border: 1px solid var(--n-border-color);
-      border-radius: 8px;
-      overflow: hidden;
+    :deep(.n-card__content) {
+      height: 100%;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
     }
+  }
+
+  .position-table {
+    flex: 1;
 
     :deep(.n-data-table-wrapper) {
       height: 100%;
