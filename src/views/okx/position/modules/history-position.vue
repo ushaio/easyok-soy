@@ -508,7 +508,7 @@ onMounted(() => {
 
     <!-- 数据展示区域 -->
     <div class="data-section">
-      <NCard class="table-card" :bordered="false">
+      <NCard class="table-card p-[5px]" :bordered="false">
         <NDataTable
           :columns="columns"
           :data="filteredData"
@@ -764,7 +764,6 @@ onMounted(() => {
 
     :deep(.n-card__content) {
       flex: 1;
-      padding: 0;
       display: flex;
       flex-direction: column;
       min-height: 0;
