@@ -543,7 +543,7 @@ onMounted(() => {
   @apply flex flex-col h-full;
   padding: 16px;
   gap: 16px;
-  background: var(--n-color-target);
+  background: #f7f8fa;
   min-height: 100vh;
 }
 
@@ -712,13 +712,14 @@ onMounted(() => {
     border: 1px solid var(--n-border-color);
     border-radius: 8px;
     overflow: hidden;
+    background: var(--n-color);
 
     .filter-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 8px 12px;
-      background: var(--n-color-target);
+      background: #fafafa;
       border-bottom: 1px solid var(--n-divider-color);
 
       .filter-title {
@@ -739,7 +740,7 @@ onMounted(() => {
       grid-template-columns: 1.5fr repeat(4, 1fr);
       gap: 12px;
       padding: 12px;
-      background: var(--n-color);
+      background: #fbfbfb;
 
       .filter-group {
         display: flex;
@@ -769,10 +770,11 @@ onMounted(() => {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    background: var(--n-color);
 
     .table-header {
       padding: 10px 16px;
-      background: var(--n-color-target);
+      background: #f8f8f8;
       border-bottom: 1px solid var(--n-divider-color);
 
       .table-title {
@@ -787,10 +789,11 @@ onMounted(() => {
         }
 
         .result-count {
-          background: var(--n-primary-color-hover);
-          color: var(--n-primary-color);
+          background: #f0f0f0;
+          color: #666;
           font-weight: 500;
           font-size: 11px;
+          border: 1px solid #e0e0e0;
         }
       }
     }
@@ -810,7 +813,7 @@ onMounted(() => {
       }
 
       :deep(.n-data-table-base-table-header) {
-        background: var(--n-color-target);
+        background: #f5f5f5;
       }
 
       :deep(.n-data-table-th) {
@@ -819,16 +822,22 @@ onMounted(() => {
         border-bottom: 1px solid var(--n-divider-color);
         font-size: 12px;
         padding: 8px 12px;
+        background: #f5f5f5;
       }
 
       :deep(.n-data-table-td) {
         border-bottom: 1px solid var(--n-divider-color);
         font-size: 12px;
         padding: 6px 12px;
+        background: var(--n-color);
       }
 
       :deep(.n-data-table-tr:hover .n-data-table-td) {
-        background: var(--n-color-target);
+        background: #f9f9f9;
+      }
+
+      :deep(.n-data-table-tr:nth-child(even) .n-data-table-td) {
+        background: #fdfdfd;
       }
     }
   }
