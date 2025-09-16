@@ -334,40 +334,63 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col h-full p-4 gap-4 bg-gray-50 min-h-screen">
+  <div class="h-full min-h-screen flex flex-col gap-4 bg-gray-50 p-4">
     <!-- 顶部统计概览区域 -->
     <div class="flex-none">
-      <NCard class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow" :bordered="false">
-        <div class="px-3 py-2 border-b border-gray-200">
-          <div class="flex justify-between items-center">
+      <NCard
+        class="overflow-hidden border border-gray-200 rounded-lg bg-white shadow-sm transition-shadow hover:shadow-md"
+        :bordered="false"
+      >
+        <div class="border-b border-gray-200 px-3 py-2">
+          <div class="flex items-center justify-between">
             <div class="flex items-center gap-[6px]">
               <NIcon :component="SearchOutlined" class="text-sm text-blue-500" />
-              <h3 class="m-0 text-sm font-semibold text-gray-800">历史持仓概览</h3>
+              <h3 class="m-0 text-sm text-gray-800 font-semibold">历史持仓概览</h3>
             </div>
             <div class="flex items-center gap-[6px]">
               <span class="text-xs text-gray-500">总持仓数</span>
-              <NNumberAnimation :from="0" :to="statistics.totalPositions" :duration="1000" class="text-base font-semibold text-blue-500" />
+              <NNumberAnimation
+                :from="0"
+                :to="statistics.totalPositions"
+                :duration="1000"
+                class="text-base text-blue-500 font-semibold"
+              />
             </div>
           </div>
         </div>
 
         <!-- 统计指标网格 -->
-        <div class="grid grid-cols-5 gap-px p-0 bg-gray-200">
-          <div class="bg-blue-50 p-2 flex flex-col items-center gap-[2px] text-center hover:bg-blue-100 transition-colors">
+        <div class="grid grid-cols-5 gap-px bg-gray-200 p-0">
+          <div
+            class="flex flex-col items-center gap-[2px] bg-blue-50 p-2 text-center transition-colors hover:bg-blue-100"
+          >
             <div class="metric-content">
-              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">累计盈亏</div>
-              <div class="text-xs font-semibold text-blue-500 flex items-baseline justify-center gap-px" :class="{ 'text-green-500': statistics.totalPnl >= 0, 'text-red-500': statistics.totalPnl < 0 }">
+              <div
+                class="mb-[2px] overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-gray-500 font-medium"
+              >
+                累计盈亏
+              </div>
+              <div
+                class="flex items-baseline justify-center gap-px text-xs text-blue-500 font-semibold"
+                :class="{ 'text-green-500': statistics.totalPnl >= 0, 'text-red-500': statistics.totalPnl < 0 }"
+              >
                 <span class="text-[11px]">{{ statistics.totalPnl >= 0 ? '+' : '' }}</span>
                 <NNumberAnimation :from="0" :to="statistics.totalPnl" :precision="2" show-separator :duration="1500" />
               </div>
             </div>
           </div>
 
-          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
+          <div class="flex flex-col items-center gap-[2px] bg-white p-2 text-center transition-colors hover:bg-gray-50">
             <div class="metric-content">
-              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">盈利交易</div>
-              <div class="text-xs font-semibold text-green-500 flex items-baseline justify-center gap-px">{{ statistics.profitCount }}</div>
-              <div class="text-[9px] text-gray-500 font-normal mt-px leading-none">
+              <div
+                class="mb-[2px] overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-gray-500 font-medium"
+              >
+                盈利交易
+              </div>
+              <div class="flex items-baseline justify-center gap-px text-xs text-green-500 font-semibold">
+                {{ statistics.profitCount }}
+              </div>
+              <div class="mt-px text-[9px] text-gray-500 font-normal leading-none">
                 {{
                   statistics.totalPositions > 0
                     ? `${((statistics.profitCount / statistics.totalPositions) * 100).toFixed(1)}%`
@@ -377,11 +400,17 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
+          <div class="flex flex-col items-center gap-[2px] bg-white p-2 text-center transition-colors hover:bg-gray-50">
             <div class="metric-content">
-              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">亏损交易</div>
-              <div class="text-xs font-semibold text-red-500 flex items-baseline justify-center gap-px">{{ statistics.lossCount }}</div>
-              <div class="text-[9px] text-gray-500 font-normal mt-px leading-none">
+              <div
+                class="mb-[2px] overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-gray-500 font-medium"
+              >
+                亏损交易
+              </div>
+              <div class="flex items-baseline justify-center gap-px text-xs text-red-500 font-semibold">
+                {{ statistics.lossCount }}
+              </div>
+              <div class="mt-px text-[9px] text-gray-500 font-normal leading-none">
                 {{
                   statistics.totalPositions > 0
                     ? `${((statistics.lossCount / statistics.totalPositions) * 100).toFixed(1)}%`
@@ -391,18 +420,33 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
+          <div class="flex flex-col items-center gap-[2px] bg-white p-2 text-center transition-colors hover:bg-gray-50">
             <div class="metric-content">
-              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">胜率</div>
-              <div class="text-xs font-semibold text-blue-600 flex items-baseline justify-center gap-px">{{ formatPercent(statistics.winRate / 100) }}</div>
-              <div class="text-[9px] text-gray-500 font-normal mt-px leading-none">{{ statistics.profitCount }}/{{ statistics.totalPositions }}</div>
+              <div
+                class="mb-[2px] overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-gray-500 font-medium"
+              >
+                胜率
+              </div>
+              <div class="flex items-baseline justify-center gap-px text-xs text-blue-600 font-semibold">
+                {{ formatPercent(statistics.winRate / 100) }}
+              </div>
+              <div class="mt-px text-[9px] text-gray-500 font-normal leading-none">
+                {{ statistics.profitCount }}/{{ statistics.totalPositions }}
+              </div>
             </div>
           </div>
 
-          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
+          <div class="flex flex-col items-center gap-[2px] bg-white p-2 text-center transition-colors hover:bg-gray-50">
             <div class="metric-content">
-              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">累计手续费</div>
-              <div class="text-xs font-semibold flex items-baseline justify-center gap-px" :class="{ 'text-green-500': statistics.totalFee >= 0, 'text-red-500': statistics.totalFee < 0 }">
+              <div
+                class="mb-[2px] overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-gray-500 font-medium"
+              >
+                累计手续费
+              </div>
+              <div
+                class="flex items-baseline justify-center gap-px text-xs font-semibold"
+                :class="{ 'text-green-500': statistics.totalFee >= 0, 'text-red-500': statistics.totalFee < 0 }"
+              >
                 {{ formatNumber(statistics.totalFee, 4) }}
               </div>
             </div>
@@ -413,76 +457,101 @@ onMounted(() => {
 
     <!-- 筛选控制区域 -->
     <div class="flex-none">
-      <NCard class="border border-gray-200 rounded-lg overflow-hidden bg-white" :bordered="false">
-        <div class="flex justify-between items-center px-3 py-2 bg-gray-50 border-b border-gray-200">
-          <h4 class="m-0 text-xs font-semibold text-gray-600">筛选条件</h4>
-          <div class="flex gap-[6px]">
-            <NButton size="small" :loading="loading" secondary @click="handleRefresh">
-              <template #icon>
-                <NIcon :component="ReloadOutlined" />
-              </template>
-              刷新数据
-            </NButton>
-            <NButton size="small" type="primary" :loading="syncLoading" @click="handleSync">
-              <template #icon>
-                <NIcon :component="SyncOutlined" />
-              </template>
-              同步历史
-            </NButton>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-[1.5fr_repeat(4,1fr)] gap-3 p-3 bg-gray-25">
+      <NCard class="overflow-hidden border border-gray-200 rounded-lg bg-white" :bordered="false">
+        <!-- 筛选条件网格 - 移除头部，直接显示控件 -->
+        <div class="grid grid-cols-[1.5fr_repeat(4,1fr)] gap-4 p-4 bg-gray-25 items-end">
           <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-gray-500 font-medium m-0">搜索交易对</label>
-            <NInput v-model:value="quickFilter" placeholder="输入交易对名称..." clearable size="small">
+            <label class="m-0 text-xs text-gray-600 font-medium">搜索交易对</label>
+            <NInput
+              v-model:value="quickFilter"
+              placeholder="输入交易对名称..."
+              clearable
+              size="small"
+              class="transition-all hover:border-blue-300 focus-within:border-blue-500"
+            >
               <template #prefix>
-                <NIcon :component="SearchOutlined" />
+                <NIcon :component="SearchOutlined" class="text-gray-400" />
               </template>
             </NInput>
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-gray-500 font-medium m-0">交易所</label>
-            <NSelect v-model:value="exchangeFilter" :options="exchangeOptions" placeholder="选择交易所" size="small" />
+            <label class="m-0 text-xs text-gray-600 font-medium">交易所</label>
+            <NSelect
+              v-model:value="exchangeFilter"
+              :options="exchangeOptions"
+              placeholder="选择交易所"
+              size="small"
+              class="min-w-0"
+            />
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-gray-500 font-medium m-0">产品类型</label>
+            <label class="m-0 text-xs text-gray-600 font-medium">产品类型</label>
             <NSelect
               v-model:value="instTypeFilter"
               :options="instTypeOptions"
               placeholder="选择产品类型"
               size="small"
+              class="min-w-0"
             />
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-gray-500 font-medium m-0">保证金模式</label>
+            <label class="m-0 text-xs text-gray-600 font-medium">保证金模式</label>
             <NSelect
               v-model:value="marginModeFilter"
               :options="marginModeOptions"
               placeholder="选择保证金模式"
               size="small"
+              class="min-w-0"
             />
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="text-[11px] text-gray-500 font-medium m-0">平仓类型</label>
+            <label class="m-0 text-xs text-gray-600 font-medium">平仓类型</label>
             <NSelect
               v-model:value="lastCloseTypeFilter"
               :options="lastCloseTypeOptions"
               placeholder="选择平仓类型"
               size="small"
+              class="min-w-0"
             />
+          </div>
+        </div>
+
+        <!-- 操作按钮区域 -->
+        <div class="border-t border-gray-200 bg-gray-50 px-4 py-3">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center gap-2 text-xs text-gray-500">
+              <NIcon :component="SearchOutlined" class="text-blue-500" />
+              <span>{{ filteredData.length }} 条记录符合条件</span>
+            </div>
+            <div class="flex gap-2">
+              <NButton size="small" :loading="loading" quaternary @click="handleRefresh">
+                <template #icon>
+                  <NIcon :component="ReloadOutlined" />
+                </template>
+                刷新
+              </NButton>
+              <NButton size="small" type="primary" :loading="syncLoading" @click="handleSync">
+                <template #icon>
+                  <NIcon :component="SyncOutlined" />
+                </template>
+                同步数据
+              </NButton>
+            </div>
           </div>
         </div>
       </NCard>
     </div>
 
     <!-- 数据展示区域 -->
-    <div class="flex-1 min-h-0">
-      <NCard class="h-full border border-gray-200 rounded-lg overflow-hidden flex flex-col m-[2px] p-[5px]" :bordered="false">
+    <div class="min-h-0 flex-1">
+      <NCard
+        class="m-[2px] h-full flex flex-col overflow-hidden border border-gray-200 rounded-lg p-[5px]"
+        :bordered="false"
+      >
         <NDataTable
           :columns="columns"
           :data="filteredData"
@@ -493,7 +562,7 @@ onMounted(() => {
           :single-line="false"
           flex-height
           striped
-          class="flex-1 min-h-0"
+          class="min-h-0 flex-1"
         />
       </NCard>
     </div>
