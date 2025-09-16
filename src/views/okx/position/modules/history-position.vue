@@ -758,24 +758,42 @@ onMounted(() => {
     border: 1px solid var(--n-border-color);
     border-radius: 8px;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
 
     :deep(.n-card__content) {
-      height: 100%;
+      flex: 1;
       padding: 0;
       display: flex;
       flex-direction: column;
+      min-height: 0;
     }
   }
 
   .position-table {
     flex: 1;
+    min-height: 0;
+
+    :deep(.n-data-table) {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
 
     :deep(.n-data-table-wrapper) {
-      height: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+
+    :deep(.n-data-table__pagination) {
+      flex-shrink: 0;
+      padding: 12px 16px;
+      border-top: 1px solid var(--n-divider-color);
     }
 
     :deep(.n-data-table-base-table-header) {
       background: #f5f5f5;
+      flex-shrink: 0;
     }
 
     :deep(.n-data-table-th) {
