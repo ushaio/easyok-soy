@@ -541,30 +541,30 @@ onMounted(() => {
 // 整体容器
 .history-position-container {
   @apply flex flex-col h-full;
-  padding: 20px;
-  gap: 20px;
+  padding: 16px;
+  gap: 16px;
   background: var(--n-color-target);
   min-height: 100vh;
 }
 
-// 统计概览区域 (占比: ~25%)
+// 统计概览区域 (占比: ~15% - 减少高度)
 .statistics-section {
   flex: 0 0 auto;
 
   .stats-overview {
-    background: linear-gradient(135deg, var(--n-color) 0%, var(--n-color-target) 100%);
+    background: var(--n-color);
     border: 1px solid var(--n-border-color);
-    border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+    border-radius: 8px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.03);
     overflow: hidden;
     transition: all 0.3s ease;
 
     &:hover {
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
     }
 
     .stats-header {
-      padding: 20px 24px 16px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--n-divider-color);
 
       .header-content {
@@ -575,16 +575,16 @@ onMounted(() => {
         .title-section {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 8px;
 
           .title-icon {
-            font-size: 20px;
+            font-size: 16px;
             color: var(--n-primary-color);
           }
 
           .section-title {
             margin: 0;
-            font-size: 18px;
+            font-size: 15px;
             font-weight: 600;
             color: var(--n-text-color-1);
           }
@@ -592,9 +592,8 @@ onMounted(() => {
 
         .total-count {
           display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          gap: 4px;
+          align-items: center;
+          gap: 8px;
 
           .count-label {
             font-size: 12px;
@@ -602,8 +601,8 @@ onMounted(() => {
           }
 
           .count-value {
-            font-size: 24px;
-            font-weight: 700;
+            font-size: 18px;
+            font-weight: 600;
             color: var(--n-primary-color);
           }
         }
@@ -612,117 +611,61 @@ onMounted(() => {
 
     .metrics-grid {
       display: grid;
-      grid-template-columns: 2fr repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 1px;
       padding: 0;
       background: var(--n-divider-color);
 
       .metric-item {
         background: var(--n-color);
-        padding: 20px;
+        padding: 12px;
         display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 16px;
+        gap: 4px;
         transition: all 0.3s ease;
         position: relative;
+        text-align: center;
 
         &:hover {
           background: var(--n-color-target);
-          transform: translateY(-1px);
         }
 
         &.primary {
-          background: linear-gradient(135deg, var(--n-primary-color-hover) 0%, var(--n-primary-color) 100%);
-          color: white;
-
-          &:hover {
-            background: linear-gradient(135deg, var(--n-primary-color) 0%, var(--n-primary-color-pressed) 100%);
-          }
+          background: var(--n-primary-color-hover);
 
           .metric-label,
           .metric-value,
           .prefix {
-            color: white !important;
+            color: var(--n-primary-color) !important;
           }
         }
 
         .metric-icon {
-          flex: 0 0 auto;
-
-          .icon-wrapper {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            font-weight: bold;
-            transition: transform 0.3s ease;
-
-            &:hover {
-              transform: scale(1.05);
-            }
-
-            &.pnl {
-              &.profit {
-                background: rgba(82, 196, 26, 0.15);
-                color: #52c41a;
-                box-shadow: 0 0 0 1px rgba(82, 196, 26, 0.2);
-              }
-
-              &.loss {
-                background: rgba(245, 34, 45, 0.15);
-                color: #f5222d;
-                box-shadow: 0 0 0 1px rgba(245, 34, 45, 0.2);
-              }
-            }
-
-            &.success {
-              background: rgba(82, 196, 26, 0.15);
-              color: #52c41a;
-              box-shadow: 0 0 0 1px rgba(82, 196, 26, 0.2);
-            }
-
-            &.error {
-              background: rgba(245, 34, 45, 0.15);
-              color: #f5222d;
-              box-shadow: 0 0 0 1px rgba(245, 34, 45, 0.2);
-            }
-
-            &.info {
-              background: rgba(24, 144, 255, 0.15);
-              color: #1890ff;
-              box-shadow: 0 0 0 1px rgba(24, 144, 255, 0.2);
-            }
-
-            &.warning {
-              background: rgba(250, 173, 20, 0.15);
-              color: #faad14;
-              box-shadow: 0 0 0 1px rgba(250, 173, 20, 0.2);
-            }
-          }
+          display: none; // 隐藏图标节省空间
         }
 
         .metric-content {
-          flex: 1;
-          min-width: 0;
+          width: 100%;
 
           .metric-label {
-            font-size: 12px;
+            font-size: 11px;
             color: var(--n-text-color-3);
             margin-bottom: 4px;
             font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
 
           .metric-value {
-            font-size: 18px;
-            font-weight: 700;
+            font-size: 14px;
+            font-weight: 600;
             color: var(--n-text-color-1);
             display: flex;
             align-items: baseline;
+            justify-content: center;
             gap: 2px;
-            margin-bottom: 2px;
 
             &.profit {
               color: #52c41a;
@@ -745,15 +688,15 @@ onMounted(() => {
             }
 
             .prefix {
-              font-size: 14px;
-              font-weight: 600;
+              font-size: 12px;
             }
           }
 
           .metric-extra {
-            font-size: 11px;
+            font-size: 10px;
             color: var(--n-text-color-3);
-            font-weight: 500;
+            font-weight: 400;
+            margin-top: 2px;
           }
         }
       }
@@ -761,50 +704,50 @@ onMounted(() => {
   }
 }
 
-// 筛选控制区域 (占比: ~15%)
+// 筛选控制区域 (占比: ~8% - 大幅压缩)
 .filter-section {
   flex: 0 0 auto;
 
   .filter-controls {
     border: 1px solid var(--n-border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     overflow: hidden;
 
     .filter-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 16px 20px;
+      padding: 8px 12px;
       background: var(--n-color-target);
       border-bottom: 1px solid var(--n-divider-color);
 
       .filter-title {
         margin: 0;
-        font-size: 14px;
+        font-size: 12px;
         font-weight: 600;
         color: var(--n-text-color-2);
       }
 
       .filter-actions {
         display: flex;
-        gap: 8px;
+        gap: 6px;
       }
     }
 
     .filter-controls-grid {
       display: grid;
-      grid-template-columns: 2fr repeat(4, 1fr);
-      gap: 20px;
-      padding: 20px;
+      grid-template-columns: 1.5fr repeat(4, 1fr);
+      gap: 12px;
+      padding: 12px;
       background: var(--n-color);
 
       .filter-group {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
 
         .filter-label {
-          font-size: 12px;
+          font-size: 11px;
           color: var(--n-text-color-3);
           font-weight: 500;
           margin: 0;
@@ -814,7 +757,7 @@ onMounted(() => {
   }
 }
 
-// 数据展示区域 (占比: ~60%)
+// 数据展示区域 (占比: ~77% - 增加主要内容区域)
 .data-section {
   flex: 1;
   min-height: 0;
@@ -822,13 +765,13 @@ onMounted(() => {
   .data-table-card {
     height: 100%;
     border: 1px solid var(--n-border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
 
     .table-header {
-      padding: 16px 20px;
+      padding: 10px 16px;
       background: var(--n-color-target);
       border-bottom: 1px solid var(--n-divider-color);
 
@@ -838,7 +781,7 @@ onMounted(() => {
         justify-content: space-between;
 
         span {
-          font-size: 14px;
+          font-size: 13px;
           font-weight: 600;
           color: var(--n-text-color-1);
         }
@@ -847,6 +790,7 @@ onMounted(() => {
           background: var(--n-primary-color-hover);
           color: var(--n-primary-color);
           font-weight: 500;
+          font-size: 11px;
         }
       }
     }
@@ -873,10 +817,14 @@ onMounted(() => {
         font-weight: 600;
         color: var(--n-text-color-2);
         border-bottom: 1px solid var(--n-divider-color);
+        font-size: 12px;
+        padding: 8px 12px;
       }
 
       :deep(.n-data-table-td) {
         border-bottom: 1px solid var(--n-divider-color);
+        font-size: 12px;
+        padding: 6px 12px;
       }
 
       :deep(.n-data-table-tr:hover .n-data-table-td) {
