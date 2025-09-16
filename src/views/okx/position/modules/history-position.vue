@@ -334,91 +334,75 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="history-position-container">
+  <div class="flex flex-col h-full p-4 gap-4 bg-gray-50 min-h-screen">
     <!-- 顶部统计概览区域 -->
-    <div class="statistics-section">
-      <NCard class="stats-overview" :bordered="false">
-        <div class="stats-header">
-          <div class="header-content">
-            <div class="title-section">
-              <NIcon :component="SearchOutlined" class="title-icon" />
-              <h3 class="section-title">历史持仓概览</h3>
+    <div class="flex-none">
+      <NCard class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow" :bordered="false">
+        <div class="px-3 py-2 border-b border-gray-200">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center gap-[6px]">
+              <NIcon :component="SearchOutlined" class="text-sm text-blue-500" />
+              <h3 class="m-0 text-sm font-semibold text-gray-800">历史持仓概览</h3>
             </div>
-            <div class="total-count">
-              <span class="count-label">总持仓数</span>
-              <NNumberAnimation
-                :from="0"
-                :to="statistics.totalPositions"
-                :duration="1000"
-                class="count-value"
-              />
+            <div class="flex items-center gap-[6px]">
+              <span class="text-xs text-gray-500">总持仓数</span>
+              <NNumberAnimation :from="0" :to="statistics.totalPositions" :duration="1000" class="text-base font-semibold text-blue-500" />
             </div>
           </div>
         </div>
 
         <!-- 统计指标网格 -->
-        <div class="metrics-grid">
-          <div class="metric-item primary">
-            <div class="metric-icon">
-              <div class="icon-wrapper pnl" :class="{ profit: statistics.totalPnl >= 0, loss: statistics.totalPnl < 0 }">
-                💰
-              </div>
-            </div>
+        <div class="grid grid-cols-5 gap-px p-0 bg-gray-200">
+          <div class="bg-blue-50 p-2 flex flex-col items-center gap-[2px] text-center hover:bg-blue-100 transition-colors">
             <div class="metric-content">
-              <div class="metric-label">累计盈亏</div>
-              <div class="metric-value" :class="{ profit: statistics.totalPnl >= 0, loss: statistics.totalPnl < 0 }">
-                <span class="prefix">{{ statistics.totalPnl >= 0 ? '+' : '' }}</span>
-                <NNumberAnimation
-                  :from="0"
-                  :to="statistics.totalPnl"
-                  :precision="2"
-                  show-separator
-                  :duration="1500"
-                />
+              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">累计盈亏</div>
+              <div class="text-xs font-semibold text-blue-500 flex items-baseline justify-center gap-px" :class="{ 'text-green-500': statistics.totalPnl >= 0, 'text-red-500': statistics.totalPnl < 0 }">
+                <span class="text-[11px]">{{ statistics.totalPnl >= 0 ? '+' : '' }}</span>
+                <NNumberAnimation :from="0" :to="statistics.totalPnl" :precision="2" show-separator :duration="1500" />
               </div>
             </div>
           </div>
 
-          <div class="metric-item">
-            <div class="metric-icon">
-              <div class="icon-wrapper success">📈</div>
-            </div>
+          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
             <div class="metric-content">
-              <div class="metric-label">盈利交易</div>
-              <div class="metric-value success">{{ statistics.profitCount }}</div>
-              <div class="metric-extra">{{ statistics.totalPositions > 0 ? `${((statistics.profitCount / statistics.totalPositions) * 100).toFixed(1)}%` : '0%' }}</div>
+              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">盈利交易</div>
+              <div class="text-xs font-semibold text-green-500 flex items-baseline justify-center gap-px">{{ statistics.profitCount }}</div>
+              <div class="text-[9px] text-gray-500 font-normal mt-px leading-none">
+                {{
+                  statistics.totalPositions > 0
+                    ? `${((statistics.profitCount / statistics.totalPositions) * 100).toFixed(1)}%`
+                    : '0%'
+                }}
+              </div>
             </div>
           </div>
 
-          <div class="metric-item">
-            <div class="metric-icon">
-              <div class="icon-wrapper error">📉</div>
-            </div>
+          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
             <div class="metric-content">
-              <div class="metric-label">亏损交易</div>
-              <div class="metric-value error">{{ statistics.lossCount }}</div>
-              <div class="metric-extra">{{ statistics.totalPositions > 0 ? `${((statistics.lossCount / statistics.totalPositions) * 100).toFixed(1)}%` : '0%' }}</div>
+              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">亏损交易</div>
+              <div class="text-xs font-semibold text-red-500 flex items-baseline justify-center gap-px">{{ statistics.lossCount }}</div>
+              <div class="text-[9px] text-gray-500 font-normal mt-px leading-none">
+                {{
+                  statistics.totalPositions > 0
+                    ? `${((statistics.lossCount / statistics.totalPositions) * 100).toFixed(1)}%`
+                    : '0%'
+                }}
+              </div>
             </div>
           </div>
 
-          <div class="metric-item">
-            <div class="metric-icon">
-              <div class="icon-wrapper info">🎯</div>
-            </div>
+          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
             <div class="metric-content">
-              <div class="metric-label">胜率</div>
-              <div class="metric-value info">{{ formatPercent(statistics.winRate / 100) }}</div>
-              <div class="metric-extra">{{ statistics.profitCount }}/{{ statistics.totalPositions }}</div>
+              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">胜率</div>
+              <div class="text-xs font-semibold text-blue-600 flex items-baseline justify-center gap-px">{{ formatPercent(statistics.winRate / 100) }}</div>
+              <div class="text-[9px] text-gray-500 font-normal mt-px leading-none">{{ statistics.profitCount }}/{{ statistics.totalPositions }}</div>
             </div>
           </div>
 
-          <div class="metric-item">
-            <div class="metric-icon">
-              <div class="icon-wrapper warning">💸</div>
-            </div>
+          <div class="bg-white p-2 flex flex-col items-center gap-[2px] text-center hover:bg-gray-50 transition-colors">
             <div class="metric-content">
-              <div class="metric-label">累计手续费</div>
-              <div class="metric-value" :class="{ success: statistics.totalFee >= 0, error: statistics.totalFee < 0 }">
+              <div class="text-[10px] text-gray-500 mb-[2px] font-medium whitespace-nowrap overflow-hidden text-ellipsis">累计手续费</div>
+              <div class="text-xs font-semibold flex items-baseline justify-center gap-px" :class="{ 'text-green-500': statistics.totalFee >= 0, 'text-red-500': statistics.totalFee < 0 }">
                 {{ formatNumber(statistics.totalFee, 4) }}
               </div>
             </div>
@@ -428,12 +412,12 @@ onMounted(() => {
     </div>
 
     <!-- 筛选控制区域 -->
-    <div class="filter-section">
-      <NCard class="filter-controls" :bordered="false">
-        <div class="filter-header">
-          <h4 class="filter-title">筛选条件</h4>
-          <div class="filter-actions">
-            <NButton size="small" :loading="loading" @click="handleRefresh" secondary>
+    <div class="flex-none">
+      <NCard class="border border-gray-200 rounded-lg overflow-hidden bg-white" :bordered="false">
+        <div class="flex justify-between items-center px-3 py-2 bg-gray-50 border-b border-gray-200">
+          <h4 class="m-0 text-xs font-semibold text-gray-600">筛选条件</h4>
+          <div class="flex gap-[6px]">
+            <NButton size="small" :loading="loading" secondary @click="handleRefresh">
               <template #icon>
                 <NIcon :component="ReloadOutlined" />
               </template>
@@ -448,33 +432,23 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="filter-controls-grid">
-          <div class="filter-group">
-            <label class="filter-label">搜索交易对</label>
-            <NInput
-              v-model:value="quickFilter"
-              placeholder="输入交易对名称..."
-              clearable
-              size="small"
-            >
+        <div class="grid grid-cols-[1.5fr_repeat(4,1fr)] gap-3 p-3 bg-gray-25">
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] text-gray-500 font-medium m-0">搜索交易对</label>
+            <NInput v-model:value="quickFilter" placeholder="输入交易对名称..." clearable size="small">
               <template #prefix>
                 <NIcon :component="SearchOutlined" />
               </template>
             </NInput>
           </div>
 
-          <div class="filter-group">
-            <label class="filter-label">交易所</label>
-            <NSelect
-              v-model:value="exchangeFilter"
-              :options="exchangeOptions"
-              placeholder="选择交易所"
-              size="small"
-            />
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] text-gray-500 font-medium m-0">交易所</label>
+            <NSelect v-model:value="exchangeFilter" :options="exchangeOptions" placeholder="选择交易所" size="small" />
           </div>
 
-          <div class="filter-group">
-            <label class="filter-label">产品类型</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] text-gray-500 font-medium m-0">产品类型</label>
             <NSelect
               v-model:value="instTypeFilter"
               :options="instTypeOptions"
@@ -483,8 +457,8 @@ onMounted(() => {
             />
           </div>
 
-          <div class="filter-group">
-            <label class="filter-label">保证金模式</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] text-gray-500 font-medium m-0">保证金模式</label>
             <NSelect
               v-model:value="marginModeFilter"
               :options="marginModeOptions"
@@ -493,8 +467,8 @@ onMounted(() => {
             />
           </div>
 
-          <div class="filter-group">
-            <label class="filter-label">平仓类型</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] text-gray-500 font-medium m-0">平仓类型</label>
             <NSelect
               v-model:value="lastCloseTypeFilter"
               :options="lastCloseTypeOptions"
@@ -507,8 +481,8 @@ onMounted(() => {
     </div>
 
     <!-- 数据展示区域 -->
-    <div class="data-section">
-      <NCard class="table-card p-[5px]" :bordered="false">
+    <div class="flex-1 min-h-0">
+      <NCard class="h-full border border-gray-200 rounded-lg overflow-hidden flex flex-col m-[2px] p-[5px]" :bordered="false">
         <NDataTable
           :columns="columns"
           :data="filteredData"
@@ -519,7 +493,7 @@ onMounted(() => {
           :single-line="false"
           flex-height
           striped
-          class="position-table"
+          class="flex-1 min-h-0"
         />
       </NCard>
     </div>
@@ -527,390 +501,57 @@ onMounted(() => {
 </template>
 
 <style scoped lang="scss">
-// 整体容器
-.history-position-container {
-  @apply flex flex-col h-full;
-  padding: 16px;
-  gap: 16px;
-  background: #f7f8fa;
-  min-height: 100vh;
+// 保持表格的深度样式控制
+:deep(.n-card__content) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-// 统计概览区域 (占比: ~12% - 进一步减少高度)
-.statistics-section {
-  flex: 0 0 auto;
-
-  .stats-overview {
-    background: var(--n-color);
-    border: 1px solid var(--n-border-color);
-    border-radius: 8px;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.03);
-    overflow: hidden;
-    transition: all 0.3s ease;
-
-    &:hover {
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
-    }
-
-    .stats-header {
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--n-divider-color);
-
-      .header-content {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-
-        .title-section {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-
-          .title-icon {
-            font-size: 14px;
-            color: var(--n-primary-color);
-          }
-
-          .section-title {
-            margin: 0;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--n-text-color-1);
-          }
-        }
-
-        .total-count {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-
-          .count-label {
-            font-size: 11px;
-            color: var(--n-text-color-3);
-          }
-
-          .count-value {
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--n-primary-color);
-          }
-        }
-      }
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 1px;
-      padding: 0;
-      background: var(--n-divider-color);
-
-      .metric-item {
-        background: var(--n-color);
-        padding: 8px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-        transition: all 0.3s ease;
-        position: relative;
-        text-align: center;
-
-        &:hover {
-          background: var(--n-color-target);
-        }
-
-        &.primary {
-          background: var(--n-primary-color-hover);
-
-          .metric-label,
-          .metric-value,
-          .prefix {
-            color: var(--n-primary-color) !important;
-          }
-        }
-
-        .metric-icon {
-          display: none; // 隐藏图标节省空间
-        }
-
-        .metric-content {
-          width: 100%;
-
-          .metric-label {
-            font-size: 10px;
-            color: var(--n-text-color-3);
-            margin-bottom: 2px;
-            font-weight: 500;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
-
-          .metric-value {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--n-text-color-1);
-            display: flex;
-            align-items: baseline;
-            justify-content: center;
-            gap: 1px;
-
-            &.profit {
-              color: #52c41a;
-            }
-
-            &.loss {
-              color: #f5222d;
-            }
-
-            &.success {
-              color: #52c41a;
-            }
-
-            &.error {
-              color: #f5222d;
-            }
-
-            &.info {
-              color: #1890ff;
-            }
-
-            .prefix {
-              font-size: 11px;
-            }
-          }
-
-          .metric-extra {
-            font-size: 9px;
-            color: var(--n-text-color-3);
-            font-weight: 400;
-            margin-top: 1px;
-            line-height: 1;
-          }
-        }
-      }
-    }
-  }
+:deep(.n-data-table) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
-// 筛选控制区域 (占比: ~8% - 大幅压缩)
-.filter-section {
-  flex: 0 0 auto;
-
-  .filter-controls {
-    border: 1px solid var(--n-border-color);
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--n-color);
-
-    .filter-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
-      background: #fafafa;
-      border-bottom: 1px solid var(--n-divider-color);
-
-      .filter-title {
-        margin: 0;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--n-text-color-2);
-      }
-
-      .filter-actions {
-        display: flex;
-        gap: 6px;
-      }
-    }
-
-    .filter-controls-grid {
-      display: grid;
-      grid-template-columns: 1.5fr repeat(4, 1fr);
-      gap: 12px;
-      padding: 12px;
-      background: #fbfbfb;
-
-      .filter-group {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-
-        .filter-label {
-          font-size: 11px;
-          color: var(--n-text-color-3);
-          font-weight: 500;
-          margin: 0;
-        }
-      }
-    }
-  }
-}
-
-// 数据展示区域 (占比: ~80% - 主要内容区域)
-.data-section {
+:deep(.n-data-table-wrapper) {
   flex: 1;
   min-height: 0;
-
-  .table-card {
-    height: 100%;
-    border: 1px solid var(--n-border-color);
-    border-radius: 8px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    margin: 2px;
-
-    :deep(.n-card__content) {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-  }
-
-  .position-table {
-    flex: 1;
-    min-height: 0;
-
-    :deep(.n-data-table) {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-    }
-
-    :deep(.n-data-table-wrapper) {
-      flex: 1;
-      min-height: 0;
-    }
-
-    :deep(.n-data-table__pagination) {
-      flex-shrink: 0;
-      padding: 12px 16px;
-      border-top: 1px solid var(--n-divider-color);
-    }
-
-    :deep(.n-data-table-base-table-header) {
-      background: #f5f5f5;
-      flex-shrink: 0;
-    }
-
-    :deep(.n-data-table-th) {
-      font-weight: 600;
-      color: var(--n-text-color-2);
-      border-bottom: 1px solid var(--n-divider-color);
-      font-size: 12px;
-      padding: 8px 12px;
-      background: #f5f5f5;
-    }
-
-    :deep(.n-data-table-td) {
-      border-bottom: 1px solid var(--n-divider-color);
-      font-size: 12px;
-      padding: 6px 12px;
-      background: var(--n-color);
-    }
-
-    :deep(.n-data-table-tr:hover .n-data-table-td) {
-      background: #f9f9f9;
-    }
-
-    :deep(.n-data-table-tr:nth-child(even) .n-data-table-td) {
-      background: #fdfdfd;
-    }
-  }
 }
 
-// 响应式设计
-@media (max-width: 1200px) {
-  .statistics-section {
-    .stats-overview .metrics-grid {
-      grid-template-columns: 1fr 1fr 1fr;
-
-      .metric-item:first-child {
-        grid-column: span 3;
-      }
-    }
-  }
-
-  .filter-section {
-    .filter-controls .filter-controls-grid {
-      grid-template-columns: repeat(3, 1fr);
-
-      .filter-group:first-child {
-        grid-column: span 3;
-      }
-    }
-  }
+:deep(.n-data-table__pagination) {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--n-divider-color);
 }
 
-@media (max-width: 768px) {
-  .history-position-container {
-    padding: 12px;
-    gap: 16px;
-  }
-
-  .statistics-section {
-    .stats-overview {
-      .stats-header .header-content {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-      }
-
-      .metrics-grid {
-        grid-template-columns: 1fr;
-
-        .metric-item {
-          padding: 16px;
-
-          &:first-child {
-            grid-column: span 1;
-          }
-        }
-      }
-    }
-  }
-
-  .filter-section {
-    .filter-controls {
-      .filter-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-      }
-
-      .filter-controls-grid {
-        grid-template-columns: 1fr;
-
-        .filter-group:first-child {
-          grid-column: span 1;
-        }
-      }
-    }
-  }
+:deep(.n-data-table-base-table-header) {
+  background: #f5f5f5;
+  flex-shrink: 0;
 }
 
-@media (max-width: 480px) {
-  .history-position-container {
-    padding: 8px;
-    gap: 12px;
-  }
+:deep(.n-data-table-th) {
+  font-weight: 600;
+  color: var(--n-text-color-2);
+  border-bottom: 1px solid var(--n-divider-color);
+  font-size: 12px;
+  padding: 8px 12px;
+  background: #f5f5f5;
+}
 
-  .statistics-section .stats-overview .metrics-grid .metric-item {
-    padding: 12px;
-    gap: 12px;
+:deep(.n-data-table-td) {
+  border-bottom: 1px solid var(--n-divider-color);
+  font-size: 12px;
+  padding: 6px 12px;
+  background: var(--n-color);
+}
 
-    .metric-icon .icon-wrapper {
-      width: 40px;
-      height: 40px;
-      font-size: 16px;
-    }
+:deep(.n-data-table-tr:hover .n-data-table-td) {
+  background: #f9f9f9;
+}
 
-    .metric-content .metric-value {
-      font-size: 16px;
-    }
-  }
+:deep(.n-data-table-tr:nth-child(even) .n-data-table-td) {
+  background: #fdfdfd;
 }
 </style>
