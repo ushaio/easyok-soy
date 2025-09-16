@@ -522,11 +522,7 @@ onMounted(() => {
 
         <!-- 操作按钮区域 -->
         <div class="border-t border-gray-200 bg-gray-50 px-4 py-3">
-          <div class="flex justify-between items-center">
-            <div class="flex items-center gap-2 text-xs text-gray-500">
-              <NIcon :component="SearchOutlined" class="text-blue-500" />
-              <span>{{ filteredData.length }} 条记录符合条件</span>
-            </div>
+          <div class="flex justify-end items-center">
             <div class="flex gap-2">
               <NButton size="small" :loading="loading" quaternary @click="handleRefresh">
                 <template #icon>
