@@ -508,31 +508,18 @@ onMounted(() => {
 
     <!-- 数据展示区域 -->
     <div class="data-section">
-      <NCard class="data-table-card" :bordered="false">
-        <template #header>
-          <div class="table-header">
-            <div class="table-title">
-              <span>持仓记录</span>
-              <NTag size="small" :bordered="false" class="result-count">
-                {{ filteredData.length }} 条记录
-              </NTag>
-            </div>
-          </div>
-        </template>
-
-        <NDataTable
-          :columns="columns"
-          :data="filteredData"
-          :loading="loading"
-          :pagination="mobilePagination"
-          :row-key="(row: any) => row.positionId"
-          :scroll-x="1800"
-          :single-line="false"
-          flex-height
-          striped
-          class="position-table"
-        />
-      </NCard>
+      <NDataTable
+        :columns="columns"
+        :data="filteredData"
+        :loading="loading"
+        :pagination="mobilePagination"
+        :row-key="(row: any) => row.positionId"
+        :scroll-x="1800"
+        :single-line="false"
+        flex-height
+        striped
+        class="position-table"
+      />
     </div>
   </div>
 </template>
@@ -759,87 +746,51 @@ onMounted(() => {
   }
 }
 
-// 数据展示区域 (占比: ~77% - 增加主要内容区域)
+// 数据展示区域 (占比: ~80% - 主要内容区域)
 .data-section {
   flex: 1;
   min-height: 0;
 
-  .data-table-card {
+  .position-table {
     height: 100%;
-    border: 1px solid var(--n-border-color);
-    border-radius: 8px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    background: var(--n-color);
 
-    .table-header {
-      padding: 10px 16px;
-      background: #f8f8f8;
+    :deep(.n-data-table) {
+      background: var(--n-color);
+      border: 1px solid var(--n-border-color);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    :deep(.n-data-table-wrapper) {
+      height: 100%;
+    }
+
+    :deep(.n-data-table-base-table-header) {
+      background: #f5f5f5;
+    }
+
+    :deep(.n-data-table-th) {
+      font-weight: 600;
+      color: var(--n-text-color-2);
       border-bottom: 1px solid var(--n-divider-color);
-
-      .table-title {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-
-        span {
-          font-size: 13px;
-          font-weight: 600;
-          color: var(--n-text-color-1);
-        }
-
-        .result-count {
-          background: #f0f0f0;
-          color: #666;
-          font-weight: 500;
-          font-size: 11px;
-          border: 1px solid #e0e0e0;
-        }
-      }
+      font-size: 12px;
+      padding: 8px 12px;
+      background: #f5f5f5;
     }
 
-    :deep(.n-card__content) {
-      flex: 1;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
+    :deep(.n-data-table-td) {
+      border-bottom: 1px solid var(--n-divider-color);
+      font-size: 12px;
+      padding: 6px 12px;
+      background: var(--n-color);
     }
 
-    .position-table {
-      flex: 1;
+    :deep(.n-data-table-tr:hover .n-data-table-td) {
+      background: #f9f9f9;
+    }
 
-      :deep(.n-data-table-wrapper) {
-        flex: 1;
-      }
-
-      :deep(.n-data-table-base-table-header) {
-        background: #f5f5f5;
-      }
-
-      :deep(.n-data-table-th) {
-        font-weight: 600;
-        color: var(--n-text-color-2);
-        border-bottom: 1px solid var(--n-divider-color);
-        font-size: 12px;
-        padding: 8px 12px;
-        background: #f5f5f5;
-      }
-
-      :deep(.n-data-table-td) {
-        border-bottom: 1px solid var(--n-divider-color);
-        font-size: 12px;
-        padding: 6px 12px;
-        background: var(--n-color);
-      }
-
-      :deep(.n-data-table-tr:hover .n-data-table-td) {
-        background: #f9f9f9;
-      }
-
-      :deep(.n-data-table-tr:nth-child(even) .n-data-table-td) {
-        background: #fdfdfd;
-      }
+    :deep(.n-data-table-tr:nth-child(even) .n-data-table-td) {
+      background: #fdfdfd;
     }
   }
 }
