@@ -3,7 +3,7 @@ import { computed, h, onMounted, ref } from 'vue';
 import {
   NButton,
   NCard,
-  NEmpty,
+  NDataTable,
   NGrid,
   NGridItem,
   NIcon,
@@ -11,31 +11,23 @@ import {
   NNumberAnimation,
   NSelect,
   NSpace,
-  NSpin,
   NStatistic,
   NTag,
-  NTime,
-  NDivider,
-  NPagination,
   useMessage
 } from 'naive-ui';
-import { ReloadOutlined, SearchOutlined, SyncOutlined, CaretUpOutlined, CaretDownOutlined } from '@vicons/antd';
+import { ReloadOutlined, SearchOutlined, SyncOutlined } from '@vicons/antd';
 import {
   fetchGetExchangeHistoryPositionList,
   fetchSyncExchangeHistoryPosition
 } from '@/service/api/exchange/history-position';
-import { useAppStore } from '@/store/modules/app';
-import { useAuth } from '@/hooks/business/auth';
+import { useTable } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
 import { formatNumber, formatPercent } from '@/utils/exchangeUtils';
-import type { Api } from '@/typings/api';
 
 defineOptions({
   name: 'HistoryPosition'
 });
 
-const appStore = useAppStore();
-const { hasAuth } = useAuth();
 const message = useMessage();
 
 // 字典数据
@@ -48,27 +40,6 @@ const instTypeFilter = ref<string>('');
 const marginModeFilter = ref<string>('');
 const lastCloseTypeFilter = ref<string>('');
 const syncLoading = ref(false);
-
-// 分页配置
-const pageSize = ref(12);
-const currentPage = ref(1);
-const loading = ref(false);
-const data = ref<any[]>([]);
-
-// 请求参数
-const searchParams = ref({
-  pageNum: 1,
-  pageSize: 20,
-  exchangeCode: 'okx',
-  instType: '',
-  instId: '',
-  marginMode: '',
-  lastType: '',
-  positionId: '',
-  after: '',
-  before: '',
-  limit: 100
-});
 
 // 交易所选项
 const exchangeOptions = computed(() => [{ label: '全部交易所', value: 'all' }, ...smExchangeCodeOptions.value]);
@@ -99,28 +70,182 @@ const lastCloseTypeOptions = [
   { label: 'ADL自动减仓', value: '5' }
 ];
 
-// 获取数据
-async function getData() {
-  loading.value = true;
-  try {
-    const params = {
-      ...searchParams.value,
-      exchangeCode: exchangeFilter.value === 'all' ? '' : exchangeFilter.value,
-      instType: instTypeFilter.value,
-      marginMode: marginModeFilter.value,
-      lastType: lastCloseTypeFilter.value,
-      instId: quickFilter.value
-    };
-
-    const { data: result } = await fetchGetExchangeHistoryPositionList(params);
-    data.value = result?.list || [];
-  } catch (error) {
-    console.error('获取数据失败:', error);
-    data.value = [];
-  } finally {
-    loading.value = false;
-  }
-}
+// 表格配置
+const { columns, data, getData, getDataByPage, loading, mobilePagination, searchParams, resetSearchParams } = useTable({
+  apiFn: fetchGetExchangeHistoryPositionList,
+  apiParams: {
+    pageNum: 1,
+    pageSize: 20,
+    exchangeCode: 'okx',
+    instType: '',
+    instId: '',
+    marginMode: '',
+    lastType: '',
+    positionId: '',
+    after: '',
+    before: '',
+    limit: 100
+  },
+  columns: () => [
+    {
+      key: 'instId',
+      title: '交易对',
+      align: 'left',
+      width: 150,
+      fixed: 'left',
+      render: (row: any) => {
+        return row.instId || '--';
+      }
+    },
+    {
+      key: 'instType',
+      title: '产品类型',
+      align: 'center',
+      width: 100,
+      render: (row: any) => {
+        const typeMap: Record<string, { label: string; type: any }> = {
+          MARGIN: { label: '币币杠杆', type: 'default' },
+          SWAP: { label: '永续合约', type: 'info' },
+          FUTURES: { label: '交割合约', type: 'warning' },
+          OPTION: { label: '期权', type: 'success' }
+        };
+        const config = typeMap[row.instType];
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : row.instType;
+      }
+    },
+    {
+      key: 'marginMode',
+      title: '保证金模式',
+      align: 'center',
+      width: 100,
+      render: (row: any) => {
+        const modeMap: Record<string, { label: string; type: any }> = {
+          cross: { label: '全仓', type: 'info' },
+          isolated: { label: '逐仓', type: 'warning' }
+        };
+        const config = modeMap[row.marginMode];
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : row.marginMode;
+      }
+    },
+    {
+      key: 'lastCloseType',
+      title: '平仓类型',
+      align: 'center',
+      width: 120,
+      render: (row: any) => {
+        const typeMap: Record<string, { label: string; type: any }> = {
+          '1': { label: '部分平仓', type: 'default' },
+          '2': { label: '完全平仓', type: 'info' },
+          '3': { label: '强平', type: 'error' },
+          '4': { label: '强减', type: 'error' },
+          '5': { label: 'ADL自动减仓', type: 'warning' }
+        };
+        const config = typeMap[row.lastCloseType];
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : '--';
+      }
+    },
+    {
+      key: 'positionSide',
+      title: '持仓方向',
+      align: 'center',
+      width: 100,
+      render: (row: any) => {
+        const sideMap: Record<string, { label: string; type: any }> = {
+          long: { label: '做多', type: 'success' },
+          short: { label: '做空', type: 'error' },
+          net: { label: '买卖', type: 'default' }
+        };
+        const config = sideMap[row.positionSide];
+        return config ? h(NTag, { type: config.type, size: 'small' }, () => config.label) : row.positionSide;
+      }
+    },
+    {
+      key: 'openAvgPx',
+      title: '开仓均价',
+      align: 'right',
+      width: 120,
+      render: (row: any) => formatNumber(row.openAvgPx, 4)
+    },
+    {
+      key: 'closeAvgPx',
+      title: '平仓均价',
+      align: 'right',
+      width: 120,
+      render: (row: any) => formatNumber(row.closeAvgPx, 4)
+    },
+    {
+      key: 'realizedPnl',
+      title: '已实现盈亏',
+      align: 'right',
+      width: 150,
+      render: (row: any) => {
+        const pnl = Number(row.realizedPnl) || 0;
+        const color = pnl >= 0 ? '#52c41a' : '#f5222d';
+        return h('span', { style: { color, fontWeight: 'bold' } }, `${pnl >= 0 ? '+' : ''}${formatNumber(pnl, 2)}`);
+      }
+    },
+    {
+      key: 'pnlRatio',
+      title: '收益率',
+      align: 'right',
+      width: 100,
+      render: (row: any) => {
+        const ratio = Number(row.pnlRatio) || 0;
+        const color = ratio >= 0 ? '#52c41a' : '#f5222d';
+        return h('span', { style: { color, fontWeight: 'bold' } }, formatPercent(ratio));
+      }
+    },
+    {
+      key: 'lever',
+      title: '杠杆',
+      align: 'center',
+      width: 80,
+      render: (row: any) => `${row.lever || 1}x`
+    },
+    {
+      key: 'fee',
+      title: '手续费',
+      align: 'right',
+      width: 120,
+      render: (row: any) => {
+        const fee = Number(row.fee) || 0;
+        const color = fee >= 0 ? '#52c41a' : '#f5222d';
+        return h('span', { style: { color } }, formatNumber(fee, 4));
+      }
+    },
+    {
+      key: 'fundingFee',
+      title: '资金费用',
+      align: 'right',
+      width: 120,
+      render: (row: any) => formatNumber(row.fundingFee, 4)
+    },
+    {
+      key: 'createTime',
+      title: '创建时间',
+      align: 'center',
+      width: 180,
+      render: (row: any) => {
+        if (row.createTime) {
+          return new Date(Number(row.createTime)).toLocaleString();
+        }
+        return '--';
+      }
+    },
+    {
+      key: 'updateTime',
+      title: '更新时间',
+      align: 'center',
+      width: 180,
+      render: (row: any) => {
+        if (row.updateTime) {
+          return new Date(Number(row.updateTime)).toLocaleString();
+        }
+        return '--';
+      }
+    }
+  ]
+});
 
 // 过滤后的数据
 const filteredData = computed(() => {
@@ -148,13 +273,6 @@ const filteredData = computed(() => {
   }
 
   return filtered;
-});
-
-// 分页后的数据
-const paginatedData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return filteredData.value.slice(start, end);
 });
 
 // 统计数据
@@ -201,66 +319,13 @@ async function handleSync() {
     const { error } = await fetchSyncExchangeHistoryPosition(exchangeFilter.value);
     if (!error) {
       message.success('同步成功');
-      getData();
+      getDataByPage();
     }
   } catch (err) {
     message.error('同步失败，请重试');
   } finally {
     syncLoading.value = false;
   }
-}
-
-// 处理分页变化
-function handlePageChange(page: number) {
-  currentPage.value = page;
-}
-
-// 处理页面大小变化
-function handlePageSizeChange(size: number) {
-  pageSize.value = size;
-  currentPage.value = 1;
-}
-
-// 获取产品类型显示配置
-function getInstTypeConfig(instType: string) {
-  const typeMap: Record<string, { label: string; type: any }> = {
-    MARGIN: { label: '币币杠杆', type: 'default' },
-    SWAP: { label: '永续合约', type: 'info' },
-    FUTURES: { label: '交割合约', type: 'warning' },
-    OPTION: { label: '期权', type: 'success' }
-  };
-  return typeMap[instType] || { label: instType, type: 'default' };
-}
-
-// 获取保证金模式显示配置
-function getMarginModeConfig(marginMode: string) {
-  const modeMap: Record<string, { label: string; type: any }> = {
-    cross: { label: '全仓', type: 'info' },
-    isolated: { label: '逐仓', type: 'warning' }
-  };
-  return modeMap[marginMode] || { label: marginMode, type: 'default' };
-}
-
-// 获取平仓类型显示配置
-function getCloseTypeConfig(closeType: string) {
-  const typeMap: Record<string, { label: string; type: any }> = {
-    '1': { label: '部分平仓', type: 'default' },
-    '2': { label: '完全平仓', type: 'info' },
-    '3': { label: '强平', type: 'error' },
-    '4': { label: '强减', type: 'error' },
-    '5': { label: 'ADL自动减仓', type: 'warning' }
-  };
-  return typeMap[closeType] || { label: closeType, type: 'default' };
-}
-
-// 获取持仓方向显示配置
-function getPositionSideConfig(side: string) {
-  const sideMap: Record<string, { label: string; type: any }> = {
-    long: { label: '做多', type: 'success' },
-    short: { label: '做空', type: 'error' },
-    net: { label: '买卖', type: 'default' }
-  };
-  return sideMap[side] || { label: side, type: 'default' };
 }
 
 onMounted(() => {
@@ -270,609 +335,623 @@ onMounted(() => {
 
 <template>
   <div class="history-position-container">
-    <!-- 统计卡片 -->
-    <NCard size="small" :bordered="false" class="stats-card">
-      <div class="stats-header">
-        <NStatistic label="历史持仓">
-          <template #prefix>
-            <NIcon :component="SearchOutlined" />
-          </template>
-          {{ statistics.totalPositions }}
-        </NStatistic>
-      </div>
-      <NGrid :x-gap="12" :y-gap="12" :cols="5" responsive="screen" style="margin-top: 12px">
-        <NGridItem>
-          <div class="stat-item">
-            <div class="stat-value" :class="{ profit: statistics.totalPnl >= 0, loss: statistics.totalPnl < 0 }">
-              <NNumberAnimation :from="0" :to="statistics.totalPnl" :precision="2" show-separator :duration="1000" />
-              <span class="prefix">{{ statistics.totalPnl >= 0 ? '+' : '' }}</span>
+    <!-- 顶部统计概览区域 -->
+    <div class="statistics-section">
+      <NCard class="stats-overview" :bordered="false">
+        <div class="stats-header">
+          <div class="header-content">
+            <div class="title-section">
+              <NIcon :component="SearchOutlined" class="title-icon" />
+              <h3 class="section-title">历史持仓概览</h3>
             </div>
-            <div class="stat-label">累计盈亏</div>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-item">
-            <div class="stat-value profit">{{ statistics.profitCount }}</div>
-            <div class="stat-label">盈利笔数</div>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-item">
-            <div class="stat-value loss">{{ statistics.lossCount }}</div>
-            <div class="stat-label">亏损笔数</div>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-item">
-            <div class="stat-value">{{ formatPercent(statistics.winRate / 100) }}</div>
-            <div class="stat-label">胜率</div>
-          </div>
-        </NGridItem>
-        <NGridItem>
-          <div class="stat-item">
-            <div class="stat-value" :class="{ profit: statistics.totalFee >= 0, loss: statistics.totalFee < 0 }">
-              {{ formatNumber(statistics.totalFee, 4) }}
+            <div class="total-count">
+              <span class="count-label">总持仓数</span>
+              <NNumberAnimation
+                :from="0"
+                :to="statistics.totalPositions"
+                :duration="1000"
+                class="count-value"
+              />
             </div>
-            <div class="stat-label">累计手续费</div>
           </div>
-        </NGridItem>
-      </NGrid>
-    </NCard>
-
-    <!-- 筛选栏 -->
-    <NCard size="small" :bordered="false" class="filter-card">
-      <NSpace wrap>
-        <NInput v-model:value="quickFilter" placeholder="搜索交易对..." clearable style="width: 200px">
-          <template #prefix>
-            <NIcon :component="SearchOutlined" />
-          </template>
-        </NInput>
-
-        <NSelect v-model:value="exchangeFilter" :options="exchangeOptions" placeholder="交易所" style="width: 150px" />
-
-        <NSelect
-          v-model:value="instTypeFilter"
-          :options="instTypeOptions"
-          placeholder="产品类型"
-          style="width: 150px"
-        />
-
-        <NSelect
-          v-model:value="marginModeFilter"
-          :options="marginModeOptions"
-          placeholder="保证金模式"
-          style="width: 150px"
-        />
-
-        <NSelect
-          v-model:value="lastCloseTypeFilter"
-          :options="lastCloseTypeOptions"
-          placeholder="平仓类型"
-          style="width: 150px"
-        />
-
-        <NButton :loading="loading" @click="handleRefresh">
-          <template #icon>
-            <NIcon :component="ReloadOutlined" />
-          </template>
-          刷新
-        </NButton>
-
-        <NButton type="primary" :loading="syncLoading" @click="handleSync">
-          <template #icon>
-            <NIcon :component="SyncOutlined" />
-          </template>
-          同步历史
-        </NButton>
-      </NSpace>
-    </NCard>
-
-    <!-- 持仓卡片列表 -->
-    <div class="positions-container">
-      <NSpin :show="loading">
-        <div v-if="paginatedData.length === 0" class="empty-state">
-          <NEmpty description="暂无历史持仓数据" />
         </div>
-        <div v-else class="positions-grid">
-          <NCard
-            v-for="position in paginatedData"
-            :key="position.positionId"
-            class="position-card"
-            hoverable
-            size="small"
-          >
-            <!-- 卡片头部 -->
-            <div class="card-header">
-              <div class="trading-pair">
-                <span class="symbol">{{ position.instId || '--' }}</span>
-                <NTag
-                  v-if="position.instType"
-                  :type="getInstTypeConfig(position.instType).type"
-                  size="small"
-                  class="inst-type-tag"
-                >
-                  {{ getInstTypeConfig(position.instType).label }}
-                </NTag>
-              </div>
-              <div class="position-side">
-                <NTag
-                  :type="getPositionSideConfig(position.positionSide).type"
-                  size="small"
-                >
-                  {{ getPositionSideConfig(position.positionSide).label }}
-                </NTag>
+
+        <!-- 统计指标网格 -->
+        <div class="metrics-grid">
+          <div class="metric-item primary">
+            <div class="metric-icon">
+              <div class="icon-wrapper pnl" :class="{ profit: statistics.totalPnl >= 0, loss: statistics.totalPnl < 0 }">
+                💰
               </div>
             </div>
-
-            <!-- 价格信息 -->
-            <div class="price-section">
-              <div class="price-row">
-                <div class="price-item">
-                  <span class="label">开仓均价</span>
-                  <span class="value">{{ formatNumber(position.openAvgPx, 4) }}</span>
-                </div>
-                <div class="price-item">
-                  <span class="label">平仓均价</span>
-                  <span class="value">{{ formatNumber(position.closeAvgPx, 4) }}</span>
-                </div>
-                <div class="price-item">
-                  <span class="label">杠杆</span>
-                  <span class="value leverage">{{ position.lever || 1 }}x</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 盈亏信息 -->
-            <div class="pnl-section">
-              <div class="pnl-main">
-                <div class="pnl-amount">
-                  <NIcon
-                    :component="Number(position.realizedPnl) >= 0 ? CaretUpOutlined : CaretDownOutlined"
-                    :class="{ profit: Number(position.realizedPnl) >= 0, loss: Number(position.realizedPnl) < 0 }"
-                  />
-                  <span
-                    class="amount"
-                    :class="{ profit: Number(position.realizedPnl) >= 0, loss: Number(position.realizedPnl) < 0 }"
-                  >
-                    {{ Number(position.realizedPnl) >= 0 ? '+' : '' }}{{ formatNumber(position.realizedPnl, 2) }}
-                  </span>
-                </div>
-                <div
-                  class="pnl-ratio"
-                  :class="{ profit: Number(position.pnlRatio) >= 0, loss: Number(position.pnlRatio) < 0 }"
-                >
-                  {{ formatPercent(position.pnlRatio) }}
-                </div>
-              </div>
-            </div>
-
-            <!-- 附加信息 -->
-            <div class="additional-info">
-              <div class="info-row">
-                <div class="info-item">
-                  <span class="label">保证金</span>
-                  <NTag
-                    :type="getMarginModeConfig(position.marginMode).type"
-                    size="tiny"
-                  >
-                    {{ getMarginModeConfig(position.marginMode).label }}
-                  </NTag>
-                </div>
-                <div class="info-item">
-                  <span class="label">平仓类型</span>
-                  <NTag
-                    :type="getCloseTypeConfig(position.lastCloseType).type"
-                    size="tiny"
-                  >
-                    {{ getCloseTypeConfig(position.lastCloseType).label }}
-                  </NTag>
-                </div>
-              </div>
-              <div class="info-row">
-                <div class="info-item">
-                  <span class="label">手续费</span>
-                  <span
-                    class="value"
-                    :class="{ profit: Number(position.fee) >= 0, loss: Number(position.fee) < 0 }"
-                  >
-                    {{ formatNumber(position.fee, 4) }}
-                  </span>
-                </div>
-                <div class="info-item">
-                  <span class="label">资金费用</span>
-                  <span class="value">{{ formatNumber(position.fundingFee, 4) }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 时间信息 -->
-            <div class="time-section">
-              <div class="time-item">
-                <span class="label">创建时间</span>
-                <NTime
-                  v-if="position.createTime"
-                  :time="Number(position.createTime)"
-                  format="yyyy-MM-dd HH:mm:ss"
+            <div class="metric-content">
+              <div class="metric-label">累计盈亏</div>
+              <div class="metric-value" :class="{ profit: statistics.totalPnl >= 0, loss: statistics.totalPnl < 0 }">
+                <span class="prefix">{{ statistics.totalPnl >= 0 ? '+' : '' }}</span>
+                <NNumberAnimation
+                  :from="0"
+                  :to="statistics.totalPnl"
+                  :precision="2"
+                  show-separator
+                  :duration="1500"
                 />
-                <span v-else class="no-data">--</span>
-              </div>
-              <div class="time-item">
-                <span class="label">更新时间</span>
-                <NTime
-                  v-if="position.updateTime"
-                  :time="Number(position.updateTime)"
-                  format="yyyy-MM-dd HH:mm:ss"
-                />
-                <span v-else class="no-data">--</span>
               </div>
             </div>
-          </NCard>
+          </div>
+
+          <div class="metric-item">
+            <div class="metric-icon">
+              <div class="icon-wrapper success">📈</div>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">盈利交易</div>
+              <div class="metric-value success">{{ statistics.profitCount }}</div>
+              <div class="metric-extra">{{ statistics.totalPositions > 0 ? `${((statistics.profitCount / statistics.totalPositions) * 100).toFixed(1)}%` : '0%' }}</div>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <div class="metric-icon">
+              <div class="icon-wrapper error">📉</div>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">亏损交易</div>
+              <div class="metric-value error">{{ statistics.lossCount }}</div>
+              <div class="metric-extra">{{ statistics.totalPositions > 0 ? `${((statistics.lossCount / statistics.totalPositions) * 100).toFixed(1)}%` : '0%' }}</div>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <div class="metric-icon">
+              <div class="icon-wrapper info">🎯</div>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">胜率</div>
+              <div class="metric-value info">{{ formatPercent(statistics.winRate / 100) }}</div>
+              <div class="metric-extra">{{ statistics.profitCount }}/{{ statistics.totalPositions }}</div>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <div class="metric-icon">
+              <div class="icon-wrapper warning">💸</div>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">累计手续费</div>
+              <div class="metric-value" :class="{ success: statistics.totalFee >= 0, error: statistics.totalFee < 0 }">
+                {{ formatNumber(statistics.totalFee, 4) }}
+              </div>
+            </div>
+          </div>
         </div>
-      </NSpin>
+      </NCard>
+    </div>
 
-      <!-- 分页 -->
-      <div v-if="filteredData.length > 0" class="pagination-container">
-        <NPagination
-          v-model:page="currentPage"
-          v-model:page-size="pageSize"
-          :item-count="filteredData.length"
-          :page-sizes="[6, 12, 24, 48]"
-          show-size-picker
-          show-quick-jumper
-          :on-update:page="handlePageChange"
-          :on-update:page-size="handlePageSizeChange"
+    <!-- 筛选控制区域 -->
+    <div class="filter-section">
+      <NCard class="filter-controls" :bordered="false">
+        <div class="filter-header">
+          <h4 class="filter-title">筛选条件</h4>
+          <div class="filter-actions">
+            <NButton size="small" :loading="loading" @click="handleRefresh" secondary>
+              <template #icon>
+                <NIcon :component="ReloadOutlined" />
+              </template>
+              刷新数据
+            </NButton>
+            <NButton size="small" type="primary" :loading="syncLoading" @click="handleSync">
+              <template #icon>
+                <NIcon :component="SyncOutlined" />
+              </template>
+              同步历史
+            </NButton>
+          </div>
+        </div>
+
+        <div class="filter-controls-grid">
+          <div class="filter-group">
+            <label class="filter-label">搜索交易对</label>
+            <NInput
+              v-model:value="quickFilter"
+              placeholder="输入交易对名称..."
+              clearable
+              size="small"
+            >
+              <template #prefix>
+                <NIcon :component="SearchOutlined" />
+              </template>
+            </NInput>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">交易所</label>
+            <NSelect
+              v-model:value="exchangeFilter"
+              :options="exchangeOptions"
+              placeholder="选择交易所"
+              size="small"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">产品类型</label>
+            <NSelect
+              v-model:value="instTypeFilter"
+              :options="instTypeOptions"
+              placeholder="选择产品类型"
+              size="small"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">保证金模式</label>
+            <NSelect
+              v-model:value="marginModeFilter"
+              :options="marginModeOptions"
+              placeholder="选择保证金模式"
+              size="small"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">平仓类型</label>
+            <NSelect
+              v-model:value="lastCloseTypeFilter"
+              :options="lastCloseTypeOptions"
+              placeholder="选择平仓类型"
+              size="small"
+            />
+          </div>
+        </div>
+      </NCard>
+    </div>
+
+    <!-- 数据展示区域 -->
+    <div class="data-section">
+      <NCard class="data-table-card" :bordered="false">
+        <template #header>
+          <div class="table-header">
+            <div class="table-title">
+              <span>持仓记录</span>
+              <NTag size="small" :bordered="false" class="result-count">
+                {{ filteredData.length }} 条记录
+              </NTag>
+            </div>
+          </div>
+        </template>
+
+        <NDataTable
+          :columns="columns"
+          :data="filteredData"
+          :loading="loading"
+          :pagination="mobilePagination"
+          :row-key="(row: any) => row.positionId"
+          :scroll-x="1800"
+          :single-line="false"
+          flex-height
+          striped
+          class="position-table"
         />
-      </div>
+      </NCard>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
+// 整体容器
 .history-position-container {
-  @apply flex flex-col h-full p-4;
-  gap: 16px;
+  @apply flex flex-col h-full;
+  padding: 20px;
+  gap: 20px;
+  background: var(--n-color-target);
+  min-height: 100vh;
 }
 
-// 统计卡片样式
-.stats-card {
-  .stats-header {
-    margin-bottom: 12px;
-  }
+// 统计概览区域 (占比: ~25%)
+.statistics-section {
+  flex: 0 0 auto;
 
-  .stat-item {
-    text-align: center;
-    padding: 8px;
-    border-radius: 8px;
-    background: var(--n-color);
+  .stats-overview {
+    background: linear-gradient(135deg, var(--n-color) 0%, var(--n-color-target) 100%);
     border: 1px solid var(--n-border-color);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
     transition: all 0.3s ease;
 
     &:hover {
-      border-color: var(--n-primary-color);
-      box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
     }
 
-    .stat-value {
-      font-size: 18px;
-      font-weight: 600;
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
+    .stats-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--n-divider-color);
 
-      &.profit {
-        color: #52c41a;
-      }
+      .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
 
-      &.loss {
-        color: #f5222d;
-      }
+        .title-section {
+          display: flex;
+          align-items: center;
+          gap: 12px;
 
-      .prefix {
-        font-size: 14px;
-      }
-    }
+          .title-icon {
+            font-size: 20px;
+            color: var(--n-primary-color);
+          }
 
-    .stat-label {
-      font-size: 12px;
-      color: var(--n-text-color-2);
-    }
-  }
-}
+          .section-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--n-text-color-1);
+          }
+        }
 
-// 筛选卡片样式
-.filter-card {
-  .n-space {
-    flex-wrap: wrap;
-  }
-}
+        .total-count {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 4px;
 
-// 持仓容器样式
-.positions-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+          .count-label {
+            font-size: 12px;
+            color: var(--n-text-color-3);
+          }
 
-  .empty-state {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 400px;
-  }
-
-  .positions-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-}
-
-// 持仓卡片样式
-.position-card {
-  border: 1px solid var(--n-border-color);
-  border-radius: 12px;
-  transition: all 0.3s ease;
-  overflow: hidden;
-
-  &:hover {
-    border-color: var(--n-primary-color);
-    box-shadow: 0 4px 16px rgba(24, 144, 255, 0.15);
-    transform: translateY(-2px);
-  }
-
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--n-divider-color);
-
-    .trading-pair {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-
-      .symbol {
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--n-text-color-1);
-      }
-
-      .inst-type-tag {
-        font-size: 10px;
+          .count-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--n-primary-color);
+          }
+        }
       }
     }
 
-    .position-side {
-      .n-tag {
-        font-weight: 500;
-      }
-    }
-  }
-
-  .price-section {
-    margin-bottom: 16px;
-
-    .price-row {
+    .metrics-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr 80px;
-      gap: 12px;
-    }
+      grid-template-columns: 2fr repeat(4, 1fr);
+      gap: 1px;
+      padding: 0;
+      background: var(--n-divider-color);
 
-    .price-item {
-      text-align: center;
-      padding: 8px;
-      background: var(--n-color-target);
-      border-radius: 6px;
+      .metric-item {
+        background: var(--n-color);
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transition: all 0.3s ease;
+        position: relative;
 
-      .label {
-        display: block;
-        font-size: 11px;
-        color: var(--n-text-color-3);
-        margin-bottom: 4px;
-      }
+        &:hover {
+          background: var(--n-color-target);
+          transform: translateY(-1px);
+        }
 
-      .value {
-        display: block;
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--n-text-color-1);
+        &.primary {
+          background: linear-gradient(135deg, var(--n-primary-color-hover) 0%, var(--n-primary-color) 100%);
+          color: white;
 
-        &.leverage {
-          color: var(--n-warning-color);
-          font-weight: 600;
+          &:hover {
+            background: linear-gradient(135deg, var(--n-primary-color) 0%, var(--n-primary-color-pressed) 100%);
+          }
+
+          .metric-label,
+          .metric-value,
+          .prefix {
+            color: white !important;
+          }
+        }
+
+        .metric-icon {
+          flex: 0 0 auto;
+
+          .icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+
+            &:hover {
+              transform: scale(1.05);
+            }
+
+            &.pnl {
+              &.profit {
+                background: rgba(82, 196, 26, 0.15);
+                color: #52c41a;
+                box-shadow: 0 0 0 1px rgba(82, 196, 26, 0.2);
+              }
+
+              &.loss {
+                background: rgba(245, 34, 45, 0.15);
+                color: #f5222d;
+                box-shadow: 0 0 0 1px rgba(245, 34, 45, 0.2);
+              }
+            }
+
+            &.success {
+              background: rgba(82, 196, 26, 0.15);
+              color: #52c41a;
+              box-shadow: 0 0 0 1px rgba(82, 196, 26, 0.2);
+            }
+
+            &.error {
+              background: rgba(245, 34, 45, 0.15);
+              color: #f5222d;
+              box-shadow: 0 0 0 1px rgba(245, 34, 45, 0.2);
+            }
+
+            &.info {
+              background: rgba(24, 144, 255, 0.15);
+              color: #1890ff;
+              box-shadow: 0 0 0 1px rgba(24, 144, 255, 0.2);
+            }
+
+            &.warning {
+              background: rgba(250, 173, 20, 0.15);
+              color: #faad14;
+              box-shadow: 0 0 0 1px rgba(250, 173, 20, 0.2);
+            }
+          }
+        }
+
+        .metric-content {
+          flex: 1;
+          min-width: 0;
+
+          .metric-label {
+            font-size: 12px;
+            color: var(--n-text-color-3);
+            margin-bottom: 4px;
+            font-weight: 500;
+          }
+
+          .metric-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--n-text-color-1);
+            display: flex;
+            align-items: baseline;
+            gap: 2px;
+            margin-bottom: 2px;
+
+            &.profit {
+              color: #52c41a;
+            }
+
+            &.loss {
+              color: #f5222d;
+            }
+
+            &.success {
+              color: #52c41a;
+            }
+
+            &.error {
+              color: #f5222d;
+            }
+
+            &.info {
+              color: #1890ff;
+            }
+
+            .prefix {
+              font-size: 14px;
+              font-weight: 600;
+            }
+          }
+
+          .metric-extra {
+            font-size: 11px;
+            color: var(--n-text-color-3);
+            font-weight: 500;
+          }
         }
       }
     }
   }
+}
 
-  .pnl-section {
-    margin-bottom: 16px;
-    padding: 12px;
-    background: var(--n-color-target);
-    border-radius: 8px;
+// 筛选控制区域 (占比: ~15%)
+.filter-section {
+  flex: 0 0 auto;
+
+  .filter-controls {
     border: 1px solid var(--n-border-color);
+    border-radius: 12px;
+    overflow: hidden;
 
-    .pnl-main {
+    .filter-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-    }
+      padding: 16px 20px;
+      background: var(--n-color-target);
+      border-bottom: 1px solid var(--n-divider-color);
 
-    .pnl-amount {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-
-      .n-icon {
-        font-size: 16px;
-
-        &.profit {
-          color: #52c41a;
-        }
-
-        &.loss {
-          color: #f5222d;
-        }
-      }
-
-      .amount {
-        font-size: 16px;
+      .filter-title {
+        margin: 0;
+        font-size: 14px;
         font-weight: 600;
-
-        &.profit {
-          color: #52c41a;
-        }
-
-        &.loss {
-          color: #f5222d;
-        }
-      }
-    }
-
-    .pnl-ratio {
-      font-size: 14px;
-      font-weight: 500;
-      padding: 4px 8px;
-      border-radius: 4px;
-      background: var(--n-color);
-
-      &.profit {
-        color: #52c41a;
-        background-color: rgba(82, 196, 26, 0.1);
-      }
-
-      &.loss {
-        color: #f5222d;
-        background-color: rgba(245, 34, 45, 0.1);
-      }
-    }
-  }
-
-  .additional-info {
-    margin-bottom: 16px;
-
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 8px;
-
-      &:last-child {
-        margin-bottom: 0;
-      }
-    }
-
-    .info-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 1;
-
-      .label {
-        font-size: 11px;
-        color: var(--n-text-color-3);
-        white-space: nowrap;
-      }
-
-      .value {
-        font-size: 12px;
-        font-weight: 500;
-
-        &.profit {
-          color: #52c41a;
-        }
-
-        &.loss {
-          color: #f5222d;
-        }
-      }
-
-      .n-tag {
-        font-size: 10px;
-        line-height: 1.2;
-        padding: 2px 6px;
-      }
-    }
-  }
-
-  .time-section {
-    padding-top: 12px;
-    border-top: 1px solid var(--n-divider-color);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-
-    .time-item {
-      .label {
-        display: block;
-        font-size: 10px;
-        color: var(--n-text-color-3);
-        margin-bottom: 2px;
-      }
-
-      .n-time {
-        font-size: 11px;
         color: var(--n-text-color-2);
       }
 
-      .no-data {
-        font-size: 11px;
-        color: var(--n-text-color-3);
+      .filter-actions {
+        display: flex;
+        gap: 8px;
+      }
+    }
+
+    .filter-controls-grid {
+      display: grid;
+      grid-template-columns: 2fr repeat(4, 1fr);
+      gap: 20px;
+      padding: 20px;
+      background: var(--n-color);
+
+      .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        .filter-label {
+          font-size: 12px;
+          color: var(--n-text-color-3);
+          font-weight: 500;
+          margin: 0;
+        }
       }
     }
   }
 }
 
-// 分页容器样式
-.pagination-container {
-  display: flex;
-  justify-content: center;
-  padding: 16px 0;
-  border-top: 1px solid var(--n-divider-color);
-  margin-top: auto;
+// 数据展示区域 (占比: ~60%)
+.data-section {
+  flex: 1;
+  min-height: 0;
+
+  .data-table-card {
+    height: 100%;
+    border: 1px solid var(--n-border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    .table-header {
+      padding: 16px 20px;
+      background: var(--n-color-target);
+      border-bottom: 1px solid var(--n-divider-color);
+
+      .table-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        span {
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--n-text-color-1);
+        }
+
+        .result-count {
+          background: var(--n-primary-color-hover);
+          color: var(--n-primary-color);
+          font-weight: 500;
+        }
+      }
+    }
+
+    :deep(.n-card__content) {
+      flex: 1;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .position-table {
+      flex: 1;
+
+      :deep(.n-data-table-wrapper) {
+        flex: 1;
+      }
+
+      :deep(.n-data-table-base-table-header) {
+        background: var(--n-color-target);
+      }
+
+      :deep(.n-data-table-th) {
+        font-weight: 600;
+        color: var(--n-text-color-2);
+        border-bottom: 1px solid var(--n-divider-color);
+      }
+
+      :deep(.n-data-table-td) {
+        border-bottom: 1px solid var(--n-divider-color);
+      }
+
+      :deep(.n-data-table-tr:hover .n-data-table-td) {
+        background: var(--n-color-target);
+      }
+    }
+  }
 }
 
 // 响应式设计
+@media (max-width: 1200px) {
+  .statistics-section {
+    .stats-overview .metrics-grid {
+      grid-template-columns: 1fr 1fr 1fr;
+
+      .metric-item:first-child {
+        grid-column: span 3;
+      }
+    }
+  }
+
+  .filter-section {
+    .filter-controls .filter-controls-grid {
+      grid-template-columns: repeat(3, 1fr);
+
+      .filter-group:first-child {
+        grid-column: span 3;
+      }
+    }
+  }
+}
+
 @media (max-width: 768px) {
-  .positions-grid {
-    grid-template-columns: 1fr;
+  .history-position-container {
+    padding: 12px;
+    gap: 16px;
   }
 
-  .filter-card {
-    .n-space {
-      > * {
-        flex: 1;
-        min-width: 120px;
+  .statistics-section {
+    .stats-overview {
+      .stats-header .header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .metrics-grid {
+        grid-template-columns: 1fr;
+
+        .metric-item {
+          padding: 16px;
+
+          &:first-child {
+            grid-column: span 1;
+          }
+        }
       }
     }
   }
 
-  .stats-card {
-    .n-grid {
-      grid-template-columns: repeat(2, 1fr) !important;
-
-      .n-grid-item:last-child {
-        grid-column: span 2;
+  .filter-section {
+    .filter-controls {
+      .filter-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
       }
-    }
-  }
 
-  .position-card {
-    .price-section .price-row {
-      grid-template-columns: 1fr 1fr;
+      .filter-controls-grid {
+        grid-template-columns: 1fr;
 
-      .price-item:last-child {
-        grid-column: span 2;
+        .filter-group:first-child {
+          grid-column: span 1;
+        }
       }
-    }
-
-    .additional-info .info-row {
-      flex-direction: column;
-      gap: 8px;
     }
   }
 }
@@ -883,33 +962,19 @@ onMounted(() => {
     gap: 12px;
   }
 
-  .positions-grid {
+  .statistics-section .stats-overview .metrics-grid .metric-item {
+    padding: 12px;
     gap: 12px;
-  }
 
-  .stats-card .n-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .position-card {
-    .card-header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
+    .metric-icon .icon-wrapper {
+      width: 40px;
+      height: 40px;
+      font-size: 16px;
     }
 
-    .price-section .price-row {
-      grid-template-columns: 1fr;
-    }
-
-    .pnl-section .pnl-main {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .time-section {
-      grid-template-columns: 1fr;
+    .metric-content .metric-value {
+      font-size: 16px;
     }
   }
-}</style>
+}
+</style>
