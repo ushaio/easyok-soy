@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { buildKLineParams } from '@/service/api/exchange/kline';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { dispose, init, version } from '@/components/klinecharts-v9';
 import type { Chart } from '@/components/klinecharts-v9';
 // 导入类型定义
@@ -13,6 +14,7 @@ import type {
   OverlayConfig
 } from './types';
 import { DEFAULT_OPTIONS } from './types';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { calculateKLineStats, transformKLineData, validateKLineData } from './utils';
 
 defineOptions({
@@ -99,7 +101,8 @@ const chartStyle = computed(() => ({
 }));
 
 // API数据请求方法
-async function fetchApiData(caller = 'unknown') {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function fetchApiData(_caller = 'unknown') {
   if (!props.reqApi || !props.reqParam) {
     console.warn('❌ 未提供API请求函数或参数');
     return null;
@@ -107,18 +110,11 @@ async function fetchApiData(caller = 'unknown') {
 
   // 防止重复请求
   if (state.isLoadingData) {
-    console.warn(`⚠️ 数据正在加载中，跳过重复请求 (caller: ${caller})`);
     return null;
   }
 
   state.isLoadingData = true;
   try {
-    console.log('🔄 开始请求K线数据', {
-      caller,
-      reqParam: props.reqParam,
-      timestamp: Date.now()
-    });
-
     // 调用父组件传递的API方法
     let response;
     if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
@@ -132,23 +128,14 @@ async function fetchApiData(caller = 'unknown') {
         limit
       });
 
-      console.log('🔧 构建的K线参数:', klineParams);
       response = await props.reqApi(exchangeCode, klineParams);
     } else {
       // 支持其他格式：直接传递参数
       response = await props.reqApi(props.reqParam);
     }
 
-    console.log('📡 API响应数据:', response);
-
     // 处理API响应数据
     const klineData = processApiResponse(response);
-
-    console.log('✅ K线数据处理完成:', {
-      count: klineData.length,
-      firstItem: klineData[0],
-      lastItem: klineData[klineData.length - 1]
-    });
 
     return klineData;
   } catch (error: any) {
@@ -204,10 +191,8 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
         ...(before && { before })
       });
 
-      console.log(`🔧 预加载最终API参数:`, klineParams);
       apiResponse = await props.reqApi(exchangeCode, klineParams);
     } else {
-      console.log(`🔧 预加载直接API参数:`, apiParams);
       apiResponse = await props.reqApi(apiParams);
     }
 
@@ -225,7 +210,6 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
 
       if (validData.length > 0) {
         state.preloadCache[type] = validData;
-        console.log(`✨ 预加载${type === 'forward' ? '历史' : '更新'}数据完成: ${validData.length} 条`);
       }
     }
   } catch (error) {
@@ -251,24 +235,11 @@ function checkPreloadTrigger(visibleRange: any) {
   const visibleCount = to - from;
   const preloadThreshold = Math.max(Math.min(visibleCount * 0.2, 30), 10); // 预加载阈值：在10-30之间
 
-  console.log('🔍 预加载检查:', {
-    from,
-    to,
-    totalDataCount,
-    visibleCount,
-    preloadThreshold,
-    forwardStatus: state.preloadStatus.forward,
-    backwardStatus: state.preloadStatus.backward,
-    hasForwardCache: Boolean(state.preloadCache.forward),
-    hasBackwardCache: Boolean(state.preloadCache.backward)
-  });
-
   // 检查是否接近左边界（需要预加载历史数据）
   if (from <= preloadThreshold && !state.preloadStatus.forward && !state.preloadCache.forward) {
     const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[0]; // 最早的数据
-      console.log('🚀 触发历史数据预加载, boundary:', new Date(boundaryData.timestamp).toLocaleString());
       preloadData('forward', boundaryData);
     }
   }
@@ -278,7 +249,6 @@ function checkPreloadTrigger(visibleRange: any) {
     const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[dataList.length - 1]; // 最新的数据
-      console.log('🚀 触发更新数据预加载, boundary:', new Date(boundaryData.timestamp).toLocaleString());
       preloadData('backward', boundaryData);
     }
   }
@@ -426,8 +396,6 @@ async function initChart() {
   }
 
   try {
-    console.log('🚀 Initializing MyKLineChartV9, version:', version());
-
     // 合并默认配置和用户配置
     const mergedOptions = { ...DEFAULT_OPTIONS, ...props.options };
 
@@ -616,8 +584,6 @@ async function loadData(data: KLineDataItem[] | any[]) {
   if (!chartInstance.value || !data || data.length === 0) return;
 
   try {
-    console.log('📊 Loading data, count:', data.length);
-
     // 检查数据是否已经是转换后的格式
     const isTransformed = data.length > 0 && typeof data[0] === 'object' && 'timestamp' in data[0];
 
@@ -626,11 +592,8 @@ async function loadData(data: KLineDataItem[] | any[]) {
     if (isTransformed) {
       // 数据已经转换过，直接使用
       processedData = data as KLineDataItem[];
-      console.log('📊 Using pre-transformed data');
     } else {
       // 原始数据，需要验证和转换
-      console.log('📊 Processing raw data...');
-
       // 数据验证
       const validation = validateKLineData(data);
       if (!validation.isValid) {
@@ -640,19 +603,12 @@ async function loadData(data: KLineDataItem[] | any[]) {
 
       // 数据转换
       processedData = transformKLineData(data);
-
-      // 打印统计信息
-      const stats = calculateKLineStats(processedData);
-      console.log('📊 K-line data stats:', stats);
     }
 
     // 应用数据到图表
-    // 初始加载时，如果启用了loadMore功能，则表示可能有更多数据可以加载
-    // 但这会在setLoadDataCallback中处理，这里设置为true启用加载机制
     chartInstance.value.applyNewData(processedData, props.loadMore);
     state.isDataLoaded = true;
     emit('dataLoaded', processedData);
-    console.log('✅ Data loaded successfully');
   } catch (error) {
     console.error('❌ Failed to load data:', error);
     throw error;
@@ -676,26 +632,13 @@ async function createIndicators() {
 
   for (const indicator of props.indicators) {
     try {
-      console.log(`📊 正在创建指标: ${indicator.name}`, {
-        hasPaneOptions: Boolean(indicator.paneOptions),
-        paneOptions: indicator.paneOptions,
-        calcParams: indicator.calcParams,
-        series: (indicator as any).series,
-        expectedPane: indicator.paneOptions ? '副图(新面板)' : '主图(candle_pane)'
-      });
-
       const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions || null);
 
       if (paneId) {
         state.currentIndicators.set(indicator.name, paneId);
         emit('indicatorCreated', { name: indicator.name, paneId });
-        console.log(`✅ 指标创建成功: ${indicator.name} -> ${paneId}`, {
-          isMainPane: paneId === 'candle_pane',
-          paneType: paneId === 'candle_pane' ? '主图面板' : '副图面板',
-          paneId
-        });
       } else {
-        console.warn(`⚠️ 指标创建失败: ${indicator.name} - paneId 为空`);
+        console.warn(`⚠️ 指标创建失败: ${indicator.name}`);
       }
 
       // 覆盖指标配置
@@ -712,7 +655,6 @@ async function createIndicators() {
         if (indicator.visible !== undefined) override.visible = indicator.visible;
 
         chartInstance.value.overrideIndicator(override, paneId);
-        console.log(`🔧 指标配置覆盖: ${indicator.name}`, override);
       }
     } catch (error) {
       console.error(`❌ Failed to create indicator ${indicator.name}:`, error);
@@ -753,7 +695,7 @@ function subscribeEvents() {
 
   // 缩放事件
   if (events.onZoom) {
-    chart.subscribeAction('onZoom', data => {
+    chart.subscribeAction('onZoom', (data: any) => {
       events.onZoom?.(data);
       emit('zoom', data);
     });
@@ -819,16 +761,8 @@ function subscribeEvents() {
 
 // 处理加载更多数据的内部逻辑
 async function handleLoadMoreData(params: any) {
-  console.log('📈 组件内部处理加载更多数据:', {
-    type: params.type,
-    hasCallback: Boolean(params.callback),
-    hasData: Boolean(params.data),
-    boundaryData: params.data
-  });
-
   // 如果没有提供API接口，则发射事件给父组件处理（向后兼容）
   if (!props.reqApi || !props.reqParam) {
-    console.log('⚠️ 未提供API接口，发射loadMoreData事件给父组件');
     emit('loadMoreData', params);
     return;
   }

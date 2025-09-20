@@ -220,21 +220,12 @@ const createIndicatorConfig = (indicatorName: string): IndicatorConfig => {
       dragEnabled: true,
       position: 'bottom'
     };
-    console.log(`📊 副图指标${indicatorName}：添加paneOptions，将创建新面板`);
   } else if (isMainChartIndicator) {
     // 主图指标明确不设置paneOptions，确保在candle_pane创建
-    console.log(`📊 主图指标${indicatorName}：无paneOptions，将在candle_pane创建`);
   } else {
     // 未分类的指标，按名称默认处理
     console.warn(`⚠️ 未分类指标${indicatorName}，按默认逻辑处理`);
   }
-
-  console.log(`📊 指标配置创建完成: ${indicatorName}`, {
-    isMainChart: isMainChartIndicator,
-    isSubChart: isSubChartIndicator,
-    hasPaneOptions: Boolean(config.paneOptions),
-    finalConfig: config
-  });
 
   return config;
 };

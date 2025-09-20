@@ -168,7 +168,6 @@ const handleXAxisChange = (value: boolean) => {
 
 const handleThemeToggle = () => {
   const newTheme = themeConfig.value === 'dark' ? 'light' : 'dark';
-  console.log(`🎨 K线图V9主题切换，切换到: ${newTheme}`);
 
   // 只更新K线图内部主题状态，不影响全局
   themeConfig.value = newTheme;
@@ -187,7 +186,6 @@ const handleThemeToggle = () => {
 
 // 处理导出图表
 const handleExportChart = () => {
-  console.log('📷 导出K线图V9');
   emit('chart-action', 'exportChart');
 };
 
@@ -263,7 +261,6 @@ const loadPersistedConfig = () => {
     xAxisConfig.value = savedConfig.xAxis;
 
     if (savedTheme) {
-      console.log(`🎨 从存储恢复K线图V9主题: ${savedTheme}`);
       themeConfig.value = savedTheme;
       emit('theme-change', savedTheme);
       emit('chart-action', `theme-${savedTheme}`);

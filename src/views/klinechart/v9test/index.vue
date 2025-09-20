@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import { CheckCircleOutlined } from '@vicons/antd';
 import {
@@ -111,14 +111,12 @@ const currentSymbol = computed(() => {
 
 // 计算属性 - API请求参数（提供给组件的基础参数）
 const apiParams = computed(() => {
-  const params = {
+  return {
     exchangeCode: filterState.exchangeCode,
     symbol: currentSymbol.value,
     timeframe: filterState.timeframe,
     limit: filterState.limit
   };
-  console.log('🔧 apiParams 计算属性被调用:', params);
-  return params;
 });
 
 // 简化后的操作方法 - 不再需要复杂的数据管理
@@ -136,6 +134,7 @@ const resetFilters = () => {
   filterState.limit = 500;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const handleExchangeChange = () => {
   const defaultSymbol = POPULAR_SYMBOLS[filterState.exchangeCode][0];
   filterState.symbol = defaultSymbol;
@@ -144,65 +143,27 @@ const handleExchangeChange = () => {
 };
 
 // 图表事件处理
-const handleChartReady = (chart: any) => {
-  console.log('🚀 Chart ready:', chart);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const handleChartReady = (_chart: any) => {
   message.success('图表初始化完成');
 };
 
 const handleDataLoaded = (data: KLineDataItem[]) => {
-  console.log('📊 Chart data loaded, count:', data.length);
   message.info(`已加载 ${data.length} 条K线数据`);
 };
 
 // 处理时间周期切换事件
 const handlePeriodChange = (period: string) => {
-  console.log('🔄 时间周期切换:', filterState.timeframe, '->', period);
   filterState.timeframe = period;
   message.info(`时间周期已切换到 ${period}`);
 };
 
-// 监听交易所变化
-watch(() => filterState.exchangeCode, handleExchangeChange);
-
 // 组件挂载时不需要手动加载数据，组件会自动处理
 onMounted(() => {
-  console.log('🚀 v9test页面挂载完成，等待组件自动加载数据...', {
-    apiParams: apiParams.value,
-    hasApi: Boolean(fetchHistoryCandles),
-    hasParams: Boolean(apiParams.value),
-    exchangeCode: filterState.exchangeCode,
-    symbol: filterState.symbol,
-    timeframe: filterState.timeframe,
-    timestamp: Date.now(),
-    component: 'v9test'
-  });
-
-  // 额外检查 - 确保页面加载日志能看到
-  setTimeout(() => {
-    console.log('🔍 延迟检查：页面已加载，组件应该开始初始化...');
-    console.log('🔍 检查组件引用:', chartRef.value ? '组件引用存在' : '组件引用为空');
-    console.log('🔍 检查API函数:', typeof fetchHistoryCandles === 'function' ? 'API函数存在' : 'API函数不存在');
-  }, 100);
-
-  // 再次延迟检查
-  setTimeout(() => {
-    console.log('🔍 1秒后检查：组件是否已初始化...');
-    if (chartRef.value) {
-      console.log('✅ 组件引用存在，类型:', typeof chartRef.value);
-    } else {
-      console.log('❌ 组件引用仍为空，可能渲染有问题');
-    }
-  }, 1000);
+  // 组件会自动处理数据加载
 });
 
-// 添加生命周期监控
-onBeforeUnmount(() => {
-  console.log('⚠️ v9test页面即将卸载');
-});
 
-onUnmounted(() => {
-  console.log('🔚 v9test页面已卸载');
-});
 </script>
 
 <template>
