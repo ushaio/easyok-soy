@@ -1109,7 +1109,8 @@ watch(
     // 只有图表已初始化且参数确实发生变化时才重新加载数据
     const paramsChanged = oldReqApi !== newReqApi || JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
 
-    if (state.isInitialized && paramsChanged && oldReqParam !== undefined) {
+    // 避免初始化时的重复请求：只有当数据已加载且参数确实变化时才重新请求
+    if (state.isInitialized && state.isDataLoaded && paramsChanged && oldReqParam !== undefined) {
       console.log('🔄 API参数变化，重新加载数据...', {
         oldParam: oldReqParam,
         newParam: newReqParam
@@ -1126,6 +1127,14 @@ watch(
       } catch (error) {
         console.error('❌ API参数变化时数据加载失败:', error);
       }
+    } else {
+      console.log('📋 跳过API参数监听，原因:', {
+        isInitialized: state.isInitialized,
+        isDataLoaded: state.isDataLoaded,
+        paramsChanged,
+        oldParamExists: oldReqParam !== undefined,
+        message: '避免初始化时的重复请求'
+      });
     }
   },
   { deep: true, immediate: false } // 不在初始化时立即触发，避免与initChart冲突
