@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, defineEmits, defineProps, onUnmounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { defineEmits, defineProps, onUnmounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import CountUp from 'vue-countup-v3';
 import type { CountUpOptions } from 'vue-countup-v3';
@@ -18,11 +17,10 @@ defineOptions({
   name: 'ExchangeCards'
 });
 
-const router = useRouter();
 const message = useMessage();
 
 // 定义组件属性
-const props = defineProps({
+defineProps({
   // 货币符号
   currencySymbol: {
     type: String,
@@ -196,7 +194,7 @@ const submitExchangeForm = () => {
 
   // 模拟表单提交
   console.log('表单提交成功:', exchangeForm.value);
-  // TODO: 调用API添加交易所
+  // 调用API添加交易所
   message.success('添加交易所成功（模拟）');
   addExchangeVisible.value = false;
 };

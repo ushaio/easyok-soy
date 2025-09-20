@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { debounce } from 'lodash-es';
@@ -7,7 +7,7 @@ import CountUp from 'vue-countup-v3';
 import type { CountUpOptions } from 'vue-countup-v3';
 import { ArrowDownOutlined, ArrowUpOutlined, EyeInvisibleOutlined, EyeOutlined, RetweetOutlined } from '@vicons/antd';
 import { getExchangeAssetValuation } from '@/service/api/exchange/okxAsset';
-import { useAppStore } from '@/store/modules/app';
+
 // 导入划转对话框
 import TransferDialog from '../exchange/modules/transfer-dialog.vue';
 // 导入公告卡片组件
@@ -22,7 +22,6 @@ import FunctionButtons from './modules/FunctionButtons.vue';
 
 // 使用Naive UI的消息组件
 const message = useMessage();
-const appStore = useAppStore();
 const router = useRouter();
 const route = useRoute();
 
@@ -30,7 +29,6 @@ const route = useRoute();
 const loading = ref(true);
 const refreshing = ref(false);
 const isAssetVisible = ref(true); // 控制资产显示/隐藏
-const showCurrencySelector = ref(false); // 控制货币选择下拉菜单显示
 // 控制划转浮窗显示
 const isTransferModalVisible = ref(false);
 const currency = ref('USDT');
@@ -68,7 +66,6 @@ const currencySymbol = computed(() => {
 
 const timeframe = ref('7d');
 const portfolioType = ref('all');
-const language = ref('zh');
 const exchangeCode = ref('okx');
 
 // 定义countup配置项
@@ -117,6 +114,171 @@ const tradingWallet = ref(0); // 交易钱包
 const classicWallet = ref(0); // 经典钱包
 const earnWallet = ref(0); // 赚币钱包
 
+// 检查请求是否应该执行
+const shouldSkipRequest = (isManualRefresh: boolean, now: number): boolean => {
+  if (!isPageActive.value) {
+    console.log('[资产API] 页面未激活，跳过资产请求');
+    return true;
+  }
+
+  if (isRequestPending) {
+    console.log('[资产API] 跳过重复的资产请求，已有请求正在进行中');
+    return true;
+  }
+
+  if (!isManualRefresh && now - lastRequestTime.value < MIN_REQUEST_INTERVAL) {
+    console.log(`[资产API] 请求过于频繁，跳过本次请求，距上次请求仅${now - lastRequestTime.value}ms`);
+    return true;
+  }
+
+  return false;
+};
+
+// 更新钱包详情数据
+const updateWalletDetails = (details: any) => {
+  fundingWallet.value = Number.parseFloat(details.funding || '0');
+  tradingWallet.value = Number.parseFloat(details.trading || '0');
+  classicWallet.value = Number.parseFloat(details.classic || '0');
+  earnWallet.value = Number.parseFloat(details.earn || '0');
+
+  console.log('提取钱包详情数据:', {
+    资金钱包: fundingWallet.value,
+    交易钱包: tradingWallet.value,
+    经典钱包: classicWallet.value,
+    赚币钱包: earnWallet.value
+  });
+};
+
+// 解析API响应数据
+const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string } => {
+  if (!res || typeof res !== 'object') {
+    return { success: false, errorMsg: '无效的响应数据' };
+  }
+
+  // 处理新的欧易API结构
+  if (res.data?.code === '0' && Array.isArray(res.data.data) && res.data.data.length > 0) {
+    const totalBalStr = res.data.data[0].totalBal;
+    if (totalBalStr) {
+      const assetData = Number.parseFloat(totalBalStr);
+      console.log('从apiData.data[0].totalBal中提取资产总额:', assetData);
+
+      // 提取钱包详情数据
+      const details = res.data.data[0].details;
+      if (details) {
+        updateWalletDetails(details);
+      }
+
+      return { success: true, assetData };
+    }
+  }
+
+  // 处理旧格式
+  if (res.code === 200) {
+    const assetData = res.data?.totalAsset || 0;
+    console.log('从res.data中提取totalAsset:', assetData);
+    return { success: true, assetData };
+  }
+
+  // 直接数据格式
+  if (res.totalAsset !== undefined) {
+    const assetData = res.totalAsset || 0;
+    console.log('直接从res中提取totalAsset:', assetData);
+    return { success: true, assetData };
+  }
+
+  const errorMsg = res.msg || '资产数据获取失败';
+  return { success: false, errorMsg };
+};
+
+// 更新资产数据和变化值
+const updateAssetData = (currentOkxAsset: number) => {
+  console.log('处理前 previousOkxAsset.value:', previousOkxAsset.value);
+  console.log('当前资产 currentOkxAsset:', currentOkxAsset);
+
+  // 初始化或计算欧易资产变化
+  if (previousOkxAsset.value === 0) {
+    previousOkxAsset.value = currentOkxAsset;
+  }
+  okxAssetChange.value = (currentOkxAsset / previousOkxAsset.value - 1) * 100;
+  previousOkxAsset.value = currentOkxAsset;
+
+  // 更新欧易资产UI值
+  previousOkxAssetValue.value = okxAssetValue.value || currentOkxAsset;
+  okxAssetValue.value = currentOkxAsset;
+  console.log('更新后 okxAssetValue.value:', okxAssetValue.value);
+
+  // 更新总资产数据（目前只有欧易）
+  const currentAsset = currentOkxAsset;
+  if (previousAsset.value === 0) {
+    previousAsset.value = currentAsset;
+  }
+  assetChange.value = (currentAsset / previousAsset.value - 1) * 100;
+  previousAsset.value = currentAsset;
+
+  // 更新总资产UI值
+  previousTotalAssetValue.value = totalAssetValue.value || currentAsset;
+  totalAssetValue.value = currentAsset;
+  console.log('更新后 totalAssetValue.value:', totalAssetValue.value);
+
+  lastUpdateTime.value = new Date().toLocaleTimeString();
+};
+
+// 重置请求状态
+const resetRequestState = (loadingState = false) => {
+  setTimeout(() => {
+    loading.value = loadingState;
+    isRequestPending = false;
+    console.log(`[资产API] 请求状态重置完成 - 时间戳:${Date.now()}`);
+  }, 100);
+};
+
+// 获取总资产估值
+const fetchAssetValuation = async (isManualRefresh = false) => {
+  const now = Date.now();
+
+  // 检查是否应该跳过请求
+  if (shouldSkipRequest(isManualRefresh, now)) {
+    return false;
+  }
+
+  // 更新请求状态
+  lastRequestTime.value = now;
+  console.log(`[资产API] 开始请求资产数据 - 时间戳:${now}`);
+  isRequestPending = true;
+
+  if (isManualRefresh) {
+    loading.value = true;
+  }
+
+  try {
+    // 调用API获取资产数据
+    const res = await getExchangeAssetValuation(currency.value, exchangeCode.value);
+
+    // 解析响应数据
+    const { success, assetData, errorMsg } = parseApiResponse(res);
+    console.log('最终解析的资产数据:', assetData);
+
+    if (success && assetData !== undefined) {
+      // 更新资产数据
+      updateAssetData(assetData);
+      resetRequestState(false);
+      return true;
+    }
+
+    // 处理失败情况
+    message.error(errorMsg || '资产数据获取失败');
+    resetRequestState(false);
+    console.log(`[资产API] 请求失败 - 时间戳:${Date.now()}`);
+    return false;
+  } catch (error) {
+    console.error('[资产API] 获取资产估值失败:', error);
+    message.error('数据获取失败，请稍后重试');
+    resetRequestState(false);
+    console.log(`[资产API] 请求异常 - 时间戳:${Date.now()}`);
+    return false;
+  }
+};
+
 // 防抖处理的手动刷新函数
 const handleManualRefresh = debounce(async () => {
   if (refreshing.value || isRequestPending) return;
@@ -133,184 +295,6 @@ const handleManualRefresh = debounce(async () => {
   }
 }, 500);
 
-// 获取总资产估值
-const fetchAssetValuation = async (isManualRefresh = false) => {
-  // 记录当前时间戳
-  const now = Date.now();
-
-  // 检查页面是否激活，若未激活则不请求
-  if (!isPageActive.value) {
-    console.log('[资产API] 页面未激活，跳过资产请求');
-    return false; // 返回false表示请求未执行
-  }
-
-  // 如果已经有请求在进行中，则跳过
-  if (isRequestPending) {
-    console.log('[资产API] 跳过重复的资产请求，已有请求正在进行中');
-    return false; // 返回false表示请求未执行
-  }
-
-  // 如果非手动刷新，检查是否满足最小请求间隔
-  if (!isManualRefresh && now - lastRequestTime.value < MIN_REQUEST_INTERVAL) {
-    console.log(`[资产API] 请求过于频繁，跳过本次请求，距上次请求仅${now - lastRequestTime.value}ms`);
-    return false;
-  }
-
-  // 更新最后请求时间
-  lastRequestTime.value = now;
-
-  // 标记请求开始 - 使用原子操作避免竞态条件
-  console.log(`[资产API] 开始请求资产数据 - 时间戳:${now}`);
-  isRequestPending = true;
-
-  try {
-    // 设置加载状态但不重新渲染整个结构
-    if (isManualRefresh) {
-      loading.value = true;
-    }
-
-    // 调用真实API获取欧易资产
-    const res = await getExchangeAssetValuation(currency.value, exchangeCode.value);
-
-    // 在此处统一处理响应，兼容不同的API响应格式
-    let assetData;
-    let success = true;
-
-    if (typeof res === 'object' && res !== null) {
-      // 检查是否有data对象，适配实际API返回的嵌套结构
-      if (res.data && typeof res.data === 'object') {
-        const apiData = res.data;
-
-        // 检查是否是新的欧易API结构
-        if ('code' in apiData && typeof apiData.code === 'string') {
-          // API返回code为"0"表示成功
-          success = apiData.code === '0';
-
-          if (success && Array.isArray(apiData.data) && apiData.data.length > 0) {
-            // 从data[0].totalBal中获取总资产
-            const totalBalStr = apiData.data[0].totalBal;
-            if (totalBalStr) {
-              assetData = Number.parseFloat(totalBalStr);
-              console.log('从apiData.data[0].totalBal中提取资产总额:', assetData);
-            }
-
-            // 提取钱包详情数据
-            const details = apiData.data[0].details;
-            if (details) {
-              fundingWallet.value = Number.parseFloat(details.funding || '0');
-              tradingWallet.value = Number.parseFloat(details.trading || '0');
-              classicWallet.value = Number.parseFloat(details.classic || '0');
-              earnWallet.value = Number.parseFloat(details.earn || '0');
-
-              console.log('提取钱包详情数据:', {
-                资金钱包: fundingWallet.value,
-                交易钱包: tradingWallet.value,
-                经典钱包: classicWallet.value,
-                赚币钱包: earnWallet.value
-              });
-            }
-          }
-        } else if ('code' in res && typeof res.code === 'number') {
-          // 兼容旧格式
-          success = res.code === 200;
-          assetData = (res.data as any)?.totalAsset || 0;
-          console.log('从res.data中提取totalAsset:', assetData);
-        } else {
-          // 直接作为数据处理
-          assetData = (res as any)?.totalAsset || 0;
-          console.log('直接从res中提取totalAsset:', assetData);
-        }
-      }
-    }
-
-    console.log('最终解析的资产数据:', assetData);
-
-    if (success && assetData !== undefined) {
-      const currentOkxAsset = assetData;
-
-      console.log('处理前 previousOkxAsset.value:', previousOkxAsset.value);
-      console.log('当前资产 currentOkxAsset:', currentOkxAsset);
-
-      // 保存当前值以计算变化
-      if (previousOkxAsset.value === 0) {
-        previousOkxAsset.value = currentOkxAsset;
-      }
-
-      // 计算变化值
-      okxAssetChange.value = (currentOkxAsset / previousOkxAsset.value - 1) * 100;
-      previousOkxAsset.value = currentOkxAsset;
-
-      // 更新数值用于动画 - 先保存上一次的值
-      previousOkxAssetValue.value = okxAssetValue.value || currentOkxAsset;
-      okxAssetValue.value = currentOkxAsset;
-
-      console.log('更新后 okxAssetValue.value:', okxAssetValue.value);
-
-      // 总资产就是欧易资产（目前只有欧易）
-      const currentAsset = currentOkxAsset;
-
-      // 保存总资产当前值以计算变化
-      if (previousAsset.value === 0) {
-        previousAsset.value = currentAsset;
-      }
-
-      // 计算总资产变化值
-      assetChange.value = (currentAsset / previousAsset.value - 1) * 100;
-      previousAsset.value = currentAsset;
-
-      // 更新总资产UI - 先保存上一次的值用于动画起点
-      previousTotalAssetValue.value = totalAssetValue.value || currentAsset;
-      totalAssetValue.value = currentAsset;
-
-      console.log('更新后 totalAssetValue.value:', totalAssetValue.value);
-
-      lastUpdateTime.value = new Date().toLocaleTimeString();
-
-      // 请求完成，确保重置标记
-      setTimeout(() => {
-        loading.value = false;
-        isRequestPending = false;
-        console.log(`[资产API] 请求状态重置完成 - 时间戳:${Date.now()}`);
-      }, 100);
-
-      return true; // 请求成功
-    }
-    const errorMsg = typeof res === 'object' && res !== null && 'msg' in res ? (res as any).msg : '资产数据获取失败';
-    message.error(errorMsg);
-    loading.value = false;
-
-    // 即使请求失败也要重置状态
-    isRequestPending = false;
-    console.log(`[资产API] 请求失败 - 时间戳:${Date.now()}`);
-    return false; // 请求失败
-  } catch (error) {
-    console.error('[资产API] 获取资产估值失败:', error);
-    message.error('数据获取失败，请稍后重试');
-    loading.value = false;
-
-    // 发生异常时也要重置状态
-    isRequestPending = false;
-    console.log(`[资产API] 请求异常 - 时间戳:${Date.now()}`);
-    return false; // 请求异常
-  }
-};
-
-// 页面可见性变化处理
-const handleVisibilityChange = () => {
-  if (document.hidden) {
-    // 页面不可见时，设置为较长的轮询间隔
-    currentPollingInterval.value = HIDDEN_POLLING_INTERVAL;
-    // 不需要重启轮询，下一次轮询将使用新的间隔
-  } else {
-    // 页面可见时，设置为较短的轮询间隔并立即刷新一次
-    currentPollingInterval.value = VISIBLE_POLLING_INTERVAL;
-    if (isPageActive.value && isPolling.value) {
-      // 如果处于活跃状态，则立即请求一次数据
-      fetchAndScheduleNext();
-    }
-  }
-};
-
 // 单次请求并安排下一次请求（递归）
 const fetchAndScheduleNext = async () => {
   if (!isPageActive.value || !isPolling.value) {
@@ -326,7 +310,7 @@ const fetchAndScheduleNext = async () => {
   }
 
   console.log(`[资产轮询] 执行资产查询... - 时间戳:${Date.now()}`);
-  const success = await fetchAssetValuation();
+  await fetchAssetValuation();
 
   // 无论请求成功与否，都安排下一次请求，除非轮询已停止
   if (isPolling.value && isPageActive.value) {
@@ -356,16 +340,6 @@ const startAssetPolling = () => {
   fetchAndScheduleNext();
 };
 
-// 重启轮询（用于改变间隔时）
-const restartPolling = () => {
-  stopAssetPolling();
-
-  // 增加小延迟确保旧轮询已完全停止
-  setTimeout(() => {
-    startAssetPolling();
-  }, 100);
-};
-
 // 停止轮询
 const stopAssetPolling = () => {
   console.log(`[资产轮询] 停止资产轮询 - 时间戳:${Date.now()}`);
@@ -374,6 +348,22 @@ const stopAssetPolling = () => {
   if (assetPollingTimer !== null) {
     clearTimeout(assetPollingTimer);
     assetPollingTimer = null;
+  }
+};
+
+// 页面可见性变化处理
+const handleVisibilityChange = () => {
+  if (document.hidden) {
+    // 页面不可见时，设置为较长的轮询间隔
+    currentPollingInterval.value = HIDDEN_POLLING_INTERVAL;
+    // 不需要重启轮询，下一次轮询将使用新的间隔
+  } else {
+    // 页面可见时，设置为较短的轮询间隔并立即刷新一次
+    currentPollingInterval.value = VISIBLE_POLLING_INTERVAL;
+    if (isPageActive.value && isPolling.value) {
+      // 如果处于活跃状态，则立即请求一次数据
+      fetchAndScheduleNext();
+    }
   }
 };
 
@@ -431,11 +421,6 @@ watch(
   { immediate: true } // 立即执行一次，初始化页面状态
 );
 
-// 处理对话框点击
-const handleDialogClick = (event: Event) => {
-  event.stopPropagation();
-};
-
 // 跳转到欧易详情页面
 const navigateToOkxDetail = () => {
   router.push('/okx/position');
@@ -443,34 +428,18 @@ const navigateToOkxDetail = () => {
 
 // 划转相关参数
 const transferSource = ref('funding');
-const transferTarget = ref('trading');
 const transferAmount = ref<number>(0);
-const transferLoading = ref(false);
-
-// 划转相关函数在ExchangeCards组件中实现
 
 // 显示划转浮窗
 const showTransferModal = () => {
   isTransferModalVisible.value = true;
 };
 
-// 执行资金划转
-const transferFunds = () => {
-  transferLoading.value = true;
-
-  // 模拟API调用延迟
-  setTimeout(() => {
-    transferLoading.value = false;
-    message.success('划转成功');
-    isTransferModalVisible.value = false;
-  }, 1000);
-};
-
 // 删除交易所API接口
-const deleteExchangeAPI = (exchangeCode: string) => {
-  // TODO: 实现删除交易所API的逻辑
-  console.log('删除交易所API', exchangeCode);
-  message.success(`删除${exchangeCode}接口成功（模拟）`);
+const deleteExchangeAPI = (code: string) => {
+  // 实现删除交易所API的逻辑
+  console.log('删除交易所API', code);
+  message.success(`删除${code}接口成功（模拟）`);
 };
 
 // 窗口调整大小处理
