@@ -83,12 +83,12 @@ const state = reactive({
   currentOverlays: new Set<string>(),
   // 预加载相关状态
   preloadCache: {
-    forward: null as KLineDataItem[] | null,  // 前向预加载缓存
-    backward: null as KLineDataItem[] | null, // 后向预加载缓存
+    forward: null as KLineDataItem[] | null, // 前向预加载缓存
+    backward: null as KLineDataItem[] | null // 后向预加载缓存
   },
   preloadStatus: {
-    forward: false,  // 是否正在预加载前向数据
-    backward: false, // 是否正在预加载后向数据
+    forward: false, // 是否正在预加载前向数据
+    backward: false // 是否正在预加载后向数据
   }
 });
 
@@ -232,31 +232,50 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
   }
 }
 
-// 检查是否需要预加载
+// 检查是否需要预加载 - 优化触发条件
 function checkPreloadTrigger(visibleRange: any) {
-  if (!props.loadMore) return;
+  // 只在启用loadMore且数据已加载时进行预加载检查
+  if (!props.loadMore || !state.isDataLoaded || !chartInstance.value) {
+    return;
+  }
 
-  const totalDataCount = chartInstance.value?.getDataList()?.length || 0;
-  if (totalDataCount === 0) return;
+  const totalDataCount = chartInstance.value.getDataList()?.length || 0;
+  if (totalDataCount === 0) {
+    return;
+  }
 
   const { from, to } = visibleRange;
   const visibleCount = to - from;
-  const preloadThreshold = Math.min(visibleCount * 0.3, 50); // 预加载阈值：可视区域30%或50条数据
+  const preloadThreshold = Math.max(Math.min(visibleCount * 0.2, 30), 10); // 预加载阈值：在10-30之间
+
+  console.log('🔍 预加载检查:', {
+    from,
+    to,
+    totalDataCount,
+    visibleCount,
+    preloadThreshold,
+    forwardStatus: state.preloadStatus.forward,
+    backwardStatus: state.preloadStatus.backward,
+    hasForwardCache: Boolean(state.preloadCache.forward),
+    hasBackwardCache: Boolean(state.preloadCache.backward)
+  });
 
   // 检查是否接近左边界（需要预加载历史数据）
   if (from <= preloadThreshold && !state.preloadStatus.forward && !state.preloadCache.forward) {
-    const dataList = chartInstance.value?.getDataList();
+    const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[0]; // 最早的数据
+      console.log('🚀 触发历史数据预加载, boundary:', new Date(boundaryData.timestamp).toLocaleString());
       preloadData('forward', boundaryData);
     }
   }
 
   // 检查是否接近右边界（需要预加载更新数据）
   if (to >= totalDataCount - preloadThreshold && !state.preloadStatus.backward && !state.preloadCache.backward) {
-    const dataList = chartInstance.value?.getDataList();
+    const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[dataList.length - 1]; // 最新的数据
+      console.log('🚀 触发更新数据预加载, boundary:', new Date(boundaryData.timestamp).toLocaleString());
       preloadData('backward', boundaryData);
     }
   }
@@ -745,8 +764,8 @@ function subscribeEvents() {
     });
   }
 
-  // 可见范围变化事件
-  chart.subscribeAction('onVisibleRangeChange', data => {
+  // 可见范围变化事件 - 预加载触发点
+  chart.subscribeAction('onVisibleRangeChange', (data: any) => {
     // 用户提供的事件处理
     if (events.onVisibleRangeChange) {
       events.onVisibleRangeChange(data);
@@ -755,8 +774,10 @@ function subscribeEvents() {
     // 更新状态
     state.visibleRange = chart.getVisibleRange();
 
-    // 🚀 检查是否需要预加载数据
-    checkPreloadTrigger(state.visibleRange);
+    // 🚀 检查是否需要预加载数据（仅在启用loadMore且数据已加载时）
+    if (props.loadMore && state.isDataLoaded) {
+      checkPreloadTrigger(state.visibleRange);
+    }
   });
 
   // 十字光标变化事件
