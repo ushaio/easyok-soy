@@ -967,6 +967,18 @@ onActivated(async () => {
     timestamp: new Date().toLocaleTimeString()
   });
 
+  // 如果图表实例存在，先重新调整图表大小以修复Y轴自适应问题
+  if (chartInstance.value) {
+    await nextTick(); // 确保DOM更新完成
+    try {
+      console.log('📏 重新调整图表大小以修复Y轴自适应...');
+      chartInstance.value.resize();
+      console.log('✅ 图表大小调整完成');
+    } catch (error) {
+      console.error('❌ 图表大小调整失败:', error);
+    }
+  }
+
   // 如果组件已初始化且有图表实例，获取最新数据进行合并
   if (state.isInitialized && props.reqApi && props.reqParam && chartInstance.value) {
     try {
@@ -1010,6 +1022,15 @@ onActivated(async () => {
         }
       }
 
+      // 数据更新后，再次调整图表大小确保Y轴正确显示
+      if (chartInstance.value) {
+        setTimeout(() => {
+          if (chartInstance.value) {
+            console.log('🔧 数据更新后重新调整图表大小...');
+            chartInstance.value.resize();
+          }
+        }, 100);
+      }
     } catch (error) {
       console.error('❌ 缓存激活时数据更新失败:', error);
 
@@ -1020,6 +1041,16 @@ onActivated(async () => {
         if (apiData && apiData.length > 0) {
           await loadData(apiData);
           console.log('✅ 完整数据重新加载成功');
+
+          // 完整数据重载后也需要调整图表大小
+          if (chartInstance.value) {
+            setTimeout(() => {
+              if (chartInstance.value) {
+                console.log('🔧 完整数据重载后重新调整图表大小...');
+                chartInstance.value.resize();
+              }
+            }, 100);
+          }
         }
       } catch (fallbackError) {
         console.error('❌ 完整数据重新加载也失败:', fallbackError);
@@ -1032,6 +1063,16 @@ onActivated(async () => {
     console.log('🚀 组件首次激活，开始初始化...');
     await nextTick();
     await initChart();
+
+    // 初始化完成后调整图表大小
+    if (chartInstance.value) {
+      setTimeout(() => {
+        if (chartInstance.value) {
+          console.log('🔧 初始化完成后调整图表大小...');
+          chartInstance.value.resize();
+        }
+      }, 100);
+    }
   }
 });
 
