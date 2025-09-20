@@ -1,5 +1,5 @@
 <script setup lang="tsx">
-import { computed, h, onMounted, ref } from 'vue';
+import { computed, h, onMounted, ref, watch } from 'vue';
 import { NButton, NCard, NDataTable, NIcon, NInput, NNumberAnimation, NSelect, NTag, useMessage } from 'naive-ui';
 import { ReloadOutlined, SearchOutlined, SyncOutlined } from '@vicons/antd';
 import {
@@ -57,7 +57,7 @@ const lastCloseTypeOptions = [
 ];
 
 // 表格配置
-const { columns, data, getData, getDataByPage, loading, mobilePagination } = useTable({
+const { columns, data, getData, getDataByPage, loading, mobilePagination, updateSearchParams } = useTable({
   apiFn: fetchGetExchangeHistoryPositionList,
   apiParams: {
     pageNum: 1,
@@ -233,37 +233,9 @@ const { columns, data, getData, getDataByPage, loading, mobilePagination } = use
   ]
 });
 
-// 过滤后的数据
-const filteredData = computed(() => {
-  let filtered = data.value || [];
-
-  if (exchangeFilter.value !== 'all') {
-    filtered = filtered.filter(pos => pos.exchangeCode?.toLowerCase() === exchangeFilter.value);
-  }
-
-  if (instTypeFilter.value) {
-    filtered = filtered.filter(pos => pos.instType === instTypeFilter.value);
-  }
-
-  if (marginModeFilter.value) {
-    filtered = filtered.filter(pos => pos.marginMode === marginModeFilter.value);
-  }
-
-  if (lastCloseTypeFilter.value) {
-    filtered = filtered.filter(pos => pos.lastCloseType === lastCloseTypeFilter.value);
-  }
-
-  if (quickFilter.value) {
-    const filter = quickFilter.value.toLowerCase();
-    filtered = filtered.filter(pos => pos.instId?.toLowerCase().includes(filter));
-  }
-
-  return filtered;
-});
-
 // 统计数据
 const statistics = computed(() => {
-  const positions = filteredData.value || [];
+  const positions = data.value || [];
 
   const totalPnl = positions.reduce((sum, pos) => {
     return sum + (Number(pos.realizedPnl) || 0);
@@ -290,8 +262,21 @@ const statistics = computed(() => {
 
 // 刷新数据
 function handleRefresh() {
+  // 更新API参数
+  updateSearchParams({
+    exchangeCode: exchangeFilter.value === 'all' ? 'okx' : exchangeFilter.value,
+    instType: instTypeFilter.value,
+    instId: quickFilter.value,
+    marginMode: marginModeFilter.value,
+    lastType: lastCloseTypeFilter.value
+  });
   getData();
 }
+
+// 监听筛选条件变化
+watch([exchangeFilter, instTypeFilter, marginModeFilter, lastCloseTypeFilter, quickFilter], () => {
+  handleRefresh();
+});
 
 // 同步历史持仓数据
 async function handleSync() {
@@ -515,34 +500,38 @@ onMounted(() => {
 
     <!-- 数据展示区域 -->
     <div class="min-h-0 flex-1">
-      <NCard class="card-wrapper sm:flex-1-hidden" :bordered="false">
-        <div class="min-h-0 flex-1">
-          <NDataTable
-            :columns="columns"
-            :data="filteredData"
-            :loading="loading"
-            :pagination="mobilePagination"
-            :row-key="(row: any) => row.positionId"
-            :scroll-x="1800"
-            :single-line="false"
-            flex-height
-            striped
-            class="h-full"
-          />
-        </div>
+      <NCard class="h-full card-wrapper" :bordered="false">
+        <NDataTable
+          :columns="columns"
+          :data="data"
+          :loading="loading"
+          :pagination="mobilePagination"
+          :row-key="(row: any) => row.positionId"
+          :scroll-x="1800"
+          :single-line="false"
+          flex-height
+          striped
+        />
       </NCard>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-// NCard内容区域flex控制
+// 确保外层容器正确显示
+.card-wrapper {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+// NCard内容区域高度控制
 :deep(.n-card__content) {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 0 !important; // 确保没有默认padding影响布局
+  padding: 0 !important;
 }
 
 // 表格容器高度控制
@@ -550,27 +539,24 @@ onMounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  overflow: hidden; // 防止内容溢出
 }
 
 // 表格主体区域
 :deep(.n-data-table-wrapper) {
   flex: 1;
   min-height: 0;
-  overflow: auto; // 允许表格内容滚动
 }
 
 // 分页器区域 - 确保显示在底部
 :deep(.n-data-table__pagination) {
-  flex-shrink: 0; // 防止被压缩
+  flex-shrink: 0;
   padding: 12px 16px;
   border-top: 1px solid var(--n-divider-color);
-  background: var(--n-color); // 确保有背景
 }
 
 // 表格头部
 :deep(.n-data-table-base-table-header) {
-  flex-shrink: 0; // 防止被压缩
+  flex-shrink: 0;
 }
 
 // 表格单元格样式
@@ -583,10 +569,5 @@ onMounted(() => {
 :deep(.n-data-table-td) {
   font-size: 12px;
   padding: 6px 12px;
-}
-
-// 确保表格内容不会超出容器
-:deep(.n-data-table-base-table-body) {
-  overflow-y: auto; // 垂直滚动
 }
 </style>
