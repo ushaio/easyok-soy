@@ -44,6 +44,7 @@ interface Chart {
   setRightMinVisibleBarCount: (rightMinVisibleBarCount: number) => void;
   setTimezone?: (timezone: string) => void;
   applyNewData: (dataList: any[], more?: boolean, callback?: () => void) => void;
+  getDataList: () => KLineDataItem[];
   createIndicator: (name: string, isStack: boolean, paneOptions?: any) => string | null;
   createOverlay: (overlay: any) => string | null;
   subscribeAction: (type: string, callback: (data: any) => void) => void;
@@ -962,41 +963,51 @@ onActivated(async () => {
   console.log('🔄 MyKLineChartV9组件从缓存中激活...', {
     isInitialized: state.isInitialized,
     hasValidParams: Boolean(props.reqApi && props.reqParam),
-    cachedDataLength: state.currentDataCache.length,
+    hasChartInstance: Boolean(chartInstance.value),
     timestamp: new Date().toLocaleTimeString()
   });
 
-  // 如果组件已初始化且有缓存数据，获取最新数据进行合并
-  if (state.isInitialized && props.reqApi && props.reqParam && state.currentDataCache.length > 0) {
+  // 如果组件已初始化且有图表实例，获取最新数据进行合并
+  if (state.isInitialized && props.reqApi && props.reqParam && chartInstance.value) {
     try {
-      // 获取缓存中最新的时间戳
-      const latestTimestamp = Math.max(...state.currentDataCache.map(item => item.timestamp));
-      const latestTime = new Date(latestTimestamp).toLocaleString();
+      // 使用官方API获取当前图表的实际数据源
+      const currentData = chartInstance.value.getDataList();
+      console.log(`📊 从图表获取当前数据: ${currentData?.length || 0}条`);
 
-      console.log(`📈 缓存中最新数据时间: ${latestTime}, 准备获取更新数据...`);
+      if (currentData && currentData.length > 0) {
+        // 获取图表中最新的时间戳
+        const latestTimestamp = Math.max(...currentData.map((item: any) => item.timestamp));
+        const latestTime = new Date(latestTimestamp).toLocaleString();
+        console.log(`📈 图表中最新数据时间: ${latestTime}, 准备获取更新数据...`);
 
-      // 构建请求参数，获取最新时间戳之后的数据
-      const updateParams = {
-        ...props.reqParam,
-        after: Math.floor(latestTimestamp / 1000).toString(), // 转换为秒级时间戳
-        limit: 1000 // 确保获取足够的数据
-      };
+        // 构建请求参数，获取最新时间戳之后的数据
+        const updateParams = {
+          ...props.reqParam,
+          after: Math.floor(latestTimestamp / 1000).toString(), // 转换为秒级时间戳
+          limit: 1000 // 确保获取足够的数据
+        };
 
-      console.log('🔄 请求缺失数据，参数:', updateParams);
+        console.log('🔄 请求缺失数据，参数:', updateParams);
 
-      // 获取最新数据
-      const newData = await fetchApiData('cache-activated-update', updateParams);
+        // 获取最新数据
+        const newData = await fetchApiData('cache-activated-update', updateParams);
 
-      if (newData && newData.length > 0) {
-        // 合并数据
-        const mergedData = mergeKLineData(state.currentDataCache, newData);
-
-        // 重新加载合并后的数据
-        await loadData(mergedData);
-
-        console.log(`✅ 缓存激活后成功更新: 新增${newData.length}条数据`);
+        if (newData && newData.length > 0) {
+          // 合并数据
+          const mergedData = mergeKLineData(currentData, newData);
+          // 重新加载合并后的数据
+          await loadData(mergedData);
+          console.log(`✅ 缓存激活后成功更新: 新增${newData.length}条数据`);
+        } else {
+          console.log('ℹ️ 缓存激活时无新数据需要更新');
+        }
       } else {
-        console.log('ℹ️ 缓存激活时无新数据需要更新');
+        console.log('⚠️ 图表中无数据，重新加载完整数据...');
+        const apiData = await fetchApiData('cache-activated-full-reload');
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+          console.log('✅ 完整数据重新加载成功');
+        }
       }
 
     } catch (error) {
