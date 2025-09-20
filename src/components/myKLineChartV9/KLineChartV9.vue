@@ -203,8 +203,11 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
         ...(after && { after }),
         ...(before && { before })
       });
+
+      console.log(`🔧 预加载最终API参数:`, klineParams);
       apiResponse = await props.reqApi(exchangeCode, klineParams);
     } else {
+      console.log(`🔧 预加载直接API参数:`, apiParams);
       apiResponse = await props.reqApi(apiParams);
     }
 

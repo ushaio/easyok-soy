@@ -241,25 +241,15 @@ const loadPeriod = async (period: string): Promise<void> => {
 
 // === 事件处理函数 ===
 
-// 图表准备就绪事件处理
+// 图表准备就绪事件处理 - 避免重复加载
 const handleChartReady = (chart: any): void => {
   console.log('图表已准备就绪');
   containerState.isInitialized = true;
   emit('chartReady', chart);
 
-  // 立即检查是否有待处理的数据加载
-  if (props.data && props.data.length > 0) {
-    console.log('🔄 图表就绪，立即加载props数据...');
-    loadData(props.data);
-  } else if (props.reqApi && props.reqParam) {
-    console.log('🔄 图表就绪，检查API参数并尝试加载...');
-    // 确保API参数完整后再加载
-    if (currentPeriod.value) {
-      loadPeriod(currentPeriod.value);
-    }
-  } else {
-    console.log('⚠️ 图表就绪，但没有数据源（data或reqApi+reqParam）');
-  }
+  // 只在没有数据时才尝试加载，避免与initChart的重复
+  // initChart 中已经处理了数据加载，这里不再重复加载
+  console.log('ℹ️ 图表就绪，但数据加载已由initChart处理，跳过重复加载');
 };
 
 // 周期变化事件处理
@@ -344,7 +334,7 @@ watch(
   { deep: true }
 );
 
-// 监听API参数变化 - 这是修复BUG的关键！
+// 监听API参数变化 - 修复重复请求问题
 watch(
   () => [props.reqApi, props.reqParam],
   ([newReqApi, newReqParam]) => {
@@ -352,13 +342,19 @@ watch(
     const hasValidApiParams = newReqApi && newReqParam;
 
     if (hasValidApiParams) {
-      console.log('🔄 API参数变化或就绪，尝试加载数据...', {
+      console.log('🔄 API参数变化或就绪，检查是否需要加载...', {
         isInitialized: containerState.isInitialized,
         reqParam: newReqParam
       });
 
-      // 如果图表已初始化，立即加载数据
-      if (containerState.isInitialized) {
+      // 只在图表已初始化且没有数据时才加载
+      // 避免与 initChart 中的数据加载重复
+      if (containerState.isInitialized && !containerState.hasUserInteraction) {
+        console.log('🚨 检查原因：图表已初始化但未有用户交互，跳过自动加载');
+        // 这里不做任何操作，由 initChart 和 handleChartReady 处理
+      } else if (containerState.isInitialized && containerState.hasUserInteraction) {
+        // 用户主动操作导致的参数变化，立即加载
+        console.log('🔄 用户操作导致参数变化，立即加载数据');
         if (currentPeriod.value) {
           loadPeriod(currentPeriod.value);
         }
@@ -370,7 +366,7 @@ watch(
   },
   {
     deep: true,
-    immediate: true // 立即检查初始值
+    immediate: false // 改为false，避免初始化时立即触发
   }
 );
 
@@ -389,8 +385,8 @@ onMounted(() => {
   console.log('🚀 MyKLineChartV9 包装组件已挂载，参数状态:', {
     isShow: isShow.value,
     visible: props.visible,
-    hasReqApi: !!props.reqApi,
-    hasReqParam: !!props.reqParam,
+    hasReqApi: Boolean(props.reqApi),
+    hasReqParam: Boolean(props.reqParam),
     reqParam: props.reqParam
   });
 });
