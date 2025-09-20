@@ -157,7 +157,11 @@ watch(() => filterState.exchangeCode, handleExchangeChange);
 
 // 组件挂载时不需要手动加载数据，组件会自动处理
 onMounted(() => {
-  console.log('🚀 页面挂载完成，等待组件自动加载数据...');
+  console.log('🚀 页面挂载完成，等待组件自动加载数据...', {
+    apiParams: apiParams.value,
+    hasApi: Boolean(fetchHistoryCandles),
+    hasParams: Boolean(apiParams.value)
+  });
 });
 </script>
 

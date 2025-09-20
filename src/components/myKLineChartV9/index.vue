@@ -247,11 +247,18 @@ const handleChartReady = (chart: any): void => {
   containerState.isInitialized = true;
   emit('chartReady', chart);
 
-  // 加载初始数据
+  // 立即检查是否有待处理的数据加载
   if (props.data && props.data.length > 0) {
+    console.log('🔄 图表就绪，立即加载props数据...');
     loadData(props.data);
-  } else if (currentPeriod.value) {
-    loadPeriod(currentPeriod.value);
+  } else if (props.reqApi && props.reqParam) {
+    console.log('🔄 图表就绪，检查API参数并尝试加载...');
+    // 确保API参数完整后再加载
+    if (currentPeriod.value) {
+      loadPeriod(currentPeriod.value);
+    }
+  } else {
+    console.log('⚠️ 图表就绪，但没有数据源（data或reqApi+reqParam）');
   }
 };
 
@@ -335,6 +342,36 @@ watch(
     }
   },
   { deep: true }
+);
+
+// 监听API参数变化 - 这是修复BUG的关键！
+watch(
+  () => [props.reqApi, props.reqParam],
+  ([newReqApi, newReqParam]) => {
+    // 检查是否有有效的API参数
+    const hasValidApiParams = newReqApi && newReqParam;
+
+    if (hasValidApiParams) {
+      console.log('🔄 API参数变化或就绪，尝试加载数据...', {
+        isInitialized: containerState.isInitialized,
+        reqParam: newReqParam
+      });
+
+      // 如果图表已初始化，立即加载数据
+      if (containerState.isInitialized) {
+        if (currentPeriod.value) {
+          loadPeriod(currentPeriod.value);
+        }
+      } else {
+        // 如果图表还未初始化，记录参数已就绪状态
+        console.log('📋 API参数已就绪，等待图表初始化...');
+      }
+    }
+  },
+  {
+    deep: true,
+    immediate: true // 立即检查初始值
+  }
 );
 
 // 暴露公共方法

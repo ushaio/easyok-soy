@@ -969,24 +969,39 @@ watch(
 watch(
   () => [props.reqApi, props.reqParam],
   async ([newReqApi, newReqParam]) => {
-    if (state.isInitialized && newReqApi && newReqParam) {
-      try {
-        const apiData = await fetchApiData();
-        if (apiData && apiData.length > 0) {
-          await loadData(apiData);
-        }
-      } catch (error) {
-        console.error('❌ API参数变化时数据加载失败:', error);
+    // 检查是否是有效的API参数
+    const hasValidParams = newReqApi && newReqParam;
+
+    // 如果图表还未初始化，等待初始化完成
+    if (!state.isInitialized) {
+      if (hasValidParams) {
+        console.log('📋 API参数已就绪，等待图表初始化完成后加载数据...');
+        // 如果图表还在初始化中，initChart会自动处理数据加载
       }
+      return;
+    }
+
+    // 图表已初始化，立即处理API参数变化
+    if (!hasValidParams) return;
+
+    try {
+      console.log('🔄 API参数变化，重新加载数据...', { newReqParam });
+      const apiData = await fetchApiData();
+      if (apiData && apiData.length > 0) {
+        await loadData(apiData);
+      }
+    } catch (error) {
+      console.error('❌ API参数变化时数据加载失败:', error);
     }
   },
-  { deep: true }
+  { deep: true, immediate: false }
 );
 
 // 自动调整大小
 let resizeObserver: ResizeObserver | null = null;
 
 onMounted(async () => {
+  console.log('🚀 KLineChartV9 onMounted - 等待DOM完成后初始化...');
   await nextTick();
   await initChart();
 
@@ -997,6 +1012,8 @@ onMounted(async () => {
     });
     resizeObserver.observe(chartContainer.value);
   }
+
+  console.log('✅ KLineChartV9 组件初始化完成');
 });
 
 onUnmounted(() => {
