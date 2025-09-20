@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { request } from '@/service/request';
+import { buildKLineParams } from '@/service/api/exchange/kline';
 import { dispose, init, version } from '@/components/klinecharts-v9';
 import type { Chart } from '@/components/klinecharts-v9';
-import { buildKLineParams } from '@/service/api/exchange/kline';
-
 // 导入类型定义
 import type {
   ChartEvents,
@@ -107,14 +105,14 @@ async function fetchApiData() {
     if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
       // 支持新的参数格式: { exchangeCode, symbol, timeframe, limit }
       const { exchangeCode, symbol, timeframe, limit } = props.reqParam;
-      
+
       // 使用buildKLineParams构建正确的API参数
       const klineParams = buildKLineParams(exchangeCode, {
         symbol,
         timeframe,
         limit
       });
-      
+
       console.log('🔧 构建的K线参数:', klineParams);
       response = await props.reqApi(exchangeCode, klineParams);
     } else {
@@ -152,10 +150,23 @@ function processApiResponse(response: any): KLineDataItem[] {
       // 直接返回数组
       data = response;
     } else if (response && typeof response === 'object') {
-      // 检查常见的数据字段
-      if (Array.isArray(response.data)) {
-        data = response.data;
-      } else if (Array.isArray(response.result)) {
+      // 处理嵌套的响应格式（如OKX等交易所格式）
+      if (response.data && typeof response.data === 'object') {
+        // 检查 response.data.list（常见格式）
+        if (Array.isArray(response.data.list)) {
+          data = response.data.list;
+        }
+        // 检查 response.data.data（双重嵌套）
+        else if (Array.isArray(response.data.data)) {
+          data = response.data.data;
+        }
+        // 检查 response.data 本身是否是数组
+        else if (Array.isArray(response.data)) {
+          data = response.data;
+        }
+      }
+      // 检查其他常见的数据字段
+      else if (Array.isArray(response.result)) {
         data = response.result;
       } else if (Array.isArray(response.items)) {
         data = response.items;
@@ -174,6 +185,7 @@ function processApiResponse(response: any): KLineDataItem[] {
     }
 
     // 转换为标准K线数据格式
+    // eslint-disable-next-line complexity
     const klineData = data.map((item, index) => {
       // 支持多种数据格式
       if (Array.isArray(item)) {
@@ -187,14 +199,41 @@ function processApiResponse(response: any): KLineDataItem[] {
           volume: item[5] ? Number(item[5]) : 0
         };
       } else if (item && typeof item === 'object') {
-        // 对象格式: {timestamp, open, high, low, close, volume}
+        // 对象格式: 支持多种字段命名方式
+        const timestamp = Number(
+          item.timestamp || item.time || item.ts || item.t ||
+          item.openTime || item.open_time || item.kline_start_time
+        );
+        
+        const open = Number(
+          item.open || item.o || item.openPrice || item.open_price
+        );
+        
+        const high = Number(
+          item.high || item.h || item.highPrice || item.high_price
+        );
+        
+        const low = Number(
+          item.low || item.l || item.lowPrice || item.low_price
+        );
+        
+        const close = Number(
+          item.close || item.c || item.closePrice || item.close_price
+        );
+        
+        const volume = Number(
+          item.volume || item.vol || item.v || 
+          item.baseVolume || item.base_volume ||
+          item.volumeCcy || item.volume_ccy || 0
+        );
+
         return {
-          timestamp: Number(item.timestamp || item.time || item.ts || item.t),
-          open: Number(item.open || item.o),
-          high: Number(item.high || item.h),
-          low: Number(item.low || item.l),
-          close: Number(item.close || item.c),
-          volume: Number(item.volume || item.vol || item.v || 0)
+          timestamp,
+          open,
+          high, 
+          low,
+          close,
+          volume
         };
       }
       throw new Error(`第${index}条数据格式无效`);
@@ -203,7 +242,7 @@ function processApiResponse(response: any): KLineDataItem[] {
     // 数据验证
     const validData = klineData.filter(item => {
       const isValid =
-        !isNaN(item.timestamp) && !isNaN(item.open) && !isNaN(item.high) && !isNaN(item.low) && !isNaN(item.close);
+        !Number.isNaN(item.timestamp) && !Number.isNaN(item.open) && !Number.isNaN(item.high) && !Number.isNaN(item.low) && !Number.isNaN(item.close);
       if (!isValid) {
         console.warn('⚠️ 过滤无效数据:', item);
       }
@@ -708,7 +747,7 @@ async function handleLoadMoreData(params: any) {
     if (apiParams.exchangeCode) {
       // 支持新的参数格式: { exchangeCode, symbol, timeframe, limit, after?, before? }
       const { exchangeCode, symbol, timeframe, limit, after, before } = apiParams;
-      
+
       // 使用buildKLineParams构建正确的API参数
       const klineParams = buildKLineParams(exchangeCode, {
         symbol,
@@ -717,7 +756,7 @@ async function handleLoadMoreData(params: any) {
         ...(after && { after }),
         ...(before && { before })
       });
-      
+
       console.log('🔧 loadMoreData构建的K线参数:', klineParams);
       apiResponse = await props.reqApi(exchangeCode, klineParams);
     } else {
