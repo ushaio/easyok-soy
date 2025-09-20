@@ -192,6 +192,7 @@ const state = reactive({
     visibleRange: null as { from: number; to: number; realFrom: number; realTo: number } | null,
     barSpace: null as number | null,
     offsetRightDistance: null as number | null,
+    centerTimestamp: null as number | null, // 用户查看的中心时间戳
     timestamp: null as number | null
   },
   // 预加载相关状态
@@ -303,10 +304,23 @@ function saveViewPosition() {
     const barSpace = chartInstance.value.getBarSpace();
     const offsetRightDistance = chartInstance.value.getOffsetRightDistance?.() || 0;
 
+    // 获取当前数据并计算中心时间戳
+    const currentData = chartInstance.value.getDataList();
+    let centerTimestamp = null;
+
+    if (currentData && currentData.length > 0 && visibleRange) {
+      // 计算可见区域的中心索引
+      const centerIndex = Math.floor((visibleRange.from + visibleRange.to) / 2);
+      // 确保索引在有效范围内
+      const validIndex = Math.max(0, Math.min(centerIndex, currentData.length - 1));
+      centerTimestamp = currentData[validIndex]?.timestamp || null;
+    }
+
     state.viewPosition = {
       visibleRange,
       barSpace,
       offsetRightDistance,
+      centerTimestamp,
       timestamp: Date.now()
     };
 
@@ -314,6 +328,7 @@ function saveViewPosition() {
       visibleRange,
       barSpace,
       offsetRightDistance,
+      centerTimestamp: centerTimestamp ? new Date(centerTimestamp).toLocaleString() : null,
       timestamp: new Date().toLocaleString()
     });
   } catch (error) {
@@ -323,16 +338,15 @@ function saveViewPosition() {
 
 // 恢复图表查看位置
 function restoreViewPosition() {
-  if (!chartInstance.value || !state.viewPosition.visibleRange) return;
+  if (!chartInstance.value || !state.viewPosition.centerTimestamp) return;
 
   try {
-    const { visibleRange, barSpace, offsetRightDistance } = state.viewPosition;
+    const { barSpace, centerTimestamp } = state.viewPosition;
 
     console.log('🔄 恢复图表查看位置:', {
-      visibleRange,
+      centerTimestamp: centerTimestamp ? new Date(centerTimestamp).toLocaleString() : null,
       barSpace,
-      offsetRightDistance,
-      timestamp: new Date(state.viewPosition.timestamp!).toLocaleString()
+      savedAt: new Date(state.viewPosition.timestamp!).toLocaleString()
     });
 
     // 延迟恢复位置，确保数据已经渲染完成
@@ -340,14 +354,16 @@ function restoreViewPosition() {
       if (!chartInstance.value) return;
 
       try {
-        // 恢复缩放级别
+        // 先恢复缩放级别
         if (barSpace !== null) {
           chartInstance.value.setBarSpace(barSpace);
+          console.log(`🔍 恢复缩放级别: ${barSpace}`);
         }
 
-        // 恢复右边距离以精确控制位置
-        if (offsetRightDistance !== null) {
-          chartInstance.value.setOffsetRightDistance(offsetRightDistance);
+        // 再滚动到保存的中心时间戳
+        if (centerTimestamp) {
+          chartInstance.value.scrollToTimestamp(centerTimestamp, 0); // 无动画
+          console.log(`📍 滚动到时间戳: ${new Date(centerTimestamp).toLocaleString()}`);
         }
 
         console.log('✅ 图表位置恢复完成');
