@@ -166,6 +166,11 @@ const mergedOptions = computed(() => {
 // 计算当前是否应该显示组件
 const isShow = computed(() => props.visible);
 
+// 计算是否有激活的指标
+const hasActiveIndicators = computed(() => {
+  return Object.values(enabledIndicators.value).some(enabled => enabled);
+});
+
 // 数据加载函数
 const loadData = async (newData: KLineDataItem[]): Promise<void> => {
   if (!chartRef.value || !newData.length) {
@@ -358,8 +363,8 @@ onMounted(() => {
       />
     </div>
 
-    <!-- 技术指标面板 -->
-    <div v-if="showIndicatorPanel" class="indicator-panel-wrapper">
+    <!-- 技术指标面板 - 只有在有激活指标时才显示 -->
+    <div v-if="showIndicatorPanel && hasActiveIndicators" class="indicator-panel-wrapper">
       <IndicatorPanel
         :main-indicators="mainChartIndicators"
         :sub-indicators="subChartIndicators"
