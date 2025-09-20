@@ -210,6 +210,7 @@ onMounted(() => {
             :req-param="apiParams"
             :load-more="featureState.loadMore"
             :enable-preload="featureState.enablePreload"
+            :initial-period="filterState.timeframe"
             :auto-resize="true"
             height="600px"
             width="100%"

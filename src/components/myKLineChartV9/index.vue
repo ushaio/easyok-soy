@@ -284,14 +284,11 @@ const handlePeriodChange = async (period: string): Promise<void> => {
 
   containerState.hasUserInteraction = true;
 
-  // 先发出周期变化事件，让父组件有机会更新参数
+  // 发出周期变化事件，让父组件更新参数
   emit('periodChange', period);
 
-  // 延迟执行数据加载，确保父组件参数已更新
-  await nextTick();
-
-  // 加载新周期数据
-  await loadPeriod(period);
+  // 等待父组件参数更新，由KLineChartV9的watch监听器自动处理数据重新加载
+  console.log('📡 已通知父组件更新周期参数，等待数据重新加载...');
 };
 
 // 指标切换事件处理
@@ -348,6 +345,18 @@ const dispose = (): void => {
 
   console.log('✅ 组件状态清理完成');
 };
+
+// 监听initialPeriod变化，确保currentPeriod保持同步
+watch(
+  () => props.initialPeriod,
+  (newPeriod) => {
+    if (newPeriod && newPeriod !== currentPeriod.value) {
+      console.log(`🔄 initialPeriod变化: ${currentPeriod.value} -> ${newPeriod}`);
+      currentPeriod.value = newPeriod;
+    }
+  },
+  { immediate: true }
+);
 
 // 监听visible变化
 // 监听组件可见性变化 - 添加状态清理逻辑
