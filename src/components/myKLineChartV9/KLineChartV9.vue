@@ -1007,7 +1007,11 @@ watch(
 let resizeObserver: ResizeObserver | null = null;
 
 onMounted(async () => {
-  console.log('🚀 KLineChartV9 onMounted - 等待DOM完成后初始化...');
+  console.log('🚀 KLineChartV9 核心组件 onMounted 开始', {
+    hasReqApi: !!props.reqApi,
+    hasReqParam: !!props.reqParam,
+    reqParam: props.reqParam
+  });
   await nextTick();
   await initChart();
 

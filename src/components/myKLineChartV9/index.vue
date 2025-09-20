@@ -386,7 +386,13 @@ defineExpose({
 
 // 组件挂载
 onMounted(() => {
-  console.log('MyKLineChartV9 组件已挂载');
+  console.log('🚀 MyKLineChartV9 包装组件已挂载，参数状态:', {
+    isShow: isShow.value,
+    visible: props.visible,
+    hasReqApi: !!props.reqApi,
+    hasReqParam: !!props.reqParam,
+    reqParam: props.reqParam
+  });
 });
 </script>
 

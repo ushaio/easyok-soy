@@ -111,12 +111,14 @@ const currentSymbol = computed(() => {
 
 // 计算属性 - API请求参数（提供给组件的基础参数）
 const apiParams = computed(() => {
-  return {
+  const params = {
     exchangeCode: filterState.exchangeCode,
     symbol: currentSymbol.value,
     timeframe: filterState.timeframe,
     limit: filterState.limit
   };
+  console.log('🔧 apiParams 计算属性被调用:', params);
+  return params;
 });
 
 // 简化后的操作方法 - 不再需要复杂的数据管理
@@ -157,11 +159,31 @@ watch(() => filterState.exchangeCode, handleExchangeChange);
 
 // 组件挂载时不需要手动加载数据，组件会自动处理
 onMounted(() => {
-  console.log('🚀 页面挂载完成，等待组件自动加载数据...', {
+  console.log('🚀 v9test页面挂载完成，等待组件自动加载数据...', {
     apiParams: apiParams.value,
     hasApi: Boolean(fetchHistoryCandles),
-    hasParams: Boolean(apiParams.value)
+    hasParams: Boolean(apiParams.value),
+    exchangeCode: filterState.exchangeCode,
+    symbol: filterState.symbol,
+    timeframe: filterState.timeframe
   });
+
+  // 额外检查 - 确保页面加载日志能看到
+  setTimeout(() => {
+    console.log('🔍 延迟检查：页面已加载，组件应该开始初始化...');
+    console.log('🔍 检查组件引用:', chartRef.value ? '组件引用存在' : '组件引用为空');
+    console.log('🔍 检查API函数:', fetchHistoryCandles ? 'API函数存在' : 'API函数不存在');
+  }, 100);
+
+  // 再次延迟检查
+  setTimeout(() => {
+    console.log('🔍 1秒后检查：组件是否已初始化...');
+    if (chartRef.value) {
+      console.log('✅ 组件引用存在，容器状态:', chartRef.value.containerState);
+    } else {
+      console.log('❌ 组件引用仍为空，可能渲染有问题');
+    }
+  }, 1000);
 });
 </script>
 
