@@ -192,6 +192,7 @@ const state = reactive({
     visibleRange: null as { from: number; to: number; realFrom: number; realTo: number } | null,
     barSpace: null as number | null,
     rightTimestamp: null as number | null, // 可见区域右边界的时间戳
+    dataLength: null as number | null, // 保存时的数据长度，用于计算偏移
     timestamp: null as number | null
   },
   // 预加载相关状态
@@ -305,8 +306,10 @@ function saveViewPosition() {
     // 获取当前数据并计算右边界时间戳
     const currentData = chartInstance.value.getDataList();
     let rightTimestamp = null;
+    let dataLength = 0;
 
     if (currentData && currentData.length > 0 && visibleRange) {
+      dataLength = currentData.length;
       // 使用可见区域的右边界索引 (to)
       const rightIndex = Math.min(visibleRange.to, currentData.length - 1);
       rightTimestamp = currentData[rightIndex]?.timestamp || null;
@@ -316,6 +319,7 @@ function saveViewPosition() {
       visibleRange,
       barSpace,
       rightTimestamp,
+      dataLength,
       timestamp: Date.now()
     };
 
@@ -323,6 +327,7 @@ function saveViewPosition() {
       visibleRange,
       barSpace,
       rightTimestamp: rightTimestamp ? new Date(rightTimestamp).toLocaleString() : null,
+      dataLength,
       rightIndex: visibleRange?.to,
       timestamp: new Date().toLocaleString()
     });
@@ -336,12 +341,13 @@ function restoreViewPosition() {
   if (!chartInstance.value || !state.viewPosition.rightTimestamp) return;
 
   try {
-    const { barSpace, rightTimestamp, visibleRange } = state.viewPosition;
+    const { barSpace, rightTimestamp, visibleRange, dataLength } = state.viewPosition;
 
     console.log('🔄 恢复图表查看位置:', {
       rightTimestamp: rightTimestamp ? new Date(rightTimestamp).toLocaleString() : null,
       barSpace,
       originalVisibleRange: visibleRange,
+      originalDataLength: dataLength,
       savedAt: new Date(state.viewPosition.timestamp!).toLocaleString()
     });
 
@@ -356,32 +362,47 @@ function restoreViewPosition() {
           console.log(`🔍 恢复缩放级别: ${barSpace}`);
         }
 
-        // 计算目标时间戳：让右边界时间戳显示在相同位置
-        if (rightTimestamp && visibleRange) {
-          const currentData = chartInstance.value.getDataList();
-          if (currentData && currentData.length > 0) {
-            // 计算原始可见范围的宽度
-            const originalWidth = visibleRange.to - visibleRange.from;
+        // 获取当前数据进行位置计算
+        const currentData = chartInstance.value.getDataList();
+        if (currentData && currentData.length > 0 && rightTimestamp && visibleRange) {
+          const currentDataLength = currentData.length;
+          console.log(`📊 数据变化: ${dataLength} → ${currentDataLength} (新增 ${currentDataLength - (dataLength || 0)} 条)`);
 
-            // 找到右边界时间戳在当前数据中的索引
-            const rightIndex = currentData.findIndex((item: any) => item.timestamp >= rightTimestamp);
+          // 策略1: 基于时间戳精确匹配找到右边界在当前数据中的新索引
+          let newRightIndex = currentData.findIndex((item: any) => item.timestamp >= rightTimestamp);
 
-            if (rightIndex >= 0) {
-              // 计算目标中心索引，使得右边界显示在正确位置
-              const targetCenterIndex = Math.max(0, rightIndex - Math.floor(originalWidth / 2));
-              const targetTimestamp = currentData[targetCenterIndex]?.timestamp;
-
-              if (targetTimestamp) {
-                chartInstance.value.scrollToTimestamp(targetTimestamp, 0);
-                console.log(`📍 滚动到计算的目标时间戳: ${new Date(targetTimestamp).toLocaleString()}`);
-                console.log(`📍 使右边界 ${new Date(rightTimestamp).toLocaleString()} 显示在正确位置`);
-              }
-            } else {
-              // 如果找不到精确匹配，直接滚动到右边界时间戳
-              chartInstance.value.scrollToTimestamp(rightTimestamp, 0);
-              console.log(`📍 直接滚动到右边界时间戳: ${new Date(rightTimestamp).toLocaleString()}`);
-            }
+          if (newRightIndex === -1) {
+            // 如果没找到，使用最后一个数据
+            newRightIndex = currentData.length - 1;
+            console.log('⚠️ 未找到匹配的时间戳，使用最后一个数据点');
           }
+
+          // 计算原始可见范围的宽度
+          const originalWidth = visibleRange.to - visibleRange.from;
+
+          // 计算新的目标索引，让右边界显示在相同的相对位置
+          const targetIndex = Math.max(0, newRightIndex - originalWidth);
+
+          console.log(`📍 位置计算:`, {
+            rightTimestamp: new Date(rightTimestamp).toLocaleString(),
+            newRightIndex,
+            originalWidth,
+            targetIndex,
+            targetTimestamp: currentData[targetIndex] ? new Date(currentData[targetIndex].timestamp).toLocaleString() : null
+          });
+
+          // 策略2: 使用scrollToDataIndex精确定位
+          chartInstance.value.scrollToDataIndex(targetIndex, 0);
+          console.log(`📍 滚动到数据索引: ${targetIndex}`);
+
+          // 验证结果
+          setTimeout(() => {
+            if (chartInstance.value) {
+              const newVisibleRange = chartInstance.value.getVisibleRange();
+              console.log(`✅ 恢复后可见范围: from=${newVisibleRange.from}, to=${newVisibleRange.to}`);
+              console.log(`✅ 期望右边界索引: ${newRightIndex}, 实际右边界索引: ${newVisibleRange.to}`);
+            }
+          }, 50);
         }
 
         console.log('✅ 图表位置恢复完成');
