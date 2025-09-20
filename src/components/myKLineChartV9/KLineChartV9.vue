@@ -99,15 +99,25 @@ const chartStyle = computed(() => ({
 }));
 
 // API数据请求方法
-async function fetchApiData() {
+async function fetchApiData(caller = 'unknown') {
   if (!props.reqApi || !props.reqParam) {
     console.warn('❌ 未提供API请求函数或参数');
     return null;
   }
 
+  // 防止重复请求
+  if (state.isLoadingData) {
+    console.warn(`⚠️ 数据正在加载中，跳过重复请求 (caller: ${caller})`);
+    return null;
+  }
+
   state.isLoadingData = true;
   try {
-    console.log('🔄 开始请求K线数据', props.reqParam);
+    console.log('🔄 开始请求K线数据', {
+      caller,
+      reqParam: props.reqParam,
+      timestamp: Date.now()
+    });
 
     // 调用父组件传递的API方法
     let response;
@@ -513,7 +523,7 @@ async function initChart() {
     if (props.reqApi && props.reqParam) {
       // 从API加载数据
       try {
-        const apiData = await fetchApiData();
+        const apiData = await fetchApiData('initChart');
         if (apiData && apiData.length > 0) {
           await loadData(apiData);
         }
@@ -1112,6 +1122,7 @@ watch(
     const hasValidParams = newReqApi && newReqParam;
 
     // 如果图表还未初始化，等待初始化完成
+    // initChart会处理初始数据加载，这里不需要重复处理
     if (!state.isInitialized) {
       return;
     }
@@ -1120,7 +1131,7 @@ watch(
     if (!hasValidParams) return;
 
     try {
-      const apiData = await fetchApiData();
+      const apiData = await fetchApiData('watch');
       if (apiData && apiData.length > 0) {
         await loadData(apiData);
       }
@@ -1128,7 +1139,7 @@ watch(
       console.error('❌ API参数变化时数据加载失败:', error);
     }
   },
-  { deep: true, immediate: true }
+  { deep: true, immediate: false } // 改为false，避免初始化时重复加载
 );
 
 // 自动调整大小
