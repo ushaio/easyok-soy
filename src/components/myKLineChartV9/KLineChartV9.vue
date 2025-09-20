@@ -205,13 +205,13 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
     // 构建API参数 - 与loadMore保持完全一致
     let apiParams;
     if (type === 'forward') {
-      // 往前加载（历史数据）- 与loadMore逻辑保持一致
+      // 往前加载（历史数据）- 使用after参数获取更早的数据
       apiParams = {
         ...props.reqParam,
         after: boundaryTimestamp.toString()
       };
     } else {
-      // 往后加载（更新数据）- 与loadMore逻辑保持一致
+      // 往后加载（更新数据）- 使用before参数获取更晚的数据
       apiParams = {
         ...props.reqParam,
         before: boundaryTimestamp.toString()
@@ -224,8 +224,8 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
       '边界时间': new Date(boundaryTimestamp).toLocaleString(),
       '请求类型': type,
       '参数含义': type === 'forward'
-        ? 'after=' + boundaryTimestamp + ' (获取比边界时间戳更晚的数据？)'
-        : 'before=' + boundaryTimestamp + ' (获取比边界时间戳更早的数据？)'
+        ? 'after=' + boundaryTimestamp + ' (获取边界时间戳之前的历史数据，根据API定义)'
+        : 'before=' + boundaryTimestamp + ' (获取边界时间戳之后的更新数据，根据API定义)'
     });
 
     // 调用API获取数据 - 与loadMore保持一致
@@ -264,19 +264,19 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
     });
 
     if (responseData && responseData.length > 0) {
-      // 根据type过滤有效数据 - 与loadMore一致的过滤逻辑
+      // 根据type过滤有效数据 - 与API定义和loadMore一致的过滤逻辑
       let validData;
       if (type === 'forward') {
-        // 历史数据：时间戳应该小于边界时间戳
+        // 历史数据：使用after参数，API应返回边界时间戳之前的数据
         validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
         console.log(
-          `🔍 预加载历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`
+          `🔍 预加载历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()}) [API: after参数]`
         );
       } else {
-        // 更新数据：时间戳应该大于边界时间戳
+        // 更新数据：使用before参数，API应返回边界时间戳之后的数据
         validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
         console.log(
-          `🔍 预加载更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`
+          `🔍 预加载更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()}) [API: before参数]`
         );
       }
 
@@ -1072,17 +1072,19 @@ function processLoadMoreResponse(params: any, responseData: KLineDataItem[], bou
 
   console.log(`✅ 获取到 ${responseData.length} 条${params.type === 'forward' ? '历史' : '更新'}数据`);
 
-  // 根据加载类型进行数据过滤
+  // 根据加载类型进行数据过滤 - 与API定义保持一致
   let validData;
   if (params.type === 'forward') {
+    // 历史数据：使用after参数，API返回边界时间戳之前的数据
     validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
     console.log(
-      `🔍 历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`
+      `🔍 历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()}) [API: after参数]`
     );
   } else {
+    // 更新数据：使用before参数，API返回边界时间戳之后的数据
     validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
     console.log(
-      `🔍 更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`
+      `🔍 更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()}) [API: before参数]`
     );
   }
 
