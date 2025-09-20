@@ -164,6 +164,31 @@ const mergedOptions = computed(() => {
   return baseOptions;
 });
 
+// 计算容器自适应高度
+const containerHeight = computed(() => {
+  if (!props.height) return 'auto';
+
+  // 解析K线组件高度
+  const chartHeight =
+    typeof props.height === 'number' ? props.height : Number.parseInt(props.height.replace('px', ''), 10);
+
+  // 计算额外组件高度
+  let extraHeight = 0;
+
+  // 周期选择器高度
+  if (props.showPeriodSelector) {
+    extraHeight += 32 + 8; // 周期选择器高度 + margin-bottom
+  }
+
+  // 指标面板高度
+  if (props.showIndicatorPanel) {
+    extraHeight += 60 + 8; // 指标面板高度 + margin-top
+  }
+
+  const totalHeight = chartHeight + extraHeight;
+  return `${totalHeight}px`;
+});
+
 // 计算当前是否应该显示组件
 const isShow = computed(() => props.visible);
 
@@ -329,7 +354,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="isShow" class="my-kline-chart-container">
+  <div v-if="isShow" class="my-kline-chart-container" :style="{ height: containerHeight }">
     <!-- 周期选择器 -->
     <div v-if="showPeriodSelector" class="period-selector-wrapper">
       <PeriodSelector
@@ -384,7 +409,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
+  /* 高度由containerHeight计算属性动态设置 */
 }
 
 .period-selector-wrapper {
