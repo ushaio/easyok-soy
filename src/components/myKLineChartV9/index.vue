@@ -9,7 +9,7 @@
   - 支持配置显示/隐藏子组件 (showPeriodSelector, showIndicatorPanel)
 -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, onActivated, reactive, readonly, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, onActivated, onDeactivated, reactive, readonly, ref, watch } from 'vue';
 import { buildKLineParams } from '@/service/api/exchange/kline';
 import KLineCharts from '@/components/klinecharts-v9';
 import PeriodSelector from './PeriodSelector.vue';
@@ -40,11 +40,15 @@ interface Chart {
   setMaxOffsetLeftDistance?: (distance: number) => void;
   setMaxOffsetRightDistance?: (distance: number) => void;
   setBarSpace: (space: number) => void;
+  getBarSpace: () => number;
   setLeftMinVisibleBarCount: (leftMinVisibleBarCount: number) => void;
   setRightMinVisibleBarCount: (rightMinVisibleBarCount: number) => void;
   setTimezone?: (timezone: string) => void;
   applyNewData: (dataList: any[], more?: boolean, callback?: () => void) => void;
   getDataList: () => KLineDataItem[];
+  getVisibleRange: () => { from: number; to: number; realFrom: number; realTo: number };
+  scrollToDataIndex: (dataIndex: number, animationDuration?: number) => void;
+  scrollToTimestamp: (timestamp: number, animationDuration?: number) => void;
   createIndicator: (name: string, isStack: boolean, paneOptions?: any) => string | null;
   createOverlay: (overlay: any) => string | null;
   subscribeAction: (type: string, callback: (data: any) => void) => void;
@@ -182,6 +186,12 @@ const state = reactive({
   visibleRange: { from: 0, to: 0, realFrom: 0, realTo: 0 },
   currentIndicators: new Map<string, string>(),
   currentOverlays: new Set<string>(),
+  // 保存图表查看位置的缓存
+  viewPosition: {
+    visibleRange: null as { from: number; to: number; realFrom: number; realTo: number } | null,
+    barSpace: null as number | null,
+    timestamp: null as number | null
+  },
   // 预加载相关状态
   preloadCache: {
     forward: null as KLineDataItem[] | null,
@@ -279,6 +289,69 @@ async function fetchApiData(caller = 'unknown', customParams?: any) {
     throw new Error(`API请求失败: ${error.message}`);
   } finally {
     state.isLoadingData = false;
+  }
+}
+
+// 保存当前图表查看位置
+function saveViewPosition() {
+  if (!chartInstance.value) return;
+
+  try {
+    const visibleRange = chartInstance.value.getVisibleRange();
+    const barSpace = chartInstance.value.getBarSpace();
+
+    state.viewPosition = {
+      visibleRange,
+      barSpace,
+      timestamp: Date.now()
+    };
+
+    console.log('💾 保存图表查看位置:', {
+      visibleRange,
+      barSpace,
+      timestamp: new Date().toLocaleString()
+    });
+  } catch (error) {
+    console.error('❌ 保存图表位置失败:', error);
+  }
+}
+
+// 恢复图表查看位置
+function restoreViewPosition() {
+  if (!chartInstance.value || !state.viewPosition.visibleRange) return;
+
+  try {
+    const { visibleRange, barSpace } = state.viewPosition;
+
+    console.log('🔄 恢复图表查看位置:', {
+      visibleRange,
+      barSpace,
+      timestamp: new Date(state.viewPosition.timestamp!).toLocaleString()
+    });
+
+    // 延迟恢复位置，确保数据已经渲染完成
+    setTimeout(() => {
+      if (!chartInstance.value) return;
+
+      try {
+        // 恢复缩放级别
+        if (barSpace !== null) {
+          chartInstance.value.setBarSpace(barSpace);
+        }
+
+        // 恢复滚动位置（使用中间位置）
+        if (visibleRange) {
+          const middleIndex = Math.floor((visibleRange.from + visibleRange.to) / 2);
+          chartInstance.value.scrollToDataIndex(middleIndex, 0); // 无动画
+        }
+
+        console.log('✅ 图表位置恢复完成');
+      } catch (error) {
+        console.error('❌ 恢复图表位置失败:', error);
+      }
+    }, 200);
+  } catch (error) {
+    console.error('❌ 恢复图表位置失败:', error);
   }
 }
 
@@ -1028,6 +1101,8 @@ onActivated(async () => {
           if (chartInstance.value) {
             console.log('🔧 数据更新后重新调整图表大小...');
             chartInstance.value.resize();
+            // 在图表大小调整后恢复位置
+            restoreViewPosition();
           }
         }, 100);
       }
@@ -1048,6 +1123,8 @@ onActivated(async () => {
               if (chartInstance.value) {
                 console.log('🔧 完整数据重载后重新调整图表大小...');
                 chartInstance.value.resize();
+                // 在图表大小调整后恢复位置
+                restoreViewPosition();
               }
             }, 100);
           }
@@ -1074,6 +1151,12 @@ onActivated(async () => {
       }, 100);
     }
   }
+});
+
+// 组件失活时保存位置
+onDeactivated(() => {
+  console.log('⏸️ MyKLineChartV9组件失活，保存查看位置...');
+  saveViewPosition();
 });
 
 onUnmounted(() => {
