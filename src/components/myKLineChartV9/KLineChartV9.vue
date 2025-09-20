@@ -125,13 +125,6 @@ async function fetchApiData(caller = 'unknown') {
 
   state.isLoadingData = true;
 
-  // 如果是周期参数变化导致的重新加载，暂时禁用loadMore回调以防止双重请求
-  const isPeriodChange = caller === 'watch-api-params';
-  if (isPeriodChange && chartInstance.value && props.loadMore) {
-    console.log('🔄 周期切换中，暂时禁用loadMore回调防止双重请求');
-    chartInstance.value.setLoadDataCallback(null);
-  }
-
   console.log(`🔄 开始API请求 [${caller}]`, {
     reqParam: props.reqParam,
     timestamp: new Date().toLocaleTimeString()
@@ -167,18 +160,6 @@ async function fetchApiData(caller = 'unknown') {
     throw new Error(`API请求失败: ${error.message}`);
   } finally {
     state.isLoadingData = false;
-
-    // 周期切换完成后，重新启用loadMore回调
-    if (isPeriodChange && chartInstance.value && props.loadMore) {
-      setTimeout(() => {
-        if (chartInstance.value) {
-          console.log('✅ 周期切换完成，重新启用loadMore回调');
-          chartInstance.value.setLoadDataCallback((params: any) => {
-            handleLoadMoreData(params);
-          });
-        }
-      }, 100); // 延迟100ms确保数据加载完全完成
-    }
   }
 }
 
@@ -780,7 +761,12 @@ async function loadData(data: KLineDataItem[] | any[]) {
     }
 
     // 使用官方文档推荐的方法：applyNewData 用于初始化数据
-    chartInstance.value.applyNewData(processedData, props.loadMore);
+    // 对于周期切换，暂时设置more=false避免立即触发loadMore，然后延迟重新启用
+    const isFromPeriodChange = state.isLoadingData && state.isInitialLoadComplete;
+    const enableMore = isFromPeriodChange ? false : props.loadMore;
+
+    console.log(`📊 加载数据到图表，enableMore=${enableMore}, isFromPeriodChange=${isFromPeriodChange}`);
+    chartInstance.value.applyNewData(processedData, enableMore);
 
     state.isDataLoaded = true;
     emit('dataLoaded', processedData);
@@ -789,6 +775,18 @@ async function loadData(data: KLineDataItem[] | any[]) {
     if (!state.isInitialLoadComplete) {
       state.isInitialLoadComplete = true;
       console.log('🎯 初始数据加载完成，设置防重复请求标记');
+    }
+
+    // 如果是周期切换且需要重新启用loadMore，延迟设置
+    if (isFromPeriodChange && props.loadMore) {
+      setTimeout(() => {
+        if (chartInstance.value) {
+          console.log('🔄 周期切换完成，重新启用loadMore功能');
+          chartInstance.value.setLoadDataCallback((params: any) => {
+            handleLoadMoreData(params);
+          });
+        }
+      }, 200); // 延迟200ms确保数据完全稳定
     }
 
     console.log('✅ Data loaded successfully');
