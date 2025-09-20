@@ -259,15 +259,6 @@ onMounted(() => {
                   )
                 }}</pre>
 
-                <h4>🔧 极简使用方式</h4>
-                <pre>
-&lt;MyKLineChartV9
-  :req-api="fetchHistoryCandles"
-  :req-param="{ exchangeCode: 'okx', symbol: 'BTC-USDT', timeframe: '1h', limit: 500 }"
-  :load-more="true"
-/&gt;</pre
-                >
-
                 <h4>🚀 参数组装逻辑</h4>
                 <p style="font-size: 12px; color: #666; margin: 8px 0">
                   组件内部会使用buildKLineParams自动转换参数格式，无需手动处理
@@ -407,7 +398,7 @@ onMounted(() => {
 .main-content {
   display: flex;
   gap: 20px;
-  min-height: calc(100vh - 120px);
+  /* 移除固定的min-height，让内容自适应 */
 }
 
 /* 左侧K线图区域 (70%) */
@@ -416,6 +407,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-height: 0; /* 允许内容自适应高度 */
 }
 
 /* 右侧参数配置区域 (30%) */
@@ -588,8 +580,7 @@ onMounted(() => {
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  flex: 1;
-  min-height: 0; /* 确保flexbox正确计算高度 */
+  /* 移除 flex: 1，让容器根据内容自适应高度 */
 }
 
 /* 确保图表组件填满容器 */
