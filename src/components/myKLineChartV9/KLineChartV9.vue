@@ -513,7 +513,21 @@ async function initChart() {
     if (props.data && props.data.length > 0) {
       await loadData(props.data);
     }
-    // 注意：不在这里调用API，避免与watch冲突
+    // 如果没有直接数据但有API参数，触发API数据加载
+    else if (props.reqApi && props.reqParam) {
+      console.log('🔄 组件初始化完成，开始加载API数据...');
+      try {
+        const apiData = await fetchApiData('init-chart');
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+          console.log('✅ 初始化API数据加载完成');
+        } else {
+          console.warn('⚠️ 初始化时API返回空数据');
+        }
+      } catch (error) {
+        console.error('❌ 初始化时API数据加载失败:', error);
+      }
+    }
 
     // 创建指标
     if (props.indicators && props.indicators.length > 0) {
@@ -1093,15 +1107,14 @@ watch(
     }
 
     // 只有图表已初始化且参数确实发生变化时才重新加载数据
-    const paramsChanged = oldReqApi !== newReqApi || 
-      JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
-    
+    const paramsChanged = oldReqApi !== newReqApi || JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
+
     if (state.isInitialized && paramsChanged && oldReqParam !== undefined) {
       console.log('🔄 API参数变化，重新加载数据...', {
         oldParam: oldReqParam,
         newParam: newReqParam
       });
-      
+
       try {
         const apiData = await fetchApiData('watch-api-params-change');
         if (apiData && apiData.length > 0) {
