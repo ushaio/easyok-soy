@@ -294,7 +294,17 @@ function handleSearch() {
   fetchList();
 }
 
-// 模拟实时价格更新（仅动画）
+// 实时更新控制
+function toggleRealTimeUpdate() {
+  isRealTimeUpdate.value = !isRealTimeUpdate.value;
+  if (isRealTimeUpdate.value) {
+    startPriceUpdate();
+    window.$message?.success('已开启实时更新');
+  } else {
+    stopPriceUpdate();
+    window.$message?.info('已暂停实时更新');
+  }
+}
 let priceUpdateTimer: any = null;
 function startPriceUpdate() {
   if (!isRealTimeUpdate.value) return;
@@ -316,7 +326,9 @@ function stopPriceUpdate() {
 async function loadFavorites() {
   try {
     const { data: favList } = await fetchGetExchangeInstrumentCollectList('okx');
-    if (favList) favoritesList.value = new Set(favList.map((item: any) => item.instId));
+    if (favList && Array.isArray(favList)) {
+      favoritesList.value = new Set(favList.map((item: any) => item.instId));
+    }
   } catch (error) {
     console.error('加载收藏列表失败:', error);
   }
@@ -413,10 +425,10 @@ onUnmounted(() => stopPriceUpdate());
               style="width: 200px"
               @update:value="handleSearch"
             >
-              <template #prefix><icon-ic-round-search /></template>
+              <template #prefix>🔍</template>
             </NInput>
             <NButton size="small" :type="isRealTimeUpdate ? 'primary' : 'default'" @click="toggleRealTimeUpdate">
-              <template #icon><icon-ic-round-refresh :class="{ 'animate-spin': isRealTimeUpdate }" /></template>
+              <template #icon>🔄</template>
               {{ isRealTimeUpdate ? '实时' : '暂停' }}
             </NButton>
           </NSpace>
