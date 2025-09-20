@@ -31,7 +31,8 @@
   "vue.server.hybridMode": true,
   "files.exclude": { "/docs": true },
   "search.exclude": {
-    "/docs": true
+    "/docs": true,
+    "**/dist/**": true
   },
   "cSpell.words": ["Axios", "tinymce"],
   "vue-i18n.i18nPaths": "src\\locales,dist\\assets\\langs,src\\locales\\lang,src\\locales\\langs,packages\\scripts\\src\\locales,packages\\tinymce\\dist\\langs,dist\\assets\\plugins\\help\\js\\i18n,packages\\tinymce\\dist\\plugins\\help\\js\\i18n"
