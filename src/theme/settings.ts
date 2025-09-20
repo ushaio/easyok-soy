@@ -7,16 +7,16 @@ export const themeSettings: App.Theme.ThemeSetting = {
   themeColor: '#0E42D2',
   otherColor: { info: '#0E42D2', success: '#009A29', warning: '#D25F00', error: '#CB2634' },
   isInfoFollowPrimary: true,
-  resetCacheStrategy: 'refresh',
-  layout: { mode: 'horizontal-mix', scrollMode: 'content', reverseHorizontalMix: false },
+  resetCacheStrategy: 'close',
+  layout: { mode: 'vertical', scrollMode: 'content', reverseHorizontalMix: false },
   page: { animate: true, animateMode: 'fade-slide' },
   header: {
     height: 56,
     breadcrumb: { visible: true, showIcon: true },
-    multilingual: { visible: false },
+    multilingual: { visible: true },
     globalSearch: { visible: true }
   },
-  tab: { visible: true, cache: true, height: 44, mode: 'button' },
+  tab: { visible: true, cache: true, height: 44, mode: 'chrome' },
   fixedHeaderAndTab: true,
   sider: {
     inverted: false,
@@ -27,8 +27,8 @@ export const themeSettings: App.Theme.ThemeSetting = {
     mixChildMenuWidth: 200
   },
   footer: { visible: true, fixed: false, height: 48, right: true },
-  watermark: { visible: false, text: 'RuoYi-Vue-Plus', enableUserName: false },
-  table: { bordered: true, bottomBordered: true, singleColumn: false, singleLine: false, size: 'small', striped: true },
+  watermark: { visible: true, text: 'RuoYi-Vue-Plus', enableUserName: false },
+  table: { bordered: true, bottomBordered: true, singleColumn: false, singleLine: true, size: 'small', striped: false },
   tokens: {
     light: {
       colors: {
