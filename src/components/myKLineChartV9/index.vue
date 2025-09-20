@@ -50,6 +50,8 @@ interface Props {
   width?: string | number;
   /** 是否支持加载更多数据 */
   loadMore?: boolean;
+  /** 是否启用预加载功能 */
+  enablePreload?: boolean;
   /** 事件处理器 */
   events?: ChartEvents;
   /** 是否自动调整大小 */
@@ -85,6 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: '400px',
   width: '100%',
   loadMore: false,
+  enablePreload: false, // 默认关闭预加载
   events: () => ({}),
   autoResize: true,
   reqApi: undefined,
@@ -469,6 +472,7 @@ onMounted(() => {
         :height="height"
         :width="width"
         :load-more="loadMore"
+        :enable-preload="enablePreload"
         :auto-resize="autoResize"
         @chart-ready="handleChartReady"
         @data-loaded="forwardChartEvent('dataLoaded')"

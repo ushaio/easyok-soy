@@ -87,6 +87,12 @@ const filterState = reactive({
   isLoadingData: false
 });
 
+// 组件功能开关状态
+const featureState = reactive({
+  enablePreload: false, // 预加载开关，默认关闭
+  loadMore: true // 加载更多开关
+});
+
 // 时间粒度选项
 const TIMEFRAME_OPTIONS = [
   { label: '1分钟', value: '1m' },
@@ -202,7 +208,8 @@ onMounted(() => {
             :key="`chart-${filterState.exchangeCode}-${currentSymbol}`"
             :req-api="fetchHistoryCandles"
             :req-param="apiParams"
-            :load-more="true"
+            :load-more="featureState.loadMore"
+            :enable-preload="featureState.enablePreload"
             :auto-resize="true"
             height="600px"
             width="100%"
@@ -240,6 +247,10 @@ onMounted(() => {
                     : 支持forward/backward双向数据加载
                   </li>
                   <li>
+                    <strong>智能预加载</strong>
+                    : 可选的预加载功能，提升滑动体验（默认关闭）
+                  </li>
+                  <li>
                     <strong>内置配置管理</strong>
                     : 图表配置和指标由组件内部管理
                   </li>
@@ -254,7 +265,8 @@ onMounted(() => {
                     {
                       reqApi: 'fetchHistoryCandles (历史K线接口)',
                       reqParam: '{ exchangeCode, symbol, timeframe, limit }',
-                      loadMore: true,
+                      loadMore: featureState.loadMore,
+                      enablePreload: featureState.enablePreload,
                       autoResize: true,
                       height: '600px',
                       width: '100%'
@@ -323,6 +335,21 @@ onMounted(() => {
                     :step="100"
                     style="width: 100%"
                   />
+                </div>
+
+                <!-- 功能开关 -->
+                <div class="filter-item">
+                  <label class="filter-label">功能开关:</label>
+                  <div class="switch-group">
+                    <div class="switch-item">
+                      <NSwitch v-model:value="featureState.loadMore" size="small" />
+                      <span class="switch-label">加载更多</span>
+                    </div>
+                    <div class="switch-item">
+                      <NSwitch v-model:value="featureState.enablePreload" size="small" />
+                      <span class="switch-label">预加载</span>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- 操作按钮 -->
@@ -455,6 +482,25 @@ onMounted(() => {
 
 .filter-actions {
   margin-top: 8px;
+}
+
+/* 功能开关样式 */
+.switch-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.switch-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.switch-label {
+  font-size: 13px;
+  color: #606266;
+  user-select: none;
 }
 
 .quick-select-section {

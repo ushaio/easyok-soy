@@ -36,6 +36,8 @@ interface Props {
   width?: string | number;
   /** 是否支持加载更多数据 */
   loadMore?: boolean;
+  /** 是否启用预加载功能 */
+  enablePreload?: boolean;
   /** 事件处理 */
   events?: ChartEvents;
   /** 是否自动调整大小 */
@@ -54,6 +56,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: '400px',
   width: '100%',
   loadMore: false,
+  enablePreload: false, // 默认关闭预加载
   events: () => ({}),
   autoResize: true,
   reqApi: undefined,
@@ -159,8 +162,14 @@ async function fetchApiData(caller = 'unknown') {
   }
 }
 
-// 预加载数据函数 - 根据官方文档优化
+// 预加载数据函数 - 根据开关控制是否启用
 async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
+  // 首先检查预加载开关
+  if (!props.enablePreload) {
+    console.log(`⚙️ 预加载已禁用，跳过${type === 'forward' ? '历史' : '更新'}数据预加载`);
+    return;
+  }
+
   // 检查是否已经在预加载或已有缓存
   if (state.preloadStatus[type] || state.preloadCache[type]) {
     console.log(`⏭️ 预加载跳过: ${type} - 状态:${state.preloadStatus[type]}, 缓存:${!!state.preloadCache[type]}`);
@@ -264,8 +273,13 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
   }
 }
 
-// 检查是否需要预加载 - 防止过度触发
+// 检查是否需要预加载 - 根据开关控制
 function checkPreloadTrigger(visibleRange: any) {
+  // 首先检查预加载开关
+  if (!props.enablePreload) {
+    return;
+  }
+
   // 严格的预加载条件检查
   if (!props.loadMore) {
     return;
@@ -340,20 +354,13 @@ function checkPreloadTrigger(visibleRange: any) {
   }
 
   // 如果没有触发预加载，输出调试信息（但限制频率）
-  if (!shouldTriggerForward && !shouldTriggerBackward && Math.random() < 0.1) {
+  if (!shouldTriggerForward && !shouldTriggerBackward && Math.random() < 0.05) {
     console.log('🔍 预加载检查未触发', {
+      启用预加载: props.enablePreload,
       可见范围: { from, to, count: visibleCount },
       总数据量: totalDataCount,
       预加载阈值: preloadThreshold,
-      触发距离: PRELOAD_TRIGGER_DISTANCE,
-      预加载状态: {
-        forward: state.preloadStatus.forward,
-        backward: state.preloadStatus.backward
-      },
-      缓存状态: {
-        forward: !!state.preloadCache.forward,
-        backward: !!state.preloadCache.backward
-      }
+      触发距离: PRELOAD_TRIGGER_DISTANCE
     });
   }
 }
