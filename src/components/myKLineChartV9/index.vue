@@ -326,22 +326,40 @@ const getChartInstance = (): MyKLineChartInstance | undefined => {
   return chartRef.value;
 };
 
-// 销毁图表
+// 组件销毁 - 增强状态清理
 const dispose = (): void => {
-  if (chartRef.value && chartRef.value.chartInstance) {
-    console.log('销毁图表实例');
-    // 图表实例的销毁由核心组件内部处理
-    containerState.isInitialized = false;
-    emit('chartDispose');
-  }
+  console.log('🧹 销毁图表实例并清理状态');
+  
+  // 清理容器状态
+  containerState.isInitialized = false;
+  containerState.hasUserInteraction = false;
+  
+  // 清理指标状态
+  enabledIndicators.value = {};
+  
+  // 重置周期到初始值
+  currentPeriod.value = props.initialPeriod;
+  
+  // 发出销毁事件
+  emit('chartDispose');
+  
+  console.log('✅ 组件状态清理完成');
 };
 
 // 监听visible变化
+// 监听组件可见性变化 - 添加状态清理逻辑
 watch(
   () => props.visible,
   (newVisible, oldVisible) => {
     if (newVisible !== oldVisible) {
       console.log(`组件可见性变化: ${oldVisible} -> ${newVisible}`);
+      
+      if (!newVisible) {
+        // 组件隐藏时，清理用户交互状态
+        containerState.hasUserInteraction = false;
+        console.log('🧹 组件隐藏，清理用户交互状态');
+      }
+      
       emit('visibilityChange', newVisible, currentPeriod.value);
     }
   }
@@ -359,39 +377,43 @@ watch(
   { deep: true }
 );
 
-// 监听API参数变化 - 修复重复请求问题
+// 监听API参数变化 - 优化避免重复请求
 watch(
   () => [props.reqApi, props.reqParam],
-  ([newReqApi, newReqParam]) => {
+  ([newReqApi, newReqParam], [oldReqApi, oldReqParam]) => {
     // 检查是否有有效的API参数
     const hasValidApiParams = newReqApi && newReqParam;
 
-    if (hasValidApiParams) {
-      console.log('🔄 API参数变化或就绪，检查是否需要加载...', {
-        isInitialized: containerState.isInitialized,
-        reqParam: newReqParam
-      });
+    if (!hasValidApiParams) {
+      console.log('📝 API参数无效，跳过处理');
+      return;
+    }
 
-      // 只在图表已初始化且没有数据时才加载
-      // 避免与 initChart 中的数据加载重复
-      if (containerState.isInitialized && !containerState.hasUserInteraction) {
-        console.log('🚨 检查原因：图表已初始化但未有用户交互，跳过自动加载');
-        // 这里不做任何操作，由 initChart 和 handleChartReady 处理
-      } else if (containerState.isInitialized && containerState.hasUserInteraction) {
-        // 用户主动操作导致的参数变化，立即加载
-        console.log('🔄 用户操作导致参数变化，立即加载数据');
-        if (currentPeriod.value) {
-          loadPeriod(currentPeriod.value);
-        }
-      } else {
-        // 如果图表还未初始化，记录参数已就绪状态
-        console.log('📋 API参数已就绪，等待图表初始化...');
-      }
+    // 只有在真正参数变化时才处理（避免初始化时的重复调用）
+    const isRealChange = oldReqApi !== newReqApi || 
+      JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
+    
+    // 确保图表已初始化且参数确实发生变化（排除初始化时的触发）
+    if (containerState.isInitialized && isRealChange && oldReqParam !== undefined) {
+      console.log('🔄 API参数变化，更新图表数据...', {
+        old: oldReqParam,
+        new: newReqParam,
+        hasUserInteraction: containerState.hasUserInteraction
+      });
+      
+      // 直接让核心组件处理API参数变化
+      // 核心组件的watch会自动处理数据重新加载
+    } else {
+      console.log('📋 API参数初始化或无变化，跳过处理', {
+        isInitialized: containerState.isInitialized,
+        isRealChange,
+        oldParamExists: oldReqParam !== undefined
+      });
     }
   },
   {
     deep: true,
-    immediate: false // 改为false，避免初始化时立即触发
+    immediate: false // 关键：不在初始化时立即触发
   }
 );
 
@@ -405,15 +427,22 @@ defineExpose({
   containerState: readonly(containerState)
 });
 
-// 组件挂载
+// 组件挂载 - 增强初始化日志
 onMounted(() => {
-  console.log('🚀 MyKLineChartV9 包装组件已挂载，参数状态:', {
+  console.log('🚀 MyKLineChartV9 包装组件已挂载，初始化状态:', {
     isShow: isShow.value,
     visible: props.visible,
     hasReqApi: Boolean(props.reqApi),
     hasReqParam: Boolean(props.reqParam),
+    initialPeriod: props.initialPeriod,
     reqParam: props.reqParam
   });
+  
+  // 确保初始状态清洁
+  containerState.isInitialized = false;
+  containerState.hasUserInteraction = false;
+  
+  console.log('✅ 包装组件初始化完成');
 });
 </script>
 

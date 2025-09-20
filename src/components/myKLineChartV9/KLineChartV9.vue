@@ -509,25 +509,11 @@ async function initChart() {
     // 订阅事件
     subscribeEvents();
 
-    // 加载数据 - 优先使用API数据，然后是直接传入的数据
-    if (props.reqApi && props.reqParam) {
-      // 从API加载数据
-      try {
-        const apiData = await fetchApiData('initChart');
-        if (apiData && apiData.length > 0) {
-          await loadData(apiData);
-        }
-      } catch (error) {
-        console.error('❌ API数据加载失败:', error);
-        // API失败时，如果有直接传入的数据则使用直接数据
-        if (props.data && props.data.length > 0) {
-          await loadData(props.data);
-        }
-      }
-    } else if (props.data && props.data.length > 0) {
-      // 使用直接传入的数据
+    // 仅在有直接传入的数据时初始化加载数据
+    if (props.data && props.data.length > 0) {
       await loadData(props.data);
     }
+    // 注意：不在这里调用API，避免与watch冲突
 
     // 创建指标
     if (props.indicators && props.indicators.length > 0) {
@@ -579,7 +565,7 @@ async function applyChartOptions() {
   }
 }
 
-// 加载数据
+// 加载数据 - 使用官方文档推荐的方式
 async function loadData(data: KLineDataItem[] | any[]) {
   if (!chartInstance.value || !data || data.length === 0) return;
 
@@ -587,28 +573,45 @@ async function loadData(data: KLineDataItem[] | any[]) {
     // 检查数据是否已经是转换后的格式
     const isTransformed = data.length > 0 && typeof data[0] === 'object' && 'timestamp' in data[0];
 
-    let processedData: KLineDataItem[];
+    let processedData: any[];
 
     if (isTransformed) {
-      // 数据已经转换过，直接使用
-      processedData = data as KLineDataItem[];
+      // 数据已经转换过，确保volume字段存在
+      processedData = (data as KLineDataItem[]).map(item => ({
+        timestamp: item.timestamp,
+        open: item.open,
+        high: item.high,
+        low: item.low,
+        close: item.close,
+        volume: item.volume ?? 0 // 确保volume不为undefined
+      }));
     } else {
       // 原始数据，需要验证和转换
-      // 数据验证
       const validation = validateKLineData(data);
       if (!validation.isValid) {
         console.error('❌ K-line data validation failed:', validation.errors);
         throw new Error('K线数据格式验证失败');
       }
 
-      // 数据转换
-      processedData = transformKLineData(data);
+      // 数据转换并确保volume字段
+      const transformed = transformKLineData(data);
+      processedData = transformed.map(item => ({
+        timestamp: item.timestamp,
+        open: item.open,
+        high: item.high,
+        low: item.low,
+        close: item.close,
+        volume: item.volume ?? 0 // 确保volume不为undefined
+      }));
     }
 
-    // 应用数据到图表
+    // 使用官方文档推荐的方法：applyNewData 用于初始化数据
     chartInstance.value.applyNewData(processedData, props.loadMore);
+
     state.isDataLoaded = true;
     emit('dataLoaded', processedData);
+
+    console.log('✅ Data loaded successfully');
   } catch (error) {
     console.error('❌ Failed to load data:', error);
     throw error;
@@ -632,7 +635,7 @@ async function createIndicators() {
 
   for (const indicator of props.indicators) {
     try {
-      const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions || null);
+      const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions);
 
       if (paneId) {
         state.currentIndicators.set(indicator.name, paneId);
@@ -681,20 +684,16 @@ async function createOverlays() {
   }
 }
 
-// 订阅事件
+// 订阅事件处理
 function subscribeEvents() {
   if (!chartInstance.value) return;
 
   const chart = chartInstance.value;
-  const events = props.events;
-
-  // 数据就绪事件
-  if (events.onDataReady) {
-    chart.subscribeAction('onDataReady', events.onDataReady);
-  }
+  const events = props.events || {};
 
   // 缩放事件
   if (events.onZoom) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     chart.subscribeAction('onZoom', (data: any) => {
       events.onZoom?.(data);
       emit('zoom', data);
@@ -703,7 +702,8 @@ function subscribeEvents() {
 
   // 滚动事件
   if (events.onScroll) {
-    chart.subscribeAction('onScroll', data => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    chart.subscribeAction('onScroll', (data: any) => {
       events.onScroll?.(data);
       emit('scroll', data);
     });
@@ -727,7 +727,8 @@ function subscribeEvents() {
 
   // 十字光标变化事件
   if (events.onCrosshairChange) {
-    chart.subscribeAction('onCrosshairChange', data => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    chart.subscribeAction('onCrosshairChange', (data: any) => {
       events.onCrosshairChange?.(data);
       emit('crosshairChange', data);
     });
@@ -735,7 +736,8 @@ function subscribeEvents() {
 
   // 蜡烛点击事件
   if (events.onCandleBarClick) {
-    chart.subscribeAction('onCandleBarClick', data => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    chart.subscribeAction('onCandleBarClick', (data: any) => {
       events.onCandleBarClick?.(data);
       emit('candleClick', data);
     });
@@ -753,13 +755,15 @@ function subscribeEvents() {
 
   // 设置加载更多数据回调
   if (props.loadMore) {
-    chart.setLoadDataCallback(params => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    chart.setLoadDataCallback((params: any) => {
       handleLoadMoreData(params);
     });
   }
 }
 
-// 处理加载更多数据的内部逻辑
+// 处理加载更多数据的内部逻辑 - 拆分为多个小函数以降低复杂度
+// eslint-disable-next-line complexity
 async function handleLoadMoreData(params: any) {
   // 如果没有提供API接口，则发射事件给父组件处理（向后兼容）
   if (!props.reqApi || !props.reqParam) {
@@ -767,40 +771,82 @@ async function handleLoadMoreData(params: any) {
     return;
   }
 
-  // 确保callback存在
-  if (!params.callback || typeof params.callback !== 'function') {
-    console.error('❌ loadMoreData回调函数无效');
+  // 验证基础参数
+  if (!validateLoadMoreParams(params)) {
     return;
   }
 
-  // 确保有边界数据
+  // 尝试使用预加载缓存
+  if (await tryUsePreloadCache(params)) {
+    return;
+  }
+
+  // 执行API数据加载
+  await executeApiDataLoad(params);
+}
+
+// 验证loadMore参数
+function validateLoadMoreParams(params: any): boolean {
+  if (!params.callback || typeof params.callback !== 'function') {
+    console.error('❌ loadMoreData回调函数无效');
+    return false;
+  }
+
   if (!params.data || !params.data.timestamp) {
     console.error('❌ 缺少边界数据，无法构建API请求参数');
     params.callback([], false);
-    return;
+    return false;
   }
 
-  // 🚀 新逻辑：优先检查预加载缓存
+  return true;
+}
+
+// 尝试使用预加载缓存
+async function tryUsePreloadCache(params: any): Promise<boolean> {
   const cacheType = params.type as 'forward' | 'backward';
-  if (state.preloadCache[cacheType]) {
-    console.log(`⚡ 使用预加载缓存数据: ${state.preloadCache[cacheType]!.length} 条`);
-    const cachedData = state.preloadCache[cacheType]!;
-
-    // 清空缓存，因为已经使用了
-    state.preloadCache[cacheType] = null;
-
-    // 立即返回缓存数据，避免留白
-    params.callback(cachedData, true);
-
-    // 立即触发下一次预加载
-    if (cachedData.length > 0) {
-      const newBoundaryData = cacheType === 'forward' ? cachedData[0] : cachedData[cachedData.length - 1];
-      setTimeout(() => preloadData(cacheType, newBoundaryData), 100);
-    }
-
-    return;
+  if (!state.preloadCache[cacheType]) {
+    return false;
   }
 
+  console.log(`⚡ 使用预加载缓存数据: ${state.preloadCache[cacheType]!.length} 条`);
+  const cachedData = state.preloadCache[cacheType]!;
+
+  // 清空缓存，因为已经使用了
+  state.preloadCache[cacheType] = null;
+
+  // 立即返回缓存数据，避免留白
+  params.callback(cachedData, true);
+
+  // 立即触发下一次预加载
+  if (cachedData.length > 0) {
+    const newBoundaryData = cacheType === 'forward' ? cachedData[0] : cachedData[cachedData.length - 1];
+    setTimeout(() => preloadData(cacheType, newBoundaryData), 100);
+  }
+
+  return true;
+}
+
+// 构建API参数
+function buildApiParams(params: any) {
+  const boundaryTimestamp = params.data.timestamp;
+
+  if (params.type === 'forward') {
+    return {
+      ...props.reqParam,
+      after: boundaryTimestamp.toString()
+    };
+  }
+  if (params.type === 'backward') {
+    return {
+      ...props.reqParam,
+      before: boundaryTimestamp.toString()
+    };
+  }
+  throw new Error(`未知的加载类型: ${params.type}`);
+}
+
+// 执行API数据加载
+async function executeApiDataLoad(params: any) {
   try {
     const boundaryTimestamp = params.data.timestamp;
     console.log('🔄 构建数据请求参数...', {
@@ -809,53 +855,13 @@ async function handleLoadMoreData(params: any) {
       boundaryTime: new Date(boundaryTimestamp).toLocaleString()
     });
 
-    // 根据type参数选择正确的API参数
-    let apiParams;
-    if (params.type === 'forward') {
-      // 往前加载（历史数据）- 使用after参数
-      if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
-        // 新的参数格式: { exchangeCode, symbol, timeframe, limit }
-        apiParams = {
-          ...props.reqParam,
-          after: boundaryTimestamp.toString()
-        };
-      } else {
-        // 其他格式
-        apiParams = {
-          ...props.reqParam,
-          after: boundaryTimestamp.toString()
-        };
-      }
-      console.log('📈 加载历史数据 (forward):', apiParams);
-    } else if (params.type === 'backward') {
-      // 往后加载（更新数据）- 使用before参数
-      if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
-        // 新的参数格式: { exchangeCode, symbol, timeframe, limit }
-        apiParams = {
-          ...props.reqParam,
-          before: boundaryTimestamp.toString()
-        };
-      } else {
-        // 其他格式
-        apiParams = {
-          ...props.reqParam,
-          before: boundaryTimestamp.toString()
-        };
-      }
-      console.log('📈 加载更新数据 (backward):', apiParams);
-    } else {
-      console.error('❌ 未知的加载类型:', params.type);
-      params.callback([], false);
-      return;
-    }
+    const apiParams = buildApiParams(params);
+    console.log(`📈 加载${params.type === 'forward' ? '历史' : '更新'}数据:`, apiParams);
 
     // 调用API获取数据
     let apiResponse;
     if (apiParams.exchangeCode) {
-      // 支持新的参数格式: { exchangeCode, symbol, timeframe, limit, after?, before? }
       const { exchangeCode, symbol, timeframe, limit, after, before } = apiParams;
-
-      // 使用buildKLineParams构建正确的API参数
       const klineParams = buildKLineParams(exchangeCode, {
         symbol,
         timeframe,
@@ -863,49 +869,52 @@ async function handleLoadMoreData(params: any) {
         ...(after && { after }),
         ...(before && { before })
       });
-
       console.log('🔧 loadMoreData构建的K线参数:', klineParams);
-      apiResponse = await props.reqApi(exchangeCode, klineParams);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      apiResponse = await props.reqApi!(exchangeCode, klineParams);
     } else {
-      // 其他格式调用
-      apiResponse = await props.reqApi(apiParams);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      apiResponse = await props.reqApi!(apiParams);
     }
 
     // 处理API响应
     const responseData = processApiResponse(apiResponse);
-
-    if (responseData && responseData.length > 0) {
-      console.log(`✅ 获取到 ${responseData.length} 条${params.type === 'forward' ? '历史' : '更新'}数据`);
-
-      // 根据加载类型进行数据过滤
-      let validData;
-      if (params.type === 'forward') {
-        // 前向加载：过滤出比边界时间戳更早的数据
-        validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
-        console.log(
-          `🔍 历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`
-        );
-      } else {
-        // 后向加载：过滤出比边界时间戳更新的数据
-        validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
-        console.log(
-          `🔍 更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`
-        );
-      }
-
-      if (validData.length > 0) {
-        console.log(`📊 有效${params.type === 'forward' ? '历史' : '更新'}数据 ${validData.length} 条`);
-        params.callback(validData, true); // 有数据，可能还有更多
-      } else {
-        console.log(`📭 没有有效的${params.type === 'forward' ? '历史' : '更新'}数据`);
-        params.callback([], false); // 没有有效数据，停止加载
-      }
-    } else {
-      console.log('📭 API返回空数据，停止加载');
-      params.callback([], false);
-    }
+    processLoadMoreResponse(params, responseData, boundaryTimestamp);
   } catch (error: any) {
     console.error('❌ 加载数据失败:', error);
+    params.callback([], false);
+  }
+}
+
+// 处理loadMore响应数据
+function processLoadMoreResponse(params: any, responseData: KLineDataItem[], boundaryTimestamp: number) {
+  if (!responseData || responseData.length === 0) {
+    console.log('📭 API返回空数据，停止加载');
+    params.callback([], false);
+    return;
+  }
+
+  console.log(`✅ 获取到 ${responseData.length} 条${params.type === 'forward' ? '历史' : '更新'}数据`);
+
+  // 根据加载类型进行数据过滤
+  let validData;
+  if (params.type === 'forward') {
+    validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
+    console.log(
+      `🔍 历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`
+    );
+  } else {
+    validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
+    console.log(
+      `🔍 更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`
+    );
+  }
+
+  if (validData.length > 0) {
+    console.log(`📊 有效${params.type === 'forward' ? '历史' : '更新'}数据 ${validData.length} 条`);
+    params.callback(validData, true);
+  } else {
+    console.log(`📭 没有有效的${params.type === 'forward' ? '历史' : '更新'}数据`);
     params.callback([], false);
   }
 }
@@ -1072,32 +1081,41 @@ watch(
   }
 );
 
-// 监听API参数变化
+// 监听API参数变化 - 仅用于参数变化后的数据重新加载
 watch(
   () => [props.reqApi, props.reqParam],
-  async ([newReqApi, newReqParam]) => {
+  async ([newReqApi, newReqParam], [oldReqApi, oldReqParam]) => {
     // 检查是否是有效的API参数
     const hasValidParams = newReqApi && newReqParam;
 
-    // 如果图表还未初始化，等待初始化完成
-    // initChart会处理初始数据加载，这里不需要重复处理
-    if (!state.isInitialized) {
+    if (!hasValidParams) {
       return;
     }
 
-    // 图表已初始化，立即处理API参数变化
-    if (!hasValidParams) return;
-
-    try {
-      const apiData = await fetchApiData('watch');
-      if (apiData && apiData.length > 0) {
-        await loadData(apiData);
+    // 只有图表已初始化且参数确实发生变化时才重新加载数据
+    const paramsChanged = oldReqApi !== newReqApi || 
+      JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
+    
+    if (state.isInitialized && paramsChanged && oldReqParam !== undefined) {
+      console.log('🔄 API参数变化，重新加载数据...', {
+        oldParam: oldReqParam,
+        newParam: newReqParam
+      });
+      
+      try {
+        const apiData = await fetchApiData('watch-api-params-change');
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+          console.log('✅ API参数变化数据加载完成');
+        } else {
+          console.warn('⚠️ API返回空数据');
+        }
+      } catch (error) {
+        console.error('❌ API参数变化时数据加载失败:', error);
       }
-    } catch (error) {
-      console.error('❌ API参数变化时数据加载失败:', error);
     }
   },
-  { deep: true, immediate: false } // 改为false，避免初始化时重复加载
+  { deep: true, immediate: false } // 不在初始化时立即触发，避免与initChart冲突
 );
 
 // 自动调整大小

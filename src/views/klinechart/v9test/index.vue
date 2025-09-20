@@ -162,8 +162,6 @@ const handlePeriodChange = (period: string) => {
 onMounted(() => {
   // 组件会自动处理数据加载
 });
-
-
 </script>
 
 <template>
