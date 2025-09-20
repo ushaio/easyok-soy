@@ -1,20 +1,6 @@
 <script setup lang="tsx">
 import { computed, h, onMounted, ref } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NGrid,
-  NGridItem,
-  NIcon,
-  NInput,
-  NNumberAnimation,
-  NSelect,
-  NSpace,
-  NStatistic,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NDataTable, NIcon, NInput, NNumberAnimation, NSelect, NTag, useMessage } from 'naive-ui';
 import { ReloadOutlined, SearchOutlined, SyncOutlined } from '@vicons/antd';
 import {
   fetchGetExchangeHistoryPositionList,
@@ -71,7 +57,7 @@ const lastCloseTypeOptions = [
 ];
 
 // 表格配置
-const { columns, data, getData, getDataByPage, loading, mobilePagination, searchParams, resetSearchParams } = useTable({
+const { columns, data, getData, getDataByPage, loading, mobilePagination } = useTable({
   apiFn: fetchGetExchangeHistoryPositionList,
   apiParams: {
     pageNum: 1,
@@ -321,7 +307,7 @@ async function handleSync() {
       message.success('同步成功');
       getDataByPage();
     }
-  } catch (err) {
+  } catch {
     message.error('同步失败，请重试');
   } finally {
     syncLoading.value = false;
