@@ -9,7 +9,7 @@
   - 支持配置显示/隐藏子组件 (showPeriodSelector, showIndicatorPanel)
 -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, readonly, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, onActivated, reactive, readonly, ref, watch } from 'vue';
 import { buildKLineParams } from '@/service/api/exchange/kline';
 import KLineCharts from '@/components/klinecharts-v9';
 import PeriodSelector from './PeriodSelector.vue';
@@ -177,6 +177,7 @@ const state = reactive({
   isDataLoaded: false,
   isLoadingData: false,
   isInitialLoadComplete: false,
+  currentDataCache: [] as KLineDataItem[], // 缓存当前K线数据
   visibleRange: { from: 0, to: 0, realFrom: 0, realTo: 0 },
   currentIndicators: new Map<string, string>(),
   currentOverlays: new Set<string>(),
@@ -228,8 +229,10 @@ const hasActiveIndicators = computed(() => {
 });
 
 // API数据请求方法
-async function fetchApiData(caller = 'unknown') {
-  if (!props.reqApi || !props.reqParam) {
+async function fetchApiData(caller = 'unknown', customParams?: any) {
+  const targetParam = customParams || props.reqParam;
+
+  if (!props.reqApi || !targetParam) {
     console.warn('❌ 未提供API请求函数或参数');
     return null;
   }
@@ -247,22 +250,24 @@ async function fetchApiData(caller = 'unknown') {
   state.isLoadingData = true;
 
   console.log(`🔄 开始API请求 [${caller}]`, {
-    reqParam: props.reqParam,
+    reqParam: targetParam,
     timestamp: new Date().toLocaleTimeString()
   });
 
   try {
     let response;
-    if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
-      const { exchangeCode, symbol, timeframe, limit } = props.reqParam;
+    if (targetParam && typeof targetParam === 'object' && targetParam.exchangeCode) {
+      const { exchangeCode, symbol, timeframe, limit, after, before } = targetParam;
       const klineParams = buildKLineParams(exchangeCode, {
         symbol,
         timeframe,
-        limit
+        limit,
+        after,
+        before
       });
       response = await props.reqApi(exchangeCode, klineParams);
     } else {
-      response = await props.reqApi(props.reqParam);
+      response = await props.reqApi(targetParam);
     }
 
     const klineData = processApiResponse(response);
@@ -274,6 +279,25 @@ async function fetchApiData(caller = 'unknown') {
   } finally {
     state.isLoadingData = false;
   }
+}
+
+// 合并K线数据，确保时间连续性
+function mergeKLineData(existingData: KLineDataItem[], newData: KLineDataItem[]): KLineDataItem[] {
+  if (!existingData.length) return newData;
+  if (!newData.length) return existingData;
+
+  // 获取现有数据的最新时间戳
+  const latestTimestamp = Math.max(...existingData.map(item => item.timestamp));
+
+  // 过滤新数据，只保留时间戳大于现有最新时间戳的数据
+  const filteredNewData = newData.filter(item => item.timestamp > latestTimestamp);
+
+  // 合并数据并按时间戳排序
+  const mergedData = [...existingData, ...filteredNewData].sort((a, b) => a.timestamp - b.timestamp);
+
+  console.log(`📊 数据合并: 原有${existingData.length}条 + 新增${filteredNewData.length}条 = 共${mergedData.length}条`);
+
+  return mergedData;
 }
 
 // 从响应中提取数据数组
@@ -638,6 +662,7 @@ async function loadData(data: KLineDataItem[] | any[]) {
     chartInstance.value.applyNewData(processedData, enableMore);
 
     state.isDataLoaded = true;
+    state.currentDataCache = processedData; // 缓存当前数据
     emit('dataLoaded', processedData);
 
     if (!state.isInitialLoadComplete) {
@@ -901,6 +926,7 @@ onMounted(async () => {
   state.isDataLoaded = false;
   state.isLoadingData = false;
   state.isInitialLoadComplete = false;
+  state.currentDataCache = []; // 清理数据缓存
   state.currentIndicators.clear();
   state.currentOverlays.clear();
   state.preloadCache.forward = null;
@@ -929,6 +955,73 @@ onMounted(async () => {
   }
 
   console.log('✅ MyKLineChartV9 组件初始化完成');
+});
+
+// 组件从缓存中激活时的处理
+onActivated(async () => {
+  console.log('🔄 MyKLineChartV9组件从缓存中激活...', {
+    isInitialized: state.isInitialized,
+    hasValidParams: Boolean(props.reqApi && props.reqParam),
+    cachedDataLength: state.currentDataCache.length,
+    timestamp: new Date().toLocaleTimeString()
+  });
+
+  // 如果组件已初始化且有缓存数据，获取最新数据进行合并
+  if (state.isInitialized && props.reqApi && props.reqParam && state.currentDataCache.length > 0) {
+    try {
+      // 获取缓存中最新的时间戳
+      const latestTimestamp = Math.max(...state.currentDataCache.map(item => item.timestamp));
+      const latestTime = new Date(latestTimestamp).toLocaleString();
+
+      console.log(`📈 缓存中最新数据时间: ${latestTime}, 准备获取更新数据...`);
+
+      // 构建请求参数，获取最新时间戳之后的数据
+      const updateParams = {
+        ...props.reqParam,
+        after: Math.floor(latestTimestamp / 1000).toString(), // 转换为秒级时间戳
+        limit: 1000 // 确保获取足够的数据
+      };
+
+      console.log('🔄 请求缺失数据，参数:', updateParams);
+
+      // 获取最新数据
+      const newData = await fetchApiData('cache-activated-update', updateParams);
+
+      if (newData && newData.length > 0) {
+        // 合并数据
+        const mergedData = mergeKLineData(state.currentDataCache, newData);
+
+        // 重新加载合并后的数据
+        await loadData(mergedData);
+
+        console.log(`✅ 缓存激活后成功更新: 新增${newData.length}条数据`);
+      } else {
+        console.log('ℹ️ 缓存激活时无新数据需要更新');
+      }
+
+    } catch (error) {
+      console.error('❌ 缓存激活时数据更新失败:', error);
+
+      // 如果更新失败，重新加载完整数据
+      try {
+        console.log('🔄 更新失败，重新加载完整数据...');
+        const apiData = await fetchApiData('cache-activated-fallback');
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+          console.log('✅ 完整数据重新加载成功');
+        }
+      } catch (fallbackError) {
+        console.error('❌ 完整数据重新加载也失败:', fallbackError);
+      }
+    }
+  }
+
+  // 如果组件未初始化，执行正常初始化
+  if (!state.isInitialized && props.reqApi && props.reqParam) {
+    console.log('🚀 组件首次激活，开始初始化...');
+    await nextTick();
+    await initChart();
+  }
 });
 
 onUnmounted(() => {
@@ -961,6 +1054,7 @@ onUnmounted(() => {
   state.isDataLoaded = false;
   state.isLoadingData = false;
   state.isInitialLoadComplete = false;
+  state.currentDataCache = []; // 清理数据缓存
   state.currentIndicators.clear();
   state.currentOverlays.clear();
   state.visibleRange = { from: 0, to: 0, realFrom: 0, realTo: 0 };
