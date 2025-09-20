@@ -598,6 +598,12 @@ function processApiResponse(response: any): KLineDataItem[] {
 
 // 初始化图表
 async function initChart() {
+  // 防止重复初始化
+  if (state.isInitialized) {
+    console.log('⚠️ 图表已初始化，跳过重复初始化');
+    return;
+  }
+
   await nextTick();
 
   if (!chartContainer.value) {
@@ -1055,28 +1061,34 @@ watch(
 let resizeObserver: ResizeObserver | null = null;
 
 onMounted(async () => {
-  // 清理状态
-  state.isInitialized = false;
-  state.isDataLoaded = false;
-  state.isLoadingData = false;
-  state.isInitialLoadComplete = false;
-  state.currentDataCache = []; // 清理数据缓存
-  state.currentIndicators.clear();
-  state.currentOverlays.clear();
-  state.preloadCache.forward = null;
-  state.preloadCache.backward = null;
-  state.preloadStatus.forward = false;
-  state.preloadStatus.backward = false;
-
-  console.log('🚀 MyKLineChartV9组件开始初始化...', {
+  console.log('🚀 MyKLineChartV9组件挂载...', {
+    isInitialized: state.isInitialized,
     hasReqApi: Boolean(props.reqApi),
     hasReqParam: Boolean(props.reqParam),
     hasDirectData: Boolean(props.data && props.data.length > 0),
     timestamp: new Date().toLocaleTimeString()
   });
 
-  await nextTick();
-  await initChart();
+  // 只有在未初始化时才进行初始化
+  if (!state.isInitialized) {
+    // 清理状态
+    state.isDataLoaded = false;
+    state.isLoadingData = false;
+    state.isInitialLoadComplete = false;
+    state.currentDataCache = []; // 清理数据缓存
+    state.currentIndicators.clear();
+    state.currentOverlays.clear();
+    state.preloadCache.forward = null;
+    state.preloadCache.backward = null;
+    state.preloadStatus.forward = false;
+    state.preloadStatus.backward = false;
+
+    console.log('🚀 开始初始化图表...');
+    await nextTick();
+    await initChart();
+  } else {
+    console.log('ℹ️ 图表已初始化，跳过初始化步骤');
+  }
 
   // 设置自动调整大小
   if (props.autoResize && chartContainer.value) {
