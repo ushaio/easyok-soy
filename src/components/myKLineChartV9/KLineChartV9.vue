@@ -146,33 +146,50 @@ async function fetchApiData(_caller = 'unknown') {
   }
 }
 
-// 预加载数据函数
+// 预加载数据函数 - 根据官方文档优化
 async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
   // 检查是否已经在预加载或已有缓存
   if (state.preloadStatus[type] || state.preloadCache[type]) {
+    console.log(`⏭️ 预加载跳过: ${type} - 状态:${state.preloadStatus[type]}, 缓存:${!!state.preloadCache[type]}`);
     return;
   }
 
   // 检查是否有API支持
   if (!props.reqApi || !props.reqParam) {
+    console.log('❌ 预加载跳过: 缺少API或参数');
+    return;
+  }
+
+  // 检查是否启用了loadMore功能
+  if (!props.loadMore) {
+    console.log('❌ 预加载跳过: loadMore未启用');
     return;
   }
 
   state.preloadStatus[type] = true;
+  const direction = type === 'forward' ? '历史' : '更新';
+
+  console.log(`🚀 开始预加载${direction}数据`, {
+    type,
+    boundaryData: {
+      timestamp: boundaryData.timestamp,
+      time: new Date(boundaryData.timestamp).toLocaleString()
+    }
+  });
 
   try {
     const boundaryTimestamp = boundaryData.timestamp;
 
-    // 构建API参数
+    // 构建API参数 - 使用标准的KLineChart参数格式
     let apiParams;
     if (type === 'forward') {
-      // 往前加载（历史数据）
+      // 往前加载（历史数据）- 获取比当前时间戳更早的数据
       apiParams = {
         ...props.reqParam,
         after: boundaryTimestamp.toString()
       };
     } else {
-      // 往后加载（更新数据）
+      // 往后加载（更新数据）- 获取比当前时间戳更新的数据
       apiParams = {
         ...props.reqParam,
         before: boundaryTimestamp.toString()
@@ -186,13 +203,15 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
       const klineParams = buildKLineParams(exchangeCode, {
         symbol,
         timeframe,
-        limit,
+        limit: Math.min(limit || 100, 100), // 预加载限制数量
         ...(after && { after }),
         ...(before && { before })
       });
 
+      console.log(`📡 预加载API调用参数:`, klineParams);
       apiResponse = await props.reqApi(exchangeCode, klineParams);
     } else {
+      console.log(`📡 预加载API调用参数:`, apiParams);
       apiResponse = await props.reqApi(apiParams);
     }
 
@@ -200,56 +219,110 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
     const responseData = processApiResponse(apiResponse);
 
     if (responseData && responseData.length > 0) {
-      // 过滤有效数据
+      // 根据type过滤有效数据
       let validData;
       if (type === 'forward') {
+        // 历史数据：时间戳应该小于边界时间戳
         validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
       } else {
+        // 更新数据：时间戳应该大于边界时间戳
         validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
       }
 
       if (validData.length > 0) {
         state.preloadCache[type] = validData;
+        console.log(`✅ 预加载${direction}数据成功: ${validData.length}条`, {
+          时间范围: {
+            从: new Date(validData[0].timestamp).toLocaleString(),
+            到: new Date(validData[validData.length - 1].timestamp).toLocaleString()
+          }
+        });
+      } else {
+        console.log(`📭 预加载${direction}数据为空: 过滤后无有效数据`);
       }
+    } else {
+      console.log(`📭 预加载${direction}数据为空: API返回空数据`);
     }
   } catch (error) {
-    console.error(`❌ 预加载${type === 'forward' ? '历史' : '更新'}数据失败:`, error);
+    console.error(`❌ 预加载${direction}数据失败:`, error);
   } finally {
     state.preloadStatus[type] = false;
+    console.log(`🏁 预加载${direction}数据完成`);
   }
 }
 
-// 检查是否需要预加载 - 优化触发条件
+// 检查是否需要预加载 - 根据官方文档优化触发条件
 function checkPreloadTrigger(visibleRange: any) {
-  // 只在启用loadMore且数据已加载时进行预加载检查
-  if (!props.loadMore || !state.isDataLoaded || !chartInstance.value) {
+  // 严格的预加载条件检查
+  if (!props.loadMore) {
+    return;
+  }
+
+  if (!state.isDataLoaded) {
+    return;
+  }
+
+  if (!chartInstance.value) {
     return;
   }
 
   const totalDataCount = chartInstance.value.getDataList()?.length || 0;
   if (totalDataCount === 0) {
+    console.log('📊 预加载检查: 无数据，跳过');
     return;
   }
 
   const { from, to } = visibleRange;
   const visibleCount = to - from;
-  const preloadThreshold = Math.max(Math.min(visibleCount * 0.2, 30), 10); // 预加载阈值：在10-30之间
+
+  // 动态计算预加载阈值：可见范围的20%，但限制在10-50之间
+  const preloadThreshold = Math.max(Math.min(Math.floor(visibleCount * 0.2), 50), 10);
+
+  console.log('🔍 预加载检查', {
+    可见范围: { from, to, count: visibleCount },
+    总数据量: totalDataCount,
+    预加载阈值: preloadThreshold,
+    预加载状态: {
+      forward: state.preloadStatus.forward,
+      backward: state.preloadStatus.backward
+    },
+    缓存状态: {
+      forward: !!state.preloadCache.forward,
+      backward: !!state.preloadCache.backward
+    }
+  });
 
   // 检查是否接近左边界（需要预加载历史数据）
-  if (from <= preloadThreshold && !state.preloadStatus.forward && !state.preloadCache.forward) {
+  const nearLeftBoundary = from <= preloadThreshold;
+  if (nearLeftBoundary && !state.preloadStatus.forward && !state.preloadCache.forward) {
     const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[0]; // 最早的数据
-      preloadData('forward', boundaryData);
+      console.log('🎯 触发历史数据预加载', {
+        距离左边界: from,
+        阈值: preloadThreshold,
+        边界数据时间: new Date(boundaryData.timestamp).toLocaleString()
+      });
+
+      // 使用 setTimeout 避免阻塞UI
+      setTimeout(() => preloadData('forward', boundaryData), 100);
     }
   }
 
   // 检查是否接近右边界（需要预加载更新数据）
-  if (to >= totalDataCount - preloadThreshold && !state.preloadStatus.backward && !state.preloadCache.backward) {
+  const nearRightBoundary = to >= totalDataCount - preloadThreshold;
+  if (nearRightBoundary && !state.preloadStatus.backward && !state.preloadCache.backward) {
     const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[dataList.length - 1]; // 最新的数据
-      preloadData('backward', boundaryData);
+      console.log('🎯 触发更新数据预加载', {
+        距离右边界: totalDataCount - to,
+        阈值: preloadThreshold,
+        边界数据时间: new Date(boundaryData.timestamp).toLocaleString()
+      });
+
+      // 使用 setTimeout 避免阻塞UI
+      setTimeout(() => preloadData('backward', boundaryData), 100);
     }
   }
 }
@@ -815,26 +888,42 @@ function validateLoadMoreParams(params: any): boolean {
   return true;
 }
 
-// 尝试使用预加载缓存
+// 尝试使用预加载缓存 - 根据官方文档优化
 async function tryUsePreloadCache(params: any): Promise<boolean> {
   const cacheType = params.type as 'forward' | 'backward';
   if (!state.preloadCache[cacheType]) {
+    console.log(`📭 无预加载缓存: ${cacheType}`);
     return false;
   }
 
-  console.log(`⚡ 使用预加载缓存数据: ${state.preloadCache[cacheType]!.length} 条`);
   const cachedData = state.preloadCache[cacheType]!;
+  const direction = cacheType === 'forward' ? '历史' : '更新';
+
+  console.log(`⚡ 使用预加载缓存${direction}数据: ${cachedData.length}条`, {
+    时间范围: {
+      从: new Date(cachedData[0].timestamp).toLocaleString(),
+      到: new Date(cachedData[cachedData.length - 1].timestamp).toLocaleString()
+    }
+  });
 
   // 清空缓存，因为已经使用了
   state.preloadCache[cacheType] = null;
 
-  // 立即返回缓存数据，避免留白
+  // 立即返回缓存数据，避免留白 - 使用官方推荐的callback方式
   params.callback(cachedData, true);
 
-  // 立即触发下一次预加载
+  // 立即触发下一次预加载，保持缓存链条
   if (cachedData.length > 0) {
-    const newBoundaryData = cacheType === 'forward' ? cachedData[0] : cachedData[cachedData.length - 1];
-    setTimeout(() => preloadData(cacheType, newBoundaryData), 100);
+    const newBoundaryData = cacheType === 'forward'
+      ? cachedData[0] // 历史数据取最早的
+      : cachedData[cachedData.length - 1]; // 更新数据取最新的
+
+    console.log(`🔄 触发下一次预加载${direction}数据`, {
+      newBoundaryTime: new Date(newBoundaryData.timestamp).toLocaleString()
+    });
+
+    // 延迟触发下一次预加载，避免过于频繁的请求
+    setTimeout(() => preloadData(cacheType, newBoundaryData), 500);
   }
 
   return true;

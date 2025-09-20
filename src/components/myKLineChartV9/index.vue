@@ -329,20 +329,20 @@ const getChartInstance = (): MyKLineChartInstance | undefined => {
 // 组件销毁 - 增强状态清理
 const dispose = (): void => {
   console.log('🧹 销毁图表实例并清理状态');
-  
+
   // 清理容器状态
   containerState.isInitialized = false;
   containerState.hasUserInteraction = false;
-  
+
   // 清理指标状态
   enabledIndicators.value = {};
-  
+
   // 重置周期到初始值
   currentPeriod.value = props.initialPeriod;
-  
+
   // 发出销毁事件
   emit('chartDispose');
-  
+
   console.log('✅ 组件状态清理完成');
 };
 
@@ -353,13 +353,13 @@ watch(
   (newVisible, oldVisible) => {
     if (newVisible !== oldVisible) {
       console.log(`组件可见性变化: ${oldVisible} -> ${newVisible}`);
-      
+
       if (!newVisible) {
         // 组件隐藏时，清理用户交互状态
         containerState.hasUserInteraction = false;
         console.log('🧹 组件隐藏，清理用户交互状态');
       }
-      
+
       emit('visibilityChange', newVisible, currentPeriod.value);
     }
   }
@@ -390,9 +390,8 @@ watch(
     }
 
     // 只有在真正参数变化时才处理（避免初始化时的重复调用）
-    const isRealChange = oldReqApi !== newReqApi || 
-      JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
-    
+    const isRealChange = oldReqApi !== newReqApi || JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
+
     // 确保图表已初始化且参数确实发生变化（排除初始化时的触发）
     if (containerState.isInitialized && isRealChange && oldReqParam !== undefined) {
       console.log('🔄 API参数变化，更新图表数据...', {
@@ -400,7 +399,7 @@ watch(
         new: newReqParam,
         hasUserInteraction: containerState.hasUserInteraction
       });
-      
+
       // 直接让核心组件处理API参数变化
       // 核心组件的watch会自动处理数据重新加载
     } else {
@@ -437,11 +436,11 @@ onMounted(() => {
     initialPeriod: props.initialPeriod,
     reqParam: props.reqParam
   });
-  
+
   // 确保初始状态清洁
   containerState.isInitialized = false;
   containerState.hasUserInteraction = false;
-  
+
   console.log('✅ 包装组件初始化完成');
 });
 </script>
