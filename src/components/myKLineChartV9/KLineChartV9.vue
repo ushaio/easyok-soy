@@ -972,6 +972,12 @@ watch(
     // 检查是否是有效的API参数
     const hasValidParams = newReqApi && newReqParam;
 
+    console.log('🔍 API参数监听器触发:', {
+      hasValidParams,
+      isInitialized: state.isInitialized,
+      reqParam: newReqParam
+    });
+
     // 如果图表还未初始化，等待初始化完成
     if (!state.isInitialized) {
       if (hasValidParams) {
@@ -994,7 +1000,7 @@ watch(
       console.error('❌ API参数变化时数据加载失败:', error);
     }
   },
-  { deep: true, immediate: false }
+  { deep: true, immediate: true }
 );
 
 // 自动调整大小
