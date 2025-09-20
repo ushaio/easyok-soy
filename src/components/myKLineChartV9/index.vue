@@ -234,7 +234,7 @@ const loadPeriod = async (period: string): Promise<void> => {
       // 通过emit事件通知父组件更新timeframe参数
       // 这会触发父组件更新reqParam，进而触发数据重新加载
       emit('periodChange', period);
-      
+
       // 如果核心组件有数据获取方法，直接调用
       if (chartRef.value && chartRef.value.chartInstance) {
         console.log('📡 尝试通过API直接获取新周期数据...');
@@ -280,13 +280,13 @@ const handlePeriodChange = async (period: string): Promise<void> => {
   currentPeriod.value = period;
 
   containerState.hasUserInteraction = true;
-  
+
   // 先发出周期变化事件，让父组件有机会更新参数
   emit('periodChange', period);
 
   // 延迟执行数据加载，确保父组件参数已更新
   await nextTick();
-  
+
   // 加载新周期数据
   await loadPeriod(period);
 };

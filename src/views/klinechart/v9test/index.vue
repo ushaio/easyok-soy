@@ -240,7 +240,7 @@ onUnmounted(() => {
         <div class="chart-container">
           <MyKLineChartV9
             ref="chartRef"
-            :key="`chart-${filterState.exchangeCode}-${currentSymbol}-${filterState.timeframe}`"
+            :key="`chart-${filterState.exchangeCode}-${currentSymbol}`"
             :req-api="fetchHistoryCandles"
             :req-param="apiParams"
             :load-more="true"
