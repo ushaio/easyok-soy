@@ -191,8 +191,7 @@ const state = reactive({
   viewPosition: {
     visibleRange: null as { from: number; to: number; realFrom: number; realTo: number } | null,
     barSpace: null as number | null,
-    offsetRightDistance: null as number | null,
-    centerTimestamp: null as number | null, // 用户查看的中心时间戳
+    rightTimestamp: null as number | null, // 可见区域右边界的时间戳
     timestamp: null as number | null
   },
   // 预加载相关状态
@@ -302,33 +301,29 @@ function saveViewPosition() {
   try {
     const visibleRange = chartInstance.value.getVisibleRange();
     const barSpace = chartInstance.value.getBarSpace();
-    const offsetRightDistance = chartInstance.value.getOffsetRightDistance?.() || 0;
 
-    // 获取当前数据并计算中心时间戳
+    // 获取当前数据并计算右边界时间戳
     const currentData = chartInstance.value.getDataList();
-    let centerTimestamp = null;
+    let rightTimestamp = null;
 
     if (currentData && currentData.length > 0 && visibleRange) {
-      // 计算可见区域的中心索引
-      const centerIndex = Math.floor((visibleRange.from + visibleRange.to) / 2);
-      // 确保索引在有效范围内
-      const validIndex = Math.max(0, Math.min(centerIndex, currentData.length - 1));
-      centerTimestamp = currentData[validIndex]?.timestamp || null;
+      // 使用可见区域的右边界索引 (to)
+      const rightIndex = Math.min(visibleRange.to, currentData.length - 1);
+      rightTimestamp = currentData[rightIndex]?.timestamp || null;
     }
 
     state.viewPosition = {
       visibleRange,
       barSpace,
-      offsetRightDistance,
-      centerTimestamp,
+      rightTimestamp,
       timestamp: Date.now()
     };
 
     console.log('💾 保存图表查看位置:', {
       visibleRange,
       barSpace,
-      offsetRightDistance,
-      centerTimestamp: centerTimestamp ? new Date(centerTimestamp).toLocaleString() : null,
+      rightTimestamp: rightTimestamp ? new Date(rightTimestamp).toLocaleString() : null,
+      rightIndex: visibleRange?.to,
       timestamp: new Date().toLocaleString()
     });
   } catch (error) {
@@ -338,14 +333,15 @@ function saveViewPosition() {
 
 // 恢复图表查看位置
 function restoreViewPosition() {
-  if (!chartInstance.value || !state.viewPosition.centerTimestamp) return;
+  if (!chartInstance.value || !state.viewPosition.rightTimestamp) return;
 
   try {
-    const { barSpace, centerTimestamp } = state.viewPosition;
+    const { barSpace, rightTimestamp, visibleRange } = state.viewPosition;
 
     console.log('🔄 恢复图表查看位置:', {
-      centerTimestamp: centerTimestamp ? new Date(centerTimestamp).toLocaleString() : null,
+      rightTimestamp: rightTimestamp ? new Date(rightTimestamp).toLocaleString() : null,
       barSpace,
+      originalVisibleRange: visibleRange,
       savedAt: new Date(state.viewPosition.timestamp!).toLocaleString()
     });
 
@@ -360,10 +356,32 @@ function restoreViewPosition() {
           console.log(`🔍 恢复缩放级别: ${barSpace}`);
         }
 
-        // 再滚动到保存的中心时间戳
-        if (centerTimestamp) {
-          chartInstance.value.scrollToTimestamp(centerTimestamp, 0); // 无动画
-          console.log(`📍 滚动到时间戳: ${new Date(centerTimestamp).toLocaleString()}`);
+        // 计算目标时间戳：让右边界时间戳显示在相同位置
+        if (rightTimestamp && visibleRange) {
+          const currentData = chartInstance.value.getDataList();
+          if (currentData && currentData.length > 0) {
+            // 计算原始可见范围的宽度
+            const originalWidth = visibleRange.to - visibleRange.from;
+
+            // 找到右边界时间戳在当前数据中的索引
+            const rightIndex = currentData.findIndex((item: any) => item.timestamp >= rightTimestamp);
+
+            if (rightIndex >= 0) {
+              // 计算目标中心索引，使得右边界显示在正确位置
+              const targetCenterIndex = Math.max(0, rightIndex - Math.floor(originalWidth / 2));
+              const targetTimestamp = currentData[targetCenterIndex]?.timestamp;
+
+              if (targetTimestamp) {
+                chartInstance.value.scrollToTimestamp(targetTimestamp, 0);
+                console.log(`📍 滚动到计算的目标时间戳: ${new Date(targetTimestamp).toLocaleString()}`);
+                console.log(`📍 使右边界 ${new Date(rightTimestamp).toLocaleString()} 显示在正确位置`);
+              }
+            } else {
+              // 如果找不到精确匹配，直接滚动到右边界时间戳
+              chartInstance.value.scrollToTimestamp(rightTimestamp, 0);
+              console.log(`📍 直接滚动到右边界时间戳: ${new Date(rightTimestamp).toLocaleString()}`);
+            }
+          }
         }
 
         console.log('✅ 图表位置恢复完成');
