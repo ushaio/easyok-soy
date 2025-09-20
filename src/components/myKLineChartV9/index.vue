@@ -11,23 +11,47 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, readonly, ref, watch } from 'vue';
 import { buildKLineParams } from '@/service/api/exchange/kline';
-import { dispose, init } from '@/components/klinecharts-v9';
-import type { Chart } from '@/components/klinecharts-v9';
+import KLineCharts from '@/components/klinecharts-v9';
 import PeriodSelector from './PeriodSelector.vue';
 import IndicatorPanel from './IndicatorPanel.vue';
-
 // 类型定义导入
 import type {
   ChartEvents,
   IndicatorConfig,
   KLineDataItem,
   LoadDataParams,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   MyKLineChartInstance,
   MyKLineChartOptions,
   OverlayConfig
 } from './types';
 import { DEFAULT_OPTIONS } from './types';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { calculateKLineStats, transformKLineData, validateKLineData } from './utils';
+
+// Chart 类型声明
+interface Chart {
+  id: string;
+  setStyles: (styles: any) => void;
+  setPriceVolumePrecision: (pricePrecision: number, volumePrecision: number) => void;
+  setZoomEnabled: (enabled: boolean) => void;
+  setScrollEnabled: (enabled: boolean) => void;
+  setOffsetRightDistance: (distance: number) => void;
+  setMaxOffsetLeftDistance?: (distance: number) => void;
+  setMaxOffsetRightDistance?: (distance: number) => void;
+  setBarSpace: (space: number) => void;
+  setLeftMinVisibleBarCount: (leftMinVisibleBarCount: number) => void;
+  setRightMinVisibleBarCount: (rightMinVisibleBarCount: number) => void;
+  setTimezone?: (timezone: string) => void;
+  applyNewData: (dataList: any[], more?: boolean, callback?: () => void) => void;
+  createIndicator: (name: string, isStack: boolean, paneOptions?: any) => string | null;
+  createOverlay: (overlay: any) => string | null;
+  subscribeAction: (type: string, callback: (data: any) => void) => void;
+  unsubscribeAction: (type: string, callback?: (data: any) => void) => void;
+  setLoadDataCallback: (callback: (params: any) => void) => void;
+  getVisibleRange: () => any;
+  resize: () => void;
+}
 
 defineOptions({
   name: 'MyKLineChartV9'
@@ -175,7 +199,7 @@ const isShow = computed(() => props.visible);
 
 // 容器高度计算
 const containerHeight = computed(() => {
-  const chartHeight = typeof props.height === 'number' ? props.height : parseInt(props.height);
+  const chartHeight = typeof props.height === 'number' ? props.height : Number.parseInt(props.height, 10);
 
   // 计算额外组件高度
   let extraHeight = 0;
@@ -252,34 +276,129 @@ async function fetchApiData(caller = 'unknown') {
   }
 }
 
+// 从响应中提取数据数组
+function extractDataFromResponse(response: any): any[] {
+  if (Array.isArray(response)) {
+    return response;
+  }
+
+  if (!response || typeof response !== 'object') {
+    throw new Error('无效的响应数据格式');
+  }
+
+  // 检查嵌套的数据结构
+  if (response.data && typeof response.data === 'object') {
+    return extractNestedData(response.data);
+  }
+
+  // 检查其他可能的数据字段
+  return extractDirectData(response);
+}
+
+// 提取嵌套数据
+function extractNestedData(data: any): any[] {
+  if (Array.isArray(data.list)) {
+    return data.list;
+  }
+  if (Array.isArray(data.data)) {
+    return data.data;
+  }
+  if (Array.isArray(data)) {
+    return data;
+  }
+  throw new TypeError('无法解析嵌套数据格式');
+}
+
+// 提取直接数据
+function extractDirectData(response: any): any[] {
+  if (Array.isArray(response.result)) {
+    return response.result;
+  }
+  if (Array.isArray(response.items)) {
+    return response.items;
+  }
+  if (Array.isArray(response.list)) {
+    return response.list;
+  }
+  throw new TypeError('无法解析响应数据格式');
+}
+
+// 转换单个数据项为K线格式
+function transformDataItem(item: any, index: number): KLineDataItem {
+  if (Array.isArray(item)) {
+    return transformArrayItem(item);
+  }
+
+  if (item && typeof item === 'object') {
+    return transformObjectItem(item);
+  }
+
+  throw new Error(`第${index}条数据格式无效`);
+}
+
+// 转换数组格式的数据项
+function transformArrayItem(item: any[]): KLineDataItem {
+  return {
+    timestamp: Number(item[0]),
+    open: Number(item[1]),
+    high: Number(item[2]),
+    low: Number(item[3]),
+    close: Number(item[4]),
+    volume: item[5] ? Number(item[5]) : 0
+  };
+}
+
+// 转换对象格式的数据项
+function transformObjectItem(item: any): KLineDataItem {
+  const timestamp = extractTimestamp(item);
+  const open = extractPrice(item, ['open', 'o', 'openPrice', 'open_price']);
+  const high = extractPrice(item, ['high', 'h', 'highPrice', 'high_price']);
+  const low = extractPrice(item, ['low', 'l', 'lowPrice', 'low_price']);
+  const close = extractPrice(item, ['close', 'c', 'closePrice', 'close_price']);
+  const volume = extractVolume(item);
+
+  return { timestamp, open, high, low, close, volume };
+}
+
+// 提取时间戳
+function extractTimestamp(item: any): number {
+  return Number(
+    item.timestamp || item.time || item.ts || item.t || item.openTime || item.open_time || item.kline_start_time
+  );
+}
+
+// 提取价格字段
+function extractPrice(item: any, fields: string[]): number {
+  for (const field of fields) {
+    if (item[field] !== undefined) {
+      return Number(item[field]);
+    }
+  }
+  return 0;
+}
+
+// 提取成交量
+function extractVolume(item: any): number {
+  return Number(
+    item.volume || item.vol || item.v || item.baseVolume || item.base_volume || item.volumeCcy || item.volume_ccy || 0
+  );
+}
+
+// 验证K线数据项
+function validateKLineItem(item: KLineDataItem): boolean {
+  return (
+    !Number.isNaN(item.timestamp) &&
+    !Number.isNaN(item.open) &&
+    !Number.isNaN(item.high) &&
+    !Number.isNaN(item.low) &&
+    !Number.isNaN(item.close)
+  );
+}
+
 // 处理API响应数据 - 与原KLineChartV9保持一致
 function processApiResponse(response: any): KLineDataItem[] {
   try {
-    let data: any[] = [];
-
-    if (Array.isArray(response)) {
-      data = response;
-    } else if (response && typeof response === 'object') {
-      if (response.data && typeof response.data === 'object') {
-        if (Array.isArray(response.data.list)) {
-          data = response.data.list;
-        } else if (Array.isArray(response.data.data)) {
-          data = response.data.data;
-        } else if (Array.isArray(response.data)) {
-          data = response.data;
-        }
-      } else if (Array.isArray(response.result)) {
-        data = response.result;
-      } else if (Array.isArray(response.items)) {
-        data = response.items;
-      } else if (Array.isArray(response.list)) {
-        data = response.list;
-      } else {
-        throw new TypeError('无法解析响应数据格式');
-      }
-    } else {
-      throw new Error('无效的响应数据格式');
-    }
+    const data = extractDataFromResponse(response);
 
     if (!Array.isArray(data) || data.length === 0) {
       console.warn('⚠️ API返回空数据');
@@ -287,48 +406,11 @@ function processApiResponse(response: any): KLineDataItem[] {
     }
 
     // 转换为标准K线数据格式
-    const klineData = data.map((item, index) => {
-      if (Array.isArray(item)) {
-        return {
-          timestamp: Number(item[0]),
-          open: Number(item[1]),
-          high: Number(item[2]),
-          low: Number(item[3]),
-          close: Number(item[4]),
-          volume: item[5] ? Number(item[5]) : 0
-        };
-      } else if (item && typeof item === 'object') {
-        const timestamp = Number(
-          item.timestamp || item.time || item.ts || item.t || item.openTime || item.open_time || item.kline_start_time
-        );
-        const open = Number(item.open || item.o || item.openPrice || item.open_price);
-        const high = Number(item.high || item.h || item.highPrice || item.high_price);
-        const low = Number(item.low || item.l || item.lowPrice || item.low_price);
-        const close = Number(item.close || item.c || item.closePrice || item.close_price);
-        const volume = Number(
-          item.volume ||
-            item.vol ||
-            item.v ||
-            item.baseVolume ||
-            item.base_volume ||
-            item.volumeCcy ||
-            item.volume_ccy ||
-            0
-        );
-
-        return { timestamp, open, high, low, close, volume };
-      }
-      throw new Error(`第${index}条数据格式无效`);
-    });
+    const klineData = data.map((item, index) => transformDataItem(item, index));
 
     // 数据验证和排序
     const validData = klineData.filter(item => {
-      const isValid =
-        !Number.isNaN(item.timestamp) &&
-        !Number.isNaN(item.open) &&
-        !Number.isNaN(item.high) &&
-        !Number.isNaN(item.low) &&
-        !Number.isNaN(item.close);
+      const isValid = validateKLineItem(item);
       if (!isValid) {
         console.warn('⚠️ 过滤无效数据:', item);
       }
@@ -377,7 +459,7 @@ async function initChart() {
       initOptions.styles = mergedOptions.value.theme;
     }
 
-    const chart = init(chartContainer.value, initOptions);
+    const chart = KLineCharts.init(chartContainer.value, initOptions);
     if (!chart) {
       throw new Error('Failed to initialize chart');
     }
@@ -498,10 +580,10 @@ async function applyChartOptions() {
   chart.setScrollEnabled(options.scrollEnabled);
   chart.setOffsetRightDistance(options.offsetRightDistance);
 
-  if (options.maxOffsetLeftDistance !== undefined) {
+  if (options.maxOffsetLeftDistance !== undefined && chart.setMaxOffsetLeftDistance) {
     chart.setMaxOffsetLeftDistance(options.maxOffsetLeftDistance);
   }
-  if (options.maxOffsetRightDistance !== undefined) {
+  if (options.maxOffsetRightDistance !== undefined && chart.setMaxOffsetRightDistance) {
     chart.setMaxOffsetRightDistance(options.maxOffsetRightDistance);
   }
 
@@ -509,7 +591,7 @@ async function applyChartOptions() {
   chart.setLeftMinVisibleBarCount(options.leftMinVisibleBarCount);
   chart.setRightMinVisibleBarCount(options.rightMinVisibleBarCount);
 
-  if (options.timezone) {
+  if (options.timezone && chart.setTimezone) {
     chart.setTimezone(options.timezone);
   }
 }
@@ -776,7 +858,7 @@ const handleIndicatorTabSwitch = (tab: 'main' | 'sub'): void => {
 // 监听initialPeriod变化，确保currentPeriod保持同步
 watch(
   () => props.initialPeriod,
-  (newPeriod) => {
+  newPeriod => {
     if (newPeriod && newPeriod !== currentPeriod.value) {
       console.log(`🔄 initialPeriod变化: ${currentPeriod.value} -> ${newPeriod}`);
       currentPeriod.value = newPeriod;
@@ -827,9 +909,9 @@ onMounted(async () => {
   state.preloadStatus.backward = false;
 
   console.log('🚀 MyKLineChartV9组件开始初始化...', {
-    hasReqApi: !!props.reqApi,
-    hasReqParam: !!props.reqParam,
-    hasDirectData: !!(props.data && props.data.length > 0),
+    hasReqApi: Boolean(props.reqApi),
+    hasReqParam: Boolean(props.reqParam),
+    hasDirectData: Boolean(props.data && props.data.length > 0),
     timestamp: new Date().toLocaleTimeString()
   });
 
@@ -852,14 +934,20 @@ onMounted(async () => {
 onUnmounted(() => {
   if (chartInstance.value) {
     const eventTypes = [
-      'onDataReady', 'onZoom', 'onScroll', 'onVisibleRangeChange',
-      'onCrosshairChange', 'onCandleBarClick', 'onTooltipIconClick', 'onPaneDrag'
+      'onDataReady',
+      'onZoom',
+      'onScroll',
+      'onVisibleRangeChange',
+      'onCrosshairChange',
+      'onCandleBarClick',
+      'onTooltipIconClick',
+      'onPaneDrag'
     ];
     eventTypes.forEach(type => {
       chartInstance.value?.unsubscribeAction(type as any);
     });
 
-    dispose(chartInstance.value);
+    KLineCharts.dispose(chartInstance.value);
     chartInstance.value = undefined;
   }
 
