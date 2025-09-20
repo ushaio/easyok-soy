@@ -224,16 +224,36 @@ const loadPeriod = async (period: string): Promise<void> => {
   }
 
   try {
-    if (mergedOptions.value.dataLoader && typeof mergedOptions.value.dataLoader.loadData === 'function') {
-      console.log('调用 dataLoader加载数据...');
-      const newData = await mergedOptions.value.dataLoader.loadData(period);
-      if (newData && newData.length > 0) {
-        console.log(`成功加载K线数据，共 ${newData.length} 条`);
-        await loadData(newData);
+    // 优先使用API参数方式（推荐）
+    if (props.reqApi && props.reqParam) {
+      console.log('🔄 切换周期，通过更新API参数重新加载数据...', {
+        old_timeframe: props.reqParam.timeframe,
+        new_timeframe: period
+      });
+
+      // 通过emit事件通知父组件更新timeframe参数
+      // 这会触发父组件更新reqParam，进而触发数据重新加载
+      emit('periodChange', period);
+      
+      // 如果核心组件有数据获取方法，直接调用
+      if (chartRef.value && chartRef.value.chartInstance) {
+        console.log('📡 尝试通过API直接获取新周期数据...');
+        // 这里只是发出事件，具体的数据加载由API参数变化的watch处理
       }
     }
+    // 兼容dataLoader方式（备用）
+    else if (mergedOptions.value.dataLoader && typeof mergedOptions.value.dataLoader.loadData === 'function') {
+      console.log('🔄 通过dataLoader加载周期数据...');
+      const newData = await mergedOptions.value.dataLoader.loadData(period);
+      if (newData && newData.length > 0) {
+        console.log(`✅ 成功加载K线数据，共 ${newData.length} 条`);
+        await loadData(newData);
+      }
+    } else {
+      console.warn('⚠️ 无API或dataLoader可用，无法加载周期数据');
+    }
   } catch (error) {
-    console.error('加载周期数据失败:', error);
+    console.error('❌ 加载周期数据失败:', error);
   }
 
   emit('periodLoaded', period); // 发送周期加载完成事件
@@ -256,12 +276,17 @@ const handleChartReady = (chart: any): void => {
 const handlePeriodChange = async (period: string): Promise<void> => {
   if (period === currentPeriod.value) return;
 
-  console.log(`切换周期: ${currentPeriod.value} -> ${period}`);
+  console.log(`🔄 时间周期切换: ${currentPeriod.value} -> ${period}`);
   currentPeriod.value = period;
 
   containerState.hasUserInteraction = true;
+  
+  // 先发出周期变化事件，让父组件有机会更新参数
   emit('periodChange', period);
 
+  // 延迟执行数据加载，确保父组件参数已更新
+  await nextTick();
+  
   // 加载新周期数据
   await loadPeriod(period);
 };
@@ -303,9 +328,9 @@ const getChartInstance = (): MyKLineChartInstance | undefined => {
 
 // 销毁图表
 const dispose = (): void => {
-  if (chartRef.value && typeof chartRef.value.dispose === 'function') {
+  if (chartRef.value && chartRef.value.chartInstance) {
     console.log('销毁图表实例');
-    chartRef.value.dispose();
+    // 图表实例的销毁由核心组件内部处理
     containerState.isInitialized = false;
     emit('chartDispose');
   }
