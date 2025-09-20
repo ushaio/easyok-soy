@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch, onBeforeUnmount, onUnmounted } from 'vue';
 import { useMessage } from 'naive-ui';
 import { CheckCircleOutlined } from '@vicons/antd';
 import {
@@ -165,7 +165,9 @@ onMounted(() => {
     hasParams: Boolean(apiParams.value),
     exchangeCode: filterState.exchangeCode,
     symbol: filterState.symbol,
-    timeframe: filterState.timeframe
+    timeframe: filterState.timeframe,
+    timestamp: Date.now(),
+    component: 'v9test'
   });
 
   // 额外检查 - 确保页面加载日志能看到
@@ -184,6 +186,15 @@ onMounted(() => {
       console.log('❌ 组件引用仍为空，可能渲染有问题');
     }
   }, 1000);
+});
+
+// 添加生命周期监控
+onBeforeUnmount(() => {
+  console.log('⚠️ v9test页面即将卸载');
+});
+
+onUnmounted(() => {
+  console.log('🔚 v9test页面已卸载');
 });
 </script>
 
@@ -222,6 +233,7 @@ onMounted(() => {
         <div class="chart-container">
           <MyKLineChartV9
             ref="chartRef"
+            :key="`chart-${filterState.exchangeCode}-${currentSymbol}-${filterState.timeframe}`"
             :req-api="fetchHistoryCandles"
             :req-param="apiParams"
             :load-more="true"

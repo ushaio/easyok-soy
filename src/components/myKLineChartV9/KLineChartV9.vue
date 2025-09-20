@@ -972,18 +972,8 @@ watch(
     // 检查是否是有效的API参数
     const hasValidParams = newReqApi && newReqParam;
 
-    console.log('🔍 API参数监听器触发:', {
-      hasValidParams,
-      isInitialized: state.isInitialized,
-      reqParam: newReqParam
-    });
-
     // 如果图表还未初始化，等待初始化完成
     if (!state.isInitialized) {
-      if (hasValidParams) {
-        console.log('📋 API参数已就绪，等待图表初始化完成后加载数据...');
-        // 如果图表还在初始化中，initChart会自动处理数据加载
-      }
       return;
     }
 
@@ -991,7 +981,6 @@ watch(
     if (!hasValidParams) return;
 
     try {
-      console.log('🔄 API参数变化，重新加载数据...', { newReqParam });
       const apiData = await fetchApiData();
       if (apiData && apiData.length > 0) {
         await loadData(apiData);
@@ -1007,11 +996,13 @@ watch(
 let resizeObserver: ResizeObserver | null = null;
 
 onMounted(async () => {
-  console.log('🚀 KLineChartV9 核心组件 onMounted 开始', {
-    hasReqApi: !!props.reqApi,
-    hasReqParam: !!props.reqParam,
-    reqParam: props.reqParam
-  });
+  // 重要：清理之前的状态，确保组件从干净状态开始
+  state.isInitialized = false;
+  state.isDataLoaded = false;
+  state.isLoadingData = false;
+  state.currentIndicators.clear();
+  state.currentOverlays.clear();
+
   await nextTick();
   await initChart();
 
@@ -1043,7 +1034,7 @@ onUnmounted(() => {
       chartInstance.value?.unsubscribeAction(type as any);
     });
 
-    // 销毁图表 - 直接使用图表实例进行销毁
+    // 销毁图表
     dispose(chartInstance.value);
     chartInstance.value = undefined;
   }
@@ -1054,7 +1045,13 @@ onUnmounted(() => {
     resizeObserver = null;
   }
 
-  console.log('🔄 Chart disposed');
+  // 重置状态
+  state.isInitialized = false;
+  state.isDataLoaded = false;
+  state.isLoadingData = false;
+  state.currentIndicators.clear();
+  state.currentOverlays.clear();
+  state.visibleRange = { from: 0, to: 0, realFrom: 0, realTo: 0 };
 });
 
 // 暴露方法给父组件
