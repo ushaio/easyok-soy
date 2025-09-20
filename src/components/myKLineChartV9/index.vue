@@ -1,20 +1,18 @@
 <!--
   MyKLineChartV9 组件
-  集成了KLineChartV9、PeriodSelector、IndicatorPanel 三个子组件
-  支持配置显示/隐藏子组件
+  集成了KLineCharts、PeriodSelector、IndicatorPanel 为一体的综合K线图组件
+  移除了二次传递的复杂性，直接在此组件中实现所有功能
 
-  - 通过 props 控制子组件显示/隐藏 (showPeriodSelector, showIndicatorPanel)
-  - 通过 v-if 控制整体显示 (isShow)
-  - 显示逻辑说明：
-    1. showPeriodSelector=false 时隐藏PeriodSelector 但保持占位显示间隙
-    2. showPeriodSelector=true 且 isShow=false 时隐藏整个面板但保持组件结构
-    3. 当 isShow=true 时显示完整的图表面板和所有子组件
-    4. 支持响应式布局和自适应调整
+  - 周期选择器：顶部时间周期选择
+  - K线图表：核心图表显示和数据处理
+  - 指标面板：底部指标管理面板
+  - 支持配置显示/隐藏子组件 (showPeriodSelector, showIndicatorPanel)
 -->
 <script setup lang="ts">
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { computed, nextTick, onMounted, reactive, readonly, ref, watch } from 'vue';
-import KLineChartV9 from './KLineChartV9.vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, readonly, ref, watch } from 'vue';
+import { buildKLineParams } from '@/service/api/exchange/kline';
+import { dispose, init } from '@/components/klinecharts-v9';
+import type { Chart } from '@/components/klinecharts-v9';
 import PeriodSelector from './PeriodSelector.vue';
 import IndicatorPanel from './IndicatorPanel.vue';
 
@@ -29,12 +27,13 @@ import type {
   OverlayConfig
 } from './types';
 import { DEFAULT_OPTIONS } from './types';
+import { calculateKLineStats, transformKLineData, validateKLineData } from './utils';
 
 defineOptions({
   name: 'MyKLineChartV9'
 });
 
-// Props 定义 - 组件配置参数
+// Props 定义 - 合并所有功能的配置参数
 interface Props {
   /** K线数据 */
   data?: KLineDataItem[];
@@ -52,7 +51,7 @@ interface Props {
   loadMore?: boolean;
   /** 是否启用预加载功能 */
   enablePreload?: boolean;
-  /** 事件处理器 */
+  /** 事件处理 */
   events?: ChartEvents;
   /** 是否自动调整大小 */
   autoResize?: boolean;
@@ -75,7 +74,7 @@ interface Props {
     type: string;
     span: number;
   }>;
-  /** 组件是否可见，控制整个组件的显示隐藏状态 */
+  /** 是否显示组件 */
   visible?: boolean;
 }
 
@@ -87,7 +86,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: '400px',
   width: '100%',
   loadMore: false,
-  enablePreload: false, // 默认关闭预加载
+  enablePreload: false,
   events: () => ({}),
   autoResize: true,
   reqApi: undefined,
@@ -96,7 +95,7 @@ const props = withDefaults(defineProps<Props>(), {
   showPeriodSelector: true,
   enablePersistence: true,
   initialPeriod: '1d',
-  visible: true, // 默认可见
+  visible: true,
   periodOptions: () => [
     { label: '1m', value: '1m', type: 'minute', span: 1 },
     { label: '5m', value: '5m', type: 'minute', span: 5 },
@@ -110,10 +109,8 @@ const props = withDefaults(defineProps<Props>(), {
   ]
 });
 
-// Emits 定义
 const emit = defineEmits<{
-  // 图表事件
-  chartReady: [chart: any];
+  chartReady: [chart: Chart];
   dataLoaded: [data: KLineDataItem[]];
   loadMoreData: [params: LoadDataParams];
   indicatorCreated: [info: { name: string; paneId: string }];
@@ -122,30 +119,19 @@ const emit = defineEmits<{
   scroll: [data: any];
   crosshairChange: [data: any];
   candleClick: [data: any];
-
-  // 周期相关事件
   periodChange: [period: string];
-  periodLoaded: [period: string];
-  themeChange: [theme: string];
-  chartTypeChange: [type: string];
-  styleChange: [style: string, enabled: boolean];
-  chartAction: [action: string];
   indicatorToggle: [name: string, enabled: boolean];
   indicatorTabSwitch: [tab: 'main' | 'sub'];
-  configChange: [config: any];
-
-  // 组件生命周期事件
-  visibilityChange: [visible: boolean, period: string];
   chartDispose: [];
+  visibilityChange: [visible: boolean, currentPeriod: string];
 }>();
 
-// 图表引用
-const chartRef = ref<MyKLineChartInstance>();
+// 图表相关 refs
+const chartContainer = ref<HTMLElement>();
+const chartInstance = ref<Chart>();
 
-// 容器状态
+// 组件容器状态
 const containerState = reactive({
-  currentTheme: 'dark',
-  currentChartType: 'candle_solid',
   isInitialized: false,
   hasUserInteraction: false
 });
@@ -161,28 +147,42 @@ const enabledIndicators = ref<Record<string, boolean>>({});
 const mainChartIndicators = ['MA', 'EMA', 'BOLL', 'SAR', 'VWAP'];
 const subChartIndicators = ['VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'WR', 'ATR'];
 
-// 合并配置选项
-const mergedOptions = computed(() => {
-  const baseOptions = { ...DEFAULT_OPTIONS, ...props.options };
-  return baseOptions;
+// 状态管理 - K线图核心状态
+const state = reactive({
+  isInitialized: false,
+  isDataLoaded: false,
+  isLoadingData: false,
+  isInitialLoadComplete: false,
+  visibleRange: { from: 0, to: 0, realFrom: 0, realTo: 0 },
+  currentIndicators: new Map<string, string>(),
+  currentOverlays: new Set<string>(),
+  // 预加载相关状态
+  preloadCache: {
+    forward: null as KLineDataItem[] | null,
+    backward: null as KLineDataItem[] | null
+  },
+  preloadStatus: {
+    forward: false,
+    backward: false
+  }
 });
 
-// 计算容器自适应高度
-const containerHeight = computed(() => {
-  if (!props.height) return 'auto';
+// 合并配置选项
+const mergedOptions = computed(() => ({ ...DEFAULT_OPTIONS, ...props.options }));
 
-  // 解析K线组件高度
-  const chartHeight =
-    typeof props.height === 'number' ? props.height : Number.parseInt(props.height.replace('px', ''), 10);
+// 组件显示控制
+const isShow = computed(() => props.visible);
+
+// 容器高度计算
+const containerHeight = computed(() => {
+  const chartHeight = typeof props.height === 'number' ? props.height : parseInt(props.height);
 
   // 计算额外组件高度
   let extraHeight = 0;
-
   // 周期选择器高度
   if (props.showPeriodSelector) {
     extraHeight += 32 + 8; // 周期选择器高度 + margin-bottom
   }
-
   // 指标面板高度
   if (props.showIndicatorPanel) {
     extraHeight += 60 + 8; // 指标面板高度 + margin-top
@@ -192,88 +192,557 @@ const containerHeight = computed(() => {
   return `${totalHeight}px`;
 });
 
-// 计算当前是否应该显示组件
-const isShow = computed(() => props.visible);
+// 图表样式
+const chartStyle = computed(() => ({
+  width: typeof props.width === 'number' ? `${props.width}px` : props.width,
+  height: typeof props.height === 'number' ? `${props.height}px` : props.height
+}));
 
-// 计算是否有激活的指标
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// 合并后的选项
 const hasActiveIndicators = computed(() => {
   return Object.values(enabledIndicators.value).some(enabled => enabled);
 });
 
-// 数据加载函数
-const loadData = async (newData: KLineDataItem[]): Promise<void> => {
-  if (!chartRef.value || !newData.length) {
-    console.warn('图表未初始化或数据为空');
-    return;
+// API数据请求方法
+async function fetchApiData(caller = 'unknown') {
+  if (!props.reqApi || !props.reqParam) {
+    console.warn('❌ 未提供API请求函数或参数');
+    return null;
   }
+
+  if (state.isLoadingData) {
+    console.log(`🔒 防重复请求: ${caller} - 当前正在加载中，跳过`);
+    return null;
+  }
+
+  if (state.isInitialLoadComplete && caller === 'init-chart') {
+    console.log(`🔒 防重复请求: ${caller} - 初始数据已加载，跳过`);
+    return null;
+  }
+
+  state.isLoadingData = true;
+
+  console.log(`🔄 开始API请求 [${caller}]`, {
+    reqParam: props.reqParam,
+    timestamp: new Date().toLocaleTimeString()
+  });
 
   try {
-    console.log('开始加载数据到图表...');
-    await chartRef.value.loadData(newData);
-    emit('dataLoaded', newData);
-    console.log('数据加载完成');
-  } catch (error) {
-    console.error('加载数据失败:', error);
-    throw error;
-  }
-};
-
-// 周期加载函数
-const loadPeriod = async (period: string): Promise<void> => {
-  if (!period) {
-    console.warn('周期参数无效');
-    return;
-  }
-
-  try {
-    // 优先使用API参数方式（推荐）
-    if (props.reqApi && props.reqParam) {
-      console.log('🔄 切换周期，通过更新API参数重新加载数据...', {
-        old_timeframe: props.reqParam.timeframe,
-        new_timeframe: period
+    let response;
+    if (props.reqParam && typeof props.reqParam === 'object' && props.reqParam.exchangeCode) {
+      const { exchangeCode, symbol, timeframe, limit } = props.reqParam;
+      const klineParams = buildKLineParams(exchangeCode, {
+        symbol,
+        timeframe,
+        limit
       });
-
-      // 通过emit事件通知父组件更新timeframe参数
-      // 这会触发父组件更新reqParam，进而触发数据重新加载
-      emit('periodChange', period);
-
-      // 如果核心组件有数据获取方法，直接调用
-      if (chartRef.value && chartRef.value.chartInstance) {
-        console.log('📡 尝试通过API直接获取新周期数据...');
-        // 这里只是发出事件，具体的数据加载由API参数变化的watch处理
-      }
+      response = await props.reqApi(exchangeCode, klineParams);
+    } else {
+      response = await props.reqApi(props.reqParam);
     }
-    // 兼容dataLoader方式（备用）
-    else if (mergedOptions.value.dataLoader && typeof mergedOptions.value.dataLoader.loadData === 'function') {
-      console.log('🔄 通过dataLoader加载周期数据...');
-      const newData = await mergedOptions.value.dataLoader.loadData(period);
-      if (newData && newData.length > 0) {
-        console.log(`✅ 成功加载K线数据，共 ${newData.length} 条`);
-        await loadData(newData);
+
+    const klineData = processApiResponse(response);
+    console.log(`✅ API请求成功 [${caller}]: ${klineData?.length || 0}条数据`);
+    return klineData;
+  } catch (error: any) {
+    console.error(`❌ API请求失败 [${caller}]:`, error);
+    throw new Error(`API请求失败: ${error.message}`);
+  } finally {
+    state.isLoadingData = false;
+  }
+}
+
+// 处理API响应数据 - 与原KLineChartV9保持一致
+function processApiResponse(response: any): KLineDataItem[] {
+  try {
+    let data: any[] = [];
+
+    if (Array.isArray(response)) {
+      data = response;
+    } else if (response && typeof response === 'object') {
+      if (response.data && typeof response.data === 'object') {
+        if (Array.isArray(response.data.list)) {
+          data = response.data.list;
+        } else if (Array.isArray(response.data.data)) {
+          data = response.data.data;
+        } else if (Array.isArray(response.data)) {
+          data = response.data;
+        }
+      } else if (Array.isArray(response.result)) {
+        data = response.result;
+      } else if (Array.isArray(response.items)) {
+        data = response.items;
+      } else if (Array.isArray(response.list)) {
+        data = response.list;
+      } else {
+        throw new TypeError('无法解析响应数据格式');
       }
     } else {
-      console.warn('⚠️ 无API或dataLoader可用，无法加载周期数据');
+      throw new Error('无效的响应数据格式');
     }
-  } catch (error) {
-    console.error('❌ 加载周期数据失败:', error);
+
+    if (!Array.isArray(data) || data.length === 0) {
+      console.warn('⚠️ API返回空数据');
+      return [];
+    }
+
+    // 转换为标准K线数据格式
+    const klineData = data.map((item, index) => {
+      if (Array.isArray(item)) {
+        return {
+          timestamp: Number(item[0]),
+          open: Number(item[1]),
+          high: Number(item[2]),
+          low: Number(item[3]),
+          close: Number(item[4]),
+          volume: item[5] ? Number(item[5]) : 0
+        };
+      } else if (item && typeof item === 'object') {
+        const timestamp = Number(
+          item.timestamp || item.time || item.ts || item.t || item.openTime || item.open_time || item.kline_start_time
+        );
+        const open = Number(item.open || item.o || item.openPrice || item.open_price);
+        const high = Number(item.high || item.h || item.highPrice || item.high_price);
+        const low = Number(item.low || item.l || item.lowPrice || item.low_price);
+        const close = Number(item.close || item.c || item.closePrice || item.close_price);
+        const volume = Number(
+          item.volume ||
+            item.vol ||
+            item.v ||
+            item.baseVolume ||
+            item.base_volume ||
+            item.volumeCcy ||
+            item.volume_ccy ||
+            0
+        );
+
+        return { timestamp, open, high, low, close, volume };
+      }
+      throw new Error(`第${index}条数据格式无效`);
+    });
+
+    // 数据验证和排序
+    const validData = klineData.filter(item => {
+      const isValid =
+        !Number.isNaN(item.timestamp) &&
+        !Number.isNaN(item.open) &&
+        !Number.isNaN(item.high) &&
+        !Number.isNaN(item.low) &&
+        !Number.isNaN(item.close);
+      if (!isValid) {
+        console.warn('⚠️ 过滤无效数据:', item);
+      }
+      return isValid;
+    });
+
+    validData.sort((a, b) => a.timestamp - b.timestamp);
+
+    console.log('📊 数据转换统计:', {
+      原始数据条数: data.length,
+      有效数据条数: validData.length,
+      时间范围:
+        validData.length > 0
+          ? {
+              从: new Date(validData[0].timestamp).toLocaleString(),
+              到: new Date(validData[validData.length - 1].timestamp).toLocaleString()
+            }
+          : null
+    });
+
+    return validData;
+  } catch (error: any) {
+    console.error('❌ 数据处理失败:', error);
+    throw new Error(`数据处理失败: ${error.message}`);
+  }
+}
+
+// 初始化图表
+async function initChart() {
+  await nextTick();
+
+  if (!chartContainer.value) {
+    console.error('❌ Chart container not found');
+    return;
   }
 
-  emit('periodLoaded', period); // 发送周期加载完成事件
-};
+  try {
+    const initOptions: any = {
+      locale: mergedOptions.value.locale,
+      timezone: mergedOptions.value.timezone,
+      thousandsSeparator: mergedOptions.value.thousandsSeparator,
+      decimalFoldThreshold: mergedOptions.value.decimalFoldThreshold
+    };
 
-// === 事件处理函数 ===
+    if (mergedOptions.value.theme) {
+      initOptions.styles = mergedOptions.value.theme;
+    }
 
-// 图表准备就绪事件处理 - 避免重复加载
-const handleChartReady = (chart: any): void => {
-  console.log('图表已准备就绪');
-  containerState.isInitialized = true;
-  emit('chartReady', chart);
+    const chart = init(chartContainer.value, initOptions);
+    if (!chart) {
+      throw new Error('Failed to initialize chart');
+    }
 
-  // 只在没有数据时才尝试加载，避免与initChart的重复
-  // initChart 中已经处理了数据加载，这里不再重复加载
-  console.log('ℹ️ 图表就绪，但数据加载已由initChart处理，跳过重复加载');
-};
+    chartInstance.value = chart;
+
+    // 设置图表样式
+    chart.setStyles({
+      layout: {
+        backgroundColor: 'transparent',
+        textColor: '#76808F'
+      },
+      grid: {
+        show: true,
+        horizontal: {
+          show: true,
+          size: 1,
+          color: '#F4F5F6',
+          style: 'solid',
+          dashValue: [2, 2]
+        },
+        vertical: {
+          show: true,
+          size: 1,
+          color: '#F4F5F6',
+          style: 'solid',
+          dashValue: [2, 2]
+        }
+      },
+      xAxis: {
+        show: true,
+        size: 25,
+        axisLine: { show: true, color: '#E6E8EB', size: 1 },
+        tickText: {
+          show: true,
+          color: '#76808F',
+          size: 10,
+          family: 'Helvetica Neue',
+          weight: 'normal',
+          marginStart: 1,
+          marginEnd: 1
+        },
+        tickLine: { show: true, size: 1, length: 2, color: '#E6E8EB' }
+      },
+      yAxis: {
+        show: true,
+        size: 60,
+        position: 'right',
+        type: 'normal',
+        inside: false,
+        reverse: false,
+        axisLine: { show: true, color: '#E6E8EB', size: 1 },
+        tickText: {
+          show: true,
+          color: '#76808F',
+          size: 10,
+          family: 'Helvetica Neue',
+          weight: 'normal',
+          marginStart: 6,
+          marginEnd: 6
+        },
+        tickLine: { show: true, size: 1, length: 3, color: '#E6E8EB' }
+      }
+    });
+
+    state.isInitialized = true;
+    containerState.isInitialized = true;
+
+    console.log('✅ Chart initialized successfully');
+    emit('chartReady', chart);
+
+    // 应用配置
+    await applyChartOptions();
+
+    // 订阅事件
+    subscribeEvents();
+
+    // 数据加载
+    if (props.data && props.data.length > 0) {
+      await loadData(props.data);
+    } else if (props.reqApi && props.reqParam) {
+      console.log('🔄 组件初始化完成，开始加载API数据...');
+      try {
+        const apiData = await fetchApiData('init-chart');
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+          console.log('✅ 初始化API数据加载完成');
+        } else {
+          console.warn('⚠️ 初始化时API返回空数据');
+        }
+      } catch (error) {
+        console.error('❌ 初始化时API数据加载失败:', error);
+      }
+    }
+
+    // 创建指标和覆盖物
+    if (props.indicators && props.indicators.length > 0) {
+      await createIndicators();
+    }
+    if (props.overlays && props.overlays.length > 0) {
+      await createOverlays();
+    }
+  } catch (error) {
+    console.error('❌ Chart initialization failed:', error);
+    throw error;
+  }
+}
+
+// 应用图表配置
+async function applyChartOptions() {
+  if (!chartInstance.value) return;
+
+  const chart = chartInstance.value;
+  const options = mergedOptions.value;
+
+  chart.setPriceVolumePrecision(options.pricePrecision, options.volumePrecision);
+  chart.setZoomEnabled(options.zoomEnabled);
+  chart.setScrollEnabled(options.scrollEnabled);
+  chart.setOffsetRightDistance(options.offsetRightDistance);
+
+  if (options.maxOffsetLeftDistance !== undefined) {
+    chart.setMaxOffsetLeftDistance(options.maxOffsetLeftDistance);
+  }
+  if (options.maxOffsetRightDistance !== undefined) {
+    chart.setMaxOffsetRightDistance(options.maxOffsetRightDistance);
+  }
+
+  chart.setBarSpace(options.barSpace);
+  chart.setLeftMinVisibleBarCount(options.leftMinVisibleBarCount);
+  chart.setRightMinVisibleBarCount(options.rightMinVisibleBarCount);
+
+  if (options.timezone) {
+    chart.setTimezone(options.timezone);
+  }
+}
+
+// 加载数据
+async function loadData(data: KLineDataItem[] | any[]) {
+  if (!chartInstance.value || !data || data.length === 0) return;
+
+  try {
+    const isTransformed = data.length > 0 && typeof data[0] === 'object' && 'timestamp' in data[0];
+    let processedData: any[];
+
+    if (isTransformed) {
+      processedData = (data as KLineDataItem[]).map(item => ({
+        timestamp: item.timestamp,
+        open: item.open,
+        high: item.high,
+        low: item.low,
+        close: item.close,
+        volume: item.volume ?? 0
+      }));
+    } else {
+      const validation = validateKLineData(data);
+      if (!validation.isValid) {
+        console.error('❌ K-line data validation failed:', validation.errors);
+        throw new Error('K线数据格式验证失败');
+      }
+      const transformed = transformKLineData(data);
+      processedData = transformed.map(item => ({
+        timestamp: item.timestamp,
+        open: item.open,
+        high: item.high,
+        low: item.low,
+        close: item.close,
+        volume: item.volume ?? 0
+      }));
+    }
+
+    // 使用官方文档推荐的方法：对于周期切换，暂时设置more=false
+    const isFromPeriodChange = state.isLoadingData && state.isInitialLoadComplete;
+    const enableMore = isFromPeriodChange ? false : props.loadMore;
+
+    console.log(`📊 加载数据到图表，enableMore=${enableMore}, isFromPeriodChange=${isFromPeriodChange}`);
+    chartInstance.value.applyNewData(processedData, enableMore);
+
+    state.isDataLoaded = true;
+    emit('dataLoaded', processedData);
+
+    if (!state.isInitialLoadComplete) {
+      state.isInitialLoadComplete = true;
+      console.log('🎯 初始数据加载完成，设置防重复请求标记');
+    }
+
+    // 如果是周期切换且需要重新启用loadMore，延迟设置
+    if (isFromPeriodChange && props.loadMore) {
+      setTimeout(() => {
+        if (chartInstance.value) {
+          console.log('🔄 周期切换完成，重新启用loadMore功能');
+          chartInstance.value.setLoadDataCallback((params: any) => {
+            handleLoadMoreData(params);
+          });
+        }
+      }, 200);
+    }
+
+    console.log('✅ Data loaded successfully');
+  } catch (error) {
+    console.error('❌ Failed to load data:', error);
+    throw error;
+  }
+}
+
+// 创建指标
+async function createIndicators() {
+  if (!chartInstance.value || !props.indicators) return;
+
+  for (const indicator of props.indicators) {
+    try {
+      const paneId = chartInstance.value.createIndicator(indicator.name, false, indicator.paneOptions);
+      if (paneId) {
+        state.currentIndicators.set(indicator.name, paneId);
+        emit('indicatorCreated', { name: indicator.name, paneId });
+      }
+    } catch (error) {
+      console.error(`❌ Failed to create indicator ${indicator.name}:`, error);
+    }
+  }
+}
+
+// 创建覆盖物
+async function createOverlays() {
+  if (!chartInstance.value || !props.overlays) return;
+
+  for (const overlay of props.overlays) {
+    try {
+      const overlayId = chartInstance.value.createOverlay(overlay);
+      if (overlayId) {
+        state.currentOverlays.add(overlayId);
+        emit('overlayCreated', { name: overlay.name, id: overlayId });
+      }
+    } catch (error) {
+      console.error(`❌ Failed to create overlay ${overlay.name}:`, error);
+    }
+  }
+}
+
+// 订阅事件
+function subscribeEvents() {
+  if (!chartInstance.value) return;
+
+  const chart = chartInstance.value;
+  const events = props.events || {};
+
+  if (events.onZoom) {
+    chart.subscribeAction('onZoom', (data: any) => {
+      events.onZoom?.(data);
+      emit('zoom', data);
+    });
+  }
+
+  if (events.onScroll) {
+    chart.subscribeAction('onScroll', (data: any) => {
+      events.onScroll?.(data);
+      emit('scroll', data);
+    });
+  }
+
+  chart.subscribeAction('onVisibleRangeChange', (data: any) => {
+    if (events.onVisibleRangeChange) {
+      events.onVisibleRangeChange(data);
+    }
+    state.visibleRange = chart.getVisibleRange();
+  });
+
+  if (events.onCrosshairChange) {
+    chart.subscribeAction('onCrosshairChange', (data: any) => {
+      events.onCrosshairChange?.(data);
+      emit('crosshairChange', data);
+    });
+  }
+
+  if (events.onCandleBarClick) {
+    chart.subscribeAction('onCandleBarClick', (data: any) => {
+      events.onCandleBarClick?.(data);
+      emit('candleClick', data);
+    });
+  }
+
+  if (events.onTooltipIconClick) {
+    chart.subscribeAction('onTooltipIconClick', events.onTooltipIconClick);
+  }
+
+  if (events.onPaneDrag) {
+    chart.subscribeAction('onPaneDrag', events.onPaneDrag);
+  }
+
+  // 设置加载更多数据回调
+  if (props.loadMore) {
+    chart.setLoadDataCallback((params: any) => {
+      handleLoadMoreData(params);
+    });
+  }
+}
+
+// 处理加载更多数据 - 简化版本，移除预加载功能以减少复杂性
+async function handleLoadMoreData(params: any) {
+  if (!props.reqApi || !props.reqParam) {
+    emit('loadMoreData', params);
+    return;
+  }
+
+  if (!params.callback || typeof params.callback !== 'function') {
+    console.error('❌ loadMoreData回调函数无效');
+    return;
+  }
+
+  if (!params.data || !params.data.timestamp) {
+    console.error('❌ 缺少边界数据，无法构建API请求参数');
+    params.callback([], false);
+    return;
+  }
+
+  try {
+    const boundaryTimestamp = params.data.timestamp;
+    let apiParams;
+
+    if (params.type === 'forward') {
+      apiParams = { ...props.reqParam, after: boundaryTimestamp.toString() };
+    } else if (params.type === 'backward') {
+      apiParams = { ...props.reqParam, before: boundaryTimestamp.toString() };
+    } else {
+      throw new Error(`未知的加载类型: ${params.type}`);
+    }
+
+    let apiResponse;
+    if (apiParams.exchangeCode) {
+      const { exchangeCode, symbol, timeframe, limit, after, before } = apiParams;
+      const klineParams = buildKLineParams(exchangeCode, {
+        symbol,
+        timeframe,
+        limit,
+        ...(after && { after }),
+        ...(before && { before })
+      });
+      apiResponse = await props.reqApi(exchangeCode, klineParams);
+    } else {
+      apiResponse = await props.reqApi(apiParams);
+    }
+
+    const responseData = processApiResponse(apiResponse);
+    if (!responseData || responseData.length === 0) {
+      params.callback([], false);
+      return;
+    }
+
+    // 数据过滤
+    let validData;
+    if (params.type === 'forward') {
+      validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
+    } else {
+      validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
+    }
+
+    if (validData.length > 0) {
+      params.callback(validData, true);
+    } else {
+      params.callback([], false);
+    }
+  } catch (error: any) {
+    console.error('❌ 加载数据失败:', error);
+    params.callback([], false);
+  }
+}
 
 // 周期变化事件处理
 const handlePeriodChange = async (period: string): Promise<void> => {
@@ -281,13 +750,12 @@ const handlePeriodChange = async (period: string): Promise<void> => {
 
   console.log(`🔄 时间周期切换: ${currentPeriod.value} -> ${period}`);
   currentPeriod.value = period;
-
   containerState.hasUserInteraction = true;
 
   // 发出周期变化事件，让父组件更新参数
   emit('periodChange', period);
 
-  // 等待父组件参数更新，由KLineChartV9的watch监听器自动处理数据重新加载
+  // 等待父组件参数更新，由watch监听器自动处理数据重新加载
   console.log('📡 已通知父组件更新周期参数，等待数据重新加载...');
 };
 
@@ -305,47 +773,6 @@ const handleIndicatorTabSwitch = (tab: 'main' | 'sub'): void => {
   emit('indicatorTabSwitch', tab);
 };
 
-// 加载更多数据事件处理
-const handleLoadMoreData = async (params: LoadDataParams): Promise<void> => {
-  console.log('包装组件收到加载更多数据请求:', params);
-
-  // 如果核心组件提供了reqApi，历史数据加载由核心组件内部处理
-  // 这里只需要转发事件给父组件（用于监听和调试）
-  emit('loadMoreData', params);
-};
-
-// 事件转发函数
-const forwardChartEvent =
-  (eventName: string) =>
-  (data: any): void => {
-    emit(eventName as any, data);
-  };
-
-// 获取图表实例
-const getChartInstance = (): MyKLineChartInstance | undefined => {
-  return chartRef.value;
-};
-
-// 组件销毁 - 增强状态清理
-const dispose = (): void => {
-  console.log('🧹 销毁图表实例并清理状态');
-
-  // 清理容器状态
-  containerState.isInitialized = false;
-  containerState.hasUserInteraction = false;
-
-  // 清理指标状态
-  enabledIndicators.value = {};
-
-  // 重置周期到初始值
-  currentPeriod.value = props.initialPeriod;
-
-  // 发出销毁事件
-  emit('chartDispose');
-
-  console.log('✅ 组件状态清理完成');
-};
-
 // 监听initialPeriod变化，确保currentPeriod保持同步
 watch(
   () => props.initialPeriod,
@@ -358,102 +785,120 @@ watch(
   { immediate: true }
 );
 
-// 监听visible变化
-// 监听组件可见性变化 - 添加状态清理逻辑
-watch(
-  () => props.visible,
-  (newVisible, oldVisible) => {
-    if (newVisible !== oldVisible) {
-      console.log(`组件可见性变化: ${oldVisible} -> ${newVisible}`);
-
-      if (!newVisible) {
-        // 组件隐藏时，清理用户交互状态
-        containerState.hasUserInteraction = false;
-        console.log('🧹 组件隐藏，清理用户交互状态');
-      }
-
-      emit('visibilityChange', newVisible, currentPeriod.value);
-    }
-  }
-);
-
-// 监听数据变化
-watch(
-  () => props.data,
-  newData => {
-    if (newData && newData.length > 0 && containerState.isInitialized) {
-      console.log('Props数据更新，重新加载');
-      loadData(newData);
-    }
-  },
-  { deep: true }
-);
-
-// 监听API参数变化 - 优化避免重复请求
+// 监听API参数变化
 watch(
   () => [props.reqApi, props.reqParam],
-  ([newReqApi, newReqParam], [oldReqApi, oldReqParam]) => {
-    // 检查是否有有效的API参数
-    const hasValidApiParams = newReqApi && newReqParam;
+  async ([newReqApi, newReqParam], [oldReqApi, oldReqParam]) => {
+    const hasValidParams = newReqApi && newReqParam;
+    if (!hasValidParams) return;
 
-    if (!hasValidApiParams) {
-      console.log('📝 API参数无效，跳过处理');
-      return;
-    }
+    const paramsChanged = oldReqApi !== newReqApi || JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
 
-    // 只有在真正参数变化时才处理（避免初始化时的重复调用）
-    const isRealChange = oldReqApi !== newReqApi || JSON.stringify(oldReqParam) !== JSON.stringify(newReqParam);
-
-    // 确保图表已初始化且参数确实发生变化（排除初始化时的触发）
-    if (containerState.isInitialized && isRealChange && oldReqParam !== undefined) {
-      console.log('🔄 API参数变化，更新图表数据...', {
-        old: oldReqParam,
-        new: newReqParam,
-        hasUserInteraction: containerState.hasUserInteraction
-      });
-
-      // 直接让核心组件处理API参数变化
-      // 核心组件的watch会自动处理数据重新加载
-    } else {
-      console.log('📋 API参数初始化或无变化，跳过处理', {
-        isInitialized: containerState.isInitialized,
-        isRealChange,
-        oldParamExists: oldReqParam !== undefined
-      });
+    if (state.isInitialized && state.isDataLoaded && paramsChanged && oldReqParam !== undefined) {
+      console.log('🔄 API参数变化，重新加载数据...');
+      try {
+        const apiData = await fetchApiData('watch-api-params');
+        if (apiData && apiData.length > 0) {
+          await loadData(apiData);
+          console.log('✅ 参数变化后数据重新加载完成');
+        }
+      } catch (error) {
+        console.error('❌ 参数变化后数据重新加载失败:', error);
+      }
     }
   },
-  {
-    deep: true,
-    immediate: false // 关键：不在初始化时立即触发
-  }
+  { deep: true, immediate: false }
 );
 
-// 暴露公共方法
-defineExpose({
-  getChartInstance,
-  loadData,
-  loadPeriod,
-  dispose,
-  currentPeriod: readonly(currentPeriod),
-  containerState: readonly(containerState)
-});
+// 自动调整大小
+let resizeObserver: ResizeObserver | null = null;
 
-// 组件挂载 - 增强初始化日志
-onMounted(() => {
-  console.log('🚀 MyKLineChartV9 包装组件已挂载，初始化状态:', {
-    isShow: isShow.value,
-    visible: props.visible,
-    hasReqApi: Boolean(props.reqApi),
-    hasReqParam: Boolean(props.reqParam),
-    initialPeriod: props.initialPeriod,
-    reqParam: props.reqParam
+onMounted(async () => {
+  // 清理状态
+  state.isInitialized = false;
+  state.isDataLoaded = false;
+  state.isLoadingData = false;
+  state.isInitialLoadComplete = false;
+  state.currentIndicators.clear();
+  state.currentOverlays.clear();
+  state.preloadCache.forward = null;
+  state.preloadCache.backward = null;
+  state.preloadStatus.forward = false;
+  state.preloadStatus.backward = false;
+
+  console.log('🚀 MyKLineChartV9组件开始初始化...', {
+    hasReqApi: !!props.reqApi,
+    hasReqParam: !!props.reqParam,
+    hasDirectData: !!(props.data && props.data.length > 0),
+    timestamp: new Date().toLocaleTimeString()
   });
 
-  // 确保初始状态清洁
-  containerState.isInitialized = false;
-  containerState.hasUserInteraction = false;
+  await nextTick();
+  await initChart();
 
-  console.log('✅ 包装组件初始化完成');
+  // 设置自动调整大小
+  if (props.autoResize && chartContainer.value) {
+    resizeObserver = new ResizeObserver(() => {
+      if (chartInstance.value && state.isInitialized) {
+        chartInstance.value.resize();
+      }
+    });
+    resizeObserver.observe(chartContainer.value);
+  }
+
+  console.log('✅ MyKLineChartV9 组件初始化完成');
+});
+
+onUnmounted(() => {
+  if (chartInstance.value) {
+    const eventTypes = [
+      'onDataReady', 'onZoom', 'onScroll', 'onVisibleRangeChange',
+      'onCrosshairChange', 'onCandleBarClick', 'onTooltipIconClick', 'onPaneDrag'
+    ];
+    eventTypes.forEach(type => {
+      chartInstance.value?.unsubscribeAction(type as any);
+    });
+
+    dispose(chartInstance.value);
+    chartInstance.value = undefined;
+  }
+
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+
+  // 重置状态
+  state.isInitialized = false;
+  state.isDataLoaded = false;
+  state.isLoadingData = false;
+  state.isInitialLoadComplete = false;
+  state.currentIndicators.clear();
+  state.currentOverlays.clear();
+  state.visibleRange = { from: 0, to: 0, realFrom: 0, realTo: 0 };
+  state.preloadCache.forward = null;
+  state.preloadCache.backward = null;
+  state.preloadStatus.forward = false;
+  state.preloadStatus.backward = false;
+
+  // 清理指标状态
+  enabledIndicators.value = {};
+  currentPeriod.value = props.initialPeriod;
+  emit('chartDispose');
+  console.log('✅ 组件状态清理完成');
+});
+
+// 暴露API
+defineExpose({
+  // 图表实例
+  chartInstance,
+
+  // 基础操作
+  loadData,
+
+  // 状态信息
+  currentPeriod: readonly(currentPeriod),
+  containerState: readonly(containerState)
 });
 </script>
 
@@ -470,40 +915,19 @@ onMounted(() => {
 
     <!-- K线图表主体 -->
     <div class="chart-main-wrapper">
-      <KLineChartV9
-        ref="chartRef"
-        :data="data"
-        :req-api="reqApi"
-        :req-param="reqParam"
-        :options="mergedOptions"
-        :indicators="indicators"
-        :overlays="overlays"
-        :height="height"
-        :width="width"
-        :load-more="loadMore"
-        :enable-preload="enablePreload"
-        :auto-resize="autoResize"
-        @chart-ready="handleChartReady"
-        @data-loaded="forwardChartEvent('dataLoaded')"
-        @load-more-data="handleLoadMoreData"
-        @indicator-created="forwardChartEvent('indicatorCreated')"
-        @overlay-created="forwardChartEvent('overlayCreated')"
-        @zoom="forwardChartEvent('zoom')"
-        @scroll="forwardChartEvent('scroll')"
-        @crosshair-change="forwardChartEvent('crosshairChange')"
-        @candle-click="forwardChartEvent('candleClick')"
-      />
+      <div ref="chartContainer" class="chart-container" :style="chartStyle" />
     </div>
 
-    <!-- 技术指标面板 -->
+    <!-- 指标面板 -->
     <div v-if="showIndicatorPanel" class="indicator-panel-wrapper">
       <IndicatorPanel
-        :main-indicators="mainChartIndicators"
-        :sub-indicators="subChartIndicators"
         :enabled-indicators="enabledIndicators"
-        :current-tab="indicatorTab"
+        :indicator-tab="indicatorTab"
+        :main-chart-indicators="mainChartIndicators"
+        :sub-chart-indicators="subChartIndicators"
+        :has-active-indicators="hasActiveIndicators"
         @indicator-toggle="handleIndicatorToggle"
-        @tab-switch="handleIndicatorTabSwitch"
+        @indicator-tab-switch="handleIndicatorTabSwitch"
       />
     </div>
   </div>
@@ -511,39 +935,41 @@ onMounted(() => {
 
 <style scoped>
 .my-kline-chart-container {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  /* 高度由containerHeight计算属性动态设置 */
+  background-color: #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .period-selector-wrapper {
-  flex-shrink: 0;
   margin-bottom: 8px;
 }
 
 .chart-main-wrapper {
   flex: 1;
-  min-height: 0;
+  min-height: 300px;
+}
+
+.chart-container {
+  width: 100%;
+  height: 100%;
+  background-color: #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .indicator-panel-wrapper {
-  flex-shrink: 0;
   margin-top: 8px;
 }
 
-/* 响应式布局 */
-@media (max-width: 768px) {
-  .my-kline-chart-container {
-    gap: 4px;
-  }
+/* 暗色主题适配 */
+:global(.dark) .my-kline-chart-container {
+  background-color: #2d2d2d;
+}
 
-  .period-selector-wrapper {
-    margin-bottom: 4px;
-  }
-
-  .indicator-panel-wrapper {
-    margin-top: 4px;
-  }
+:global(.dark) .chart-container {
+  background-color: #2d2d2d;
 }
 </style>

@@ -95,7 +95,6 @@ declare module 'vue' {
     IndicatorPanel: typeof import('./../components/myklinecharts/IndicatorPanel.vue')['default']
     JsonPreview: typeof import('./../components/custom/json-preview.vue')['default']
     KLineChart: typeof import('./../components/myklinecharts/KLineChart.vue')['default']
-    KLineChartV9: typeof import('./../components/myKLineChartV9/KLineChartV9.vue')['default']
     LangSwitch: typeof import('./../components/common/lang-switch.vue')['default']
     LightweightChart: typeof import('./../components/lightweight-charts/LightweightChart.vue')['default']
     Loading: typeof import('./../components/KLineChart-9.8.10/docs/components/Loading.vue')['default']
