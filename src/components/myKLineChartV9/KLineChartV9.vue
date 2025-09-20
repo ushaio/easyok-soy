@@ -117,13 +117,21 @@ async function fetchApiData(caller = 'unknown') {
     return null;
   }
 
-  // 防止初始化后的重复请求 - 如果初始数据已加载完成，且是初始化调用，则跳过
-  if (state.isInitialLoadComplete && (caller === 'init-chart' || caller === 'watch-api-params')) {
+  // 防止初始化后的重复请求 - 仅阻止初始化相关的重复调用，允许参数变化触发的请求
+  if (state.isInitialLoadComplete && caller === 'init-chart') {
     console.log(`🔒 防重复请求: ${caller} - 初始数据已加载，跳过`);
     return null;
   }
 
   state.isLoadingData = true;
+
+  // 如果是周期参数变化导致的重新加载，暂时禁用loadMore回调以防止双重请求
+  const isPeriodChange = caller === 'watch-api-params';
+  if (isPeriodChange && chartInstance.value && props.loadMore) {
+    console.log('🔄 周期切换中，暂时禁用loadMore回调防止双重请求');
+    chartInstance.value.setLoadDataCallback(null);
+  }
+
   console.log(`🔄 开始API请求 [${caller}]`, {
     reqParam: props.reqParam,
     timestamp: new Date().toLocaleTimeString()
@@ -159,6 +167,18 @@ async function fetchApiData(caller = 'unknown') {
     throw new Error(`API请求失败: ${error.message}`);
   } finally {
     state.isLoadingData = false;
+
+    // 周期切换完成后，重新启用loadMore回调
+    if (isPeriodChange && chartInstance.value && props.loadMore) {
+      setTimeout(() => {
+        if (chartInstance.value) {
+          console.log('✅ 周期切换完成，重新启用loadMore回调');
+          chartInstance.value.setLoadDataCallback((params: any) => {
+            handleLoadMoreData(params);
+          });
+        }
+      }, 100); // 延迟100ms确保数据加载完全完成
+    }
   }
 }
 
