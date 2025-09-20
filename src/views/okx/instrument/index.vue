@@ -436,7 +436,7 @@ onUnmounted(() => stopPriceUpdate());
       </div>
     </NCard>
 
-    <NCard :bordered="false" size="small" class="table-card flex-1 overflow-hidden">
+    <NCard :bordered="false" size="small" class="table-card flex-1">
       <NDataTable
         :columns="columns"
         :data="tableData"
@@ -516,24 +516,51 @@ onUnmounted(() => stopPriceUpdate());
 }
 .table-card {
   flex: 1;
-  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
-.table-container {
-  position: relative;
-  background: var(--n-card-color);
+
+/* 确保NCard内容正确布局 */
+:deep(.table-card .n-card__content) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 !important;
 }
+
+/* 表格容器布局 */
 :deep(.modern-table) {
-  .market-row {
-    transition: all 0.2s ease;
-    cursor: pointer;
-  }
-  .n-data-table-th {
-    font-weight: 600;
-    font-size: 13px;
-  }
-  .n-data-table-td {
-    font-size: 13px;
-  }
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.modern-table .n-data-table-wrapper) {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 分页器样式 */
+:deep(.modern-table .n-data-table__pagination) {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--n-border-color);
+}
+
+:deep(.modern-table .market-row) {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+:deep(.modern-table .n-data-table-th) {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+:deep(.modern-table .n-data-table-td) {
+  font-size: 13px;
 }
 .animate-spin {
   animation: spin 1s linear infinite;
