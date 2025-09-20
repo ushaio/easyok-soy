@@ -1,13 +1,12 @@
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useMessage } from 'naive-ui';
 import { CheckCircleOutlined } from '@vicons/antd';
 import {
-  fetchHistoryCandles, // 直接使用历史K线接口
-  buildKLineParams // ← 使用新的统一参数构建函数
+  fetchHistoryCandles // 直接使用历史K线接口
 } from '@/service/api/exchange/kline';
 import MyKLineChartV9 from '@/components/myKLineChartV9/index.vue';
-import type { MyKLineChartInstance } from '@/components/myKLineChartV9/types';
+import type { KLineDataItem, MyKLineChartInstance } from '@/components/myKLineChartV9/types';
 
 defineOptions({
   name: 'KLineChartV9Test'
