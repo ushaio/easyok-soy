@@ -201,36 +201,32 @@ function processApiResponse(response: any): KLineDataItem[] {
       } else if (item && typeof item === 'object') {
         // 对象格式: 支持多种字段命名方式
         const timestamp = Number(
-          item.timestamp || item.time || item.ts || item.t ||
-          item.openTime || item.open_time || item.kline_start_time
+          item.timestamp || item.time || item.ts || item.t || item.openTime || item.open_time || item.kline_start_time
         );
-        
-        const open = Number(
-          item.open || item.o || item.openPrice || item.open_price
-        );
-        
-        const high = Number(
-          item.high || item.h || item.highPrice || item.high_price
-        );
-        
-        const low = Number(
-          item.low || item.l || item.lowPrice || item.low_price
-        );
-        
-        const close = Number(
-          item.close || item.c || item.closePrice || item.close_price
-        );
-        
+
+        const open = Number(item.open || item.o || item.openPrice || item.open_price);
+
+        const high = Number(item.high || item.h || item.highPrice || item.high_price);
+
+        const low = Number(item.low || item.l || item.lowPrice || item.low_price);
+
+        const close = Number(item.close || item.c || item.closePrice || item.close_price);
+
         const volume = Number(
-          item.volume || item.vol || item.v || 
-          item.baseVolume || item.base_volume ||
-          item.volumeCcy || item.volume_ccy || 0
+          item.volume ||
+            item.vol ||
+            item.v ||
+            item.baseVolume ||
+            item.base_volume ||
+            item.volumeCcy ||
+            item.volume_ccy ||
+            0
         );
 
         return {
           timestamp,
           open,
-          high, 
+          high,
           low,
           close,
           volume
@@ -242,7 +238,11 @@ function processApiResponse(response: any): KLineDataItem[] {
     // 数据验证
     const validData = klineData.filter(item => {
       const isValid =
-        !Number.isNaN(item.timestamp) && !Number.isNaN(item.open) && !Number.isNaN(item.high) && !Number.isNaN(item.low) && !Number.isNaN(item.close);
+        !Number.isNaN(item.timestamp) &&
+        !Number.isNaN(item.open) &&
+        !Number.isNaN(item.high) &&
+        !Number.isNaN(item.low) &&
+        !Number.isNaN(item.close);
       if (!isValid) {
         console.warn('⚠️ 过滤无效数据:', item);
       }
@@ -334,7 +334,7 @@ async function initChart() {
       },
       xAxis: {
         show: true,
-        size: 35, // 进一步减小X轴区域高度
+        size: 25, // 进一步减小X轴区域高度（从35减少到25）
         axisLine: {
           show: true,
           color: '#E6E8EB',
@@ -346,13 +346,13 @@ async function initChart() {
           size: 10,
           family: 'Helvetica Neue',
           weight: 'normal',
-          marginStart: 2,
-          marginEnd: 2
+          marginStart: 1, // 减小左边距
+          marginEnd: 1 // 减小右边距
         },
         tickLine: {
           show: true,
           size: 1,
-          length: 3,
+          length: 2, // 减小刻度线长度
           color: '#E6E8EB'
         }
       },
