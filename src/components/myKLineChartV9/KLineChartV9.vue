@@ -80,6 +80,7 @@ const state = reactive({
   isInitialized: false,
   isDataLoaded: false,
   isLoadingData: false,
+  isInitialLoadComplete: false, // 新增：标记初始数据是否已加载完成
   visibleRange: { from: 0, to: 0, realFrom: 0, realTo: 0 },
   currentIndicators: new Map<string, string>(),
   currentOverlays: new Set<string>(),
@@ -100,20 +101,31 @@ const chartStyle = computed(() => ({
   height: typeof props.height === 'number' ? `${props.height}px` : props.height
 }));
 
-// API数据请求方法
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function fetchApiData(_caller = 'unknown') {
+// API数据请求方法 - 添加重复请求防护
+async function fetchApiData(caller = 'unknown') {
   if (!props.reqApi || !props.reqParam) {
     console.warn('❌ 未提供API请求函数或参数');
     return null;
   }
 
-  // 防止重复请求
+  // 防止重复请求 - 强化请求锁
   if (state.isLoadingData) {
+    console.log(`🔒 防重复请求: ${caller} - 当前正在加载中，跳过`);
+    return null;
+  }
+
+  // 防止初始化后的重复请求 - 如果初始数据已加载完成，且是初始化调用，则跳过
+  if (state.isInitialLoadComplete && (caller === 'init-chart' || caller === 'watch-api-params')) {
+    console.log(`🔒 防重复请求: ${caller} - 初始数据已加载，跳过`);
     return null;
   }
 
   state.isLoadingData = true;
+  console.log(`🔄 开始API请求 [${caller}]`, {
+    reqParam: props.reqParam,
+    timestamp: new Date().toLocaleTimeString()
+  });
+
   try {
     // 调用父组件传递的API方法
     let response;
@@ -136,10 +148,11 @@ async function fetchApiData(_caller = 'unknown') {
 
     // 处理API响应数据
     const klineData = processApiResponse(response);
+    console.log(`✅ API请求成功 [${caller}]: ${klineData?.length || 0}条数据`);
 
     return klineData;
   } catch (error: any) {
-    console.error('❌ API请求失败:', error);
+    console.error(`❌ API请求失败 [${caller}]:`, error);
     throw new Error(`API请求失败: ${error.message}`);
   } finally {
     state.isLoadingData = false;
@@ -251,14 +264,14 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
   }
 }
 
-// 检查是否需要预加载 - 根据官方文档优化触发条件
+// 检查是否需要预加载 - 防止过度触发
 function checkPreloadTrigger(visibleRange: any) {
   // 严格的预加载条件检查
   if (!props.loadMore) {
     return;
   }
 
-  if (!state.isDataLoaded) {
+  if (!state.isDataLoaded || !state.isInitialLoadComplete) {
     return;
   }
 
@@ -268,7 +281,6 @@ function checkPreloadTrigger(visibleRange: any) {
 
   const totalDataCount = chartInstance.value.getDataList()?.length || 0;
   if (totalDataCount === 0) {
-    console.log('📊 预加载检查: 无数据，跳过');
     return;
   }
 
@@ -278,52 +290,71 @@ function checkPreloadTrigger(visibleRange: any) {
   // 动态计算预加载阈值：可见范围的20%，但限制在10-50之间
   const preloadThreshold = Math.max(Math.min(Math.floor(visibleCount * 0.2), 50), 10);
 
-  console.log('🔍 预加载检查', {
-    可见范围: { from, to, count: visibleCount },
-    总数据量: totalDataCount,
-    预加载阈值: preloadThreshold,
-    预加载状态: {
-      forward: state.preloadStatus.forward,
-      backward: state.preloadStatus.backward
-    },
-    缓存状态: {
-      forward: !!state.preloadCache.forward,
-      backward: !!state.preloadCache.backward
-    }
-  });
+  // 添加防抖逻辑：只有当滑动距离超过一定范围才触发预加载
+  const PRELOAD_TRIGGER_DISTANCE = Math.max(preloadThreshold / 2, 5); // 至少滑动5个单位
 
   // 检查是否接近左边界（需要预加载历史数据）
   const nearLeftBoundary = from <= preloadThreshold;
-  if (nearLeftBoundary && !state.preloadStatus.forward && !state.preloadCache.forward) {
+  const shouldTriggerForward = nearLeftBoundary &&
+    !state.preloadStatus.forward &&
+    !state.preloadCache.forward &&
+    from <= PRELOAD_TRIGGER_DISTANCE; // 添加触发距离限制
+
+  if (shouldTriggerForward) {
     const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[0]; // 最早的数据
       console.log('🎯 触发历史数据预加载', {
         距离左边界: from,
         阈值: preloadThreshold,
+        触发距离: PRELOAD_TRIGGER_DISTANCE,
         边界数据时间: new Date(boundaryData.timestamp).toLocaleString()
       });
 
-      // 使用 setTimeout 避免阻塞UI
-      setTimeout(() => preloadData('forward', boundaryData), 100);
+      // 使用 setTimeout 避免阻塞UI，并增加延迟防止过度触发
+      setTimeout(() => preloadData('forward', boundaryData), 300);
     }
   }
 
   // 检查是否接近右边界（需要预加载更新数据）
   const nearRightBoundary = to >= totalDataCount - preloadThreshold;
-  if (nearRightBoundary && !state.preloadStatus.backward && !state.preloadCache.backward) {
+  const shouldTriggerBackward = nearRightBoundary &&
+    !state.preloadStatus.backward &&
+    !state.preloadCache.backward &&
+    to >= totalDataCount - PRELOAD_TRIGGER_DISTANCE; // 添加触发距离限制
+
+  if (shouldTriggerBackward) {
     const dataList = chartInstance.value.getDataList();
     if (dataList && dataList.length > 0) {
       const boundaryData = dataList[dataList.length - 1]; // 最新的数据
       console.log('🎯 触发更新数据预加载', {
         距离右边界: totalDataCount - to,
         阈值: preloadThreshold,
+        触发距离: PRELOAD_TRIGGER_DISTANCE,
         边界数据时间: new Date(boundaryData.timestamp).toLocaleString()
       });
 
-      // 使用 setTimeout 避免阻塞UI
-      setTimeout(() => preloadData('backward', boundaryData), 100);
+      // 使用 setTimeout 避免阻塞UI，并增加延迟防止过度触发
+      setTimeout(() => preloadData('backward', boundaryData), 300);
     }
+  }
+
+  // 如果没有触发预加载，输出调试信息（但限制频率）
+  if (!shouldTriggerForward && !shouldTriggerBackward && Math.random() < 0.1) {
+    console.log('🔍 预加载检查未触发', {
+      可见范围: { from, to, count: visibleCount },
+      总数据量: totalDataCount,
+      预加载阈值: preloadThreshold,
+      触发距离: PRELOAD_TRIGGER_DISTANCE,
+      预加载状态: {
+        forward: state.preloadStatus.forward,
+        backward: state.preloadStatus.backward
+      },
+      缓存状态: {
+        forward: !!state.preloadCache.forward,
+        backward: !!state.preloadCache.backward
+      }
+    });
   }
 }
 
@@ -697,6 +728,12 @@ async function loadData(data: KLineDataItem[] | any[]) {
 
     state.isDataLoaded = true;
     emit('dataLoaded', processedData);
+
+    // 标记初始数据加载完成，防止后续重复请求
+    if (!state.isInitialLoadComplete) {
+      state.isInitialLoadComplete = true;
+      console.log('🎯 初始数据加载完成，设置防重复请求标记');
+    }
 
     console.log('✅ Data loaded successfully');
   } catch (error) {
@@ -1237,6 +1274,7 @@ onMounted(async () => {
   state.isInitialized = false;
   state.isDataLoaded = false;
   state.isLoadingData = false;
+  state.isInitialLoadComplete = false; // 重置初始加载完成标记
   state.currentIndicators.clear();
   state.currentOverlays.clear();
   // 清理预加载缓存
@@ -1244,6 +1282,13 @@ onMounted(async () => {
   state.preloadCache.backward = null;
   state.preloadStatus.forward = false;
   state.preloadStatus.backward = false;
+
+  console.log('🚀 KLineChartV9组件开始初始化...', {
+    hasReqApi: !!props.reqApi,
+    hasReqParam: !!props.reqParam,
+    hasDirectData: !!(props.data && props.data.length > 0),
+    timestamp: new Date().toLocaleTimeString()
+  });
 
   await nextTick();
   await initChart();
@@ -1291,6 +1336,7 @@ onUnmounted(() => {
   state.isInitialized = false;
   state.isDataLoaded = false;
   state.isLoadingData = false;
+  state.isInitialLoadComplete = false; // 重置初始加载完成标记
   state.currentIndicators.clear();
   state.currentOverlays.clear();
   state.visibleRange = { from: 0, to: 0, realFrom: 0, realTo: 0 };
