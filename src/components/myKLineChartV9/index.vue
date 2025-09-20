@@ -37,6 +37,7 @@ interface Chart {
   setZoomEnabled: (enabled: boolean) => void;
   setScrollEnabled: (enabled: boolean) => void;
   setOffsetRightDistance: (distance: number) => void;
+  getOffsetRightDistance?: () => number;
   setMaxOffsetLeftDistance?: (distance: number) => void;
   setMaxOffsetRightDistance?: (distance: number) => void;
   setBarSpace: (space: number) => void;
@@ -190,6 +191,7 @@ const state = reactive({
   viewPosition: {
     visibleRange: null as { from: number; to: number; realFrom: number; realTo: number } | null,
     barSpace: null as number | null,
+    offsetRightDistance: null as number | null,
     timestamp: null as number | null
   },
   // 预加载相关状态
@@ -299,16 +301,19 @@ function saveViewPosition() {
   try {
     const visibleRange = chartInstance.value.getVisibleRange();
     const barSpace = chartInstance.value.getBarSpace();
+    const offsetRightDistance = chartInstance.value.getOffsetRightDistance?.() || 0;
 
     state.viewPosition = {
       visibleRange,
       barSpace,
+      offsetRightDistance,
       timestamp: Date.now()
     };
 
     console.log('💾 保存图表查看位置:', {
       visibleRange,
       barSpace,
+      offsetRightDistance,
       timestamp: new Date().toLocaleString()
     });
   } catch (error) {
@@ -321,11 +326,12 @@ function restoreViewPosition() {
   if (!chartInstance.value || !state.viewPosition.visibleRange) return;
 
   try {
-    const { visibleRange, barSpace } = state.viewPosition;
+    const { visibleRange, barSpace, offsetRightDistance } = state.viewPosition;
 
     console.log('🔄 恢复图表查看位置:', {
       visibleRange,
       barSpace,
+      offsetRightDistance,
       timestamp: new Date(state.viewPosition.timestamp!).toLocaleString()
     });
 
@@ -339,10 +345,9 @@ function restoreViewPosition() {
           chartInstance.value.setBarSpace(barSpace);
         }
 
-        // 恢复滚动位置（使用中间位置）
-        if (visibleRange) {
-          const middleIndex = Math.floor((visibleRange.from + visibleRange.to) / 2);
-          chartInstance.value.scrollToDataIndex(middleIndex, 0); // 无动画
+        // 恢复右边距离以精确控制位置
+        if (offsetRightDistance !== null) {
+          chartInstance.value.setOffsetRightDistance(offsetRightDistance);
         }
 
         console.log('✅ 图表位置恢复完成');
