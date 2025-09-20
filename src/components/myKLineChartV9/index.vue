@@ -12,6 +12,7 @@
     4. 支持响应式布局和自适应调整
 -->
 <script setup lang="ts">
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { computed, nextTick, onMounted, reactive, readonly, ref, watch } from 'vue';
 import KLineChartV9 from './KLineChartV9.vue';
 import PeriodSelector from './PeriodSelector.vue';
@@ -167,6 +168,7 @@ const mergedOptions = computed(() => {
 const isShow = computed(() => props.visible);
 
 // 计算是否有激活的指标
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const hasActiveIndicators = computed(() => {
   return Object.values(enabledIndicators.value).some(enabled => enabled);
 });
@@ -363,8 +365,8 @@ onMounted(() => {
       />
     </div>
 
-    <!-- 技术指标面板 - 只有在有激活指标时才显示 -->
-    <div v-if="showIndicatorPanel && hasActiveIndicators" class="indicator-panel-wrapper">
+    <!-- 技术指标面板 -->
+    <div v-if="showIndicatorPanel" class="indicator-panel-wrapper">
       <IndicatorPanel
         :main-indicators="mainChartIndicators"
         :sub-indicators="subChartIndicators"
