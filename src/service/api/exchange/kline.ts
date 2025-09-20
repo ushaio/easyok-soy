@@ -168,9 +168,10 @@ export function buildKLineParams(
     timeframe: string;
     limit?: number;
     after?: string;
+    before?: string;
   }
 ): KLineParams {
-  const { symbol, timeframe, limit = 500, after } = config;
+  const { symbol, timeframe, limit = 500, after, before } = config;
 
   // 转换时间粒度到交易所格式
   const mapping = TIME_GRANULARITY_MAPPING[exchangeCode as keyof typeof TIME_GRANULARITY_MAPPING];
@@ -180,7 +181,8 @@ export function buildKLineParams(
     symbol,
     timeframe: convertedTimeframe,
     limit,
-    ...(after && { after })
+    ...(after && { after }),
+    ...(before && { before })
   };
 }
 

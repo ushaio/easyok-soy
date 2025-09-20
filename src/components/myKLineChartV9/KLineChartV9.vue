@@ -162,7 +162,7 @@ async function fetchApiData(caller = 'unknown') {
   }
 }
 
-// 预加载数据函数 - 根据开关控制是否启用
+// 预加载数据函数 - 与loadMore逻辑保持一致
 async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
   // 首先检查预加载开关
   if (!props.enablePreload) {
@@ -202,23 +202,33 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
   try {
     const boundaryTimestamp = boundaryData.timestamp;
 
-    // 构建API参数 - 使用标准的KLineChart参数格式
+    // 构建API参数 - 与loadMore保持完全一致
     let apiParams;
     if (type === 'forward') {
-      // 往前加载（历史数据）- 获取比当前时间戳更早的数据
+      // 往前加载（历史数据）- 与loadMore逻辑保持一致
       apiParams = {
         ...props.reqParam,
         after: boundaryTimestamp.toString()
       };
     } else {
-      // 往后加载（更新数据）- 获取比当前时间戳更新的数据
+      // 往后加载（更新数据）- 与loadMore逻辑保持一致
       apiParams = {
         ...props.reqParam,
         before: boundaryTimestamp.toString()
       };
     }
 
-    // 调用API获取数据
+    console.log(`📡 预加载构建的API参数:`, {
+      ...apiParams,
+      '边界时间戳': boundaryTimestamp,
+      '边界时间': new Date(boundaryTimestamp).toLocaleString(),
+      '请求类型': type,
+      '参数含义': type === 'forward'
+        ? 'after=' + boundaryTimestamp + ' (获取比边界时间戳更晚的数据？)'
+        : 'before=' + boundaryTimestamp + ' (获取比边界时间戳更早的数据？)'
+    });
+
+    // 调用API获取数据 - 与loadMore保持一致
     let apiResponse;
     if (apiParams.exchangeCode) {
       const { exchangeCode, symbol, timeframe, limit, after, before } = apiParams;
@@ -230,7 +240,7 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
         ...(before && { before })
       });
 
-      console.log(`📡 预加载API调用参数:`, klineParams);
+      console.log(`📡 预加载构建的K线参数:`, klineParams);
       apiResponse = await props.reqApi(exchangeCode, klineParams);
     } else {
       console.log(`📡 预加载API调用参数:`, apiParams);
@@ -240,15 +250,34 @@ async function preloadData(type: 'forward' | 'backward', boundaryData: any) {
     // 处理API响应
     const responseData = processApiResponse(apiResponse);
 
+    console.log(`📨 预加载API响应统计:`, {
+      '响应数据条数': responseData?.length || 0,
+      '边界时间戳': boundaryTimestamp,
+      '边界时间': new Date(boundaryTimestamp).toLocaleString(),
+      '请求类型': type,
+      '响应时间范围': responseData && responseData.length > 0 ? {
+        最早: new Date(responseData[0].timestamp).toLocaleString(),
+        最晚: new Date(responseData[responseData.length - 1].timestamp).toLocaleString(),
+        '最早时间戳': responseData[0].timestamp,
+        '最晚时间戳': responseData[responseData.length - 1].timestamp
+      } : null
+    });
+
     if (responseData && responseData.length > 0) {
-      // 根据type过滤有效数据
+      // 根据type过滤有效数据 - 与loadMore一致的过滤逻辑
       let validData;
       if (type === 'forward') {
         // 历史数据：时间戳应该小于边界时间戳
         validData = responseData.filter(item => item.timestamp < boundaryTimestamp);
+        console.log(
+          `🔍 预加载历史数据过滤: ${responseData.length} → ${validData.length} (< ${new Date(boundaryTimestamp).toLocaleString()})`
+        );
       } else {
         // 更新数据：时间戳应该大于边界时间戳
         validData = responseData.filter(item => item.timestamp > boundaryTimestamp);
+        console.log(
+          `🔍 预加载更新数据过滤: ${responseData.length} → ${validData.length} (> ${new Date(boundaryTimestamp).toLocaleString()})`
+        );
       }
 
       if (validData.length > 0) {
