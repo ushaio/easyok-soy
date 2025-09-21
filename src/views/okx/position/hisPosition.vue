@@ -1,6 +1,6 @@
 <script setup lang="tsx">
 import { reactive, watch } from 'vue';
-import { NButton, NTag, useDialog, useMessage, NInput, NSelect, NPopover, NTooltip } from 'naive-ui';
+import { NButton, NInput, NPopover, NSelect, NTag, NTooltip, useDialog, useMessage } from 'naive-ui';
 import {
   fetchGetExchangeHistoryPositionList,
   fetchSyncExchangeHistoryPosition
@@ -110,7 +110,7 @@ const {
       key: 'instId',
       title: '交易对',
       align: 'left',
-      width: 150,
+      width: 160,
       fixed: 'left',
       render: (row: any) => row.instId || '--'
     },
@@ -234,7 +234,7 @@ const {
       key: 'pnlRatio',
       title: '收益率',
       align: 'right',
-      width: 100,
+      width: 110,
       render: (row: any) => {
         const ratio = Number(row.pnlRatio) || 0;
         const color = ratio >= 0 ? '#52c41a' : '#f5222d';
@@ -352,7 +352,7 @@ watch(
 
 <template>
   <div class="h-full overflow-hidden lt-sm:overflow-auto">
-    <NCard title="历史持仓" :bordered="false" size="small" class="card-wrapper h-full">
+    <NCard title="历史持仓" :bordered="false" size="small" class="h-full card-wrapper">
       <template #header-extra>
         <div class="header-filters">
           <!-- 移动端：使用下拉菜单聚合筛选条件 -->
@@ -437,7 +437,7 @@ watch(
           </div>
 
           <!-- 桌面端：横向排列筛选条件 -->
-          <div class="desktop-filters hidden sm:flex items-center gap-3">
+          <div class="desktop-filters hidden items-center gap-3 sm:flex">
             <NTooltip trigger="hover">
               <template #trigger>
                 <NSelect
