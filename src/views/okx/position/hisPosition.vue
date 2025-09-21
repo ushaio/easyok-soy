@@ -1,6 +1,6 @@
 <script setup lang="tsx">
 import { reactive } from 'vue';
-import { NButton, NDivider, useDialog, useMessage } from 'naive-ui';
+import { NButton, NTag, useDialog, useMessage } from 'naive-ui';
 import {
   fetchGetExchangeHistoryPositionList,
   fetchSyncExchangeHistoryPosition
@@ -9,8 +9,8 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useTable } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
-import { $t } from '@/locales';
 import { formatNumber, formatPercent } from '@/utils/exchangeUtils';
+import { $t } from '@/locales';
 import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
 import HistoryPositionSearch from './modules/historyPositionSearch.vue';
 
@@ -29,6 +29,7 @@ defineOptions({
 const message = useMessage();
 const dialog = useDialog();
 const appStore = useAppStore();
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { hasAuth } = useAuth();
 
 const {
@@ -99,7 +100,13 @@ const {
           OPTION: { label: '期权', type: 'success' }
         };
         const config = typeMap[row.instType];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : row.instType;
+        return config ? (
+          <NTag type={config.type} size="small">
+            {config.label}
+          </NTag>
+        ) : (
+          row.instType
+        );
       }
     },
     {
@@ -113,7 +120,13 @@ const {
           isolated: { label: '逐仓', type: 'warning' }
         };
         const config = modeMap[row.marginMode];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : row.marginMode;
+        return config ? (
+          <NTag type={config.type} size="small">
+            {config.label}
+          </NTag>
+        ) : (
+          row.marginMode
+        );
       }
     },
     {
@@ -130,7 +143,13 @@ const {
           '5': { label: 'ADL自动减仓', type: 'warning' }
         };
         const config = typeMap[row.lastCloseType];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : '--';
+        return config ? (
+          <NTag type={config.type} size="small">
+            {config.label}
+          </NTag>
+        ) : (
+          '--'
+        );
       }
     },
     {
@@ -145,7 +164,13 @@ const {
           net: { label: '买卖', type: 'default' }
         };
         const config = sideMap[row.positionSide];
-        return config ? <NTag type={config.type} size="small">{config.label}</NTag> : row.positionSide;
+        return config ? (
+          <NTag type={config.type} size="small">
+            {config.label}
+          </NTag>
+        ) : (
+          row.positionSide
+        );
       }
     },
     {
@@ -170,7 +195,12 @@ const {
       render: (row: any) => {
         const pnl = Number(row.realizedPnl) || 0;
         const color = pnl >= 0 ? '#52c41a' : '#f5222d';
-        return <span style={{ color, fontWeight: 'bold' }}>{pnl >= 0 ? '+' : ''}{formatNumber(pnl, 2)}</span>;
+        return (
+          <span style={{ color, fontWeight: 'bold' }}>
+            {pnl >= 0 ? '+' : ''}
+            {formatNumber(pnl, 2)}
+          </span>
+        );
       }
     },
     {
@@ -294,14 +324,13 @@ function handleSync() {
         </TableHeaderOperation>
       </template>
       <NDataTable
-        :single-line="false"
         :columns="columns"
         :data="data"
         size="small"
+        :indent="32"
         :flex-height="!appStore.isMobile"
-        :scroll-x="1800"
+        :scroll-x="962"
         :loading="loading"
-        remote
         :row-key="(row: any) => row.rowId || row.positionId"
         :pagination="mobilePagination"
         class="sm:h-full"
@@ -309,5 +338,3 @@ function handleSync() {
     </NCard>
   </div>
 </template>
-
-<style scoped></style>
