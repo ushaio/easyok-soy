@@ -1,9 +1,9 @@
 import { request } from '@/service/request';
 
 /** 获取历史持仓列表 */
-export function fetchGetExchangeHistoryPositionList(params?: Api.Exchange.PositionSearchParams) {
+export function fetchGetExchangeHistoryPositionList(params?: Api.Exchange.HistoryPositionSearchParams) {
   const { exchangeCode = 'okx', ...otherParams } = params || {};
-  return request<Api.Exchange.PositionList>({
+  return request<Api.Exchange.HistoryPositionList>({
     url: `/exchange/${exchangeCode}/his-position/list`,
     method: 'get',
     params: otherParams

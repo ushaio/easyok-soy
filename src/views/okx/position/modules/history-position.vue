@@ -207,25 +207,25 @@ const { columns, data, getData, getDataByPage, loading, mobilePagination, update
       render: (row: any) => formatNumber(row.fundingFee, 4)
     },
     {
-      key: 'createTime',
-      title: '创建时间',
+      key: 'posCreateTime',
+      title: '仓位创建时间',
       align: 'center',
       width: 180,
       render: (row: any) => {
         if (row.createTime) {
-          return new Date(Number(row.createTime)).toLocaleString();
+          return row.createTime;
         }
         return '--';
       }
     },
     {
-      key: 'updateTime',
-      title: '更新时间',
+      key: 'posUpdateTime',
+      title: '仓位更新时间',
       align: 'center',
       width: 180,
       render: (row: any) => {
         if (row.updateTime) {
-          return new Date(Number(row.updateTime)).toLocaleString();
+          return row.posUpdateTime;
         }
         return '--';
       }
