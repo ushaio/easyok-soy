@@ -1,11 +1,11 @@
 /**
- * namespace Exchange
+ * 交易所命名空间
  *
- * backend api module: "Exchange"
+ * 后端API模块: "Exchange"
  */
 declare namespace Api {
   namespace Exchange {
-    /** exchange history position */
+    /** 交易所历史持仓 */
     type HistoryPosition = Common.CommonRecord<{
       /** 主键ID */
       rowId: CommonType.IdType;
@@ -65,7 +65,7 @@ declare namespace Api {
       ccy: string;
     }>;
 
-    /** exchange history position search params */
+    /** 交易所历史持仓搜索参数 */
     type HistoryPositionSearchParams = CommonType.RecordNullable<
       Pick<
         Api.Exchange.HistoryPosition,
@@ -92,12 +92,12 @@ declare namespace Api {
       } & Api.Common.CommonSearchParams
     >;
 
-    /** exchange history position operate params */
+    /** 交易所历史持仓操作参数 */
     type HistoryPositionOperateParams = CommonType.RecordNullable<
       Omit<Api.Exchange.HistoryPosition, 'posCreateTime' | 'posUpdateTime'>
     >;
 
-    /** exchange history position list */
+    /** 交易所历史持仓列表 */
     type HistoryPositionList = Api.Common.PaginatingQueryRecord<HistoryPosition>;
   }
 }
