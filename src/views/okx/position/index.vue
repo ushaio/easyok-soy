@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { NTabPane, NTabs } from 'naive-ui';
-import CurrentPosition from './modules/current-position.vue';
-import HistoryPosition from './modules/history-position.vue';
+import CurrentPosition from './curPosition.vue';
+import HistoryPosition from './hisPosition.vue';
 
 defineOptions({
   name: 'ExchangePositionList'

@@ -70,25 +70,25 @@ declare namespace Api {
       Pick<
         Api.Exchange.HistoryPosition,
         // 核心业务字段
-        | 'exchangeCode'      // 交易所筛选
-        | 'userId'            // 用户筛选
-        | 'instType'          // 产品类型筛选
-        | 'instId'            // 交易对筛选
+        | 'exchangeCode' // 交易所筛选
+        | 'userId' // 用户筛选
+        | 'instType' // 产品类型筛选
+        | 'instId' // 交易对筛选
 
         // 时间范围字段
-        | 'posCreateTime'     // 创建时间范围
-        | 'posUpdateTime'     // 更新时间范围
+        | 'posCreateTime' // 创建时间范围
+        | 'posUpdateTime' // 更新时间范围
 
         // 常用筛选字段
-        | 'positionSide'      // 多空方向
-        | 'lastCloseType'     // 平仓类型
-        | 'marginMode'        // 保证金模式
+        | 'positionSide' // 多空方向
+        | 'lastCloseType' // 平仓类型
+        | 'marginMode' // 保证金模式
       > & {
         // 扩展范围查询字段
-        realizedPnlMin?: number;    // 收益最小值
-        realizedPnlMax?: number;    // 收益最大值
-        feeMin?: number;            // 手续费最小值
-        feeMax?: number;            // 手续费最大值
+        realizedPnlMin?: number; // 收益最小值
+        realizedPnlMax?: number; // 收益最大值
+        feeMin?: number; // 手续费最小值
+        feeMax?: number; // 手续费最大值
       } & Api.Common.CommonSearchParams
     >;
 
