@@ -1,6 +1,6 @@
 <script setup lang="tsx">
-import { reactive } from 'vue';
-import { NButton, NTag, useDialog, useMessage } from 'naive-ui';
+import { reactive, watch } from 'vue';
+import { NButton, NTag, useDialog, useMessage, NInput, NSelect } from 'naive-ui';
 import {
   fetchGetExchangeHistoryPositionList,
   fetchSyncExchangeHistoryPosition
@@ -11,15 +11,45 @@ import { useDict } from '@/hooks/business/dict';
 import { formatNumber, formatPercent } from '@/utils/exchangeUtils';
 import { $t } from '@/locales';
 import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
-import HistoryPositionSearch from './modules/historyPositionSearch.vue';
 
 // 统一管理字典数据
 const { options: smExchangeCodeOptions } = useDict('sm_exchange_code');
 
+// 产品类型选项
+const instTypeOptions = [
+  { label: '全部', value: '' },
+  { label: '币币杠杆', value: 'MARGIN' },
+  { label: '永续合约', value: 'SWAP' },
+  { label: '交割合约', value: 'FUTURES' },
+  { label: '期权', value: 'OPTION' }
+];
+
+// 保证金模式选项
+const marginModeOptions = [
+  { label: '全部', value: '' },
+  { label: '全仓', value: 'cross' },
+  { label: '逐仓', value: 'isolated' }
+];
+
+// 平仓类型选项
+const lastCloseTypeOptions = [
+  { label: '全部', value: '' },
+  { label: '部分平仓', value: '1' },
+  { label: '完全平仓', value: '2' },
+  { label: '强平', value: '3' },
+  { label: '强减', value: '4' },
+  { label: 'ADL自动减仓', value: '5' }
+];
+
+// 持仓方向选项
+const positionSideOptions = [
+  { label: '全部', value: '' },
+  { label: '做多', value: 'long' },
+  { label: '做空', value: 'short' },
+  { label: '买卖模式', value: 'net' }
+];
+
 // 将字典数据合并到一个对象中
-const dictData = reactive({
-  smExchangeCode: smExchangeCodeOptions
-});
 
 defineOptions({
   name: 'HistoryPosition'
@@ -292,35 +322,105 @@ function handleSync() {
 }
 
 const { checkedRowKeys } = useTableOperate(data, getData);
+
+// 监听搜索条件变化，自动触发搜索
+watch(
+  () => ({
+    exchangeCode: searchParams.exchangeCode,
+    instType: searchParams.instType,
+    instId: searchParams.instId,
+    marginMode: searchParams.marginMode,
+    lastCloseType: searchParams.lastCloseType,
+    positionSide: searchParams.positionSide
+  }),
+  (newValues, oldValues) => {
+    // 检查是否有任何值发生变化
+    const hasChanged = Object.keys(newValues).some(
+      key => newValues[key as keyof typeof newValues] !== oldValues?.[key as keyof typeof oldValues]
+    );
+
+    // 检查是否至少有一个关键条件不为空（交易所）
+    const hasKeyCondition = newValues.exchangeCode;
+
+    if (hasChanged && hasKeyCondition) {
+      getDataByPage();
+    }
+  },
+  { deep: true }
+);
 </script>
 
 <template>
-  <div class="h-full flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <HistoryPositionSearch
-      v-model:model="searchParams"
-      :dict-data="dictData"
-      @reset="resetSearchParams"
-      @search="getDataByPage"
-    />
-    <NCard title="历史持仓" :bordered="false" size="small" class="card-wrapper flex-1 h-0">
+  <div class="h-full overflow-hidden lt-sm:overflow-auto">
+    <NCard title="历史持仓" :bordered="false" size="small" class="card-wrapper h-full">
       <template #header-extra>
-        <TableHeaderOperation
-          v-model:columns="columnChecks"
-          :loading="loading"
-          :show-add="false"
-          :show-delete="false"
-          :show-export="false"
-          @refresh="getData"
-        >
-          <template #after>
-            <NButton size="small" ghost type="info" @click="handleSync">
-              <template #icon>
-                <icon-material-symbols:sync class="text-icon" />
-              </template>
-              同步数据
-            </NButton>
-          </template>
-        </TableHeaderOperation>
+        <div class="flex items-center gap-3">
+          <!-- 筛选条件 -->
+          <NSelect
+            v-model:value="searchParams.exchangeCode"
+            :options="smExchangeCodeOptions"
+            placeholder="交易所"
+            style="width: 120px"
+            size="small"
+            clearable
+          />
+          <NSelect
+            v-model:value="searchParams.instType"
+            :options="instTypeOptions"
+            placeholder="产品类型"
+            style="width: 120px"
+            size="small"
+            clearable
+          />
+          <NInput
+            v-model:value="searchParams.instId"
+            placeholder="交易对"
+            style="width: 140px"
+            size="small"
+            clearable
+          />
+          <NSelect
+            v-model:value="searchParams.marginMode"
+            :options="marginModeOptions"
+            placeholder="保证金模式"
+            style="width: 120px"
+            size="small"
+            clearable
+          />
+          <NSelect
+            v-model:value="searchParams.lastCloseType"
+            :options="lastCloseTypeOptions"
+            placeholder="平仓类型"
+            style="width: 120px"
+            size="small"
+            clearable
+          />
+          <NSelect
+            v-model:value="searchParams.positionSide"
+            :options="positionSideOptions"
+            placeholder="持仓方向"
+            style="width: 120px"
+            size="small"
+            clearable
+          />
+          <TableHeaderOperation
+            v-model:columns="columnChecks"
+            :loading="loading"
+            :show-add="false"
+            :show-delete="false"
+            :show-export="false"
+            @refresh="getData"
+          >
+            <template #after>
+              <NButton size="small" ghost type="info" @click="handleSync">
+                <template #icon>
+                  <icon-material-symbols:sync class="text-icon" />
+                </template>
+                同步数据
+              </NButton>
+            </template>
+          </TableHeaderOperation>
+        </div>
       </template>
       <NDataTable
         v-model:checked-row-keys="checkedRowKeys"
