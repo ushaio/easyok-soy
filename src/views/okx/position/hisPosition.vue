@@ -7,6 +7,7 @@ import {
 } from '@/service/api/exchange/hisPosition';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
+import { useDownload } from '@/hooks/business/download';
 import { useTable } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
 import { formatNumber, formatPercent } from '@/utils/exchangeUtils';
@@ -29,7 +30,7 @@ defineOptions({
 const message = useMessage();
 const dialog = useDialog();
 const appStore = useAppStore();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { download } = useDownload();
 const { hasAuth } = useAuth();
 
 const {
@@ -174,6 +175,13 @@ const {
       }
     },
     {
+      key: 'positionId',
+      title: '仓位ID',
+      align: 'center',
+      width: 180,
+      render: (row: any) => row.positionId || '--'
+    },
+    {
       key: 'openAvgPx',
       title: '开仓均价',
       align: 'right',
@@ -293,6 +301,10 @@ function handleSync() {
     }
   });
 }
+
+function handleExport() {
+  download('/exchange/historyPosition/export', searchParams, `历史持仓数据_${new Date().getTime()}.xlsx`);
+}
 </script>
 
 <template>
@@ -310,7 +322,8 @@ function handleSync() {
           :loading="loading"
           :show-add="false"
           :show-delete="false"
-          :show-export="false"
+          :show-export="hasAuth('exchange:historyPosition:export')"
+          @export="handleExport"
           @refresh="getData"
         >
           <template #after>
@@ -324,13 +337,14 @@ function handleSync() {
         </TableHeaderOperation>
       </template>
       <NDataTable
+        :single-line="false"
         :columns="columns"
         :data="data"
         size="small"
-        :indent="32"
         :flex-height="!appStore.isMobile"
-        :scroll-x="962"
+        :scroll-x="1400"
         :loading="loading"
+        remote
         :row-key="(row: any) => row.rowId || row.positionId"
         :pagination="mobilePagination"
         class="sm:h-full"
@@ -338,3 +352,5 @@ function handleSync() {
     </NCard>
   </div>
 </template>
+
+<style scoped></style>
