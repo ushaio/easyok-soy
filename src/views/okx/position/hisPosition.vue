@@ -1,6 +1,6 @@
 <script setup lang="tsx">
 import { reactive, watch } from 'vue';
-import { NButton, NTag, useDialog, useMessage, NInput, NSelect } from 'naive-ui';
+import { NButton, NTag, useDialog, useMessage, NInput, NSelect, NPopover } from 'naive-ui';
 import {
   fetchGetExchangeHistoryPositionList,
   fetchSyncExchangeHistoryPosition
@@ -354,55 +354,139 @@ watch(
   <div class="h-full overflow-hidden lt-sm:overflow-auto">
     <NCard title="历史持仓" :bordered="false" size="small" class="card-wrapper h-full">
       <template #header-extra>
-        <div class="flex items-center gap-3">
-          <!-- 筛选条件 -->
-          <NSelect
-            v-model:value="searchParams.exchangeCode"
-            :options="smExchangeCodeOptions"
-            placeholder="交易所"
-            style="width: 120px"
-            size="small"
-            clearable
-          />
-          <NSelect
-            v-model:value="searchParams.instType"
-            :options="instTypeOptions"
-            placeholder="产品类型"
-            style="width: 120px"
-            size="small"
-            clearable
-          />
-          <NInput
-            v-model:value="searchParams.instId"
-            placeholder="交易对"
-            style="width: 140px"
-            size="small"
-            clearable
-          />
-          <NSelect
-            v-model:value="searchParams.marginMode"
-            :options="marginModeOptions"
-            placeholder="保证金模式"
-            style="width: 120px"
-            size="small"
-            clearable
-          />
-          <NSelect
-            v-model:value="searchParams.lastCloseType"
-            :options="lastCloseTypeOptions"
-            placeholder="平仓类型"
-            style="width: 120px"
-            size="small"
-            clearable
-          />
-          <NSelect
-            v-model:value="searchParams.positionSide"
-            :options="positionSideOptions"
-            placeholder="持仓方向"
-            style="width: 120px"
-            size="small"
-            clearable
-          />
+        <div class="header-filters">
+          <!-- 移动端：使用下拉菜单聚合筛选条件 -->
+          <div class="mobile-filters sm:hidden">
+            <NPopover trigger="click" placement="bottom-end">
+              <template #trigger>
+                <NButton size="small" type="primary" ghost>
+                  <template #icon>
+                    <icon-ic-round-filter-list class="text-icon" />
+                  </template>
+                  筛选
+                </NButton>
+              </template>
+              <div class="mobile-filter-content">
+                <div class="filter-row">
+                  <span class="filter-label">交易所</span>
+                  <NSelect
+                    v-model:value="searchParams.exchangeCode"
+                    :options="smExchangeCodeOptions"
+                    placeholder="请选择"
+                    style="width: 140px"
+                    size="small"
+                    clearable
+                  />
+                </div>
+                <div class="filter-row">
+                  <span class="filter-label">产品类型</span>
+                  <NSelect
+                    v-model:value="searchParams.instType"
+                    :options="instTypeOptions"
+                    placeholder="请选择"
+                    style="width: 140px"
+                    size="small"
+                    clearable
+                  />
+                </div>
+                <div class="filter-row">
+                  <span class="filter-label">交易对</span>
+                  <NInput
+                    v-model:value="searchParams.instId"
+                    placeholder="如 BTC-USDT"
+                    style="width: 140px"
+                    size="small"
+                    clearable
+                  />
+                </div>
+                <div class="filter-row">
+                  <span class="filter-label">保证金模式</span>
+                  <NSelect
+                    v-model:value="searchParams.marginMode"
+                    :options="marginModeOptions"
+                    placeholder="请选择"
+                    style="width: 140px"
+                    size="small"
+                    clearable
+                  />
+                </div>
+                <div class="filter-row">
+                  <span class="filter-label">平仓类型</span>
+                  <NSelect
+                    v-model:value="searchParams.lastCloseType"
+                    :options="lastCloseTypeOptions"
+                    placeholder="请选择"
+                    style="width: 140px"
+                    size="small"
+                    clearable
+                  />
+                </div>
+                <div class="filter-row">
+                  <span class="filter-label">持仓方向</span>
+                  <NSelect
+                    v-model:value="searchParams.positionSide"
+                    :options="positionSideOptions"
+                    placeholder="请选择"
+                    style="width: 140px"
+                    size="small"
+                    clearable
+                  />
+                </div>
+              </div>
+            </NPopover>
+          </div>
+
+          <!-- 桌面端：横向排列筛选条件 -->
+          <div class="desktop-filters hidden sm:flex items-center gap-3">
+            <NSelect
+              v-model:value="searchParams.exchangeCode"
+              :options="smExchangeCodeOptions"
+              placeholder="交易所"
+              style="width: 120px"
+              size="small"
+              clearable
+            />
+            <NSelect
+              v-model:value="searchParams.instType"
+              :options="instTypeOptions"
+              placeholder="产品类型"
+              style="width: 120px"
+              size="small"
+              clearable
+            />
+            <NInput
+              v-model:value="searchParams.instId"
+              placeholder="交易对"
+              style="width: 140px"
+              size="small"
+              clearable
+            />
+            <NSelect
+              v-model:value="searchParams.marginMode"
+              :options="marginModeOptions"
+              placeholder="保证金模式"
+              style="width: 120px"
+              size="small"
+              clearable
+            />
+            <NSelect
+              v-model:value="searchParams.lastCloseType"
+              :options="lastCloseTypeOptions"
+              placeholder="平仓类型"
+              style="width: 120px"
+              size="small"
+              clearable
+            />
+            <NSelect
+              v-model:value="searchParams.positionSide"
+              :options="positionSideOptions"
+              placeholder="持仓方向"
+              style="width: 120px"
+              size="small"
+              clearable
+            />
+          </div>
+
           <TableHeaderOperation
             v-model:columns="columnChecks"
             :loading="loading"
@@ -416,7 +500,8 @@ watch(
                 <template #icon>
                   <icon-material-symbols:sync class="text-icon" />
                 </template>
-                同步数据
+                <span class="hidden sm:inline">同步数据</span>
+                <span class="sm:hidden">同步</span>
               </NButton>
             </template>
           </TableHeaderOperation>
@@ -439,3 +524,21 @@ watch(
     </NCard>
   </div>
 </template>
+
+<style scoped lang="scss">
+.header-filters {
+  @apply flex items-center gap-3;
+}
+
+.mobile-filter-content {
+  @apply p-4 min-w-280px;
+}
+
+.filter-row {
+  @apply flex items-center justify-between mb-3 last:mb-0;
+}
+
+.filter-label {
+  @apply text-sm font-medium text-gray-700 min-w-80px;
+}
+</style>
