@@ -27,18 +27,34 @@ const activeTab = ref('current');
 
 <style scoped lang="scss">
 .position-page {
-  @apply h-full;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
+  background-color: var(--body-bg-color, #ffffff);
+  overflow: auto;
+  padding: 16px;
+  box-sizing: border-box;
 }
 
 :deep(.n-tabs) {
-  @apply h-full flex flex-col;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
-:deep(.n-tabs-pane-wrapper) {
-  @apply flex-1;
+:deep(.n-tabs-tab-wrapper) {
+  flex-shrink: 0;
+}
+
+:deep(.n-tabs-content) {
+  flex: 1;
+  overflow: hidden;
 }
 
 :deep(.n-tab-pane) {
-  @apply h-full;
+  height: 100%;
 }
 </style>
