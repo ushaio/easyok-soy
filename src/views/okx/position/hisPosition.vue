@@ -6,9 +6,7 @@ import {
   fetchSyncExchangeHistoryPosition
 } from '@/service/api/exchange/hisPosition';
 import { useAppStore } from '@/store/modules/app';
-import { useAuth } from '@/hooks/business/auth';
-import { useDownload } from '@/hooks/business/download';
-import { useTable } from '@/hooks/common/table';
+import { useTable, useTableOperate } from '@/hooks/common/table';
 import { useDict } from '@/hooks/business/dict';
 import { formatNumber, formatPercent } from '@/utils/exchangeUtils';
 import { $t } from '@/locales';
@@ -30,8 +28,6 @@ defineOptions({
 const message = useMessage();
 const dialog = useDialog();
 const appStore = useAppStore();
-const { download } = useDownload();
-const { hasAuth } = useAuth();
 
 const {
   columns,
@@ -175,13 +171,6 @@ const {
       }
     },
     {
-      key: 'positionId',
-      title: '仓位ID',
-      align: 'center',
-      width: 180,
-      render: (row: any) => row.positionId || '--'
-    },
-    {
       key: 'openAvgPx',
       title: '开仓均价',
       align: 'right',
@@ -302,28 +291,25 @@ function handleSync() {
   });
 }
 
-function handleExport() {
-  download('/exchange/historyPosition/export', searchParams, `历史持仓数据_${new Date().getTime()}.xlsx`);
-}
+const { checkedRowKeys } = useTableOperate(data, getData);
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+  <div class="h-full flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
     <HistoryPositionSearch
       v-model:model="searchParams"
       :dict-data="dictData"
       @reset="resetSearchParams"
       @search="getDataByPage"
     />
-    <NCard title="历史持仓" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+    <NCard title="历史持仓" :bordered="false" size="small" class="card-wrapper flex-1 h-0">
       <template #header-extra>
         <TableHeaderOperation
           v-model:columns="columnChecks"
           :loading="loading"
           :show-add="false"
           :show-delete="false"
-          :show-export="hasAuth('exchange:historyPosition:export')"
-          @export="handleExport"
+          :show-export="false"
           @refresh="getData"
         >
           <template #after>
@@ -337,20 +323,19 @@ function handleExport() {
         </TableHeaderOperation>
       </template>
       <NDataTable
-        :single-line="false"
+        v-model:checked-row-keys="checkedRowKeys"
         :columns="columns"
+        :single-line="false"
         :data="data"
         size="small"
         :flex-height="!appStore.isMobile"
-        :scroll-x="1400"
+        :scroll-x="962"
         :loading="loading"
         remote
-        :row-key="(row: any) => row.rowId || row.positionId"
+        :row-key="row => row.rowId"
         :pagination="mobilePagination"
         class="sm:h-full"
       />
     </NCard>
   </div>
 </template>
-
-<style scoped></style>
