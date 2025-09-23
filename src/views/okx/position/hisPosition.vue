@@ -1,6 +1,6 @@
 <script setup lang="tsx">
-import { reactive, watch } from 'vue';
-import { NButton, NInput, NPopover, NSelect, NTag, NTooltip, useDialog, useMessage } from 'naive-ui';
+import { reactive, ref, watch } from 'vue';
+import { NButton, NInput, NPopover, NSelect, NSpace, NTag, NTooltip, useDialog, useMessage } from 'naive-ui';
 import {
   fetchGetExchangeHistoryPositionList,
   fetchSyncExchangeHistoryPosition
@@ -11,6 +11,7 @@ import { useDict } from '@/hooks/business/dict';
 import { formatNumber, formatPercent } from '@/utils/exchangeUtils';
 import { $t } from '@/locales';
 import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
+import PositionDetailModal from './modules/position-detail-modal.vue';
 
 // 统一管理字典数据
 const { options: smExchangeCodeOptions } = useDict('sm_exchange_code');
@@ -58,6 +59,10 @@ defineOptions({
 const message = useMessage();
 const dialog = useDialog();
 const appStore = useAppStore();
+
+// 明细弹窗状态
+const detailModalVisible = ref(false);
+const detailPosition = ref<any>(null);
 
 const {
   columns,
@@ -279,6 +284,20 @@ const {
       align: 'center',
       width: 180,
       render: (row: any) => row.posUpdateTime || '--'
+    },
+    {
+      key: 'operate',
+      title: '操作',
+      align: 'center',
+      width: 100,
+      fixed: 'right',
+      render: (row: any) => {
+        return (
+          <NButton size="small" type="info" ghost onClick={() => handleShowDetail(row)}>
+            明细
+          </NButton>
+        );
+      }
     }
   ]
 });
@@ -319,6 +338,12 @@ function handleSync() {
       }
     }
   });
+}
+
+// 显示持仓明细
+function handleShowDetail(position: any) {
+  detailPosition.value = position;
+  detailModalVisible.value = true;
 }
 
 const { checkedRowKeys } = useTableOperate(data, getData);
@@ -555,6 +580,12 @@ watch(
         :row-key="row => row.rowId"
         :pagination="mobilePagination"
         class="sm:h-full"
+      />
+
+      <!-- 历史持仓明细弹窗 -->
+      <PositionDetailModal
+        v-model:visible="detailModalVisible"
+        :position-data="detailPosition"
       />
     </NCard>
   </div>
