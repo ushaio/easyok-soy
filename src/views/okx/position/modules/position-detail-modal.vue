@@ -19,9 +19,7 @@ import {
 import {
   FallOutlined,
   RiseOutlined,
-  WarningOutlined,
-  TrendingUpOutlined,
-  TrendingDownOutlined
+  WarningOutlined
 } from '@vicons/antd';
 import {
   INST_TYPE_MAP,
@@ -326,7 +324,7 @@ watch(() => props.positionData, (newData) => {
                     </span>
                     <NIcon
                       v-if="positionDetails.pnlData.unrealizedPnl !== 0"
-                      :component="positionDetails.pnlData.unrealizedPnl > 0 ? TrendingUpOutlined : TrendingDownOutlined"
+                      :component="positionDetails.pnlData.unrealizedPnl > 0 ? RiseOutlined : FallOutlined"
                       :color="getPnlColor(positionDetails.pnlData.unrealizedPnl)"
                       size="16"
                     />
