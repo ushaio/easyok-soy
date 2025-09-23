@@ -55,6 +55,7 @@ import type { Api } from '@/typings/api';
 import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
 import ExchangePositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
 import TradeHistoryPanel from './modules/trade-history-panel.vue';
+import PositionDetailModal from './modules/position-detail-modal.vue';
 
 export interface TickerData {
   instId: string;
@@ -181,6 +182,10 @@ const smallAssetThreshold = ref(1); // 小额资产阈值，默认1 USDT
 const selectedPosition = ref<any>(null);
 const tradeHistoryLoading = ref(false);
 const tradeHistoryData = ref<any[]>([]);
+
+// 明细弹窗状态
+const detailModalVisible = ref(false);
+const detailPosition = ref<any>(null);
 
 // 交易所选项
 const exchangeOptions = computed(() => [{ label: '全部交易所', value: 'all' }, ...smExchangeCodeOptions.value]);
@@ -387,9 +392,21 @@ const {
         const showEdit = hasAuth('position:exchangePosition:edit');
         const showDelete = hasAuth('position:exchangePosition:remove');
 
-        if (!showEdit && !showDelete) return null;
-
         const buttons: any[] = [];
+
+        // 明细按钮（所有用户都可以查看）
+        buttons.push(
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              ghost: true,
+              onClick: () => handleShowDetail(row)
+            },
+            { default: () => '明细' }
+          )
+        );
 
         if (showEdit) {
           buttons.push(
@@ -664,6 +681,12 @@ function handleReversePosition(position: any) {
 // 选择持仓
 function handleSelectPosition(position: any) {
   selectedPosition.value = position;
+}
+
+// 显示持仓明细
+function handleShowDetail(position: any) {
+  detailPosition.value = position;
+  detailModalVisible.value = true;
 }
 
 // 获取指定类型的持仓数量
@@ -1024,6 +1047,7 @@ onUnmounted(() => {
                     </div>
                   </div>
                   <div class="card-actions">
+                    <NButton size="tiny" quaternary @click.stop="handleShowDetail(position)">明细</NButton>
                     <NButton size="tiny" quaternary @click.stop="edit(position.rowId)">编辑</NButton>
                   </div>
                 </div>
@@ -1158,6 +1182,13 @@ onUnmounted(() => {
             :operate-type="operateType"
             :row-data="editingData"
             @submitted="getDataByPage"
+          />
+
+          <!-- 持仓明细弹窗 -->
+          <PositionDetailModal
+            v-model:visible="detailModalVisible"
+            :position-data="detailPosition"
+            :ticker-data="detailPosition ? getTickerData(detailPosition.instId) : null"
           />
         </div>
       </div>

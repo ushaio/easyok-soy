@@ -27,7 +27,7 @@ export const themeSettings: App.Theme.ThemeSetting = {
     mixChildMenuWidth: 200
   },
   footer: { visible: true, fixed: false, height: 48, right: true },
-  watermark: { visible: true, text: 'RuoYi-Vue-Plus', enableUserName: false },
+  watermark: { visible: false, text: 'RuoYi-Vue-Plus', enableUserName: false },
   table: { bordered: true, bottomBordered: true, singleColumn: false, singleLine: true, size: 'small', striped: false },
   tokens: {
     light: {
