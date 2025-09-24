@@ -32,7 +32,7 @@ declare namespace Api {
       /** 平仓均价 */
       closeAvgPx: number;
       /** 仓位ID 存在有效期的属性，自最近一次完全平仓算起，满30天 posId 会失效 */
-      positionId: string;
+      posId: string;
       /** 最大持仓量 */
       openMaxPos: number;
       /** 累计平仓量 */

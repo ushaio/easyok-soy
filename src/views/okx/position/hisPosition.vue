@@ -220,12 +220,71 @@ const {
       render: (row: any) => formatNumber(row.closeAvgPx, 4)
     },
     {
+      key: 'nonSettleAvgPx',
+      title: '未结算均价',
+      align: 'right',
+      width: 120,
+      render: (row: any) => formatNumber(row.nonSettleAvgPx, 4)
+    },
+    {
+      key: 'direction',
+      title: '持仓方向',
+      align: 'center',
+      width: 100,
+      render: (row: any) => {
+        const directionMap: Record<string, { label: string; type: any }> = {
+          long: { label: '多', type: 'success' },
+          short: { label: '空', type: 'error' }
+        };
+        const config = directionMap[row.direction];
+        return config ? (
+          <NTag type={config.type} size="small">
+            {config.label}
+          </NTag>
+        ) : (
+          row.direction || '--'
+        );
+      }
+    },
+    {
       key: 'realizedPnl',
       title: '已实现盈亏',
       align: 'right',
       width: 150,
       render: (row: any) => {
         const pnl = Number(row.realizedPnl) || 0;
+        const color = pnl >= 0 ? '#52c41a' : '#f5222d';
+        return (
+          <span style={{ color, fontWeight: 'bold' }}>
+            {pnl >= 0 ? '+' : ''}
+            {formatNumber(pnl, 2)}
+          </span>
+        );
+      }
+    },
+    {
+      key: 'pnl',
+      title: '已实现收益',
+      align: 'right',
+      width: 150,
+      render: (row: any) => {
+        const pnl = Number(row.pnl) || 0;
+        const color = pnl >= 0 ? '#52c41a' : '#f5222d';
+        return (
+          <span style={{ color, fontWeight: 'bold' }}>
+            {pnl >= 0 ? '+' : ''}
+            {formatNumber(pnl, 2)}
+          </span>
+        );
+      }
+    },
+    {
+      key: 'settledPnl',
+      title: '已结算收益',
+      align: 'right',
+      width: 150,
+      render: (row: any) => {
+        const pnl = Number(row.settledPnl) || 0;
         const color = pnl >= 0 ? '#52c41a' : '#f5222d';
         return (
           <span style={{ color, fontWeight: 'bold' }}>
@@ -270,6 +329,41 @@ const {
       align: 'right',
       width: 120,
       render: (row: any) => formatNumber(row.fundingFee, 4)
+    },
+    {
+      key: 'liqPenalty',
+      title: '爆仓罚金',
+      align: 'right',
+      width: 120,
+      render: (row: any) => {
+        const penalty = Number(row.liqPenalty) || 0;
+        return penalty !== 0 ? (
+          <span style={{ color: '#f5222d' }}>{formatNumber(penalty, 4)}</span>
+        ) : (
+          '--'
+        );
+      }
+    },
+    {
+      key: 'posId',
+      title: '仓位ID',
+      align: 'center',
+      width: 180,
+      render: (row: any) => row.posId || '--'
+    },
+    {
+      key: 'openMaxPos',
+      title: '最大持仓量',
+      align: 'right',
+      width: 120,
+      render: (row: any) => formatNumber(row.openMaxPos, 4)
+    },
+    {
+      key: 'closeTotalPos',
+      title: '累计平仓量',
+      align: 'right',
+      width: 120,
+      render: (row: any) => formatNumber(row.closeTotalPos, 4)
     },
     {
       key: 'posCreateTime',
