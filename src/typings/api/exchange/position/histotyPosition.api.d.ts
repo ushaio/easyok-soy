@@ -52,7 +52,7 @@ declare namespace Api {
       /** 已实现收益 */
       pnl: number;
       /** 持仓模式方向 long：开平仓模式开多 short：开平仓模式开空 net：买卖模式 */
-      positionSide: string;
+      posSide: string;
       /** 杠杆倍数 */
       lever: number;
       /** 持仓方向 long：多 short：空 仅适用于杠杆/交割/永续/期权 */
@@ -80,7 +80,7 @@ declare namespace Api {
         | 'posUpdateTime' // 更新时间范围
 
         // 常用筛选字段
-        | 'positionSide' // 多空方向
+        | 'posSide' // 多空方向
         | 'lastCloseType' // 平仓类型
         | 'marginMode' // 保证金模式
       > & {

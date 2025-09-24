@@ -43,7 +43,7 @@ const lastCloseTypeOptions = [
 ];
 
 // 持仓方向选项
-const positionSideOptions = [
+const posSideOptions = [
   { label: '全部', value: '' },
   { label: '做多', value: 'long' },
   { label: '做空', value: 'short' },
@@ -84,7 +84,7 @@ const {
     instId: '',
     marginMode: '',
     lastCloseType: '',
-    positionSide: '',
+    posSide: '',
     realizedPnlMin: null,
     realizedPnlMax: null,
     feeMin: null,
@@ -185,23 +185,23 @@ const {
       }
     },
     {
-      key: 'positionSide',
-      title: '持仓方向',
+      key: 'posSide',
+      title: '持仓模式方向',
       align: 'center',
-      width: 100,
+      width: 110,
       render: (row: any) => {
         const sideMap: Record<string, { label: string; type: any }> = {
           long: { label: '做多', type: 'success' },
           short: { label: '做空', type: 'error' },
           net: { label: '买卖', type: 'default' }
         };
-        const config = sideMap[row.positionSide];
+        const config = sideMap[row.posSide];
         return config ? (
           <NTag type={config.type} size="small">
             {config.label}
           </NTag>
         ) : (
-          row.positionSide
+          row.posSide
         );
       }
     },
@@ -450,7 +450,7 @@ watch(
     instId: searchParams.instId,
     marginMode: searchParams.marginMode,
     lastCloseType: searchParams.lastCloseType,
-    positionSide: searchParams.positionSide
+    posSide: searchParams.posSide
   }),
   (newValues, oldValues) => {
     // 检查是否有任何值发生变化
@@ -543,8 +543,8 @@ watch(
                 <div class="filter-row">
                   <span class="filter-label">持仓方向</span>
                   <NSelect
-                    v-model:value="searchParams.positionSide"
-                    :options="positionSideOptions"
+                    v-model:value="searchParams.posSide"
+                    :options="posSideOptions"
                     placeholder="请选择"
                     style="width: 140px"
                     size="small"
@@ -629,8 +629,8 @@ watch(
             <NTooltip trigger="hover">
               <template #trigger>
                 <NSelect
-                  v-model:value="searchParams.positionSide"
-                  :options="positionSideOptions"
+                  v-model:value="searchParams.posSide"
+                  :options="posSideOptions"
                   placeholder="持仓方向"
                   style="width: 120px"
                   size="small"
