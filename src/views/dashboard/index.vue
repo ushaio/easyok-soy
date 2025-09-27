@@ -155,10 +155,13 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
     return { success: false, errorMsg: '无效的响应数据' };
   }
 
+  // 处理axios包装的响应结构
+  const responseData = res.data || res;
+
   // 处理新的交易所数据格式：data 是一个以交易所代码为 key 的对象
-  if (res.code === 200 && res.data && typeof res.data === 'object') {
+  if (responseData.code === 200 && responseData.data && typeof responseData.data === 'object') {
     // 遍历交易所数据，目前支持 okx
-    for (const [exchangeKey, exchangeData] of Object.entries(res.data)) {
+    for (const [exchangeKey, exchangeData] of Object.entries(responseData.data)) {
       if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
         const totalBalStr = (exchangeData as any).totalBal;
         if (totalBalStr) {
@@ -180,7 +183,7 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
     }
   }
 
-  const errorMsg = res.msg || '资产数据获取失败';
+  const errorMsg = responseData.msg || '资产数据获取失败';
   return { success: false, errorMsg };
 };
 
