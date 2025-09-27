@@ -155,35 +155,29 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
     return { success: false, errorMsg: '无效的响应数据' };
   }
 
-  // 处理新的欧易API结构
-  if (res.data?.code === '0' && Array.isArray(res.data.data) && res.data.data.length > 0) {
-    const totalBalStr = res.data.data[0].totalBal;
-    if (totalBalStr) {
-      const assetData = Number.parseFloat(totalBalStr);
-      console.log('从apiData.data[0].totalBal中提取资产总额:', assetData);
+  // 处理新的交易所数据格式：data 是一个以交易所代码为 key 的对象
+  if (res.code === 200 && res.data && typeof res.data === 'object') {
+    // 遍历交易所数据，目前支持 okx
+    for (const [exchangeKey, exchangeData] of Object.entries(res.data)) {
+      if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
+        const totalBalStr = (exchangeData as any).totalBal;
+        if (totalBalStr) {
+          const assetData = Number.parseFloat(totalBalStr);
+          console.log(`从${exchangeKey}交易所数据中提取资产总额:`, assetData);
 
-      // 提取钱包详情数据
-      const details = res.data.data[0].details;
-      if (details) {
-        updateWalletDetails(details);
+          // 更新钱包详情数据
+          const exchangeInfo = exchangeData as any;
+          updateWalletDetails({
+            funding: exchangeInfo.funding || '0',
+            trading: exchangeInfo.trading || '0',
+            classic: exchangeInfo.classic || '0',
+            earn: exchangeInfo.earn || '0'
+          });
+
+          return { success: true, assetData };
+        }
       }
-
-      return { success: true, assetData };
     }
-  }
-
-  // 处理旧格式
-  if (res.code === 200) {
-    const assetData = res.data?.totalAsset || 0;
-    console.log('从res.data中提取totalAsset:', assetData);
-    return { success: true, assetData };
-  }
-
-  // 直接数据格式
-  if (res.totalAsset !== undefined) {
-    const assetData = res.totalAsset || 0;
-    console.log('直接从res中提取totalAsset:', assetData);
-    return { success: true, assetData };
   }
 
   const errorMsg = res.msg || '资产数据获取失败';

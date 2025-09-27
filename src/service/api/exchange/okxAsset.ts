@@ -1,37 +1,28 @@
 import { request } from '@/service/request';
 
-// 定义钱包明细接口
-interface WalletDetails {
-  funding?: string; // 资金钱包
-  trading?: string; // 交易钱包
-  classic?: string; // 经典钱包
-  earn?: string; // 赚币钱包
+// 定义单个交易所的资产数据接口
+interface ExchangeAssetData {
+  exchangeCode: string;
+  totalBal: string;
+  ts: string;
+  updateTime: string;
+  funding: string;
+  trading: string;
+  earn: string;
+  classic?: string;
+  ccy: string;
 }
 
-// 定义资产数据接口
-interface AssetData {
-  totalBal: string; // 总资产
-  details?: WalletDetails; // 钱包明细
+// 定义多交易所响应格式
+interface MultiExchangeAssetResponse {
+  [exchangeCode: string]: ExchangeAssetData;
 }
 
-// 定义嵌套的API响应格式
-interface OkxApiResponse {
-  code: string; // API返回的code是字符串 "0"
-  msg: string;
-  data: AssetData[];
-}
-
-// 定义我们的标准响应类型
+// 定义标准响应类型
 interface AssetValuationResponse {
   code: number;
   msg: string;
-  data:
-    | OkxApiResponse
-    | {
-        totalAsset: number;
-        change24h?: number;
-        [key: string]: any;
-      };
+  data: MultiExchangeAssetResponse;
 }
 
 /**
