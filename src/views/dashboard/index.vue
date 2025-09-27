@@ -179,29 +179,52 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
       return null;
     }
 
+    let totalAssets = 0;
+    let hasValidData = false;
+
     // 遍历所有交易所数据
     for (const [exchangeKey, exchangeData] of Object.entries(exchangesData)) {
-      if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
+      if (exchangeData && typeof exchangeData === 'object') {
         const exchangeInfo = exchangeData as any;
+        let exchangeAssetValue = 0;
 
-        // 检查是否为null或空值
-        if (
-          exchangeInfo.totalBal === null ||
-          exchangeInfo.totalBal === undefined ||
-          exchangeInfo.totalBal === ''
-        ) {
-          return 0; // 返回0而不是null，表示有数据结构但值为空
+        // 情况1: 有totalBal字段（如欧易）
+        if ('totalBal' in exchangeInfo) {
+          if (
+            exchangeInfo.totalBal !== null &&
+            exchangeInfo.totalBal !== undefined &&
+            exchangeInfo.totalBal !== ''
+          ) {
+            exchangeAssetValue = Number.parseFloat(exchangeInfo.totalBal);
+            hasValidData = true;
+          }
+        }
+        // 情况2: 没有totalBal但有funding和trading字段（如币安）
+        else if ('funding' in exchangeInfo || 'trading' in exchangeInfo) {
+          const funding = Number.parseFloat(exchangeInfo.funding || '0');
+          const trading = Number.parseFloat(exchangeInfo.trading || '0');
+          const earn = Number.parseFloat(exchangeInfo.earn || '0');
+          const classic = Number.parseFloat(exchangeInfo.classic || '0');
+
+          exchangeAssetValue = funding + trading + earn + classic;
+          hasValidData = true;
+
+          // 为币安等交易所创建totalBal字段以便后续处理
+          exchangeInfo.totalBal = exchangeAssetValue.toString();
         }
 
-        // 更新钱包详情
-        updateWalletDetailsInternal(exchangeInfo);
-        const assetValue = Number.parseFloat(exchangeInfo.totalBal);
-        console.log(`解析${exchangeKey}资产: ${assetValue}`);
-        return assetValue;
+        if (exchangeAssetValue > 0) {
+          totalAssets += exchangeAssetValue;
+          // 更新钱包详情（使用第一个有效的交易所数据，通常是欧易）
+          if (exchangeKey === 'okx' || exchangeKey === exchangeCode.value) {
+            updateWalletDetailsInternal(exchangeInfo);
+          }
+          console.log(`解析${exchangeKey}资产: ${exchangeAssetValue}`);
+        }
       }
     }
 
-    return null;
+    return hasValidData ? totalAssets : null;
   };
 
   // 尝试提取资产数据
