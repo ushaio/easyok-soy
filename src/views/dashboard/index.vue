@@ -155,66 +155,75 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
     });
   };
 
-  // 内部递归函数处理嵌套数据
-  const extractAssetDataInternal = (data: any): number | null => {
-    if (!data || typeof data !== 'object') {
-      return null;
-    }
+  // 统一处理响应数据结构
+  const extractAssetData = (): number | null => {
+    // 处理axios包装的响应结构
+    const responseData = res.data || res;
+    console.log('extractAssetData - responseData:', responseData);
+    console.log('extractAssetData - responseData.code:', responseData.code);
+    console.log('extractAssetData - responseData.data:', responseData.data);
 
-    // 情况1: 标准后端响应结构 {code: 200, data: {...}}
-    if (data.code === 200 && data.data) {
-      console.log('检测到标准后端响应结构，继续解析data字段');
-      return extractAssetDataInternal(data.data);
-    }
+    // 检查标准后端响应结构 {code: 200, data: {...}}
+    if (responseData.code === 200 && responseData.data && typeof responseData.data === 'object') {
+      console.log('检测到标准后端响应结构，解析交易所数据');
+      console.log('responseData.data的内容:', JSON.stringify(responseData.data, null, 2));
 
-    // 情况2: 直接包含totalBal字段（单交易所数据）
-    if ('totalBal' in data) {
-      console.log('发现直接包含totalBal的数据');
-      // 检查是否为null或空值
-      if (data.totalBal === null || data.totalBal === undefined || data.totalBal === '') {
-        console.log('交易所数据为空，无资产数据');
-        return 0; // 返回0而不是null，表示有数据结构但值为空
-      }
-      updateWalletDetailsInternal(data);
-      return Number.parseFloat(data.totalBal);
-    }
+      // 遍历所有交易所数据
+      for (const [exchangeKey, exchangeData] of Object.entries(responseData.data)) {
+        console.log(`检查交易所: ${exchangeKey}, 数据:`, exchangeData);
 
-    // 情况3: 包含多个交易所的数据对象
-    for (const [exchangeKey, exchangeData] of Object.entries(data)) {
-      if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
-        console.log(`从${exchangeKey}交易所数据中检查资产`);
-        // 检查是否为null或空值
-        if (
-          (exchangeData as any).totalBal === null ||
-          (exchangeData as any).totalBal === undefined ||
-          (exchangeData as any).totalBal === ''
-        ) {
-          console.log(`${exchangeKey}交易所数据为空，无资产数据`);
-          return 0; // 返回0而不是null，表示有数据结构但值为空
+        if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
+          console.log(`从${exchangeKey}交易所数据中检查资产`);
+
+          const exchangeInfo = exchangeData as any;
+          console.log(`${exchangeKey}的totalBal值:`, exchangeInfo.totalBal);
+
+          // 检查是否为null或空值
+          if (
+            exchangeInfo.totalBal === null ||
+            exchangeInfo.totalBal === undefined ||
+            exchangeInfo.totalBal === ''
+          ) {
+            console.log(`${exchangeKey}交易所数据为空，无资产数据`);
+            return 0; // 返回0而不是null，表示有数据结构但值为空
+          }
+
+          // 更新钱包详情
+          updateWalletDetailsInternal(exchangeInfo);
+          const assetValue = Number.parseFloat(exchangeInfo.totalBal);
+          console.log(`${exchangeKey}交易所解析的资产值:`, assetValue);
+          return assetValue;
+        } else {
+          console.log(`${exchangeKey}的数据不符合预期格式:`, exchangeData);
         }
-        updateWalletDetailsInternal(exchangeData);
-        return Number.parseFloat((exchangeData as any).totalBal);
       }
+    } else {
+      console.log('不符合标准后端响应结构的条件');
+      console.log('code是否为200:', responseData.code === 200);
+      console.log('data是否存在:', !!responseData.data);
+      console.log('data是否为对象:', typeof responseData.data === 'object');
     }
 
+    console.log('extractAssetData 返回 null');
     return null;
   };
 
-  // 尝试提取资产数据，支持多种数据结构
-  const assetData = extractAssetDataInternal(res);
+  // 尝试提取资产数据
+  const assetData = extractAssetData();
   if (assetData !== null) {
     console.log('最终解析的资产数据:', assetData);
     return { success: true, assetData, isNoData: assetData === 0 };
   }
 
   // 检查是否为数据为空的情况（有响应结构但data为null）
-  if (res.data === null || res.data === undefined) {
+  const responseData = res.data || res;
+  if (responseData.data === null || responseData.data === undefined) {
     console.log('响应data为null，暂无资产数据');
     return { success: true, assetData: 0, isNoData: true };
   }
 
   // 获取错误信息
-  const errorMsg = res.msg || res.data?.msg || '资产数据获取失败';
+  const errorMsg = responseData.msg || '资产数据获取失败';
   return { success: false, errorMsg };
 };
 
