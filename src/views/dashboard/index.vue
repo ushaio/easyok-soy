@@ -157,8 +157,28 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
 
   // 处理axios包装的响应结构
   const responseData = res.data || res;
+  console.log('解析响应数据:', responseData);
 
-  // 处理新的交易所数据格式：data 是一个以交易所代码为 key 的对象
+  // 检查是否直接包含交易所数据（新格式）
+  if (responseData && typeof responseData === 'object' && 'totalBal' in responseData) {
+    const totalBalStr = responseData.totalBal;
+    if (totalBalStr) {
+      const assetData = Number.parseFloat(totalBalStr);
+      console.log(`从交易所数据中提取资产总额:`, assetData);
+
+      // 更新钱包详情数据
+      updateWalletDetails({
+        funding: responseData.funding || '0',
+        trading: responseData.trading || '0',
+        classic: responseData.classic || '0',
+        earn: responseData.earn || '0'
+      });
+
+      return { success: true, assetData };
+    }
+  }
+
+  // 处理嵌套的交易所数据格式：data 是一个以交易所代码为 key 的对象
   if (responseData.code === 200 && responseData.data && typeof responseData.data === 'object') {
     // 遍历交易所数据，目前支持 okx
     for (const [exchangeKey, exchangeData] of Object.entries(responseData.data)) {
