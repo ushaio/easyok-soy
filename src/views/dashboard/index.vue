@@ -83,10 +83,6 @@ const countupOptions: CountUpOptions = {
 // 用于数字动画的数值
 const totalAssetValue = ref(0);
 const previousTotalAssetValue = ref(0);
-const okxAssetValue = ref(0);
-const previousOkxAssetValue = ref(0);
-const binanceAssetValue = ref(0);
-const previousBinanceAssetValue = ref(0);
 
 // 轮询状态与配置
 const VISIBLE_POLLING_INTERVAL = 5000; // 5秒
@@ -103,26 +99,28 @@ const assetChange = ref(0);
 const lastUpdateTime = ref('-');
 const previousAsset = ref(0);
 
-// 欧易资产数据
-const okxAssetChange = ref(0);
-const previousOkxAsset = ref(0);
+// 统一的交易所数据结构
+const exchangesData = ref<Record<string, {
+  funding: number;
+  trading: number;
+  classic?: number;
+  earn?: number;
+  totalBal: number;
+  assetChange: number;
+  previousAsset: number;
+  assetValue: number;
+  previousAssetValue: number;
+  updateTime?: string;
+  exchangeCode?: string;
+  ccy?: string;
+  ts?: string;
+}>>({});
 
-// 币安资产数据
-const binanceAssetChange = ref(0);
-const previousBinanceAsset = ref(0);
-
-// 欧易钱包详情数据
-const fundingWallet = ref(0); // 资金钱包
-const tradingWallet = ref(0); // 交易钱包
-const classicWallet = ref(0); // 经典钱包
-const earnWallet = ref(0); // 赚币钱包
-
-// 币安钱包详情数据
-const binanceFundingWallet = ref(0); // 币安现货钱包
-const binanceTradingWallet = ref(0); // 币安合约钱包
-
-// 存储各交易所的原始数据
-const exchangeDataMap = ref<Record<string, any>>({});
+// 保留用于总资产显示的变量
+const fundingWallet = ref(0); // 当前选择交易所的资金钱包（用于总资产卡片显示）
+const tradingWallet = ref(0); // 当前选择交易所的交易钱包（用于总资产卡片显示）
+const classicWallet = ref(0); // 当前选择交易所的经典钱包（用于总资产卡片显示）
+const earnWallet = ref(0); // 当前选择交易所的赚币钱包（用于总资产卡片显示）
 
 // 检查请求是否应该执行
 const shouldSkipRequest = (isManualRefresh: boolean, now: number): boolean => {
@@ -153,20 +151,6 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
     return { success: false, errorMsg: '无效的响应数据' };
   }
 
-  // 内部更新钱包详情的函数
-  const updateWalletDetailsInternal = (details: any) => {
-    fundingWallet.value = Number.parseFloat(details.funding || '0');
-    tradingWallet.value = Number.parseFloat(details.trading || '0');
-    classicWallet.value = Number.parseFloat(details.classic || '0');
-    earnWallet.value = Number.parseFloat(details.earn || '0');
-
-    console.log('提取钱包详情数据:', {
-      资金钱包: fundingWallet.value,
-      交易钱包: tradingWallet.value,
-      经典钱包: classicWallet.value,
-      赚币钱包: earnWallet.value
-    });
-  };
 
   // 统一处理响应数据结构
   const extractAssetData = (): number | null => {
@@ -187,79 +171,83 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
   };
 
   // 从交易所数据中提取资产信息
-  const extractFromExchangeData = (exchangesData: any): number | null => {
-    if (!exchangesData || typeof exchangesData !== 'object') {
+  const extractFromExchangeData = (rawExchangesData: any): number | null => {
+    if (!rawExchangesData || typeof rawExchangesData !== 'object') {
       return null;
     }
 
     let totalAssets = 0;
     let hasValidData = false;
-
-    // 清空之前的交易所数据
-    exchangeDataMap.value = {};
+    const newExchangesData: typeof exchangesData.value = {};
 
     // 遍历所有交易所数据
-    for (const [exchangeKey, exchangeData] of Object.entries(exchangesData)) {
+    for (const [exchangeKey, exchangeData] of Object.entries(rawExchangesData)) {
       if (exchangeData && typeof exchangeData === 'object') {
         const exchangeInfo = exchangeData as any;
-        let exchangeAssetValue = 0;
 
-        // 情况1: 有totalBal字段（如欧易）
-        if ('totalBal' in exchangeInfo) {
-          if (
-            exchangeInfo.totalBal !== null &&
-            exchangeInfo.totalBal !== undefined &&
-            exchangeInfo.totalBal !== ''
-          ) {
-            exchangeAssetValue = Number.parseFloat(exchangeInfo.totalBal);
-            hasValidData = true;
-          }
-        }
-        // 情况2: 没有totalBal但有funding和trading字段（如币安）
-        else if ('funding' in exchangeInfo || 'trading' in exchangeInfo) {
-          const funding = Number.parseFloat(exchangeInfo.funding || '0');
-          const trading = Number.parseFloat(exchangeInfo.trading || '0');
-          const earn = Number.parseFloat(exchangeInfo.earn || '0');
-          const classic = Number.parseFloat(exchangeInfo.classic || '0');
+        // 统一处理各种数据格式
+        const funding = Number.parseFloat(exchangeInfo.funding || '0');
+        const trading = Number.parseFloat(exchangeInfo.trading || '0');
+        const classic = Number.parseFloat(exchangeInfo.classic || '0');
+        const earn = Number.parseFloat(exchangeInfo.earn || '0');
 
-          exchangeAssetValue = funding + trading + earn + classic;
-          hasValidData = true;
-
-          // 为币安等交易所创建totalBal字段以便后续处理
-          exchangeInfo.totalBal = exchangeAssetValue.toString();
+        // 计算总资产
+        let totalBal = 0;
+        if ('totalBal' in exchangeInfo && exchangeInfo.totalBal) {
+          // 如果有totalBal字段直接使用（如欧易）
+          totalBal = Number.parseFloat(exchangeInfo.totalBal);
+        } else {
+          // 否则计算各钱包总和（如币安）
+          totalBal = funding + trading + classic + earn;
         }
 
-        // 存储各交易所的数据
-        if (exchangeAssetValue >= 0) {
-          exchangeDataMap.value[exchangeKey] = {
-            ...exchangeInfo,
-            assetValue: exchangeAssetValue
+        if (totalBal >= 0) {
+          // 获取之前的资产数据用于计算变化率
+          const prevData = exchangesData.value[exchangeKey];
+          const previousAsset = prevData?.totalBal || totalBal;
+          const assetChange = previousAsset > 0 ? (totalBal / previousAsset - 1) * 100 : 0;
+
+          // 创建统一的数据结构
+          newExchangesData[exchangeKey] = {
+            funding,
+            trading,
+            classic,
+            earn,
+            totalBal,
+            assetChange,
+            previousAsset: totalBal,
+            assetValue: totalBal,
+            previousAssetValue: prevData?.assetValue || totalBal,
+            updateTime: exchangeInfo.updateTime,
+            exchangeCode: exchangeInfo.exchangeCode,
+            ccy: exchangeInfo.ccy,
+            ts: exchangeInfo.ts
           };
-          totalAssets += exchangeAssetValue;
-          console.log(`解析${exchangeKey}资产: ${exchangeAssetValue}`);
+
+          totalAssets += totalBal;
+          hasValidData = true;
+          console.log(`解析${exchangeKey}资产: ${totalBal}`);
         }
       }
     }
 
-    // 更新各交易所的钱包数据
-    updateExchangeWallets();
+    // 更新exchangesData
+    exchangesData.value = newExchangesData;
+
+    // 更新当前选择交易所的钱包详情（用于总资产卡片显示）
+    updateCurrentExchangeWallets();
 
     return hasValidData ? totalAssets : null;
   };
 
-  // 更新各交易所的钱包数据
-  const updateExchangeWallets = () => {
-    // 更新欧易钱包数据
-    if (exchangeDataMap.value.okx) {
-      const okxData = exchangeDataMap.value.okx;
-      updateWalletDetailsInternal(okxData);
-    }
-
-    // 更新币安钱包数据
-    if (exchangeDataMap.value.binance) {
-      const binanceData = exchangeDataMap.value.binance;
-      binanceFundingWallet.value = Number.parseFloat(binanceData.funding || '0');
-      binanceTradingWallet.value = Number.parseFloat(binanceData.trading || '0');
+  // 更新当前选择交易所的钱包详情（用于总资产卡片显示）
+  const updateCurrentExchangeWallets = () => {
+    const currentExchangeData = exchangesData.value[exchangeCode.value];
+    if (currentExchangeData) {
+      fundingWallet.value = currentExchangeData.funding;
+      tradingWallet.value = currentExchangeData.trading;
+      classicWallet.value = currentExchangeData.classic || 0;
+      earnWallet.value = currentExchangeData.earn || 0;
     }
   };
 
@@ -286,32 +274,6 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
 const updateAssetData = (totalAssets: number) => {
   console.log('更新总资产数据:', totalAssets);
 
-  // 分别处理各交易所资产
-  const okxAssets = exchangeDataMap.value.okx?.assetValue || 0;
-  const binanceAssets = exchangeDataMap.value.binance?.assetValue || 0;
-
-  // 更新欧易资产数据
-  if (previousOkxAsset.value === 0) {
-    previousOkxAsset.value = okxAssets;
-  }
-  okxAssetChange.value = previousOkxAsset.value > 0 ? (okxAssets / previousOkxAsset.value - 1) * 100 : 0;
-  previousOkxAsset.value = okxAssets;
-
-  // 更新欧易资产UI值
-  previousOkxAssetValue.value = okxAssetValue.value || okxAssets;
-  okxAssetValue.value = okxAssets;
-
-  // 更新币安资产数据
-  if (previousBinanceAsset.value === 0) {
-    previousBinanceAsset.value = binanceAssets;
-  }
-  binanceAssetChange.value = previousBinanceAsset.value > 0 ? (binanceAssets / previousBinanceAsset.value - 1) * 100 : 0;
-  previousBinanceAsset.value = binanceAssets;
-
-  // 更新币安资产UI值
-  previousBinanceAssetValue.value = binanceAssetValue.value || binanceAssets;
-  binanceAssetValue.value = binanceAssets;
-
   // 更新总资产数据
   if (previousAsset.value === 0) {
     previousAsset.value = totalAssets;
@@ -324,7 +286,12 @@ const updateAssetData = (totalAssets: number) => {
   totalAssetValue.value = totalAssets;
 
   lastUpdateTime.value = new Date().toLocaleTimeString();
-  console.log(`更新完成 - 欧易: ${okxAssets}, 币安: ${binanceAssets}, 总计: ${totalAssets}`);
+
+  // 打印各交易所资产汇总
+  const exchangesSummary = Object.entries(exchangesData.value)
+    .map(([key, data]) => `${key}: ${data.totalBal}`)
+    .join(', ');
+  console.log(`更新完成 - ${exchangesSummary}, 总计: ${totalAssets}`);
 };
 
 // 重置请求状态
@@ -730,17 +697,7 @@ onUnmounted(() => {
       <ExchangeCards
         :currency-symbol="ccySymbol"
         :is-asset-visible="isAssetVisible"
-        :exchange-code="exchangeCode"
-        :okx-asset-value="okxAssetValue"
-        :okx-asset-change="okxAssetChange"
-        :previous-okx-asset-value="previousOkxAssetValue"
-        :binance-asset-value="binanceAssetValue"
-        :binance-asset-change="binanceAssetChange"
-        :previous-binance-asset-value="previousBinanceAssetValue"
-        :funding-wallet="fundingWallet"
-        :trading-wallet="tradingWallet"
-        :binance-funding-wallet="binanceFundingWallet"
-        :binance-trading-wallet="binanceTradingWallet"
+        :exchanges-data="exchangesData"
         @delete-exchange="deleteExchangeAPI"
         @show-transfer="showTransferModal"
         @navigate-to-detail="navigateToOkxDetail"

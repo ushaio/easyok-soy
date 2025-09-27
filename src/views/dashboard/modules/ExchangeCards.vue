@@ -20,7 +20,7 @@ defineOptions({
 const message = useMessage();
 
 // 定义组件属性
-defineProps({
+const props = defineProps({
   // 货币符号
   currencySymbol: {
     type: String,
@@ -31,64 +31,55 @@ defineProps({
     type: Boolean,
     default: true
   },
-  // 交易所代码
-  exchangeCode: {
-    type: String,
-    default: 'okx'
-  },
-  // 欧易资产数据
-  okxAssetValue: {
-    type: Number,
-    default: 0
-  },
-  // 欧易资产变化率
-  okxAssetChange: {
-    type: Number,
-    default: 0
-  },
-  // 上一次欧易资产值
-  previousOkxAssetValue: {
-    type: Number,
-    default: 0
-  },
-  // 币安资产数据
-  binanceAssetValue: {
-    type: Number,
-    default: 0
-  },
-  // 币安资产变化率
-  binanceAssetChange: {
-    type: Number,
-    default: 0
-  },
-  // 上一次币安资产值
-  previousBinanceAssetValue: {
-    type: Number,
-    default: 0
-  },
-  // 钱包数据
-  fundingWallet: {
-    type: Number,
-    default: 0
-  },
-  tradingWallet: {
-    type: Number,
-    default: 0
-  },
-  // 币安钱包数据
-  binanceFundingWallet: {
-    type: Number,
-    default: 0
-  },
-  binanceTradingWallet: {
-    type: Number,
-    default: 0
+  // 统一的交易所数据
+  exchangesData: {
+    type: Object as () => Record<string, {
+      funding: number;
+      trading: number;
+      classic?: number;
+      earn?: number;
+      totalBal: number;
+      assetChange: number;
+      previousAsset: number;
+      assetValue: number;
+      previousAssetValue: number;
+      updateTime?: string;
+      exchangeCode?: string;
+      ccy?: string;
+      ts?: string;
+    }>,
+    default: () => ({})
   },
   // 显示添加交易所弹窗
   showAddExchangeDialog: {
     type: Boolean,
     default: false
   }
+});
+
+// 计算各交易所的数据
+const okxData = computed(() => props.exchangesData.okx || {
+  funding: 0,
+  trading: 0,
+  classic: 0,
+  earn: 0,
+  totalBal: 0,
+  assetChange: 0,
+  previousAsset: 0,
+  assetValue: 0,
+  previousAssetValue: 0
+});
+
+const binanceData = computed(() => props.exchangesData.binance || {
+  funding: 0,
+  trading: 0,
+  classic: 0,
+  earn: 0,
+  totalBal: 0,
+  assetChange: 0,
+  previousAsset: 0,
+  assetValue: 0,
+  previousAssetValue: 0
 });
 
 // 定义事件
@@ -268,9 +259,9 @@ onUnmounted(() => {
                   <span class="currency-symbol">{{ currencySymbol }}</span>
                   <template v-if="isAssetVisible">
                     <CountUp
-                      :key="`okx-${okxAssetValue}-${Date.now()}`"
-                      :start-val="previousOkxAssetValue"
-                      :end-val="okxAssetValue"
+                      :key="`okx-${okxData.assetValue}-${Date.now()}`"
+                      :start-val="okxData.previousAssetValue"
+                      :end-val="okxData.assetValue"
                       :decimal-places="2"
                       :duration="1"
                       :options="countupOptions"
@@ -282,12 +273,12 @@ onUnmounted(() => {
                 </div>
               </div>
               <div class="exchange-trend-container">
-                <div class="exchange-trend" :class="[okxAssetChange >= 0 ? 'positive' : 'negative']">
+                <div class="exchange-trend" :class="[okxData.assetChange >= 0 ? 'positive' : 'negative']">
                   <NIcon size="14">
-                    <ArrowUpOutlined v-if="okxAssetChange >= 0" />
+                    <ArrowUpOutlined v-if="okxData.assetChange >= 0" />
                     <ArrowDownOutlined v-else />
                   </NIcon>
-                  {{ Math.abs(okxAssetChange).toFixed(1) }}%
+                  {{ Math.abs(okxData.assetChange).toFixed(1) }}%
                 </div>
               </div>
             </div>
@@ -355,7 +346,7 @@ onUnmounted(() => {
               <!-- 资金账户 -->
               <div class="wallet-row">
                 <div class="wallet-label">资金账户：</div>
-                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ fundingWallet.toFixed(2) }}</div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ okxData.funding.toFixed(2) }}</div>
                 <div v-else class="wallet-value">******</div>
               </div>
 
@@ -376,7 +367,7 @@ onUnmounted(() => {
               <!-- 交易账户 -->
               <div class="wallet-row">
                 <div class="wallet-label">交易账户：</div>
-                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ tradingWallet.toFixed(2) }}</div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ okxData.trading.toFixed(2) }}</div>
                 <div v-else class="wallet-value">******</div>
               </div>
             </div>
@@ -400,9 +391,9 @@ onUnmounted(() => {
                   <span class="currency-symbol">{{ currencySymbol }}</span>
                   <template v-if="isAssetVisible">
                     <CountUp
-                      :key="`binance-${binanceAssetValue}-${Date.now()}`"
-                      :start-val="previousBinanceAssetValue"
-                      :end-val="binanceAssetValue"
+                      :key="`binance-${binanceData.assetValue}-${Date.now()}`"
+                      :start-val="binanceData.previousAssetValue"
+                      :end-val="binanceData.assetValue"
                       :decimal-places="2"
                       :duration="1"
                       :options="countupOptions"
@@ -414,12 +405,12 @@ onUnmounted(() => {
                 </div>
               </div>
               <div class="exchange-trend-container">
-                <div class="exchange-trend" :class="[binanceAssetChange >= 0 ? 'positive' : 'negative']">
+                <div class="exchange-trend" :class="[binanceData.assetChange >= 0 ? 'positive' : 'negative']">
                   <NIcon size="14">
-                    <ArrowUpOutlined v-if="binanceAssetChange >= 0" />
+                    <ArrowUpOutlined v-if="binanceData.assetChange >= 0" />
                     <ArrowDownOutlined v-else />
                   </NIcon>
-                  {{ Math.abs(binanceAssetChange).toFixed(1) }}%
+                  {{ Math.abs(binanceData.assetChange).toFixed(1) }}%
                 </div>
               </div>
             </div>
@@ -487,7 +478,7 @@ onUnmounted(() => {
               <!-- 资金账户 -->
               <div class="wallet-row">
                 <div class="wallet-label">现货账户：</div>
-                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ binanceFundingWallet.toFixed(2) }}</div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ binanceData.funding.toFixed(2) }}</div>
                 <div v-else class="wallet-value">******</div>
               </div>
 
@@ -508,7 +499,7 @@ onUnmounted(() => {
               <!-- 合约账户 -->
               <div class="wallet-row">
                 <div class="wallet-label">合约账户：</div>
-                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ binanceTradingWallet.toFixed(2) }}</div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ binanceData.trading.toFixed(2) }}</div>
                 <div v-else class="wallet-value">******</div>
               </div>
             </div>
