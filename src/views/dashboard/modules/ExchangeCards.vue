@@ -51,12 +51,36 @@ defineProps({
     type: Number,
     default: 0
   },
+  // 币安资产数据
+  binanceAssetValue: {
+    type: Number,
+    default: 0
+  },
+  // 币安资产变化率
+  binanceAssetChange: {
+    type: Number,
+    default: 0
+  },
+  // 上一次币安资产值
+  previousBinanceAssetValue: {
+    type: Number,
+    default: 0
+  },
   // 钱包数据
   fundingWallet: {
     type: Number,
     default: 0
   },
   tradingWallet: {
+    type: Number,
+    default: 0
+  },
+  // 币安钱包数据
+  binanceFundingWallet: {
+    type: Number,
+    default: 0
+  },
+  binanceTradingWallet: {
     type: Number,
     default: 0
   },
@@ -75,6 +99,7 @@ let flipBackTimer: number | null = null;
 
 // 卡片翻转状态
 const isOkxCardFlipped = ref(false);
+const isBinanceCardFlipped = ref(false);
 
 // 定义countup配置项
 const countupOptions: CountUpOptions = {
@@ -130,6 +155,25 @@ const deleteExchangeAPI = (exchangeCode: string) => {
 // 跳转到欧易详情页面
 const navigateToOkxDetail = () => {
   emit('navigate-to-detail');
+};
+
+// 跳转到币安详情页面
+const navigateToBinanceDetail = () => {
+  // 可以传递交易所类型参数
+  emit('navigate-to-detail', 'binance');
+};
+
+// 显示币安划转浮窗
+const showBinanceTransferModal = (event: Event) => {
+  event.stopPropagation();
+  // 显示浮窗时重置并暂停自动翻转
+  clearFlipBackTimer();
+  // 重置翻转状态并暂停计时
+  if (!isBinanceCardFlipped.value) {
+    isBinanceCardFlipped.value = true;
+  }
+  // 发送事件给父组件，传递交易所类型
+  emit('show-transfer', 'binance');
 };
 
 // ===== 添加交易所弹窗相关逻辑 =====
@@ -340,20 +384,133 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div class="card-flip-container">
-        <div class="card-flipper">
-          <NCard class="exchange-card card-front coming-soon-card" hoverable>
+      <div class="card-flip-container" :class="{ 'is-flipped': isBinanceCardFlipped }">
+        <div class="card-flipper" @mouseenter="clearFlipBackTimer" @mouseleave="startFlipBackTimer">
+          <!-- 币安卡片正面 -->
+          <NCard class="exchange-card card-front" hoverable>
             <div class="exchange-icon binance-icon">
               <NIcon size="24">
                 <CiOutlined />
               </NIcon>
             </div>
             <div class="exchange-info">
-              <div class="exchange-name">币安</div>
-              <div class="exchange-status">
-                <NTag type="info" size="small">开发中</NTag>
+              <div class="exchange-name clickable-area" @click="navigateToBinanceDetail">币安</div>
+              <div class="exchange-amount-container">
+                <div class="exchange-amount">
+                  <span class="currency-symbol">{{ currencySymbol }}</span>
+                  <template v-if="isAssetVisible">
+                    <CountUp
+                      :key="`binance-${binanceAssetValue}-${Date.now()}`"
+                      :start-val="previousBinanceAssetValue"
+                      :end-val="binanceAssetValue"
+                      :decimal-places="2"
+                      :duration="1"
+                      :options="countupOptions"
+                    />
+                  </template>
+                  <template v-else>
+                    <span>******</span>
+                  </template>
+                </div>
               </div>
-              <div class="coming-soon">敬请期待</div>
+              <div class="exchange-trend-container">
+                <div class="exchange-trend" :class="[binanceAssetChange >= 0 ? 'positive' : 'negative']">
+                  <NIcon size="14">
+                    <ArrowUpOutlined v-if="binanceAssetChange >= 0" />
+                    <ArrowDownOutlined v-else />
+                  </NIcon>
+                  {{ Math.abs(binanceAssetChange).toFixed(1) }}%
+                </div>
+              </div>
+            </div>
+            <div
+              class="flip-button"
+              @click.stop="
+                isBinanceCardFlipped = !isBinanceCardFlipped;
+                startFlipBackTimer();
+              "
+              @mouseenter.stop
+              @mouseleave.stop
+            >
+              <NTooltip trigger="hover" placement="top">
+                <template #trigger>
+                  <NIcon size="16"><RetweetOutlined /></NIcon>
+                </template>
+                查看钱包详情
+              </NTooltip>
+            </div>
+          </NCard>
+
+          <!-- 币安卡片背面 -->
+          <NCard class="exchange-card card-back" hoverable>
+            <div class="card-back-header">
+              <div class="exchange-name">钱包详情</div>
+              <div class="card-actions">
+                <!-- 删除按钮 -->
+                <NPopconfirm
+                  negative-text="取消"
+                  positive-text="确认"
+                  @positive-click="deleteExchangeAPI('binance')"
+                >
+                  <template #trigger>
+                    <NButton class="delete-button" text type="error" size="small" @click.stop>
+                      <template #icon>
+                        <NIcon><DeleteOutlined /></NIcon>
+                      </template>
+                      删除
+                    </NButton>
+                  </template>
+                  确定要删除币安交易所接口吗？此操作不可恢复。
+                </NPopconfirm>
+
+                <!-- 翻转按钮 -->
+                <div
+                  class="flip-button"
+                  @click.stop="
+                    isBinanceCardFlipped = !isBinanceCardFlipped;
+                    clearFlipBackTimer();
+                  "
+                  @mouseenter.stop
+                  @mouseleave.stop
+                >
+                  <NTooltip trigger="hover" placement="top">
+                    <template #trigger>
+                      <NIcon size="16"><RetweetOutlined /></NIcon>
+                    </template>
+                    返回
+                  </NTooltip>
+                </div>
+              </div>
+            </div>
+
+            <div class="wallet-details-compact">
+              <!-- 资金账户 -->
+              <div class="wallet-row">
+                <div class="wallet-label">现货账户：</div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ binanceFundingWallet.toFixed(2) }}</div>
+                <div v-else class="wallet-value">******</div>
+              </div>
+
+              <!-- 划转按钮 -->
+              <div class="transfer-row">
+                <NTooltip trigger="hover" placement="right">
+                  <template #trigger>
+                    <div class="transfer-icon-wrapper" @click.stop="showBinanceTransferModal">
+                      <NIcon size="16" class="transfer-icon-small">
+                        <SwapOutlined />
+                      </NIcon>
+                    </div>
+                  </template>
+                  划转
+                </NTooltip>
+              </div>
+
+              <!-- 合约账户 -->
+              <div class="wallet-row">
+                <div class="wallet-label">合约账户：</div>
+                <div v-if="isAssetVisible" class="wallet-value">{{ currencySymbol }}{{ binanceTradingWallet.toFixed(2) }}</div>
+                <div v-else class="wallet-value">******</div>
+              </div>
             </div>
           </NCard>
         </div>

@@ -159,21 +159,17 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
   const extractAssetData = (): number | null => {
     // 处理axios包装的响应结构
     const responseData = res.data || res;
-    console.log('extractAssetData - responseData:', responseData);
 
     // 情况1: 标准后端响应结构 {code: 200, data: {...}}
     if (responseData.code === 200 && responseData.data && typeof responseData.data === 'object') {
-      console.log('检测到标准后端响应结构，解析交易所数据');
       return extractFromExchangeData(responseData.data);
     }
 
     // 情况2: 直接包含交易所数据 {okx: {...}, binance: {...}}
     if (responseData && typeof responseData === 'object') {
-      console.log('检测到直接交易所数据结构，尝试解析');
       return extractFromExchangeData(responseData);
     }
 
-    console.log('extractAssetData 返回 null - 无法识别的数据结构');
     return null;
   };
 
@@ -183,17 +179,10 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
       return null;
     }
 
-    console.log('交易所数据内容:', JSON.stringify(exchangesData, null, 2));
-
     // 遍历所有交易所数据
     for (const [exchangeKey, exchangeData] of Object.entries(exchangesData)) {
-      console.log(`检查交易所: ${exchangeKey}, 数据:`, exchangeData);
-
       if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
-        console.log(`从${exchangeKey}交易所数据中检查资产`);
-
         const exchangeInfo = exchangeData as any;
-        console.log(`${exchangeKey}的totalBal值:`, exchangeInfo.totalBal);
 
         // 检查是否为null或空值
         if (
@@ -201,17 +190,14 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
           exchangeInfo.totalBal === undefined ||
           exchangeInfo.totalBal === ''
         ) {
-          console.log(`${exchangeKey}交易所数据为空，无资产数据`);
           return 0; // 返回0而不是null，表示有数据结构但值为空
         }
 
         // 更新钱包详情
         updateWalletDetailsInternal(exchangeInfo);
         const assetValue = Number.parseFloat(exchangeInfo.totalBal);
-        console.log(`${exchangeKey}交易所解析的资产值:`, assetValue);
+        console.log(`解析${exchangeKey}资产: ${assetValue}`);
         return assetValue;
-      } else {
-        console.log(`${exchangeKey}的数据不符合预期格式:`, exchangeData);
       }
     }
 
