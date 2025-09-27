@@ -134,6 +134,7 @@ const shouldSkipRequest = (isManualRefresh: boolean, now: number): boolean => {
 };
 
 // 解析API响应数据 - 完全自包含版本
+// 注意：只有后端返回成功状态的响应才会到达这里，错误响应会被axios拦截器抛出异常
 const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string } => {
   console.log('解析响应数据:', res);
 
@@ -266,7 +267,6 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
     // 调用API获取资产数据
     const res = await getExchangeAssetValuation(currency.value, exchangeCode.value);
 
-    // 解析响应数据
     const { success, assetData, errorMsg } = parseApiResponse(res);
     console.log('最终解析的资产数据:', assetData);
 
@@ -282,9 +282,20 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
     resetRequestState(false);
     console.log(`[资产API] 请求失败 - 时间戳:${Date.now()}`);
     return false;
-  } catch (error) {
+  } catch (error: any) {
     console.error('[资产API] 获取资产估值失败:', error);
-    message.error('数据获取失败，请稍后重试');
+    
+    // 处理后端错误（通过axios拦截器抛出的错误）
+    if (error.code === 'BACKEND_ERROR' && error.response?.data) {
+      const backendErrorMsg = error.response.data.msg || '后端服务异常';
+      message.error(backendErrorMsg);
+      console.log(`[资产API] 后端错误: ${backendErrorMsg} - 时间戳:${Date.now()}`);
+    } else {
+      // 处理网络错误或其他异常
+      const networkErrorMsg = error.message || '数据获取失败，请稍后重试';
+      message.error(networkErrorMsg);
+    }
+    
     resetRequestState(false);
     console.log(`[资产API] 请求异常 - 时间戳:${Date.now()}`);
     return false;
