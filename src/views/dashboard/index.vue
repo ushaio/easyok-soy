@@ -150,14 +150,14 @@ const updateWalletDetails = (details: any) => {
 
 // 解析API响应数据
 // 处理单个交易所资产数据
-const processSingleExchangeData = (data: any): { success: boolean; assetData?: number } => {
+const processSingleExchangeData = (data: any): { success: boolean; assetData?: number; errorMsg?: string } => {
   if (!data || typeof data !== 'object' || !('totalBal' in data)) {
-    return { success: false };
+    return { success: false, errorMsg: '无效的单交易所数据格式' };
   }
 
   const totalBalStr = data.totalBal;
   if (!totalBalStr) {
-    return { success: false };
+    return { success: false, errorMsg: '资产总额数据为空' };
   }
 
   const assetData = Number.parseFloat(totalBalStr);
@@ -175,9 +175,9 @@ const processSingleExchangeData = (data: any): { success: boolean; assetData?: n
 };
 
 // 处理多交易所数据格式
-const processMultiExchangeData = (data: any): { success: boolean; assetData?: number } => {
+const processMultiExchangeData = (data: any): { success: boolean; assetData?: number; errorMsg?: string } => {
   if (!data || typeof data !== 'object') {
-    return { success: false };
+    return { success: false, errorMsg: '无效的多交易所数据格式' };
   }
 
   for (const [exchangeKey, exchangeData] of Object.entries(data)) {
@@ -201,7 +201,7 @@ const processMultiExchangeData = (data: any): { success: boolean; assetData?: nu
     }
   }
 
-  return { success: false };
+  return { success: false, errorMsg: '未找到有效的交易所资产数据' };
 };
 
 const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string } => {
@@ -230,7 +230,8 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
     return parseApiResponse(responseData.data);
   }
 
-  const errorMsg = responseData?.msg || res?.msg || '资产数据获取失败';
+  // 收集所有可能的错误信息
+  const errorMsg = multiResult.errorMsg || singleResult.errorMsg || responseData?.msg || res?.msg || '资产数据获取失败';
   return { success: false, errorMsg };
 };
 
