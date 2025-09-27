@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineEmits, defineProps, onUnmounted, ref } from 'vue';
+import { computed, defineEmits, defineProps, onUnmounted, ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import CountUp from 'vue-countup-v3';
 import type { CountUpOptions } from 'vue-countup-v3';
