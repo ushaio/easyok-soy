@@ -7,7 +7,6 @@ import CountUp from 'vue-countup-v3';
 import type { CountUpOptions } from 'vue-countup-v3';
 import { ArrowDownOutlined, ArrowUpOutlined, EyeInvisibleOutlined, EyeOutlined, RetweetOutlined } from '@vicons/antd';
 import { getExchangeAssetValuation } from '@/service/api/exchange/okxAsset';
-
 // 导入划转对话框
 import TransferDialog from '../exchange/modules/transfer-dialog.vue';
 // 导入公告卡片组件
@@ -150,60 +149,88 @@ const updateWalletDetails = (details: any) => {
 };
 
 // 解析API响应数据
+// 处理单个交易所资产数据
+const processSingleExchangeData = (data: any): { success: boolean; assetData?: number } => {
+  if (!data || typeof data !== 'object' || !('totalBal' in data)) {
+    return { success: false };
+  }
+
+  const totalBalStr = data.totalBal;
+  if (!totalBalStr) {
+    return { success: false };
+  }
+
+  const assetData = Number.parseFloat(totalBalStr);
+  console.log(`从交易所数据中提取资产总额:`, assetData);
+
+  // 更新钱包详情数据
+  updateWalletDetails({
+    funding: data.funding || '0',
+    trading: data.trading || '0',
+    classic: data.classic || '0',
+    earn: data.earn || '0'
+  });
+
+  return { success: true, assetData };
+};
+
+// 处理多交易所数据格式
+const processMultiExchangeData = (data: any): { success: boolean; assetData?: number } => {
+  if (!data || typeof data !== 'object') {
+    return { success: false };
+  }
+
+  for (const [exchangeKey, exchangeData] of Object.entries(data)) {
+    if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
+      const totalBalStr = (exchangeData as any).totalBal;
+      if (totalBalStr) {
+        const assetData = Number.parseFloat(totalBalStr);
+        console.log(`从${exchangeKey}交易所数据中提取资产总额:`, assetData);
+
+        // 更新钱包详情数据
+        const exchangeInfo = exchangeData as any;
+        updateWalletDetails({
+          funding: exchangeInfo.funding || '0',
+          trading: exchangeInfo.trading || '0',
+          classic: exchangeInfo.classic || '0',
+          earn: exchangeInfo.earn || '0'
+        });
+
+        return { success: true, assetData };
+      }
+    }
+  }
+
+  return { success: false };
+};
+
 const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string } => {
   if (!res || typeof res !== 'object') {
     return { success: false, errorMsg: '无效的响应数据' };
   }
 
-  // 处理axios包装的响应结构
+  console.log('解析响应数据:', res);
+
+  // 检查是否直接包含交易所数据（经过transformBackendResponse处理后的格式）
+  const singleResult = processSingleExchangeData(res);
+  if (singleResult.success) {
+    return singleResult;
+  }
+
+  // 处理多交易所数据格式
+  const multiResult = processMultiExchangeData(res);
+  if (multiResult.success) {
+    return multiResult;
+  }
+
+  // 兼容原始的axios响应结构（未经transformBackendResponse处理的情况）
   const responseData = res.data || res;
-  console.log('解析响应数据:', responseData);
-
-  // 检查是否直接包含交易所数据（新格式）
-  if (responseData && typeof responseData === 'object' && 'totalBal' in responseData) {
-    const totalBalStr = responseData.totalBal;
-    if (totalBalStr) {
-      const assetData = Number.parseFloat(totalBalStr);
-      console.log(`从交易所数据中提取资产总额:`, assetData);
-
-      // 更新钱包详情数据
-      updateWalletDetails({
-        funding: responseData.funding || '0',
-        trading: responseData.trading || '0',
-        classic: responseData.classic || '0',
-        earn: responseData.earn || '0'
-      });
-
-      return { success: true, assetData };
-    }
+  if (responseData && responseData.code === 200 && responseData.data && typeof responseData.data === 'object') {
+    // 递归调用处理嵌套数据
+    return parseApiResponse(responseData.data);
   }
 
-  // 处理嵌套的交易所数据格式：data 是一个以交易所代码为 key 的对象
-  if (responseData.code === 200 && responseData.data && typeof responseData.data === 'object') {
-    // 遍历交易所数据，目前支持 okx
-    for (const [exchangeKey, exchangeData] of Object.entries(responseData.data)) {
-      if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
-        const totalBalStr = (exchangeData as any).totalBal;
-        if (totalBalStr) {
-          const assetData = Number.parseFloat(totalBalStr);
-          console.log(`从${exchangeKey}交易所数据中提取资产总额:`, assetData);
-
-          // 更新钱包详情数据
-          const exchangeInfo = exchangeData as any;
-          updateWalletDetails({
-            funding: exchangeInfo.funding || '0',
-            trading: exchangeInfo.trading || '0',
-            classic: exchangeInfo.classic || '0',
-            earn: exchangeInfo.earn || '0'
-          });
-
-          return { success: true, assetData };
-        }
-      }
-    }
-  }
-
-  const errorMsg = responseData.msg || '资产数据获取失败';
+  const errorMsg = responseData?.msg || res?.msg || '资产数据获取失败';
   return { success: false, errorMsg };
 };
 
