@@ -30,8 +30,8 @@ const refreshing = ref(false);
 const isAssetVisible = ref(true); // 控制资产显示/隐藏
 // 控制划转浮窗显示
 const isTransferModalVisible = ref(false);
-const currency = ref('USDT');
-const displayCurrency = ref('USDT'); // 用于显示的货币符号
+const ccy = ref('USDT');
+const displayCcy = ref('USDT'); // 用于显示的货币符号
 // 页面激活状态
 const isPageActive = ref(false);
 // 最近一次请求的时间戳
@@ -50,7 +50,7 @@ const supportedCurrencies = [
 ];
 
 // 货币选择下拉菜单选项
-const currencyOptions = computed(() => {
+const ccyOptions = computed(() => {
   return supportedCurrencies.map(item => ({
     key: item.value,
     label: `${item.label} (${item.symbol})`
@@ -58,8 +58,8 @@ const currencyOptions = computed(() => {
 });
 
 // 货币符号
-const currencySymbol = computed(() => {
-  const curr = supportedCurrencies.find(c => c.value === displayCurrency.value);
+const ccySymbol = computed(() => {
+  const curr = supportedCurrencies.find(c => c.value === displayCcy.value);
   return curr?.symbol || '$';
 });
 
@@ -265,7 +265,7 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
 
   try {
     // 调用API获取资产数据
-    const res = await getExchangeAssetValuation(currency.value, exchangeCode.value);
+    const res = await getExchangeAssetValuation(ccy.value, exchangeCode.value);
 
     const { success, assetData, errorMsg } = parseApiResponse(res);
     console.log('最终解析的资产数据:', assetData);
@@ -284,7 +284,7 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
     return false;
   } catch (error: any) {
     console.error('[资产API] 获取资产估值失败:', error);
-    
+
     // 处理后端错误（通过axios拦截器抛出的错误）
     if (error.code === 'BACKEND_ERROR' && error.response?.data) {
       const backendErrorMsg = error.response.data.msg || '后端服务异常';
@@ -295,7 +295,7 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
       const networkErrorMsg = error.message || '数据获取失败，请稍后重试';
       message.error(networkErrorMsg);
     }
-    
+
     resetRequestState(false);
     console.log(`[资产API] 请求异常 - 时间戳:${Date.now()}`);
     return false;
@@ -391,9 +391,9 @@ const handleVisibilityChange = () => {
 };
 
 // 切换货币单位
-const handleCurrencyChange = (key: string) => {
-  currency.value = key;
-  displayCurrency.value = key;
+const handleCcyChange = (key: string) => {
+  ccy.value = key;
+  displayCcy.value = key;
   message.success(`已切换至${key}计价`);
   fetchAssetValuation();
 };
@@ -403,7 +403,7 @@ const handleTransferSuccess = (data: any) => {
   message.success(
     `成功从${data.from === 'trade' ? '交易账户' : '资金账户'}划转 ${
       data.amount
-    } ${currency.value} 到${data.to === 'trade' ? '交易账户' : '资金账户'}`
+    } ${ccy.value} 到${data.to === 'trade' ? '交易账户' : '资金账户'}`
   );
 
   // 更新钱包余额
@@ -506,9 +506,9 @@ onUnmounted(() => {
           <div class="asset-title">总资产</div>
 
           <!-- 替换为NDropdown实现的货币选择器 -->
-          <NDropdown trigger="hover" :options="currencyOptions" @select="handleCurrencyChange">
+          <NDropdown trigger="hover" :options="ccyOptions" @select="handleCcyChange">
             <NButton text size="small" class="currency-selector-button">
-              {{ displayCurrency }}
+              {{ displayCcy }}
               <NIcon><ArrowDownOutlined /></NIcon>
             </NButton>
           </NDropdown>
@@ -530,7 +530,7 @@ onUnmounted(() => {
 
         <div class="asset-amount-container">
           <div class="asset-amount">
-            <span class="currency-symbol">{{ currencySymbol }}</span>
+            <span class="currency-symbol">{{ ccySymbol }}</span>
             <template v-if="isAssetVisible">
               <CountUp
                 :key="`total-${totalAssetValue}-${Date.now()}`"
@@ -564,7 +564,7 @@ onUnmounted(() => {
               <span class="account-label">资金账户</span>
               <div class="account-value">
                 <template v-if="isAssetVisible">
-                  <span class="currency-symbol">{{ currencySymbol }}</span>
+                  <span class="currency-symbol">{{ ccySymbol }}</span>
                   {{ fundingWallet.toFixed(2) }}
                 </template>
                 <template v-else>******</template>
@@ -577,7 +577,7 @@ onUnmounted(() => {
               <span class="account-label">交易账户</span>
               <div class="account-value">
                 <template v-if="isAssetVisible">
-                  <span class="currency-symbol">{{ currencySymbol }}</span>
+                  <span class="currency-symbol">{{ ccySymbol }}</span>
                   {{ tradingWallet.toFixed(2) }}
                 </template>
                 <template v-else>******</template>
@@ -592,7 +592,7 @@ onUnmounted(() => {
                 <span class="account-label">经典账户</span>
                 <div class="account-value">
                   <template v-if="isAssetVisible">
-                    <span class="currency-symbol">{{ currencySymbol }}</span>
+                    <span class="currency-symbol">{{ ccySymbol }}</span>
                     {{ classicWallet.toFixed(2) }}
                   </template>
                   <template v-else>******</template>
@@ -603,7 +603,7 @@ onUnmounted(() => {
                 <span class="account-label">赚币账户</span>
                 <div class="account-value">
                   <template v-if="isAssetVisible">
-                    <span class="currency-symbol">{{ currencySymbol }}</span>
+                    <span class="currency-symbol">{{ ccySymbol }}</span>
                     {{ earnWallet.toFixed(2) }}
                   </template>
                   <template v-else>******</template>
@@ -631,7 +631,7 @@ onUnmounted(() => {
 
       <!-- 第四行：交易所资产卡片 -->
       <ExchangeCards
-        :currency-symbol="currencySymbol"
+        :currency-symbol="ccySymbol"
         :is-asset-visible="isAssetVisible"
         :exchange-code="exchangeCode"
         :okx-asset-value="okxAssetValue"
@@ -657,10 +657,10 @@ onUnmounted(() => {
         funding: { balance: fundingWallet }
       }"
       :hide-asset="!isAssetVisible"
-      :currency-symbol="currencySymbol"
+      :currency-symbol="ccySymbol"
       :transfer-source="transferSource"
       :initial-amount="transferAmount"
-      :initial-currency="currency"
+      :initial-currency="ccy"
       @success="handleTransferSuccess"
     />
   </div>
