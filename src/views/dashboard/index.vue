@@ -133,56 +133,7 @@ const shouldSkipRequest = (isManualRefresh: boolean, now: number): boolean => {
   return false;
 };
 
-// 更新钱包详情数据
-const updateWalletDetails = (details: any) => {
-  fundingWallet.value = Number.parseFloat(details.funding || '0');
-  tradingWallet.value = Number.parseFloat(details.trading || '0');
-  classicWallet.value = Number.parseFloat(details.classic || '0');
-  earnWallet.value = Number.parseFloat(details.earn || '0');
-
-  console.log('提取钱包详情数据:', {
-    资金钱包: fundingWallet.value,
-    交易钱包: tradingWallet.value,
-    经典钱包: classicWallet.value,
-    赚币钱包: earnWallet.value
-  });
-};
-
-// 提取资产数据的核心逻辑
-const extractAssetData = (data: any): number | null => {
-  if (!data || typeof data !== 'object') {
-    return null;
-  }
-
-  // 情况1: 直接包含totalBal字段（单交易所数据）
-  if ('totalBal' in data && data.totalBal) {
-    updateWalletDetails(data);
-    return Number.parseFloat(data.totalBal);
-  }
-
-  // 情况2: 包含多个交易所的数据对象
-  for (const [exchangeKey, exchangeData] of Object.entries(data)) {
-    if (
-      exchangeData &&
-      typeof exchangeData === 'object' &&
-      'totalBal' in exchangeData &&
-      (exchangeData as any).totalBal
-    ) {
-      console.log(`从${exchangeKey}交易所数据中提取资产总额`);
-      updateWalletDetails(exchangeData);
-      return Number.parseFloat((exchangeData as any).totalBal);
-    }
-  }
-
-  // 情况3: 嵌套的axios响应结构（兼容处理）
-  if (data.code === 200 && data.data) {
-    return extractAssetData(data.data);
-  }
-
-  return null;
-};
-
-// 解析API响应数据 - 简化版本
+// 解析API响应数据 - 完全自包含版本
 const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string } => {
   console.log('解析响应数据:', res);
 
@@ -190,8 +141,57 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
     return { success: false, errorMsg: '无效的响应数据' };
   }
 
+  // 内部更新钱包详情的函数
+  const updateWalletDetailsInternal = (details: any) => {
+    fundingWallet.value = Number.parseFloat(details.funding || '0');
+    tradingWallet.value = Number.parseFloat(details.trading || '0');
+    classicWallet.value = Number.parseFloat(details.classic || '0');
+    earnWallet.value = Number.parseFloat(details.earn || '0');
+
+    console.log('提取钱包详情数据:', {
+      资金钱包: fundingWallet.value,
+      交易钱包: tradingWallet.value,
+      经典钱包: classicWallet.value,
+      赚币钱包: earnWallet.value
+    });
+  };
+
+  // 内部递归函数处理嵌套数据
+  const extractAssetDataInternal = (data: any): number | null => {
+    if (!data || typeof data !== 'object') {
+      return null;
+    }
+
+    // 情况1: 直接包含totalBal字段（单交易所数据）
+    if ('totalBal' in data && data.totalBal) {
+      updateWalletDetailsInternal(data);
+      return Number.parseFloat(data.totalBal);
+    }
+
+    // 情况2: 包含多个交易所的数据对象
+    for (const [exchangeKey, exchangeData] of Object.entries(data)) {
+      if (
+        exchangeData &&
+        typeof exchangeData === 'object' &&
+        'totalBal' in exchangeData &&
+        (exchangeData as any).totalBal
+      ) {
+        console.log(`从${exchangeKey}交易所数据中提取资产总额`);
+        updateWalletDetailsInternal(exchangeData);
+        return Number.parseFloat((exchangeData as any).totalBal);
+      }
+    }
+
+    // 情况3: 嵌套的axios响应结构（兼容处理）
+    if (data.code === 200 && data.data) {
+      return extractAssetDataInternal(data.data);
+    }
+
+    return null;
+  };
+
   // 尝试提取资产数据，支持多种数据结构
-  const assetData = extractAssetData(res);
+  const assetData = extractAssetDataInternal(res);
   if (assetData !== null) {
     console.log('最终解析的资产数据:', assetData);
     return { success: true, assetData };
