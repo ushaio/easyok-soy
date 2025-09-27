@@ -148,90 +148,57 @@ const updateWalletDetails = (details: any) => {
   });
 };
 
-// 解析API响应数据
-// 处理单个交易所资产数据
-const processSingleExchangeData = (data: any): { success: boolean; assetData?: number; errorMsg?: string } => {
-  if (!data || typeof data !== 'object' || !('totalBal' in data)) {
-    return { success: false, errorMsg: '无效的单交易所数据格式' };
-  }
-
-  const totalBalStr = data.totalBal;
-  if (!totalBalStr) {
-    return { success: false, errorMsg: '资产总额数据为空' };
-  }
-
-  const assetData = Number.parseFloat(totalBalStr);
-  console.log(`从交易所数据中提取资产总额:`, assetData);
-
-  // 更新钱包详情数据
-  updateWalletDetails({
-    funding: data.funding || '0',
-    trading: data.trading || '0',
-    classic: data.classic || '0',
-    earn: data.earn || '0'
-  });
-
-  return { success: true, assetData };
-};
-
-// 处理多交易所数据格式
-const processMultiExchangeData = (data: any): { success: boolean; assetData?: number; errorMsg?: string } => {
+// 提取资产数据的核心逻辑
+const extractAssetData = (data: any): number | null => {
   if (!data || typeof data !== 'object') {
-    return { success: false, errorMsg: '无效的多交易所数据格式' };
+    return null;
   }
 
+  // 情况1: 直接包含totalBal字段（单交易所数据）
+  if ('totalBal' in data && data.totalBal) {
+    updateWalletDetails(data);
+    return Number.parseFloat(data.totalBal);
+  }
+
+  // 情况2: 包含多个交易所的数据对象
   for (const [exchangeKey, exchangeData] of Object.entries(data)) {
-    if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
-      const totalBalStr = (exchangeData as any).totalBal;
-      if (totalBalStr) {
-        const assetData = Number.parseFloat(totalBalStr);
-        console.log(`从${exchangeKey}交易所数据中提取资产总额:`, assetData);
-
-        // 更新钱包详情数据
-        const exchangeInfo = exchangeData as any;
-        updateWalletDetails({
-          funding: exchangeInfo.funding || '0',
-          trading: exchangeInfo.trading || '0',
-          classic: exchangeInfo.classic || '0',
-          earn: exchangeInfo.earn || '0'
-        });
-
-        return { success: true, assetData };
-      }
+    if (
+      exchangeData &&
+      typeof exchangeData === 'object' &&
+      'totalBal' in exchangeData &&
+      (exchangeData as any).totalBal
+    ) {
+      console.log(`从${exchangeKey}交易所数据中提取资产总额`);
+      updateWalletDetails(exchangeData);
+      return Number.parseFloat((exchangeData as any).totalBal);
     }
   }
 
-  return { success: false, errorMsg: '未找到有效的交易所资产数据' };
+  // 情况3: 嵌套的axios响应结构（兼容处理）
+  if (data.code === 200 && data.data) {
+    return extractAssetData(data.data);
+  }
+
+  return null;
 };
 
+// 解析API响应数据 - 简化版本
 const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string } => {
+  console.log('解析响应数据:', res);
+
   if (!res || typeof res !== 'object') {
     return { success: false, errorMsg: '无效的响应数据' };
   }
 
-  console.log('解析响应数据:', res);
-
-  // 检查是否直接包含交易所数据（经过transformBackendResponse处理后的格式）
-  const singleResult = processSingleExchangeData(res);
-  if (singleResult.success) {
-    return singleResult;
+  // 尝试提取资产数据，支持多种数据结构
+  const assetData = extractAssetData(res);
+  if (assetData !== null) {
+    console.log('最终解析的资产数据:', assetData);
+    return { success: true, assetData };
   }
 
-  // 处理多交易所数据格式
-  const multiResult = processMultiExchangeData(res);
-  if (multiResult.success) {
-    return multiResult;
-  }
-
-  // 兼容原始的axios响应结构（未经transformBackendResponse处理的情况）
-  const responseData = res.data || res;
-  if (responseData && responseData.code === 200 && responseData.data && typeof responseData.data === 'object') {
-    // 递归调用处理嵌套数据
-    return parseApiResponse(responseData.data);
-  }
-
-  // 收集所有可能的错误信息
-  const errorMsg = multiResult.errorMsg || singleResult.errorMsg || responseData?.msg || res?.msg || '资产数据获取失败';
+  // 获取错误信息
+  const errorMsg = res.msg || res.data?.msg || '资产数据获取失败';
   return { success: false, errorMsg };
 };
 
