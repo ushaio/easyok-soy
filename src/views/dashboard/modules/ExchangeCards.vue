@@ -211,14 +211,14 @@ onUnmounted(() => {
       <div class="card-flip-container" :class="{ 'is-flipped': isOkxCardFlipped }">
         <div class="card-flipper" @mouseenter="clearFlipBackTimer" @mouseleave="startFlipBackTimer">
           <!-- 卡片正面 -->
-          <NCard class="exchange-card card-front" hoverable @click="navigateToOkxDetail">
+          <NCard class="exchange-card card-front" hoverable>
             <div class="exchange-icon">
               <NIcon size="24">
                 <CiOutlined />
               </NIcon>
             </div>
             <div class="exchange-info">
-              <div class="exchange-name">欧易</div>
+              <div class="exchange-name clickable-area" @click="navigateToOkxDetail">欧易</div>
               <div class="exchange-amount-container">
                 <div class="exchange-amount">
                   <span class="currency-symbol">{{ currencySymbol }}</span>
@@ -493,7 +493,6 @@ onUnmounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  cursor: pointer; /* 添加指针样式表明可点击 */
   transition: box-shadow 0.2s;
 }
 
@@ -542,6 +541,18 @@ onUnmounted(() => {
   font-size: 15px;
   font-weight: bold;
   margin-bottom: 6px;
+}
+
+.clickable-area {
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+  display: inline-block;
+}
+
+.clickable-area:hover {
+  background-color: rgba(51, 136, 255, 0.1);
 }
 
 .exchange-amount-container {
