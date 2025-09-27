@@ -96,8 +96,6 @@ const isPolling = ref(false);
 // 轮询状态变量，防止重复请求
 let isRequestPending = false;
 
-// 公告数据已移至NoticeCard组件中管理
-
 // 资产数据
 const assetChange = ref(0);
 const lastUpdateTime = ref('-');
@@ -133,9 +131,9 @@ const shouldSkipRequest = (isManualRefresh: boolean, now: number): boolean => {
   return false;
 };
 
-// 解析API响应数据 - 完全自包含版本
+// 解析API响应数据 - 完全自包含版���
 // 注意：只有后端返回成功状态的响应才会到达这里，错误响应会被axios拦截器抛出异常
-const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string } => {
+const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string; isNoData?: boolean } => {
   console.log('解析响应数据:', res);
 
   if (!res || typeof res !== 'object') {
@@ -163,29 +161,40 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
       return null;
     }
 
-    // 情况1: 直接包含totalBal字段（单交易所数据）
-    if ('totalBal' in data && data.totalBal) {
+    // 情况1: 标准后端响应结构 {code: 200, data: {...}}
+    if (data.code === 200 && data.data) {
+      console.log('检测到标准后端响应结构，继续解析data字段');
+      return extractAssetDataInternal(data.data);
+    }
+
+    // 情况2: 直接包含totalBal字段（单交易所数据）
+    if ('totalBal' in data) {
+      console.log('发现直接包含totalBal的数据');
+      // 检查是否为null或空值
+      if (data.totalBal === null || data.totalBal === undefined || data.totalBal === '') {
+        console.log('交易所数据为空，无资产数据');
+        return 0; // 返回0而不是null，表示有数据结构但值为空
+      }
       updateWalletDetailsInternal(data);
       return Number.parseFloat(data.totalBal);
     }
 
-    // 情况2: 包含多个交易所的数据对象
+    // 情况3: 包含多个交易所的数据对象
     for (const [exchangeKey, exchangeData] of Object.entries(data)) {
-      if (
-        exchangeData &&
-        typeof exchangeData === 'object' &&
-        'totalBal' in exchangeData &&
-        (exchangeData as any).totalBal
-      ) {
-        console.log(`从${exchangeKey}交易所数据中提取资产总额`);
+      if (exchangeData && typeof exchangeData === 'object' && 'totalBal' in exchangeData) {
+        console.log(`从${exchangeKey}交易所数据中检查资产`);
+        // 检查是否为null或空值
+        if (
+          (exchangeData as any).totalBal === null ||
+          (exchangeData as any).totalBal === undefined ||
+          (exchangeData as any).totalBal === ''
+        ) {
+          console.log(`${exchangeKey}交易所数据为空，无资产数据`);
+          return 0; // 返回0而不是null，表示有数据结构但值为空
+        }
         updateWalletDetailsInternal(exchangeData);
         return Number.parseFloat((exchangeData as any).totalBal);
       }
-    }
-
-    // 情况3: 嵌套的axios响应结构（兼容处理）
-    if (data.code === 200 && data.data) {
-      return extractAssetDataInternal(data.data);
     }
 
     return null;
@@ -195,7 +204,13 @@ const parseApiResponse = (res: any): { success: boolean; assetData?: number; err
   const assetData = extractAssetDataInternal(res);
   if (assetData !== null) {
     console.log('最终解析的资产数据:', assetData);
-    return { success: true, assetData };
+    return { success: true, assetData, isNoData: assetData === 0 };
+  }
+
+  // 检查是否为数据为空的情况（有响应结构但data为null）
+  if (res.data === null || res.data === undefined) {
+    console.log('响应data为null，暂无资产数据');
+    return { success: true, assetData: 0, isNoData: true };
   }
 
   // 获取错误信息
@@ -267,12 +282,18 @@ const fetchAssetValuation = async (isManualRefresh = false) => {
     // 调用API获取资产数据
     const res = await getExchangeAssetValuation(ccy.value, exchangeCode.value);
 
-    const { success, assetData, errorMsg } = parseApiResponse(res);
+    const { success, assetData, errorMsg, isNoData } = parseApiResponse(res);
     console.log('最终解析的资产数据:', assetData);
 
     if (success && assetData !== undefined) {
       // 更新资产数据
       updateAssetData(assetData);
+
+      // 如果是无数据的情况，给用户友好提示（仅手动刷新时提示）
+      if (isNoData && isManualRefresh) {
+        message.warning('暂无资产数据');
+      }
+
       resetRequestState(false);
       return true;
     }
