@@ -8,7 +8,7 @@ import type { CountUpOptions } from 'vue-countup-v3';
 import { ArrowDownOutlined, ArrowUpOutlined, EyeInvisibleOutlined, EyeOutlined, RetweetOutlined } from '@vicons/antd';
 import { getExchangeAssetValuation } from '@/service/api/exchange/okxAsset';
 // 导入划转对话框
-import TransferDialog from '../exchange/modules/transfer-dialog.vue';
+import TransferDialog from '@/views/exchange/modules/transfer-dialog.vue';
 // 导入公告卡片组件
 import NoticeCard from './modules/NoticeCard.vue';
 // 导入图表组件
@@ -100,21 +100,26 @@ const lastUpdateTime = ref('-');
 const previousAsset = ref(0);
 
 // 统一的交易所数据结构
-const exchangesData = ref<Record<string, {
-  funding: number;
-  trading: number;
-  classic?: number;
-  earn?: number;
-  totalBal: number;
-  assetChange: number;
-  previousAsset: number;
-  assetValue: number;
-  previousAssetValue: number;
-  updateTime?: string;
-  exchangeCode?: string;
-  ccy?: string;
-  ts?: string;
-}>>({});
+const exchangesData = ref<
+  Record<
+    string,
+    {
+      funding: number;
+      trading: number;
+      classic?: number;
+      earn?: number;
+      totalBal: number;
+      assetChange: number;
+      previousAsset: number;
+      assetValue: number;
+      previousAssetValue: number;
+      updateTime?: string;
+      exchangeCode?: string;
+      ccy?: string;
+      ts?: string;
+    }
+  >
+>({});
 
 // 保留用于总资产显示的变量
 const fundingWallet = ref(0); // 当前选择交易所的资金钱包（用于总资产卡片显示）
@@ -144,13 +149,14 @@ const shouldSkipRequest = (isManualRefresh: boolean, now: number): boolean => {
 
 // 解析API响应数据 - 完全自包含版���
 // 注意：只有后端返回成功状态的响应才会到达这里，错误响应会被axios拦截器抛出异常
-const parseApiResponse = (res: any): { success: boolean; assetData?: number; errorMsg?: string; isNoData?: boolean } => {
+const parseApiResponse = (
+  res: any
+): { success: boolean; assetData?: number; errorMsg?: string; isNoData?: boolean } => {
   console.log('解析响应数据:', res);
 
   if (!res || typeof res !== 'object') {
     return { success: false, errorMsg: '无效的响应数据' };
   }
-
 
   // 统一处理响应数据结构
   const extractAssetData = (): number | null => {
@@ -537,7 +543,7 @@ const handleResize = () => {
 // 组件挂载
 onMounted(() => {
   // 设置当前页面为激活状态
-  isPageActive.value = route.path === '/dashboard';
+  isPageActive.value = route.path === '/dashboard-menu/dashboard';
 
   if (isPageActive.value) {
     // 在页面挂载时检查是否在当前路由，如果是才启动轮询

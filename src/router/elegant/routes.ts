@@ -99,13 +99,33 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
-    name: 'dashboard',
-    path: '/dashboard',
-    component: 'layout.base$view.dashboard',
+    name: 'dashboard-menu',
+    path: '/dashboard-menu',
+    component: 'layout.base',
     meta: {
-      title: 'dashboard',
-      i18nKey: 'route.dashboard'
-    }
+      title: 'dashboard-menu',
+      i18nKey: 'route.dashboard-menu'
+    },
+    children: [
+      {
+        name: 'dashboard-menu_dashboard',
+        path: '/dashboard-menu/dashboard',
+        component: 'view.dashboard-menu_dashboard',
+        meta: {
+          title: 'dashboard-menu_dashboard',
+          i18nKey: 'route.dashboard-menu_dashboard'
+        }
+      },
+      {
+        name: 'dashboard-menu_home',
+        path: '/dashboard-menu/home',
+        component: 'view.dashboard-menu_home',
+        meta: {
+          title: 'dashboard-menu_home',
+          i18nKey: 'route.dashboard-menu_home'
+        }
+      }
+    ]
   },
   {
     name: 'demo',
@@ -284,17 +304,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       }
     ]
-  },
-  {
-    name: 'home',
-    path: '/home',
-    component: 'layout.base$view.home',
-    meta: {
-      title: 'home',
-      i18nKey: 'route.home',
-      icon: 'mdi:monitor-dashboard',
-      order: 1
-    }
   },
   {
     name: 'iframe-page',

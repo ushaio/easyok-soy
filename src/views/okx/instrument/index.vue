@@ -9,7 +9,7 @@ import {
 import { useAppStore } from '@/store/modules/app';
 import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
-import KlineModal from './modules/kline-modal.vue';
+// import KlineModal from './modules/kline-modal.vue';
 
 defineOptions({ name: 'OkxInstrumentList' });
 
@@ -57,9 +57,9 @@ const favoritesList = ref<Set<string>>(new Set());
 const isRealTimeUpdate = ref(true);
 const priceAnimations = ref<Record<string, 'up' | 'down' | null>>({});
 
-// K线弹窗状态
-const showKlineModal = ref(false);
-const currentInstrument = ref<string>('');
+// K线弹窗状态（已禁用）
+// const showKlineModal = ref(false);
+// const currentInstrument = ref<string>('');
 
 // 表格状态
 const loading = ref(false);
@@ -216,18 +216,19 @@ const columns = computed(() => [
             }
           },
           { default: () => '交易' }
-        ),
-        h(
-          NButton,
-          {
-            size: 'small',
-            onClick: (e: Event) => {
-              e.stopPropagation();
-              handleViewKline(row.instId);
-            }
-          },
-          { default: () => 'K线' }
         )
+        // K线按钮已禁用
+        // h(
+        //   NButton,
+        //   {
+        //     size: 'small',
+        //     onClick: (e: Event) => {
+        //       e.stopPropagation();
+        //       handleViewKline(row.instId);
+        //     }
+        //   },
+        //   { default: () => 'K线' }
+        // )
       ])
   }
 ]);
@@ -259,10 +260,11 @@ async function handleToggleFavorite(instId: string) {
 function handleViewDetails(row: any) {
   handleTrade(row.instId, row.instType || 'SPOT');
 }
-function handleViewKline(instId: string) {
-  currentInstrument.value = instId;
-  showKlineModal.value = true;
-}
+// K线功能已禁用
+// function handleViewKline(instId: string) {
+//   currentInstrument.value = instId;
+//   showKlineModal.value = true;
+// }
 function handleTrade(instId: string, instType: string = 'SPOT') {
   routerPushByKey('okx_trade', { query: { instId, exchangeCode: 'okx', instType } }).then(() => {
     setTimeout(() => {
@@ -460,7 +462,8 @@ onUnmounted(() => stopPriceUpdate());
       />
     </NCard>
 
-    <KlineModal v-model:show="showKlineModal" :inst-id="currentInstrument" :exchange-code="selectedExchange" />
+    <!-- K线弹窗组件已禁用 -->
+    <!-- <KlineModal v-model:show="showKlineModal" :inst-id="currentInstrument" :exchange-code="selectedExchange" /> -->
   </div>
 </template>
 

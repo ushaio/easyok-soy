@@ -31,27 +31,37 @@ export function createStaticRoutes() {
 }
 
 const dynamicConstantRoutes: ElegantRoute[] = [
+  // 仪表盘目录
   {
-    name: 'home',
-    path: '/home',
-    component: 'layout.base$view.home',
+    name: 'dashboard-menu' as any,
+    path: '/dashboard-menu' as any,
+    component: 'layout.base',
     meta: {
-      title: 'home',
-      i18nKey: 'route.home',
+      title: '仪表盘',
       icon: 'mdi:monitor-dashboard',
       order: -1
-    }
-  },
-  // 非数据库配置：
-  {
-    name: 'dashboard',
-    path: '/dashboard',
-    component: 'layout.base$view.dashboard',
-    meta: {
-      title: '工作台',
-      icon: 'mdi:monitor-dashboard',
-      order: -1
-    }
+    },
+    children: [
+      {
+        name: 'dashboard-menu_home' as any,
+        path: '/dashboard-menu/home' as any,
+        component: 'view.dashboard-menu_home',
+        meta: {
+          title: 'home',
+          i18nKey: 'route.home',
+          icon: 'mdi:home'
+        }
+      },
+      {
+        name: 'dashboard-menu_dashboard' as any,
+        path: '/dashboard-menu/dashboard' as any,
+        component: 'view.dashboard-menu_dashboard',
+        meta: {
+          title: '工作台',
+          icon: 'mdi:view-dashboard'
+        }
+      }
+    ]
   },
   {
     name: 'okx',
