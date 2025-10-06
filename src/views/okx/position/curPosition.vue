@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, h, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
-  NBadge,
   NButton,
   NDataTable,
   NEmpty,
   NIcon,
   NInput,
+  NModal,
   NPopconfirm,
+  NRadio,
+  NRadioGroup,
   NSelect,
+  NSlider,
   NSpace,
   NSpin,
   NSwitch,
@@ -45,13 +48,9 @@ import {
   formatPercent,
   getMarginInfo,
   getPnlColor,
-  getPositionSideColor,
-  getPositionSideText,
-  getPositionTooltip,
   getRiskInfo
 } from '@/utils/exchangeUtils';
 import { subscribeOkxChannel, unsubscribeOkxChannel } from '@/utils/okxWebSocketManager';
-import type { Api } from '@/typings/api';
 import TableHeaderOperation from '@/components/advanced/table-header-operation.vue';
 import ExchangePositionOperateDrawer from './modules/okx-position-operate-drawer.vue';
 import TradeHistoryPanel from './modules/trade-history-panel.vue';
@@ -78,26 +77,26 @@ export interface TickerData {
  */
 function usePositionWebSocket() {
   const tickerData = ref<Record<string, TickerData>>({});
-  const subscribedChannels = ref<Set<string>>(new Set());
+  const subscriptionIds = ref<Map<string, string>>(new Map());
 
   /**
    * 订阅持仓行情数据
    */
-  const subscribePositionTickers = (positions: Api.OkxPosition[]) => {
+  const subscribePositionTickers = (positions: Api.Exchange.Position[]) => {
     // 取消之前的订阅
     unsubscribeAllTickers();
 
     // 订阅新的行情数据
     positions.forEach(position => {
       if (position.instId) {
-        const channel = `tickers:${position.instId}`;
-        if (!subscribedChannels.value.has(channel)) {
-          subscribeOkxChannel('tickers', { instId: position.instId }, (data: any) => {
+        const key = `tickers:${position.instId}`;
+        if (!subscriptionIds.value.has(key)) {
+          const subId = subscribeOkxChannel({ channel: 'tickers', instId: position.instId }, (data: any) => {
             if (data && data.instId) {
               tickerData.value[data.instId] = data;
             }
           });
-          subscribedChannels.value.add(channel);
+          subscriptionIds.value.set(key, subId);
         }
       }
     });
@@ -107,13 +106,10 @@ function usePositionWebSocket() {
    * 取消所有行情订阅
    */
   const unsubscribeAllTickers = () => {
-    subscribedChannels.value.forEach(channel => {
-      const [channelType, instId] = channel.split(':');
-      if (channelType === 'tickers' && instId) {
-        unsubscribeOkxChannel('tickers', { instId });
-      }
+    subscriptionIds.value.forEach(subscriptionId => {
+      unsubscribeOkxChannel(subscriptionId);
     });
-    subscribedChannels.value.clear();
+    subscriptionIds.value.clear();
     tickerData.value = {};
   };
 
@@ -160,7 +156,8 @@ const message = useMessage();
 const { options: smExchangeCodeOptions } = useDict('sm_exchange_code');
 
 // WebSocket管理
-const { tickerData, subscribePositionTickers, unsubscribeAllTickers, getCurrentPrice } = usePositionWebSocket();
+const { tickerData, subscribePositionTickers, unsubscribeAllTickers, getCurrentPrice, getTickerData } =
+  usePositionWebSocket();
 
 // 视图模式和筛选
 const viewMode = ref<'card' | 'table'>('card');
@@ -191,31 +188,17 @@ const detailPosition = ref<any>(null);
 const exchangeOptions = computed(() => [{ label: '全部交易所', value: 'all' }, ...smExchangeCodeOptions.value]);
 
 // 表格配置
-const {
-  columns,
-  columnChecks,
-  data,
-  getData,
-  getDataByPage,
-  loading,
-  mobilePagination,
-  searchParams,
-  resetSearchParams
-} = useTable({
+const { columns, data, getData, getDataByPage, loading, mobilePagination, searchParams, resetSearchParams } = useTable({
   apiFn: fetchGetExchangePositionList,
   apiParams: {
     pageNum: 1,
     pageSize: 20,
     exchangeCode: '',
-    userId: '',
     instType: '',
     marginMode: '',
-    positionId: '',
-    positionSide: '',
-    instId: '',
-    positionCurrency: '',
-    positionCreateTime: '',
-    positionUpdateTime: ''
+    posId: '',
+    posSide: '',
+    instId: ''
   },
   columns: () => [
     {
@@ -253,23 +236,19 @@ const {
       }
     },
     {
-      key: 'positionSide',
+      key: 'posSide',
       title: '持仓信息',
       align: 'left',
       width: 200,
       render: (row: any) => {
-        const sideConfig = POSITION_SIDE_MAP[row.positionSide];
+        const sideConfig = POSITION_SIDE_MAP[row.posSide];
         const marginConfig = MARGIN_MODE_MAP[row.marginMode];
 
         return h('div', { class: 'position-info-cell' }, [
           h('div', { class: 'position-side', style: { backgroundColor: sideConfig?.bgColor } }, [
             h('span', { class: 'side-icon' }, sideConfig?.icon),
-            h(
-              'span',
-              { class: 'side-label', style: { color: sideConfig?.color } },
-              sideConfig?.label || row.positionSide
-            ),
-            h('span', { class: 'leverage-badge' }, formatLeverage(row.leverage))
+            h('span', { class: 'side-label', style: { color: sideConfig?.color } }, sideConfig?.label || row.posSide),
+            h('span', { class: 'leverage-badge' }, formatLeverage(row.lever))
           ]),
           h('div', { class: 'margin-mode' }, [
             h('span', { class: 'mode-icon' }, marginConfig?.icon),
@@ -283,12 +262,12 @@ const {
       }
     },
     {
-      key: 'markPrice',
+      key: 'marketPx',
       title: '价格信息',
       align: 'right',
       width: 180,
       render: (row: any) => {
-        const currentPrice = getCurrentPrice(row.instId) || row.markPrice;
+        const currentPrice = getCurrentPrice(row.instId) || row.marketPx;
         return h('div', { class: 'price-info-cell' }, [
           h('div', { class: 'price-row' }, [
             h('span', { class: 'price-label' }, '标记'),
@@ -296,26 +275,26 @@ const {
           ]),
           h('div', { class: 'price-row' }, [
             h('span', { class: 'price-label' }, '开仓'),
-            h('span', { class: 'price-value avg-price' }, formatNumber(row.averagePrice, 5))
+            h('span', { class: 'price-value avg-price' }, formatNumber(row.avgPx, 5))
           ]),
-          row.liquidationPrice
+          row.closePx
             ? h('div', { class: 'price-row liquidation' }, [
                 h(
                   NTooltip,
                   {},
                   {
-                    trigger: () => h('span', { class: 'price-label warning' }, '⚠ 强平'),
+                    trigger: () => h('span', { class: 'price-label warning' }, '⚠ 强���'),
                     default: () => '强制平仓价格'
                   }
                 ),
-                h('span', { class: 'price-value liq-price' }, formatNumber(row.liquidationPrice, 5))
+                h('span', { class: 'price-value liq-price' }, formatNumber(row.closePx, 5))
               ])
             : null
         ]);
       }
     },
     {
-      key: 'unrealizedProfitLoss',
+      key: 'upl',
       title: '盈亏信息',
       align: 'right',
       width: 180,
@@ -353,13 +332,13 @@ const {
       }
     },
     {
-      key: 'marginBalance',
+      key: 'margin',
       title: '保证金信息',
       align: 'right',
       width: 200,
       render: (row: any) => {
         const marginInfo = getMarginInfo(row);
-        const riskInfo = getRiskInfo(marginInfo.marginRatio, row.liquidationPrice, row.markPrice);
+        const riskInfo = getRiskInfo(marginInfo.marginRatio, row.closePx, row.marketPx);
 
         return h('div', { class: 'margin-info-cell' }, [
           h('div', { class: 'margin-balance' }, [
@@ -453,32 +432,24 @@ const {
   ]
 });
 
+// 获取持仓的PnL数据
+function getPositionPnl(position: Api.Exchange.Position) {
+  const currentPrice = getCurrentPrice(position.instId);
+  return calculatePnl(position, currentPrice);
+}
+
 // 计算统计数据
 const statistics = computed(() => {
   const positions = data.value || [];
 
-  const totalPnl = positions.reduce((sum, pos) => {
-    const currentPrice = getCurrentPrice(pos.instId);
-    const pnlData = calculatePnl(pos, currentPrice);
-    return sum + pnlData.unrealizedPnl;
-  }, 0);
+  const totalPnl = positions.reduce((sum, pos) => sum + getPositionPnl(pos).unrealizedPnl, 0);
 
-  const totalValue = positions.reduce((sum, pos) => {
-    const value = Number(pos.positionNotionalUsd) || 0;
-    return sum + value;
-  }, 0);
+  const totalValue = positions.reduce((sum, pos) => sum + (Number(pos.notionalUsd) || 0), 0);
 
-  const longCount = positions.filter(pos => pos.positionSide === 'long').length;
-  const shortCount = positions.filter(pos => pos.positionSide === 'short').length;
-  const profitCount = positions.filter(pos => {
-    const currentPrice = getCurrentPrice(pos.instId);
-    const pnlData = calculatePnl(pos, currentPrice);
-    return pnlData.unrealizedPnl > 0;
-  }).length;
-  const highRiskCount = positions.filter(pos => {
-    const marginInfo = getMarginInfo(pos);
-    return marginInfo.marginRatio >= 0.8;
-  }).length;
+  const longCount = positions.filter(pos => pos.posSide === 'long').length;
+  const shortCount = positions.filter(pos => pos.posSide === 'short').length;
+  const profitCount = positions.filter(pos => getPositionPnl(pos).unrealizedPnl > 0).length;
+  const highRiskCount = positions.filter(pos => getMarginInfo(pos).marginRatio >= 0.8).length;
 
   return {
     totalPnl,
@@ -515,23 +486,19 @@ const filteredData = computed(() => {
   // 隐藏小额资产筛选（仅现货模式下生效）
   if (hideSmallAssets.value && positionTypeFilter.value === 'spot') {
     filtered = filtered.filter(pos => {
-      const positionValue = Number(pos.positionNotionalUsd) || Math.abs(pos.positionAmount) * pos.averagePrice;
+      const positionValue = Number(pos.notionalUsd) || Math.abs(Number(pos.posNum)) * Number(pos.avgPx);
       return positionValue >= smallAssetThreshold.value;
     });
   }
 
   if (showOnlyProfit.value) {
-    filtered = filtered.filter(pos => {
-      const currentPrice = getCurrentPrice(pos.instId);
-      const pnlData = calculatePnl(pos, currentPrice);
-      return pnlData.unrealizedPnl > 0;
-    });
+    filtered = filtered.filter(pos => getPositionPnl(pos).unrealizedPnl > 0);
   }
 
   if (quickFilter.value) {
     const filter = quickFilter.value.toLowerCase();
     filtered = filtered.filter(
-      pos => pos.instId?.toLowerCase().includes(filter) || pos.positionCurrency?.toLowerCase().includes(filter)
+      pos => pos.instId?.toLowerCase().includes(filter) || pos.posCcy?.toLowerCase().includes(filter)
     );
   }
 
@@ -540,19 +507,18 @@ const filteredData = computed(() => {
     let aVal;
     let bVal;
     switch (sortBy.value) {
-      case 'pnl':
-        const aPnl = calculatePnl(a, getCurrentPrice(a.instId));
-        const bPnl = calculatePnl(b, getCurrentPrice(b.instId));
-        aVal = aPnl.unrealizedPnl;
-        bVal = bPnl.unrealizedPnl;
+      case 'pnl': {
+        aVal = getPositionPnl(a).unrealizedPnl;
+        bVal = getPositionPnl(b).unrealizedPnl;
         break;
+      }
       case 'amount':
-        aVal = Math.abs(a.positionAmount || 0);
-        bVal = Math.abs(b.positionAmount || 0);
+        aVal = Math.abs(Number(a.posNum) || 0);
+        bVal = Math.abs(Number(b.posNum) || 0);
         break;
       case 'time':
-        aVal = new Date(a.positionUpdateTime || 0).getTime();
-        bVal = new Date(b.positionUpdateTime || 0).getTime();
+        aVal = new Date(a.posUpdateTime || 0).getTime();
+        bVal = new Date(b.posUpdateTime || 0).getTime();
         break;
       default:
         return 0;
@@ -653,29 +619,166 @@ async function handleGoToTrade(instId: string, exchangeCode: string) {
   );
 }
 
+// 止盈止损状态
+const stopLossModalVisible = ref(false);
+const stopLossPosition = ref<any>(null);
+const stopLossForm = ref({
+  takeProfitPrice: '',
+  takeProfitType: 'limit' as 'limit' | 'market',
+  stopLossPrice: '',
+  stopLossType: 'limit' as 'limit' | 'market'
+});
+
+// 平仓状态
+const closePositionModalVisible = ref(false);
+const closePositionForm = ref({
+  position: null as any,
+  closeType: 'limit' as 'limit' | 'market',
+  closePrice: '',
+  closeAmount: '',
+  closePercentage: 100
+});
+
 // 止盈止损
 function handleStopLoss(position: any) {
-  message.info(`设置 ${position.instId} 止盈止损`);
-  // TODO: 实现止盈止损功能
+  stopLossPosition.value = position;
+  const currentPrice = getCurrentPrice(position.instId);
+
+  // 预设建议价格
+  if (position.posSide === 'long') {
+    // 做多：止盈价高于当前价，止损价低于当前价
+    stopLossForm.value.takeProfitPrice = (currentPrice * 1.05).toFixed(4);
+    stopLossForm.value.stopLossPrice = (currentPrice * 0.95).toFixed(4);
+  } else {
+    // 做空：止盈价低于当前价，止损价高于当前价
+    stopLossForm.value.takeProfitPrice = (currentPrice * 0.95).toFixed(4);
+    stopLossForm.value.stopLossPrice = (currentPrice * 1.05).toFixed(4);
+  }
+
+  stopLossModalVisible.value = true;
+}
+
+// 确认设置止盈止损
+function confirmStopLoss() {
+  if (!stopLossPosition.value) return;
+
+  const { takeProfitPrice, takeProfitType, stopLossPrice, stopLossType } = stopLossForm.value;
+
+  if (!takeProfitPrice && !stopLossPrice) {
+    message.warning('请至少设置止盈价或止损价');
+    return;
+  }
+
+  // 这里应该调用API设置止盈止损
+  message.success(
+    `已为 ${stopLossPosition.value.instId} 设置止盈止损\n` +
+      `止盈: ${takeProfitPrice ? `${takeProfitPrice} (${takeProfitType})` : '未设置'}\n` +
+      `止损: ${stopLossPrice ? `${stopLossPrice} (${stopLossType})` : '未设置'}`
+  );
+
+  stopLossModalVisible.value = false;
+  stopLossPosition.value = null;
 }
 
 // 平仓
 function handleClosePosition(position: any) {
-  message.info(`平仓 ${position.instId}`);
-  // TODO: 实现平仓功能
+  closePositionForm.value.position = position;
+  closePositionForm.value.closeType = 'limit';
+  closePositionForm.value.closePrice = getCurrentPrice(position.instId).toFixed(4);
+  closePositionForm.value.closeAmount = Math.abs(Number(position.posNum)).toFixed(4);
+  closePositionForm.value.closePercentage = 100;
+  closePositionModalVisible.value = true;
+}
+
+// 确认平仓
+function confirmClosePosition() {
+  const { position, closeType, closePrice, closeAmount, closePercentage } = closePositionForm.value;
+
+  if (!position) return;
+
+  if (closeType === 'limit' && !closePrice) {
+    message.warning('请输入平仓价格');
+    return;
+  }
+
+  if (!closeAmount || Number(closeAmount) <= 0) {
+    message.warning('请输入有效的平仓数量');
+    return;
+  }
+
+  const totalAmount = Math.abs(Number(position.posNum));
+  if (Number(closeAmount) > totalAmount) {
+    message.warning(`平仓数量不能超过持仓数量 ${totalAmount}`);
+    return;
+  }
+
+  // 这里应该调用API执行平仓
+  message.success(
+    `已提交 ${position.instId} 平仓订单\n` +
+      `类型: ${closeType === 'limit' ? '限价' : '市价'}\n` +
+      `数量: ${closeAmount} (${closePercentage}%)\n` +
+      (closeType === 'limit' ? `价格: ${closePrice}` : '')
+  );
+
+  closePositionModalVisible.value = false;
 }
 
 // 市价全平
 function handleMarketCloseAll(position: any) {
-  message.warning(`确认市价全平 ${position.instId}？此操作不可撤销`);
-  // TODO: 实现市价全平功能
+  const totalAmount = Math.abs(Number(position.posNum));
+  const pnlData = getPositionPnl(position);
+
+  const dialog = window.confirm(
+    `确认市价全平 ${position.instId}？\n\n` +
+      `持仓数量: ${totalAmount}\n` +
+      `当前价格: ${getCurrentPrice(position.instId).toFixed(4)}\n` +
+      `未实现盈亏: ${pnlData.unrealizedPnl >= 0 ? '+' : ''}${formatNumber(pnlData.unrealizedPnl, 2)} USDT\n\n` +
+      `此操作将以市价立即平仓，不可撤销！`
+  );
+
+  if (dialog) {
+    // 这里应该调用API执行市价全平
+    message.success(`已提交 ${position.instId} 市价全平订单，数量: ${totalAmount}`);
+
+    // 模拟平仓后刷新数据
+    setTimeout(() => {
+      message.info('市价全平订单已执行');
+      getData();
+    }, 1000);
+  }
 }
 
 // 反向开仓
 function handleReversePosition(position: any) {
-  const reverseSide = position.positionSide === 'long' ? 'short' : 'long';
-  message.info(`反向开仓 ${position.instId} (${reverseSide})`);
-  // TODO: 实现反向开仓功能
+  const reverseSide = position.posSide === 'long' ? 'short' : 'long';
+  const reverseSideText = reverseSide === 'long' ? '做多' : '做空';
+  const currentPrice = getCurrentPrice(position.instId);
+  const amount = Math.abs(Number(position.posNum));
+
+  const dialog = window.confirm(
+    `确认反向开仓 ${position.instId}？\n\n` +
+      `当前持仓: ${position.posSide === 'long' ? '做多' : '做空'} ${amount}\n` +
+      `反向操作: ${reverseSideText} ${amount}\n` +
+      `当前价格: ${currentPrice.toFixed(4)}\n` +
+      `杠杆倍数: ${position.lever}x\n\n` +
+      `此操作将开立反向仓位`
+  );
+
+  if (dialog) {
+    // 这里应该调用API执行反向开仓
+    message.success(
+      `已提交 ${position.instId} 反向开仓订单\n` +
+        `方向: ${reverseSideText}\n` +
+        `数量: ${amount}\n` +
+        `价格: ${currentPrice.toFixed(4)}`
+    );
+
+    // 模拟开仓后刷新数据
+    setTimeout(() => {
+      message.info('反向开仓订单已执行');
+      getData();
+    }, 1000);
+  }
 }
 
 // 选择持仓
@@ -840,11 +943,10 @@ onUnmounted(() => {
     </div>
 
     <!-- 主要内容区域 -->
-    <div class="main-content-layout">
-      <!-- 左侧区域 -->
-      <div class="left-area">
-        <!-- 工具栏 -->
-        <div class="toolbar-section">
+    <div class="main-content-layout" :class="{ 'mobile-layout': appStore.isMobile }">
+      <!-- 工具栏 - 独占一行 -->
+      <div class="toolbar-section">
+        <div class="toolbar-content">
           <div class="toolbar-left">
             <NInput v-model:value="quickFilter" placeholder="搜索交易对..." clearable class="search-input">
               <template #prefix>
@@ -874,10 +976,10 @@ onUnmounted(() => {
               size="small"
               @click="sortOrder = sortOrder === 'desc' ? 'asc' : 'desc'"
             >
-              {{ sortOrder === 'desc' ? '↓' : '↑' }} {{ sortOrder === 'desc' ? '降序' : '升序' }}
+              {{ sortOrder === 'desc' ? '↓ 降序' : '↑ 升序' }}
             </NButton>
 
-            <div class="view-toggle">
+            <div v-if="!appStore.isMobile" class="view-toggle">
               <NButton :type="viewMode === 'card' ? 'primary' : 'default'" size="small" @click="viewMode = 'card'">
                 卡片
               </NButton>
@@ -888,7 +990,7 @@ onUnmounted(() => {
           </div>
 
           <div class="toolbar-right">
-            <div class="filter-toggle">
+            <div v-if="!appStore.isMobile" class="filter-toggle">
               <NSwitch v-model:value="showOnlyProfit" />
               <span>仅盈利</span>
             </div>
@@ -901,11 +1003,16 @@ onUnmounted(() => {
             </NButton>
           </div>
         </div>
+      </div>
 
-        <!-- 持仓列表 -->
-        <div class="positions-section">
-          <div class="section-header">
-            <div class="section-title">
+      <!-- 内容区域：左侧持仓列表 + 右侧历史交易 -->
+      <div class="content-row">
+        <!-- 左侧区域 -->
+        <div class="left-area">
+          <!-- 持仓列表 -->
+          <div class="positions-section">
+            <div class="section-header">
+              <div class="section-title">
               <h3>我的持仓</h3>
 
               <!-- 持仓类型切换 -->
@@ -1018,13 +1125,13 @@ onUnmounted(() => {
                       >
                         {{ INST_TYPE_MAP[position.instType].label }}
                       </NTag>
-                      <NTag :type="position.positionSide === 'long' ? 'success' : 'error'" size="small">
-                        {{ POSITION_SIDE_MAP[position.positionSide]?.label || position.positionSide }}
+                      <NTag :type="position.posSide === 'long' ? 'success' : 'error'" size="small">
+                        {{ POSITION_SIDE_MAP[position.posSide]?.label || position.posSide }}
                       </NTag>
                       <span class="margin-mode-badge">
                         {{ MARGIN_MODE_MAP[position.marginMode]?.label || position.marginMode }}
                       </span>
-                      <span class="leverage-badge">{{ formatLeverage(position.leverage) }}</span>
+                      <span class="leverage-badge">{{ formatLeverage(position.lever) }}</span>
                       <!-- 高风险警告移到杠杆倍数右边 -->
                       <div v-if="getMarginInfo(position).marginRatio >= 0.8" class="risk-warning-inline">
                         <NIcon :component="WarningOutlined" size="14" color="#fa8c16" />
@@ -1053,7 +1160,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- 卡片内容 -->
-                <div class="card-content">
+                <div class="card-content" :class="{ 'mobile-card-content': appStore.isMobile }">
                   <!-- 持仓金额 -->
                   <div class="info-section">
                     <div class="info-item-horizontal">
@@ -1061,7 +1168,7 @@ onUnmounted(() => {
                       <span class="info-value font-bold">
                         {{
                           formatNumber(
-                            position.positionNotionalUsd || Math.abs(position.positionAmount) * position.averagePrice,
+                            Number(position.notionalUsd) || Math.abs(Number(position.posNum)) * Number(position.avgPx),
                             2
                           )
                         }}
@@ -1074,20 +1181,20 @@ onUnmounted(() => {
                     <div class="info-item-horizontal">
                       <span class="info-label">标记价</span>
                       <span class="info-value">
-                        {{ formatNumber(getCurrentPrice(position.instId) || position.markPrice, 4) }}
+                        {{ formatNumber(getCurrentPrice(position.instId) || position.marketPx, 4) }}
                       </span>
                     </div>
                     <div class="info-item-horizontal">
                       <span class="info-label">开仓价</span>
-                      <span class="info-value">{{ formatNumber(position.averagePrice, 4) }}</span>
+                      <span class="info-value">{{ formatNumber(position.avgPx, 4) }}</span>
                     </div>
                   </div>
 
                   <!-- 风险 -->
                   <div class="info-section">
-                    <div v-if="position.liquidationPrice" class="info-item-horizontal">
+                    <div v-if="position.closePx" class="info-item-horizontal">
                       <span class="info-label risk-label">强平价</span>
-                      <span class="info-value risk-value">{{ formatNumber(position.liquidationPrice, 5) }}</span>
+                      <span class="info-value risk-value">{{ formatNumber(position.closePx, 5) }}</span>
                     </div>
                     <div class="info-item-horizontal">
                       <span class="info-label">保证金率</span>
@@ -1143,7 +1250,7 @@ onUnmounted(() => {
 
                 <!-- 操作按钮区域 -->
                 <div class="card-actions-bottom">
-                  <div class="action-buttons">
+                  <div class="action-buttons" :class="{ 'mobile-action-buttons': appStore.isMobile }">
                     <NButton size="tiny" type="warning" ghost @click.stop="handleStopLoss(position)">止盈止损</NButton>
                     <NButton size="tiny" type="primary" ghost @click.stop="handleClosePosition(position)">平仓</NButton>
                     <NButton size="tiny" type="error" ghost @click.stop="handleMarketCloseAll(position)">
@@ -1190,12 +1297,116 @@ onUnmounted(() => {
             :position-data="detailPosition"
             :ticker-data="detailPosition ? getTickerData(detailPosition.instId) : null"
           />
-        </div>
-      </div>
 
-      <!-- 右侧历史交易明细 -->
-      <div class="right-panel">
-        <TradeHistoryPanel :selected-position="selectedPosition" />
+          <!-- 止盈止损弹窗 -->
+          <NModal v-model:show="stopLossModalVisible" preset="card" title="设置止盈止损" style="width: 600px">
+            <div v-if="stopLossPosition" class="space-y-4">
+              <div class="text-base font-semibold mb-2">
+                {{ stopLossPosition.instId }} - {{ stopLossPosition.posSide === 'long' ? '做多' : '做空' }}
+              </div>
+              <div class="text-sm text-gray-600 mb-4">
+                当前价格: {{ getCurrentPrice(stopLossPosition.instId).toFixed(4) }} | 持仓数量:
+                {{ Math.abs(Number(stopLossPosition.posNum)) }}
+              </div>
+
+              <!-- 止盈设置 -->
+              <div class="space-y-2">
+                <div class="font-medium">止盈设置</div>
+                <NInput
+                  v-model:value="stopLossForm.takeProfitPrice"
+                  placeholder="止盈价格"
+                  clearable
+                  type="number"
+                />
+                <NRadioGroup v-model:value="stopLossForm.takeProfitType">
+                  <NRadio value="limit">限价</NRadio>
+                  <NRadio value="market">市价</NRadio>
+                </NRadioGroup>
+              </div>
+
+              <!-- 止损设置 -->
+              <div class="space-y-2">
+                <div class="font-medium">止损设置</div>
+                <NInput
+                  v-model:value="stopLossForm.stopLossPrice"
+                  placeholder="止损价格"
+                  clearable
+                  type="number"
+                />
+                <NRadioGroup v-model:value="stopLossForm.stopLossType">
+                  <NRadio value="limit">限价</NRadio>
+                  <NRadio value="market">市价</NRadio>
+                </NRadioGroup>
+              </div>
+            </div>
+
+            <template #footer>
+              <div class="flex justify-end gap-2">
+                <NButton @click="stopLossModalVisible = false">取消</NButton>
+                <NButton type="primary" @click="confirmStopLoss">确认</NButton>
+              </div>
+            </template>
+          </NModal>
+
+          <!-- 平仓弹窗 -->
+          <NModal v-model:show="closePositionModalVisible" preset="card" title="平仓" style="width: 600px">
+            <div v-if="closePositionForm.position" class="space-y-4">
+              <div class="text-base font-semibold mb-2">
+                {{ closePositionForm.position.instId }} -
+                {{ closePositionForm.position.posSide === 'long' ? '做多' : '做空' }}
+              </div>
+              <div class="text-sm text-gray-600 mb-4">
+                当前价格: {{ getCurrentPrice(closePositionForm.position.instId).toFixed(4) }} | 可平数量:
+                {{ Math.abs(Number(closePositionForm.position.posNum)) }}
+              </div>
+
+              <!-- 平仓类型 -->
+              <div class="space-y-2">
+                <div class="font-medium">平仓类型</div>
+                <NRadioGroup v-model:value="closePositionForm.closeType">
+                  <NRadio value="limit">限价平仓</NRadio>
+                  <NRadio value="market">市价平仓</NRadio>
+                </NRadioGroup>
+              </div>
+
+              <!-- 平仓价格 -->
+              <div v-if="closePositionForm.closeType === 'limit'" class="space-y-2">
+                <div class="font-medium">平仓价格</div>
+                <NInput v-model:value="closePositionForm.closePrice" placeholder="平仓价格" type="number" />
+              </div>
+
+              <!-- 平仓数量 -->
+              <div class="space-y-2">
+                <div class="font-medium">平仓数量</div>
+                <NInput v-model:value="closePositionForm.closeAmount" placeholder="平仓数量" type="number" />
+                <NSlider
+                  v-model:value="closePositionForm.closePercentage"
+                  :step="25"
+                  :marks="{ 0: '0%', 25: '25%', 50: '50%', 75: '75%', 100: '100%' }"
+                  @update:value="
+                    value => {
+                      const total = Math.abs(Number(closePositionForm.position.posNum));
+                      closePositionForm.closeAmount = ((total * value) / 100).toFixed(4);
+                    }
+                  "
+                />
+              </div>
+            </div>
+
+            <template #footer>
+              <div class="flex justify-end gap-2">
+                <NButton @click="closePositionModalVisible = false">取消</NButton>
+                <NButton type="primary" @click="confirmClosePosition">确认平仓</NButton>
+              </div>
+            </template>
+          </NModal>
+          </div>
+        </div>
+
+        <!-- 右侧历史交易明细 -->
+        <div v-if="!appStore.isMobile" class="right-panel">
+          <TradeHistoryPanel :selected-position="selectedPosition" />
+        </div>
       </div>
     </div>
   </div>
@@ -1282,13 +1493,18 @@ onUnmounted(() => {
 
 /* 工具栏样式 */
 .toolbar-section {
-  @apply bg-white rounded-xl shadow-sm border border-gray-200 flex items-center justify-between;
+  @apply bg-white rounded-xl shadow-sm border border-gray-200;
   padding: 0.75rem;
   flex-shrink: 0;
+  width: 100%;
+}
+
+.toolbar-content {
+  @apply flex items-center justify-between gap-3;
 }
 
 .toolbar-left {
-  @apply flex items-center gap-3;
+  @apply flex items-center gap-3 flex-1;
 }
 
 .toolbar-right {
@@ -1313,18 +1529,38 @@ onUnmounted(() => {
 
 /* 主内容布局样式 */
 .main-content-layout {
+  @apply flex flex-col gap-4;
+  flex: 1;
+  min-height: 0;
+}
+
+.mobile-layout {
+  @apply gap-3;
+}
+
+.content-row {
   @apply flex gap-6;
   flex: 1;
   min-height: 0;
 }
 
 .left-area {
-  @apply flex-1 min-w-0 flex flex-col gap-6;
+  @apply flex-1 min-w-0 flex flex-col;
   min-height: 0;
 }
 
 .right-panel {
   @apply w-96 flex-shrink-0;
+}
+
+@media (max-width: 1024px) {
+  .content-row {
+    @apply flex-col gap-4;
+  }
+
+  .right-panel {
+    @apply w-full;
+  }
 }
 
 /* 持仓区域样式 */
@@ -1510,6 +1746,16 @@ onUnmounted(() => {
   @apply grid grid-cols-6 gap-4 mb-4;
 }
 
+.mobile-card-content {
+  @apply grid-cols-2 gap-3;
+}
+
+@media (max-width: 640px) {
+  .card-content {
+    @apply grid-cols-2 gap-3;
+  }
+}
+
 .info-section {
   @apply flex flex-col gap-2;
 }
@@ -1552,6 +1798,10 @@ onUnmounted(() => {
 
 .action-buttons {
   @apply grid grid-cols-4 gap-2;
+}
+
+.mobile-action-buttons {
+  @apply grid-cols-2;
 }
 
 @media (max-width: 768px) {

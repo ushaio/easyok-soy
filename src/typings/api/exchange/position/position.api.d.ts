@@ -50,11 +50,11 @@ declare namespace Api {
       /** 初始保证金，仅适用于全仓 */
       initMargin: string;
       /** 保证金余额，可增减，仅适用于逐仓 */
-      marginBalance: string;
+      margin: string;
       /** 维持保证金率 */
       marginRatio: string;
       /** 维持保证金 */
-      margin: string;
+      maintMargin: string;
       /** 负债额，仅适用于币币杠杆 */
       liabAmount: string;
       /** 负债币种，仅适用于币币杠杆 */
@@ -117,6 +117,10 @@ declare namespace Api {
       fundingFee: string;
       /** 累计爆仓罚金，有值时为负数 */
       liqPenalty: string;
+      /** 平仓订单累计收益额（总计） */
+      totalPnl: string;
+      /** 平仓订单累计收益率 */
+      totalPnlRatio: string;
       /** 平仓策略委托订单列表 */
       closeOrderAlgoList: CloseOrderAlgo[];
       /** 持仓创建时间 Unix时间戳的毫秒数格式 */
